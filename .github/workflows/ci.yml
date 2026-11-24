@@ -197,6 +197,10 @@ jobs:
       - run: helm template ci infra/helm/runledger -f infra/helm/runledger/ci/ci-values.yaml > /dev/null
       - name: Chart refuses a mutable image tag
         run: "! helm template ci infra/helm/runledger -f infra/helm/runledger/ci/ci-values.yaml --set image.tag=latest > /dev/null 2>&1"
+      - name: Production render needs the internal-channel tokens
+        run: "! helm template ci infra/helm/runledger -f infra/helm/runledger/ci/ci-values.yaml --set secrets.gatewayInternalToken= > /dev/null 2>&1"
+      - name: Chart renders from an existing Secret
+        run: helm template ci infra/helm/runledger --set image.tag=0.1.0 --set secrets.existingSecret=runledger-secrets | grep -q "key: GATEWAY_INTERNAL_TOKEN"
 
   docker:
     name: Docker images build

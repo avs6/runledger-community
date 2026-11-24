@@ -254,13 +254,17 @@ Common environment variables shared by api, worker, and beat.
   {{- include "runledger.databaseUrl" . | nindent 2 }}
 - name: REDIS_URL
   {{- include "runledger.redisUrl" . | nindent 2 }}
+{{- if not .Values.secrets.existingSecret }}
+{{- $_ := required "secrets.secretKey (or secrets.existingSecret) is required" .Values.secrets.secretKey }}
+{{- end }}
 - name: SECRET_KEY
-  {{- include "runledger.secretRef" (list . "SECRET_KEY" (ternary .Values.secrets.secretKey (required "secrets.secretKey (or secrets.existingSecret) is required" .Values.secrets.secretKey) (ne .Values.secrets.existingSecret ""))) | nindent 2 }}
+  {{- include "runledger.secretRef" (list . "SECRET_KEY" .Values.secrets.secretKey) | nindent 2 }}
 - name: ADMIN_SECRET
   {{- include "runledger.secretRef" (list . "ADMIN_SECRET" .Values.secrets.adminSecret) | nindent 2 }}
 - name: METRICS_TOKEN
   {{- include "runledger.secretRef" (list . "METRICS_TOKEN" .Values.secrets.metricsToken) | nindent 2 }}
 {{ include "runledger.internalServiceTokenEnv" . }}
+{{ include "runledger.securityEnv" . }}
 - name: KMS_PROVIDER
   value: {{ .Values.secrets.kmsProvider | quote }}
 {{- if eq .Values.secrets.kmsProvider "aws_kms" }}
@@ -294,4 +298,32 @@ Common environment variables shared by api, worker, and beat.
 {{- if .Values.optimization.enabled }}
 {{ include "runledger.optimizationEnv" . }}
 {{- end }}
+{{- end }}
+
+{{/*
+Wave 1 security settings (W1-A, wired in W2-E): stored-secret encryption keys, the
+dedicated internal-channel tokens, log redaction and session lifetimes. In production
+the three required secrets must be set (or come from existingSecret).
+*/}}
+{{- define "runledger.securityEnv" -}}
+{{- $s := .Values.secrets -}}
+{{- if and (eq (.Values.environment | default "production") "production") $s.requireProductionSecrets (not $s.existingSecret) -}}
+{{- $_ := required "secrets.secretsMasterKey is required in production (or use secrets.existingSecret)" $s.secretsMasterKey -}}
+{{- $_ := required "secrets.gatewayInternalToken is required in production (or use secrets.existingSecret)" $s.gatewayInternalToken -}}
+{{- $_ := required "secrets.mcpInternalToken is required in production (or use secrets.existingSecret)" $s.mcpInternalToken -}}
+{{- end -}}
+- name: SECRETS_MASTER_KEY
+  {{- include "runledger.secretRef" (list . "SECRETS_MASTER_KEY" $s.secretsMasterKey) | nindent 2 }}
+- name: SECRETS_KMS_KEY_ID
+  {{- include "runledger.secretRef" (list . "SECRETS_KMS_KEY_ID" $s.secretsKmsKeyId) | nindent 2 }}
+- name: GATEWAY_INTERNAL_TOKEN
+  {{- include "runledger.secretRef" (list . "GATEWAY_INTERNAL_TOKEN" $s.gatewayInternalToken) | nindent 2 }}
+- name: MCP_INTERNAL_TOKEN
+  {{- include "runledger.secretRef" (list . "MCP_INTERNAL_TOKEN" $s.mcpInternalToken) | nindent 2 }}
+- name: LOG_REDACTION
+  value: {{ .Values.logRedaction | default "on" | quote }}
+- name: SESSION_TTL_DAYS
+  value: {{ .Values.auth.sessionTtlDays | default 7 | quote }}
+- name: SESSION_ACCESS_TTL_MINUTES
+  value: {{ .Values.auth.sessionAccessTtlMinutes | default 15 | quote }}
 {{- end }}

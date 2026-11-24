@@ -12,3 +12,7 @@ secrets:
   secretKey: ci-placeholder-secret-key-0123456789abcdef
   adminSecret: ci-placeholder-admin-secret
   nextauthSecret: ci-placeholder-nextauth-secret-0123456789
+  secretsMasterKey: ci-placeholder-secrets-master-key-0123456789
+  gatewayInternalToken: ci-placeholder-gateway-internal-token
+  mcpInternalToken: ci-placeholder-mcp-internal-token
+logRedaction: "on"

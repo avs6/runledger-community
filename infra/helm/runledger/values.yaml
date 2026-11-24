@@ -126,6 +126,25 @@ secrets:
   internalServiceToken: ""  # INTERNAL_SERVICE_TOKEN — shared token for optimization microservices; defaults to adminSecret (or secretKey)
   metricsToken: ""          # METRICS_TOKEN — protects /metrics endpoint
 
+  # Stored-secret encryption (core/secrets.py). SECRETS_MASTER_KEY: comma-separated Fernet
+  # keys or passphrases; the first encrypts, all decrypt (rotation). Without it the key is
+  # derived from SECRET_KEY. SECRETS_KMS_KEY_ID: AWS KMS key id/ARN for envelope encryption.
+  secretsMasterKey: ""      # SECRETS_MASTER_KEY — set in production
+  secretsKmsKeyId: ""       # SECRETS_KMS_KEY_ID — optional (AWS KMS envelope)
+
+  # Dedicated internal-channel tokens (review cd:S-05). gateway-rs sends
+  # GATEWAY_INTERNAL_TOKEN on /gateway/runtime/internal/*; the MCP gateway resolves keys
+  # with MCP_INTERNAL_TOKEN. Give gateway-rs / mcp-gateway the same values
+  # (RUNLEDGER_GATEWAY_INTERNAL_TOKEN / RUNLEDGER_MCP_INTERNAL_TOKEN) wherever they run.
+  # Once set, ADMIN_SECRET no longer works on those channels.
+  gatewayInternalToken: ""  # GATEWAY_INTERNAL_TOKEN — set in production
+  mcpInternalToken: ""      # MCP_INTERNAL_TOKEN — set in production
+
+  # With environment=production, rendering fails unless secretsMasterKey,
+  # gatewayInternalToken and mcpInternalToken are set (or existingSecret is used, which
+  # must then hold SECRETS_MASTER_KEY, GATEWAY_INTERNAL_TOKEN and MCP_INTERNAL_TOKEN).
+  requireProductionSecrets: true
+
   # KMS / BYOK (optional — leave kmsProvider=local for default Fernet)
   kmsProvider: local        # local | aws_kms | vault
   awsKmsKeyId: ""           # ARN of CMK for KMS_PROVIDER=aws_kms
@@ -140,6 +159,14 @@ secrets:
 
   # NextAuth
   nextauthSecret: ""        # Required for web; min 32 chars
+
+# ── Logging and sessions ──────────────────────────────────────────────────────
+# LOG_REDACTION masks passwords, tokens, API keys, e-mails, IPs and payload fields in API
+# logs. "off" only for local debugging.
+logRedaction: "on"
+auth:
+  sessionTtlDays: 7             # SESSION_TTL_DAYS — dashboard session (refresh token) lifetime
+  sessionAccessTtlMinutes: 15   # SESSION_ACCESS_TTL_MINUTES — each session key's lifetime (P-06)
 
 # ── Email (Brevo SMTP) ────────────────────────────────────────────────────────
 email:
