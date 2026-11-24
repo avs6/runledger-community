@@ -126,23 +126,23 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className={labelCls}>Run ID</label>
-              <input value={runId} onChange={(e) => setRunId(e.target.value)} placeholder="Optional run UUID" className={inputCls} />
+              <label htmlFor="qualityscorestab-run-id" className={labelCls}>Run ID</label>
+              <input id="qualityscorestab-run-id" value={runId} onChange={(e) => setRunId(e.target.value)} placeholder="Optional run UUID" className={inputCls} />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelCls}>Score name *</label>
-                <input value={scoreName} onChange={(e) => setScoreName(e.target.value)} required placeholder="relevance, accuracy, helpfulness" className={inputCls} />
+                <label htmlFor="qualityscorestab-score-name" className={labelCls}>Score name *</label>
+                <input id="qualityscorestab-score-name" value={scoreName} onChange={(e) => setScoreName(e.target.value)} required placeholder="relevance, accuracy, helpfulness" className={inputCls} />
               </div>
               <div>
-                <label className={labelCls}>Value (0-100) *</label>
-                <input value={scoreValue} onChange={(e) => setScoreValue(e.target.value)} type="number" min={0} max={100} step="0.01" required placeholder="92.5" className={inputCls} />
+                <label htmlFor="qualityscorestab-value-0-100" className={labelCls}>Value (0-100) *</label>
+                <input id="qualityscorestab-value-0-100" value={scoreValue} onChange={(e) => setScoreValue(e.target.value)} type="number" min={0} max={100} step="0.01" required placeholder="92.5" className={inputCls} />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className={labelCls}>Label</label>
-                <select value={label} onChange={(e) => setLabel(e.target.value)} className={inputCls}>
+                <label htmlFor="qualityscorestab-label" className={labelCls}>Label</label>
+                <select id="qualityscorestab-label" value={label} onChange={(e) => setLabel(e.target.value)} className={inputCls}>
                   <option value="">-</option>
                   <option value="good">good</option>
                   <option value="neutral">neutral</option>
@@ -152,8 +152,8 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Source</label>
-                <select value={source} onChange={(e) => setSource(e.target.value)} className={inputCls}>
+                <label htmlFor="qualityscorestab-source" className={labelCls}>Source</label>
+                <select id="qualityscorestab-source" value={source} onChange={(e) => setSource(e.target.value)} className={inputCls}>
                   <option value="human">human</option>
                   <option value="llm">llm</option>
                   <option value="rule">rule</option>
@@ -161,8 +161,8 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>Confidence</label>
-                <input value={confidence} onChange={(e) => setConfidence(e.target.value)} type="number" min={0} max={1} step="0.01" placeholder="Optional 0-1" className={inputCls} />
+                <label htmlFor="qualityscorestab-confidence" className={labelCls}>Confidence</label>
+                <input id="qualityscorestab-confidence" value={confidence} onChange={(e) => setConfidence(e.target.value)} type="number" min={0} max={1} step="0.01" placeholder="Optional 0-1" className={inputCls} />
               </div>
             </div>
             <button

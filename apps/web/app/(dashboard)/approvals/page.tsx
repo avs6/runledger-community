@@ -15,6 +15,7 @@ import { getApprovalSummary, createApproval, approveApproval, denyApproval, canc
 import { useRole } from '@/components/rbac/useRole'
 import { num } from '@/lib/utils'
 import type { ApprovalResponse, ApprovalSummary, ApprovalRequestType, AutoApprovalPolicy } from '@/types/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -374,7 +375,7 @@ function Approvals() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
+      <div className="flex overflow-x-auto gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
         {[
           { key: 'queue' as Tab, label: 'Approval Queue', icon: ShieldCheck },
           { key: 'policies' as Tab, label: 'Auto-Approval Policies', icon: Zap },
@@ -384,7 +385,7 @@ function Approvals() {
             type="button"
             aria-pressed={tab === key}
             onClick={() => setTab(key)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               tab === key
                 ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
@@ -481,7 +482,7 @@ function Approvals() {
           ) : autoPolicies.length === 0 ? (
             <p className="text-xs text-slate-400">No auto-approval policies configured.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -520,16 +521,16 @@ function Approvals() {
 
       {/* Create approval modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <ModalFrame onClose={() => setShowCreate(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">Request Approval</h3>
             <div className="space-y-2">
-              <label className="block text-[10px] font-medium text-slate-500">Request Type</label>
-              <select value={createType} onChange={e => setCreateType(e.target.value as ApprovalRequestType)} className={inputCls}>
+              <label htmlFor="approvals-request-type" className="block text-[10px] font-medium text-slate-500">Request Type</label>
+              <select id="approvals-request-type" value={createType} onChange={e => setCreateType(e.target.value as ApprovalRequestType)} className={inputCls}>
                 {REQUEST_TYPES.map(t => <option key={t} value={t}>{REQUEST_TYPE_LABELS[t]}</option>)}
               </select>
-              <label className="block text-[10px] font-medium text-slate-500">Reason (optional)</label>
-              <textarea value={createReason} onChange={e => setCreateReason(e.target.value)} placeholder="Why is this change needed?" rows={3} className={`resize-none ${inputCls}`} />
+              <label htmlFor="approvals-reason-optional" className="block text-[10px] font-medium text-slate-500">Reason (optional)</label>
+              <textarea id="approvals-reason-optional" value={createReason} onChange={e => setCreateReason(e.target.value)} placeholder="Why is this change needed?" rows={3} className={`resize-none ${inputCls}`} />
             </div>
             <div className="flex justify-end gap-2 pt-1">
               <button onClick={() => setShowCreate(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Cancel</button>
@@ -538,17 +539,17 @@ function Approvals() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* Decision modal */}
       {deciding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <ModalFrame onClose={() => setDeciding(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <div className="w-full max-w-sm space-y-3 rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
             <h3 className="text-sm font-bold capitalize text-slate-900 dark:text-white">{deciding.action} approval?</h3>
             <div>
-              <label className="mb-1 block text-[10px] font-medium text-slate-500">Note (optional)</label>
-              <textarea value={decisionNote} onChange={e => setDecisionNote(e.target.value)} placeholder="Reason for your decision..." rows={3} className={`resize-none ${inputCls}`} />
+              <label htmlFor="approvals-note-optional" className="mb-1 block text-[10px] font-medium text-slate-500">Note (optional)</label>
+              <textarea id="approvals-note-optional" value={decisionNote} onChange={e => setDecisionNote(e.target.value)} placeholder="Reason for your decision..." rows={3} className={`resize-none ${inputCls}`} />
             </div>
             <div className="flex justify-end gap-2">
               <button onClick={() => setDeciding(null)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Back</button>
@@ -557,7 +558,7 @@ function Approvals() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* Quick nav footer */}

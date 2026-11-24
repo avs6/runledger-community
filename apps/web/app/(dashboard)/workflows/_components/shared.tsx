@@ -8,6 +8,7 @@ import { num } from '@/lib/utils'
 import { createWorkflow, updateWorkflow } from '@/lib/api'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { WorkflowDefinitionResponse, WorkflowHealth, WorkflowInput } from '@/types/api'
+import { tabPanelProps, tabProps } from '@/components/ui/tablist'
 
 export function useApiKey(): string | undefined {
   const { data: session } = useSession()
@@ -321,7 +322,7 @@ function CopyBlock({ code, label }: { code: string; label: string }) {
       >
         {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       </button>
-      <pre className="overflow-x-auto rounded-lg bg-slate-950 p-3 pr-9 font-mono text-[11px] leading-relaxed text-emerald-300">{code}</pre>
+      <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-950 p-3 pr-9 font-mono text-[11px] leading-relaxed text-emerald-300">{code}</pre>
     </div>
   )
 }
@@ -360,9 +361,8 @@ export function ConnectSnippets({ workflow }: { workflow: Pick<WorkflowDefinitio
         {(Object.keys(snippets) as Array<typeof tab>).map((k) => (
           <button
             key={k}
-            role="tab"
             type="button"
-            aria-selected={tab === k}
+            {...tabProps('connect', k, tab === k)}
             onClick={() => setTab(k)}
             className={`rounded-md px-2.5 py-1 text-xs font-medium ${tab === k ? 'bg-indigo-600 text-white' : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'}`}
           >
@@ -370,7 +370,9 @@ export function ConnectSnippets({ workflow }: { workflow: Pick<WorkflowDefinitio
           </button>
         ))}
       </div>
-      <CopyBlock code={snippets[tab].code} label={`${snippets[tab].label} snippet`} />
+      <div {...tabPanelProps('connect', tab)} className="focus:outline-none">
+        <CopyBlock code={snippets[tab].code} label={`${snippets[tab].label} snippet`} />
+      </div>
     </div>
   )
 }

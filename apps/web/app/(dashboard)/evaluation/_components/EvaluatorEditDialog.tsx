@@ -7,6 +7,8 @@ import { Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { updateEvaluator } from '@/lib/api'
 import type { EvaluatorResponse } from '@/types/api'
+import { SecretInput } from '@/components/ui/secret-input'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
@@ -65,7 +67,7 @@ export function EvaluatorEditDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={`Edit evaluator ${evaluator.name}`}>
+    <ModalFrame onClose={onClose} label={`Edit evaluator ${evaluator.name}`} className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-lg space-y-3 rounded-xl bg-white p-5 shadow-xl dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold">Edit evaluator</h2>
@@ -101,17 +103,14 @@ export function EvaluatorEditDialog({
           />
         </label>
         {isJudge ? (
-          <label className="block text-xs">
-            Gateway API key ({keySet ? 'set; leave blank to keep it' : 'not set'})
-            <input
-              className={inputCls}
-              type="password"
-              autoComplete="off"
-              value={newKey}
-              onChange={(e) => setNewKey(e.target.value)}
-              placeholder={keySet ? '•••••••• (unchanged)' : 'RunLedger API key, stored encrypted'}
-            />
-          </label>
+          <SecretInput
+            id="evaluator-gateway-key"
+            label="Gateway API key"
+            stored={keySet}
+            value={newKey || undefined}
+            onChange={(v) => setNewKey(v ?? '')}
+            placeholder={keySet ? 'New RunLedger API key' : 'RunLedger API key, stored encrypted'}
+          />
         ) : null}
         {error ? <p role="alert" className="text-xs text-rose-600">{error}</p> : null}
         <div className="flex justify-end gap-2">
@@ -124,6 +123,6 @@ export function EvaluatorEditDialog({
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   )
 }

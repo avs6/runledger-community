@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal } from '@/components/ui/modal'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSession } from 'next-auth/react'
@@ -357,18 +358,18 @@ export default function CatalogTab() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
+            <input aria-label="Search models, providers, tags"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search models, providers, tags..."
               className={`${inputCls} pl-8`}
             />
           </div>
-          <select value={filterProvider} onChange={e => setFilterProvider(e.target.value)} className={`${inputCls} w-auto min-w-[140px]`}>
+          <select aria-label="Filter provider" value={filterProvider} onChange={e => setFilterProvider(e.target.value)} className={`${inputCls} w-auto min-w-[140px]`}>
             <option value="">All providers</option>
             {providers.map(p => <option key={p} value={p}>{p}</option>)}
           </select>
-          <select value={filterTag} onChange={e => setFilterTag(e.target.value)} className={`${inputCls} w-auto min-w-[120px]`}>
+          <select aria-label="Filter tag" value={filterTag} onChange={e => setFilterTag(e.target.value)} className={`${inputCls} w-auto min-w-[120px]`}>
             <option value="">All tags</option>
             {tags.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
@@ -532,56 +533,47 @@ export default function CatalogTab() {
 
       {/* ── Create / Edit Model Modal ── */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={resetForm}>
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                {editingId ? 'Edit Model Card' : 'Add Model Card'}
-              </h2>
-              <button onClick={resetForm} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Modal size="lg" onClose={resetForm} title={<>{editingId ? 'Edit Model Card' : 'Add Model Card'}</>}>
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Name *</label>
-                  <input value={form.name} onChange={e => updateForm('name', e.target.value)} className={inputCls} required placeholder="gpt-4o" />
+                  <label htmlFor="catalogtab-name" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Name *</label>
+                  <input id="catalogtab-name" value={form.name} onChange={e => updateForm('name', e.target.value)} className={inputCls} required placeholder="gpt-4o" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider *</label>
-                  <input value={form.provider} onChange={e => updateForm('provider', e.target.value)} className={inputCls} required placeholder="openai" />
+                  <label htmlFor="catalogtab-provider" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider *</label>
+                  <input id="catalogtab-provider" value={form.provider} onChange={e => updateForm('provider', e.target.value)} className={inputCls} required placeholder="openai" />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Description</label>
-                <textarea value={form.description} onChange={e => updateForm('description', e.target.value)} rows={2} className={inputCls} placeholder="Short description or governance note" />
+                <label htmlFor="catalogtab-description" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Description</label>
+                <textarea id="catalogtab-description" value={form.description} onChange={e => updateForm('description', e.target.value)} rows={2} className={inputCls} placeholder="Short description or governance note" />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Context window</label>
-                  <input value={form.contextWindow} onChange={e => updateForm('contextWindow', e.target.value)} className={inputCls} inputMode="numeric" placeholder="128000" />
+                  <label htmlFor="catalogtab-context-window" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Context window</label>
+                  <input id="catalogtab-context-window" value={form.contextWindow} onChange={e => updateForm('contextWindow', e.target.value)} className={inputCls} inputMode="numeric" placeholder="128000" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Input cost / 1K</label>
-                  <input value={form.inputCost} onChange={e => updateForm('inputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.0025" />
+                  <label htmlFor="catalogtab-input-cost-1k" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Input cost / 1K</label>
+                  <input id="catalogtab-input-cost-1k" value={form.inputCost} onChange={e => updateForm('inputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.0025" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Output cost / 1K</label>
-                  <input value={form.outputCost} onChange={e => updateForm('outputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.01" />
+                  <label htmlFor="catalogtab-output-cost-1k" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Output cost / 1K</label>
+                  <input id="catalogtab-output-cost-1k" value={form.outputCost} onChange={e => updateForm('outputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.01" />
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Capabilities</label>
-                  <input value={form.capabilities} onChange={e => updateForm('capabilities', e.target.value)} className={inputCls} placeholder="chat, reasoning, code, tools" />
+                  <label htmlFor="catalogtab-capabilities" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Capabilities</label>
+                  <input id="catalogtab-capabilities" value={form.capabilities} onChange={e => updateForm('capabilities', e.target.value)} className={inputCls} placeholder="chat, reasoning, code, tools" />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Tags</label>
-                  <input value={form.tags} onChange={e => updateForm('tags', e.target.value)} className={inputCls} placeholder="featured, open-weights, fast" />
+                  <label htmlFor="catalogtab-tags" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Tags</label>
+                  <input id="catalogtab-tags" value={form.tags} onChange={e => updateForm('tags', e.target.value)} className={inputCls} placeholder="featured, open-weights, fast" />
                 </div>
               </div>
 
@@ -602,8 +594,8 @@ export default function CatalogTab() {
 
               {form.isDeprecated && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Deprecation notice</label>
-                  <textarea value={form.deprecationNotice} onChange={e => updateForm('deprecationNotice', e.target.value)} rows={2} className={inputCls} placeholder="Migration guidance or replacement model" />
+                  <label htmlFor="catalogtab-deprecation-notice" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Deprecation notice</label>
+                  <textarea id="catalogtab-deprecation-notice" value={form.deprecationNotice} onChange={e => updateForm('deprecationNotice', e.target.value)} rows={2} className={inputCls} placeholder="Migration guidance or replacement model" />
                 </div>
               )}
 
@@ -616,29 +608,19 @@ export default function CatalogTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* ── Sync Provider Modal ── */}
       {showSyncModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setShowSyncModal(false)}>
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
-                <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" /> Sync Provider Catalog
-              </h2>
-              <button onClick={() => setShowSyncModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Modal size="md" onClose={() => setShowSyncModal(false)} title={<span className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" /> Sync Provider Catalog</span>}>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               Seed your workspace catalog from a provider baseline, then customize the resulting cards.
             </p>
             <form onSubmit={handleSyncProvider} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider</label>
-                <select value={syncProviderName} onChange={e => setSyncProviderName(e.target.value)} className={inputCls}>
+                <label htmlFor="catalogtab-provider-2" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider</label>
+                <select id="catalogtab-provider-2" value={syncProviderName} onChange={e => setSyncProviderName(e.target.value)} className={inputCls}>
                   <option value="huggingface">Hugging Face</option>
                   <option value="openai">OpenAI</option>
                   <option value="anthropic">Anthropic</option>
@@ -647,8 +629,8 @@ export default function CatalogTab() {
               </div>
               {syncProviderName === 'huggingface' && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Token (optional)</label>
-                  <input type="password" value={syncToken} onChange={e => setSyncToken(e.target.value)} placeholder="hf_..." className={inputCls} />
+                  <label htmlFor="catalogtab-token-optional" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Token (optional)</label>
+                  <input id="catalogtab-token-optional" type="password" value={syncToken} onChange={e => setSyncToken(e.target.value)} placeholder="hf_..." className={inputCls} />
                   <p className="mt-1 text-[11px] text-slate-400">For gated models that require authentication.</p>
                 </div>
               )}
@@ -661,22 +643,12 @@ export default function CatalogTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* ── Model Posture Modal ── */}
       {selectedModelId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setSelectedModelId(null)}>
-          <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-                Model Posture {costPosture ? `— ${costPosture.model_name}` : ''}
-              </h2>
-              <button onClick={() => setSelectedModelId(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+        <Modal size="lg" onClose={() => setSelectedModelId(null)} title={<>Model Posture {costPosture ? `— ${costPosture.model_name}` : ''}</>}>
 
             {loadingPosture && <p className="text-sm text-slate-500 animate-pulse">Loading posture data...</p>}
 
@@ -736,8 +708,7 @@ export default function CatalogTab() {
                 )}
               </section>
             )}
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

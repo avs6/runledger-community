@@ -88,12 +88,12 @@ function PipelineGraph({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
         {stages.map((stage, i) => {
           const selected = activeStage === stage.id
           const Icon = stage.icon
           return (
-            <div key={stage.id} className="flex items-center gap-2 flex-1">
+            <div key={stage.id} className="flex flex-1 shrink-0 items-center gap-2">
               {i > 0 && (
                 <div className="flex-shrink-0 flex items-center">
                   <div className="w-6 h-px bg-slate-700" />
@@ -524,15 +524,15 @@ function InjectPanel({
           <Send className="h-4 w-4 text-indigo-400" />
           Inject Test Request
         </h3>
-        <button onClick={onClose} className="text-slate-400 hover:text-white transition">
-          <X className="h-4 w-4" />
+        <button aria-label="Close" onClick={onClose} className="text-slate-400 hover:text-white transition">
+          <X aria-hidden="true" className="h-4 w-4" />
         </button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="text-xs text-slate-400 block mb-1.5">Model</label>
-          <select className={inputCls} value={model} onChange={(e) => setModel(e.target.value)}>
+          <label htmlFor="pipeline-model" className="text-xs text-slate-400 block mb-1.5">Model</label>
+          <select id="pipeline-model" className={inputCls} value={model} onChange={(e) => setModel(e.target.value)}>
             {modelOptions.length === 0 && <option value="gpt-4o">gpt-4o</option>}
             {modelOptions.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -540,8 +540,8 @@ function InjectPanel({
           </select>
         </div>
         <div>
-          <label className="text-xs text-slate-400 block mb-1.5">Prompt</label>
-          <input className={inputCls} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Say hello" />
+          <label htmlFor="pipeline-prompt" className="text-xs text-slate-400 block mb-1.5">Prompt</label>
+          <input id="pipeline-prompt" className={inputCls} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Say hello" />
         </div>
       </div>
 

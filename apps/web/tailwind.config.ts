@@ -80,6 +80,19 @@ const config: Config = {
   				down: 'hsl(var(--runtime-down))',
   				maintenance: 'hsl(var(--runtime-maintenance))'
   			},
+  			// Fixed brand surfaces that were raw hex in page markup (review W2-B): the Settings
+  			// "paper" theme, its brass accent in dark mode, the sign-in canvas and ink backgrounds.
+  			paper: { DEFAULT: '#fbfaf7', hover: '#fffdf8' },
+  			brass: { DEFAULT: '#d8caaa', light: '#e8ddc9' },
+  			ink: { DEFAULT: '#111318', field: '#16181f', night: '#0a0e1a', '900': '#0d1225' },
+  			canvas: { DEFAULT: '#f3f6fa', soft: '#f4f8fc' },
+  			// App shell (sidebar, top bar, top-bar menus), light + dark (review W2-B).
+  			shell: {
+  				DEFAULT: 'hsl(var(--shell))',
+  				sidebar: 'hsl(var(--shell-sidebar))',
+  				raised: 'hsl(var(--shell-raised))',
+  				border: 'hsl(var(--shell-border))'
+  			},
   			chart: {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',

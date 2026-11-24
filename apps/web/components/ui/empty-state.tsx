@@ -33,7 +33,7 @@ export function CopySnippet({ snippet }: { snippet: EmptyStateSnippet }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100"><code>{snippet.code}</code></pre>
+      <pre tabIndex={0} className="overflow-x-auto bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100"><code>{snippet.code}</code></pre>
     </div>
   )
 }

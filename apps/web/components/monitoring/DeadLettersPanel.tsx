@@ -109,7 +109,7 @@ export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
           No failed events. Everything sent was applied.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr>
@@ -129,7 +129,7 @@ export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
                       {item.error.slice(0, 120)}
                     </button>
                     {open === item.id && (
-                      <pre className="mt-1 max-h-48 overflow-auto rounded bg-slate-950 p-2 text-[10px] text-green-400">
+                      <pre tabIndex={0} className="mt-1 max-h-48 overflow-auto rounded bg-slate-950 p-2 text-[10px] text-green-400">
                         {JSON.stringify(item.event, null, 2)}
                       </pre>
                     )}

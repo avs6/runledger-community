@@ -165,8 +165,8 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Resource Type</label>
-              <select
+              <label htmlFor="retentiontab-resource-type" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Resource Type</label>
+              <select id="retentiontab-resource-type"
                 value={formResource}
                 onChange={e => handleResourceChange(e.target.value as RetentionResourceType)}
                 className={inputCls + ' w-full'}
@@ -181,8 +181,8 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Action</label>
-              <select
+              <label htmlFor="retentiontab-action" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Action</label>
+              <select id="retentiontab-action"
                 value={formAction}
                 onChange={e => setFormAction(e.target.value as RetentionActionType)}
                 className={inputCls + ' w-full'}
@@ -196,8 +196,8 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Scope</label>
-              <select
+              <label htmlFor="retentiontab-scope" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Scope</label>
+              <select id="retentiontab-scope"
                 value={formScope}
                 onChange={e => setFormScope(e.target.value as RetentionScopeType)}
                 className={inputCls + ' w-full'}
@@ -209,8 +209,8 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
 
             {formScope === 'workspace' ? (
               <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Retain for (days)</label>
-                <input
+                <label htmlFor="retentiontab-retain-for-days" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">Retain for (days)</label>
+                <input id="retentiontab-retain-for-days"
                   type="number"
                   min={1}
                   max={3650}
@@ -221,8 +221,8 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
               </div>
             ) : (
               <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400 mb-1">End User ID</label>
-                <input
+                <label htmlFor="retentiontab-end-user-id" className="block text-xs text-gray-500 dark:text-gray-400 mb-1">End User ID</label>
+                <input id="retentiontab-end-user-id"
                   type="text"
                   placeholder="user-123"
                   value={formScopeValue}

@@ -175,7 +175,7 @@ export default function PlaygroundClient({
   return (
     <div className="space-y-3">
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/25">
             <Terminal className="h-5 w-5 text-white" />
@@ -185,7 +185,7 @@ export default function PlaygroundClient({
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Every request goes through the RunLedger gateway with your API key: routing, budgets, guardrails and metering apply, and each call is recorded as a run.</p>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Gateway', href: '/gateway' },
             { label: 'Scorecards', href: '/model-usage?tab=scorecards' },
@@ -235,7 +235,7 @@ export default function PlaygroundClient({
           />
         )}
         <div className="flex items-center gap-2">
-          <div className="flex gap-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
+          <div className="flex gap-0.5 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
             <button onClick={() => setMode('single')}
               className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${mode === 'single' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'}`}>
               <Zap className="h-3.5 w-3.5" />Single
@@ -289,7 +289,7 @@ export default function PlaygroundClient({
         </div>
 
         {showSystemPrompt && (
-          <textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)}
+          <textarea aria-label="System prompt" value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)}
             placeholder="You are a helpful assistant..." rows={2}
             className={`${inputCls} resize-none`} />
         )}
@@ -298,17 +298,17 @@ export default function PlaygroundClient({
           <div className="flex gap-4 items-end">
             <div className="flex-1">
               <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Temperature ({temperature})</label>
-              <input type="range" min="0" max="2" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className="w-full accent-indigo-600" />
+              <input aria-label="Temperature" type="range" min="0" max="2" step="0.1" value={temperature} onChange={(e) => setTemperature(parseFloat(e.target.value))} className="w-full accent-indigo-600" />
             </div>
             <div className="w-32">
-              <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Max Tokens</label>
-              <input type="number" min="1" max="128000" value={maxTokens} onChange={(e) => setMaxTokens(parseInt(e.target.value) || 1024)} className={inputCls} />
+              <label htmlFor="playgroundclient-max-tokens" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Max Tokens</label>
+              <input id="playgroundclient-max-tokens" type="number" min="1" max="128000" value={maxTokens} onChange={(e) => setMaxTokens(parseInt(e.target.value) || 1024)} className={inputCls} />
             </div>
           </div>
         )}
 
         <div className="relative">
-          <textarea value={userPrompt} onChange={(e) => setUserPrompt(e.target.value)}
+          <textarea aria-label="Prompt" value={userPrompt} onChange={(e) => setUserPrompt(e.target.value)}
             placeholder="Enter your prompt..." rows={3}
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleSend() } }}
             className={`${inputCls} resize-none pb-10`} />
@@ -385,7 +385,7 @@ export default function PlaygroundClient({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+            <div role="region" aria-label="Playground requests (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

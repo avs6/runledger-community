@@ -9,8 +9,7 @@ import {
 } from 'recharts'
 import ChartTooltip from './ChartTooltip'
 import ChartExportButton from './ChartExportButton'
-
-const PALETTE = ['#14b8a6', '#6366f1', '#8b5cf6', '#06b6d4', '#f97316', '#10b981', '#ec4899', '#f59e0b']
+import { PALETTE, seriesColor } from '@/lib/tokens'
 
 interface Props {
   items: FeatureSpend[]
@@ -36,10 +35,10 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
     name: f.feature_tag ?? '(untagged)',
     cost: parseFloat(f.cost_usd),
     runs: f.run_count,
-    color: PALETTE[i % PALETTE.length],
+    color: seriesColor(i),
   }))
 
-  const tickColor = isDark ? '#6b7280' : '#9ca3af'
+  const tickColor = isDark ? PALETTE.gray500 : PALETTE.gray400
   const gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'
 
   return (

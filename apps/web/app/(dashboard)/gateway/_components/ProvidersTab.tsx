@@ -228,7 +228,7 @@ export default function ProvidersTab() {
     <div className="space-y-3">
       {confirmDialog}
       {/* ── Header ───────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 shadow-lg shadow-indigo-500/25">
             <Database className="h-5 w-5 text-white" />
@@ -304,11 +304,11 @@ export default function ProvidersTab() {
       {/* ── Add form ─────────────────────────────── */}
       {showForm && canManage && (
         <form onSubmit={handleAddPricing} className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
-          <input type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
-          <input type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
-          <input type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
-          <input type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
-          <input type="number" step="0.0001" placeholder="Cached $/1M (opt)" value={newCachedCost} onChange={(e) => setNewCachedCost(e.target.value)} className={inputCls} />
+          <input aria-label="Provider (e.g. openai)" type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
+          <input aria-label="Model (e.g. gpt-4o)" type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
+          <input aria-label="Input $/1M" type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
+          <input aria-label="Output $/1M" type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
+          <input aria-label="Cached $/1M (opt)" type="number" step="0.0001" placeholder="Cached $/1M (opt)" value={newCachedCost} onChange={(e) => setNewCachedCost(e.target.value)} className={inputCls} />
           <button type="submit" disabled={addingPricing || !newProvider.trim() || !newModel.trim()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
             {addingPricing ? 'Adding…' : 'Add Profile'}
           </button>
@@ -319,7 +319,7 @@ export default function ProvidersTab() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-40">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400" />
-          <input
+          <input aria-label="Search provider or model"
             type="text"
             placeholder="Search provider or model…"
             value={pricingSearch}
@@ -327,12 +327,12 @@ export default function ProvidersTab() {
             className={`pl-7 ${inputCls}`}
           />
           {pricingSearch && (
-            <button onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-              <X className="h-3 w-3" />
+            <button aria-label="Clear" onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <X aria-hidden="true" className="h-3 w-3" />
             </button>
           )}
         </div>
-        <select value={pricingProviderFilter} onChange={(e) => setPricingProviderFilter(e.target.value)} className={`w-auto ${inputCls}`}>
+        <select aria-label="Pricing provider filter" value={pricingProviderFilter} onChange={(e) => setPricingProviderFilter(e.target.value)} className={`w-auto ${inputCls}`}>
           <option value="">All providers</option>
           {uniqueProviders.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
@@ -410,9 +410,9 @@ export default function ProvidersTab() {
                           </td>
                           {editState?.id === p.id ? (
                             <>
-                              <td className="px-3 py-1"><input type="number" step="0.0001" value={editState.input} onChange={(e) => setEditState({ ...editState, input: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
-                              <td className="px-3 py-1"><input type="number" step="0.0001" value={editState.output} onChange={(e) => setEditState({ ...editState, output: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
-                              <td className="px-3 py-1"><input type="number" step="0.0001" value={editState.cached} onChange={(e) => setEditState({ ...editState, cached: e.target.value })} className={`${inputCls} w-20 text-right`} placeholder="—" /></td>
+                              <td className="px-3 py-1"><input aria-label="Input" type="number" step="0.0001" value={editState.input} onChange={(e) => setEditState({ ...editState, input: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
+                              <td className="px-3 py-1"><input aria-label="Output" type="number" step="0.0001" value={editState.output} onChange={(e) => setEditState({ ...editState, output: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
+                              <td className="px-3 py-1"><input aria-label="Cached" type="number" step="0.0001" value={editState.cached} onChange={(e) => setEditState({ ...editState, cached: e.target.value })} className={`${inputCls} w-20 text-right`} placeholder="—" /></td>
                             </>
                           ) : (
                             <>

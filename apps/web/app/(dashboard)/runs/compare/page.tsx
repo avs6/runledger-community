@@ -92,7 +92,7 @@ function CompareTable({ data }: { data: RunCompareResponse }) {
     { label: 'Recorded savings', get: s => formatCost(s.savings_usd) },
   ]
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       <table className="w-full text-sm">
         <caption className="sr-only">Run comparison</caption>
         <thead>

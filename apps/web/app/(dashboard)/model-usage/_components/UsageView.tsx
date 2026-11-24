@@ -428,7 +428,7 @@ export default async function UsageView({
             <div className="flex items-center gap-1.5">
               <Wallet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Model Budgets</span>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {[
                   { l: 'Active', v: modelBudgets.active_model_budgets },
                   { l: 'Periods', v: modelBudgets.billing_periods },
@@ -443,7 +443,7 @@ export default async function UsageView({
             </div>
             <Link href="/budgets?scope_type=model" className="text-[10px] font-semibold text-emerald-600 hover:underline dark:text-emerald-400">Manage</Link>
           </div>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-y border-emerald-300 bg-emerald-50 dark:border-emerald-800/40 dark:bg-emerald-950/30">
@@ -490,7 +490,7 @@ export default async function UsageView({
         {models.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">No model usage yet.</div>
         ) : (
-          <div className="mt-2 overflow-x-auto">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-y border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
@@ -537,7 +537,7 @@ export default async function UsageView({
         {routes.length === 0 ? (
           <div className="p-6 text-center text-xs text-slate-400">No routing decisions yet.</div>
         ) : (
-          <div className="mt-2 overflow-x-auto">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-y border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">

@@ -3,6 +3,7 @@ import { ArrowRight, Lightbulb, Maximize2, Minimize2, RotateCcw, Search, Sparkle
 import type { GatewayRequestLog, OutcomeResponse, RunDetailResponse, RunFlowRecord, RunFlowResponse, RunListItem } from '@/types/api'
 import { formatCost, formatTokens } from '@/lib/utils'
 import RequestFlowDownloadButtons from './RequestFlowDownloadButtons'
+import { PALETTE, seriesColor } from '@/lib/tokens'
 
 export type RequestFlowMode =
   | 'request-intent-model-result'
@@ -64,19 +65,6 @@ type EnrichedRun = {
   success: boolean
   savings: number
 }
-
-const COLORS = [
-  '#2563eb',
-  '#0891b2',
-  '#16a34a',
-  '#f59e0b',
-  '#ef4444',
-  '#8b5cf6',
-  '#0f766e',
-  '#db2777',
-  '#64748b',
-  '#ea580c',
-]
 
 const FLOW_MODES: Array<{ key: RequestFlowMode; label: string; description: string; layers: NodeLayer[] }> = [
   {
@@ -762,7 +750,7 @@ function flowSvgDownloadUrl({
     })
     .join('')
   const labels = config.layers
-    .map((layer, index) => `<text x="${layerX[index]}" y="38" fill="#475569" font-size="12" font-family="Aptos, Segoe UI, sans-serif" font-weight="700" letter-spacing="2">${svgEscape(layer.label.toUpperCase())}</text>`)
+    .map((layer, index) => `<text x="${layerX[index]}" y="38" fill={PALETTE.slate600} font-size="12" font-family="Aptos, Segoe UI, sans-serif" font-weight="700" letter-spacing="2">${svgEscape(layer.label.toUpperCase())}</text>`)
     .join('')
   const nodeMarkup = layerGroups
     .flat()
@@ -770,10 +758,10 @@ function flowSvgDownloadUrl({
       const pos = positions.get(node.id)
       if (!pos) return ''
       const y = pos.y - nodeHeight / 2
-      return `<g transform="translate(${pos.x}, ${y})"><rect width="${nodeWidth}" height="${nodeHeight}" rx="14" fill="#ffffff" stroke="#d7e1ec" /><rect width="5" height="${nodeHeight}" rx="3" fill="${pos.color}" /><text x="16" y="${nodeHeight * 0.42}" fill="#0f172a" font-size="13" font-family="Aptos, Segoe UI, sans-serif" font-weight="700">${svgEscape(truncate(node.label, 24))}</text><text x="16" y="${nodeHeight * 0.72}" fill="#64748b" font-size="11" font-family="Aptos, Segoe UI, sans-serif">${svgEscape(metricLabel(node, metric))}</text></g>`
+      return `<g transform="translate(${pos.x}, ${y})"><rect width="${nodeWidth}" height="${nodeHeight}" rx="14" fill={PALETTE.white} stroke={PALETTE.mist300} /><rect width="5" height="${nodeHeight}" rx="3" fill="${pos.color}" /><text x="16" y="${nodeHeight * 0.42}" fill={PALETTE.slate900} font-size="13" font-family="Aptos, Segoe UI, sans-serif" font-weight="700">${svgEscape(truncate(node.label, 24))}</text><text x="16" y="${nodeHeight * 0.72}" fill={PALETTE.slate500} font-size="11" font-family="Aptos, Segoe UI, sans-serif">${svgEscape(metricLabel(node, metric))}</text></g>`
     })
     .join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#f8fbff" />${paths}${labels}${nodeMarkup}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill={PALETTE.snow} />${paths}${labels}${nodeMarkup}</svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
@@ -906,7 +894,7 @@ export default function RequestFlowSankey({
       positions.set(node.id, {
         x: layerX[layer],
         y: 72 + gap * index + gap / 2,
-        color: COLORS[(index + layer) % COLORS.length],
+        color: seriesColor(index + layer),
       })
     })
   })
@@ -1103,7 +1091,7 @@ export default function RequestFlowSankey({
           >
             <defs>
               <filter id="flow-shadow" x="-10%" y="-10%" width="120%" height="120%">
-                <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#334155" floodOpacity="0.16" />
+                <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor={PALETTE.slate700} floodOpacity="0.16" />
               </filter>
             </defs>
 

@@ -69,7 +69,8 @@ function AgentsInner() {
       value: () => '',
       render: (a) =>
         canWrite ? (
-          <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          // Row clicks open the detail page; clicks on these buttons shouldn't. role=presentation: the wrapper only stops propagation.
+          <div role="presentation" className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
             <button type="button" aria-label={`Edit ${a.name}`} onClick={() => { setEditing(a); setOpen(true) }} className="rounded-md p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><Pencil className="h-3.5 w-3.5" /></button>
             {a.status !== 'retired' && (
               <button type="button" aria-label={`Retire ${a.name}`} onClick={() => void onRetire(a)} className="rounded-md p-1 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"><Trash2 className="h-3.5 w-3.5" /></button>

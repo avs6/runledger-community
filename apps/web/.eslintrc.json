@@ -1,5 +1,8 @@
 {
-  "extends": "next/core-web-vitals",
+  "extends": [
+    "next/core-web-vitals",
+    "plugin:jsx-a11y/recommended"
+  ],
   "rules": {
     "no-restricted-globals": [
       "warn",
@@ -17,7 +20,7 @@
       }
     ],
     "no-restricted-syntax": [
-      "warn",
+      "error",
       {
         "selector": "Literal[value=/#[0-9a-fA-F]{6}/]",
         "message": "Raw hex colour: use a Tailwind token (status-*, severity-*, scope-*, runtime-*) or lib/tokens.ts."
@@ -25,6 +28,31 @@
       {
         "selector": "TemplateElement[value.raw=/#[0-9a-fA-F]{6}/]",
         "message": "Raw hex colour: use a Tailwind token (status-*, severity-*, scope-*, runtime-*) or lib/tokens.ts."
+      }
+    ],
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      {
+        "controlComponents": [
+          "Input",
+          "Textarea",
+          "SelectTrigger",
+          "SecretInput"
+        ],
+        "depth": 3
+      }
+    ],
+    "jsx-a11y/no-noninteractive-tabindex": [
+      "error",
+      {
+        "tags": [
+          "pre"
+        ],
+        "roles": [
+          "tabpanel",
+          "region"
+        ],
+        "allowExpressionValues": true
       }
     ]
   },
@@ -39,5 +67,15 @@
         "no-restricted-syntax": "off"
       }
     }
-  ]
+  ],
+  "settings": {
+    "jsx-a11y": {
+      "components": {
+        "Link": "a",
+        "Input": "input",
+        "Textarea": "textarea",
+        "Button": "button"
+      }
+    }
+  }
 }

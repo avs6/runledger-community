@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import RunLedgerLogo from '@/components/brand/RunLedgerLogo'
 import { useRole } from '@/components/rbac/useRole'
 import { NAV_AREAS, findNavItem, visibleItems, type AreaId, type NavItem } from '@/lib/nav'
+import { NAV_DRAWER_ID, setNavDrawerOpen, useNavDrawerOpen } from './nav-drawer'
 
 const STORAGE_KEY = 'runledger.sidebar.areas'
 
@@ -14,12 +15,52 @@ const STORAGE_KEY = 'runledger.sidebar.areas'
  * Six areas (Workflows · Runs · Gateway · Governance · FinOps · Admin) from lib/nav.ts. The area
  * holding the current page is always open; the others open and close on click and the choice is
  * remembered. Collapsed areas keep their links in the DOM (hidden) so the smoke test sees them.
+ *
+ * Below the `lg` breakpoint the sidebar is an off-canvas drawer opened from the TopBar menu
+ * button: while open it is a modal dialog (focus moves in and is kept there, Escape or the
+ * backdrop closes it, focus returns to the menu button). It closes on navigation.
  */
 export default function Sidebar() {
   const pathname = usePathname()
   const roles = useRole()
   const current = findNavItem(pathname)
   const [open, setOpen] = useState<Partial<Record<AreaId, boolean>>>({})
+  const drawerOpen = useNavDrawerOpen()
+  const asideRef = useRef<HTMLElement>(null)
+
+  // Navigating closes the drawer; so does growing past the drawer breakpoint.
+  useEffect(() => { setNavDrawerOpen(false) }, [pathname])
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => { if (mq.matches) setNavDrawerOpen(false) }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  // Drawer focus management: move focus in, keep Tab inside, Escape closes, restore on close.
+  useEffect(() => {
+    if (!drawerOpen) return
+    const aside = asideRef.current
+    const previous = document.activeElement as HTMLElement | null
+    const focusables = () =>
+      Array.from(aside?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? []).filter((el) => el.offsetParent !== null)
+    focusables()[0]?.focus()
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') { e.preventDefault(); setNavDrawerOpen(false); return }
+      if (e.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      previous?.focus?.()
+    }
+  }, [drawerOpen])
 
   useEffect(() => {
     try {
@@ -61,17 +102,34 @@ export default function Sidebar() {
             : 'text-slate-600 hover:bg-blue-50 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/50 dark:hover:text-slate-100'
         }`}
       >
-        {active && <span className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-blue-500" />}
-        <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300'}`} />
+        {active && <span aria-hidden="true" className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-blue-500" />}
+        <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${active ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-300'}`} />
         <span className="truncate">{item.label}</span>
       </Link>
     )
   }
 
   return (
-    <aside className="flex h-full w-60 min-h-0 flex-col overflow-hidden border-r border-slate-200 bg-[#eef3f8]/95 px-3 py-4 backdrop-blur-xl dark:border-[#252830] dark:bg-[#151821]">
-      <div className="mb-4 shrink-0 px-2">
+    <>
+    {drawerOpen && (
+      <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setNavDrawerOpen(false)} />
+    )}
+    <aside
+      id={NAV_DRAWER_ID}
+      ref={asideRef}
+      {...(drawerOpen ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Navigation' } : {})}
+      className={`${drawerOpen ? 'fixed inset-y-0 left-0 z-50 flex shadow-2xl' : 'hidden'} h-full w-60 min-h-0 flex-col overflow-hidden border-r border-shell-border bg-shell-sidebar px-3 py-4 lg:static lg:z-auto lg:flex lg:shadow-none lg:bg-shell-sidebar/95 lg:backdrop-blur-xl`}
+    >
+      <div className="mb-4 flex shrink-0 items-center justify-between px-2">
         <RunLedgerLogo markSize={30} />
+        <button
+          type="button"
+          onClick={() => setNavDrawerOpen(false)}
+          aria-label="Close navigation"
+          className="rounded-lg p-1.5 text-slate-600 hover:bg-blue-50 hover:text-slate-900 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -96,7 +154,7 @@ export default function Sidebar() {
                       : 'text-slate-700 hover:bg-blue-50 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
                   }`}
                 >
-                  <AreaIcon className={`h-4 w-4 shrink-0 ${here ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500'}`} />
+                  <AreaIcon aria-hidden="true" className={`h-4 w-4 shrink-0 ${here ? 'text-blue-700 dark:text-blue-400' : 'text-slate-500'}`} />
                   <span>{area.label}</span>
                   <ChevronDown className={`ml-auto h-3 w-3 text-slate-400 transition-transform ${expanded ? '' : '-rotate-90'}`} aria-hidden="true" />
                 </button>
@@ -115,5 +173,6 @@ export default function Sidebar() {
         </nav>
       </div>
     </aside>
+    </>
   )
 }

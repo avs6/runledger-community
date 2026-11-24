@@ -150,8 +150,8 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Budget</label>
-            <select
+            <label htmlFor="budgetoverridespanel-budget" className="text-sm font-medium text-slate-700 dark:text-slate-300">Budget</label>
+            <select id="budgetoverridespanel-budget"
               value={selectedBudget}
               onChange={(e) => setSelectedBudget(e.target.value)}
               className="min-w-[280px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
@@ -248,7 +248,7 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                 No overrides for this budget yet.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-900/70">
                     <tr>

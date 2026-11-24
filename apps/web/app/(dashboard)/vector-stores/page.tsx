@@ -154,7 +154,7 @@ export default function VectorStoresPage() {
   return (
     <div className="space-y-3">
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/25">
             <Database className="h-5 w-5 text-white" />
@@ -164,7 +164,7 @@ export default function VectorStoresPage() {
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Register, monitor, and manage Qdrant-backed knowledge bases for RAG and semantic search.</p>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Agents', href: '/agents' },
             { label: 'Workflows', href: '/workflows' },
@@ -195,14 +195,14 @@ export default function VectorStoresPage() {
 
 
       {/* ── Tab bar ─────────────────────────────────────── */}
-      <div className="flex gap-0.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
+      <div className="flex gap-0.5 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
         {([
           { id: 'stores' as ViewTab, label: 'Collections', icon: <Database className="h-3.5 w-3.5" />, count: total },
           { id: 'register' as ViewTab, label: 'Register Store', icon: <Plus className="h-3.5 w-3.5" /> },
           { id: 'guide' as ViewTab, label: 'Setup Guide', icon: <BookOpen className="h-3.5 w-3.5" /> },
         ]).filter((t) => canWrite || t.id !== 'register').map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
               tab === t.id ? 'bg-white dark:bg-slate-900 text-cyan-700 dark:text-cyan-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}>
             {t.icon}{t.label}
@@ -311,23 +311,23 @@ export default function VectorStoresPage() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Collection name *</label>
-                  <input value={formName} onChange={e => setFormName(e.target.value)} placeholder="my-knowledge-base" className={inputCls} />
+                  <label htmlFor="vector-stores-collection-name" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Collection name *</label>
+                  <input id="vector-stores-collection-name" value={formName} onChange={e => setFormName(e.target.value)} placeholder="my-knowledge-base" className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Qdrant collection name *</label>
-                  <input value={formQdrant} onChange={e => setFormQdrant(e.target.value)} placeholder="kb_v1" className={inputCls} />
+                  <label htmlFor="vector-stores-qdrant-collection-name" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Qdrant collection name *</label>
+                  <input id="vector-stores-qdrant-collection-name" value={formQdrant} onChange={e => setFormQdrant(e.target.value)} placeholder="kb_v1" className={inputCls} />
                 </div>
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Description</label>
-                <input value={formDesc} onChange={e => setFormDesc(e.target.value)} placeholder="Knowledge base for customer support docs" className={inputCls} />
+                <label htmlFor="vector-stores-description" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Description</label>
+                <input id="vector-stores-description" value={formDesc} onChange={e => setFormDesc(e.target.value)} placeholder="Knowledge base for customer support docs" className={inputCls} />
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">Embedding model preset</label>
-                <div className="flex flex-wrap gap-1.5">
+                <p id="vector-stores-preset" className="block text-[10px] font-medium text-slate-600 dark:text-slate-400 mb-1">Embedding model preset</p>
+                <div role="group" aria-labelledby="vector-stores-preset" className="flex flex-wrap gap-1.5">
                   {EMBEDDING_PRESETS.map((p, i) => (
-                    <button key={i} onClick={() => applyPreset(i)}
+                    <button key={i} type="button" aria-pressed={formPreset === i} onClick={() => applyPreset(i)}
                       className={`rounded-lg px-2.5 py-1 text-[10px] font-medium transition ${formPreset === i ? 'bg-cyan-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
                       {p.label}{p.dims ? ` (${p.dims}d)` : ''}
                     </button>
@@ -337,20 +337,20 @@ export default function VectorStoresPage() {
               {EMBEDDING_PRESETS[formPreset].label === 'Custom' && (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Model name</label>
-                    <input value={formModel} onChange={e => setFormModel(e.target.value)} placeholder="my-embedding-model" className={inputCls} />
+                    <label htmlFor="vector-stores-model-name" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Model name</label>
+                    <input id="vector-stores-model-name" value={formModel} onChange={e => setFormModel(e.target.value)} placeholder="my-embedding-model" className={inputCls} />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Dimensions</label>
-                    <input type="number" value={formDims || ''} onChange={e => setFormDims(parseInt(e.target.value) || 0)} placeholder="384" className={inputCls} />
+                    <label htmlFor="vector-stores-dimensions" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Dimensions</label>
+                    <input id="vector-stores-dimensions" type="number" value={formDims || ''} onChange={e => setFormDims(parseInt(e.target.value) || 0)} placeholder="384" className={inputCls} />
                   </div>
                 </div>
               )}
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-1">Distance metric</label>
-                <div className="flex gap-2">
+                <p id="vector-stores-metric" className="block text-[10px] font-medium text-slate-600 dark:text-slate-400 mb-1">Distance metric</p>
+                <div role="group" aria-labelledby="vector-stores-metric" className="flex gap-2">
                   {DISTANCE_METRICS.map(m => (
-                    <button key={m.value} onClick={() => setFormMetric(m.value)}
+                    <button key={m.value} type="button" aria-pressed={formMetric === m.value} onClick={() => setFormMetric(m.value)}
                       className={`flex-1 rounded-lg border px-3 py-2 text-center transition ${formMetric === m.value
                         ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-cyan-300 dark:hover:border-cyan-700'}`}>
@@ -456,7 +456,7 @@ client.create_collection(
     "description": "Knowledge base for customer support"
   }'`}</pre>
                   </div>
-                  <div className="overflow-x-auto mt-2">
+                  <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto mt-2">
                     <table className="w-full text-[10px]">
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-700 text-[9px] font-semibold uppercase tracking-wider text-slate-500">

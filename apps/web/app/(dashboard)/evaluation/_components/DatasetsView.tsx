@@ -12,6 +12,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { DatasetEditor } from './DatasetEditor'
 import { FromRunsDialog } from './FromRunsDialog'
 import { num } from '@/lib/utils'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -177,20 +178,20 @@ export default function DatasetsView() {
 
       {/* Create modal */}
       {showCreate && canWrite && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <ModalFrame onClose={() => setShowCreate(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-xl bg-white dark:bg-gray-900 p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">New Dataset</h2>
-              <button onClick={() => setShowCreate(false)}><X className="h-5 w-5 text-gray-400" /></button>
+              <button aria-label="Close" onClick={() => setShowCreate(false)}><X aria-hidden="true" className="h-5 w-5 text-gray-400" /></button>
             </div>
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Name *</label>
-                <input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Customer Q&A" />
+                <label htmlFor="datasetsview-name" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Name *</label>
+                <input id="datasetsview-name" className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Customer Q&A" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Description</label>
-                <input className={inputCls} value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional" />
+                <label htmlFor="datasetsview-description" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Description</label>
+                <input id="datasetsview-description" className={inputCls} value={description} onChange={e => setDescription(e.target.value)} placeholder="Optional" />
               </div>
               <div>
                 <div className="flex gap-1 mb-2">
@@ -203,10 +204,10 @@ export default function DatasetsView() {
                 </div>
                 {inputMode === 'paste' && (
                   <>
-                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    <label htmlFor="datasetsview-items-csv-input-expected-output-or-json-" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
                       Items (CSV: input,expected_output — or JSON array)
                     </label>
-                    <textarea
+                    <textarea id="datasetsview-items-csv-input-expected-output-or-json-"
                       className={`${inputCls} h-32 resize-none font-mono`}
                       value={itemsText}
                       onChange={e => setItemsText(e.target.value)}
@@ -216,17 +217,17 @@ export default function DatasetsView() {
                 )}
                 {inputMode === 'upload' && (
                   <>
-                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Upload CSV or JSON file</label>
-                    <input type="file" accept=".csv,.json,.txt" onChange={handleFileUpload}
+                    <label htmlFor="datasetsview-upload-csv-or-json-file" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Upload CSV or JSON file</label>
+                    <input id="datasetsview-upload-csv-or-json-file" type="file" accept=".csv,.json,.txt" onChange={handleFileUpload}
                       className="block w-full text-sm text-gray-500 file:mr-4 file:rounded file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-indigo-900/30 dark:file:text-indigo-400" />
                     {itemsText && <p className="mt-1 text-xs text-green-600 dark:text-green-400">✓ File loaded — switch to Paste to review</p>}
                   </>
                 )}
                 {inputMode === 'url' && (
                   <>
-                    <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">File URL (HTTP/HTTPS or GitHub raw URL)</label>
+                    <label htmlFor="datasetsview-file-url-http-https-or-github-raw-url" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">File URL (HTTP/HTTPS or GitHub raw URL)</label>
                     <div className="flex gap-2">
-                      <input value={urlInput} onChange={e => setUrlInput(e.target.value)}
+                      <input id="datasetsview-file-url-http-https-or-github-raw-url" value={urlInput} onChange={e => setUrlInput(e.target.value)}
                         className={inputCls} placeholder="https://raw.githubusercontent.com/..." />
                       <button type="button" onClick={handleFetchUrl} disabled={fetching}
                         className="shrink-0 rounded border border-gray-300 dark:border-gray-600 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
@@ -245,7 +246,7 @@ export default function DatasetsView() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
 
@@ -265,26 +266,34 @@ export default function DatasetsView() {
             datasets.map(ds => (
               <div
                 key={ds.id}
-                onClick={() => setSelected(ds)}
-                className={`cursor-pointer rounded-xl border p-4 hover:border-indigo-500 transition-colors ${
+                className={`rounded-xl border p-4 hover:border-indigo-500 transition-colors ${
                   selected?.id === ds.id
                     ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/30'
                     : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <p className="font-medium text-sm text-gray-900 dark:text-gray-100 truncate">{ds.name}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(ds)}
+                    aria-pressed={selected?.id === ds.id}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <span className="block font-medium text-sm text-gray-900 dark:text-gray-100 truncate">{ds.name}</span>
+                    {ds.description && <span className="block text-xs text-gray-600 dark:text-gray-400 mt-0.5 truncate">{ds.description}</span>}
+                    <span className="block text-xs text-indigo-700 dark:text-indigo-300 mt-1">{ds.item_count} items</span>
+                  </button>
                   {canWrite && (
                     <button
-                      onClick={e => { e.stopPropagation(); handleDelete(ds.id) }}
-                      className="text-red-400 hover:text-red-600 ml-2"
+                      type="button"
+                      onClick={() => handleDelete(ds.id)}
+                      aria-label={`Delete dataset ${ds.name}`}
+                      className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
-                {ds.description && <p className="text-xs text-gray-500 mt-0.5 truncate">{ds.description}</p>}
-                <p className="text-xs text-indigo-500 mt-1">{ds.item_count} items</p>
               </div>
             ))
           )}

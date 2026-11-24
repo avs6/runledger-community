@@ -14,6 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { PALETTE } from '@/lib/tokens'
 
 interface Props {
   items: ModelSpend[]
@@ -37,12 +38,12 @@ export default function SpendByModelChart({ items }: Props) {
   useEffect(() => { setMounted(true) }, [])
 
   const isDark = mounted && resolvedTheme === 'dark'
-  const gridColor = isDark ? '#374151' : '#e5e7eb'
-  const tickColor = isDark ? '#9ca3af' : '#6b7280'
+  const gridColor = isDark ? PALETTE.gray700 : PALETTE.gray200
+  const tickColor = isDark ? PALETTE.gray400 : PALETTE.gray500
   const tooltipStyle = {
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-    color: isDark ? '#f3f4f6' : '#111827',
+    backgroundColor: isDark ? PALETTE.gray800 : PALETTE.white,
+    border: `1px solid ${isDark ? PALETTE.gray700 : PALETTE.gray200}`,
+    color: isDark ? PALETTE.gray100 : PALETTE.gray900,
     fontSize: 12,
   }
 
@@ -91,8 +92,8 @@ export default function SpendByModelChart({ items }: Props) {
           contentStyle={tooltipStyle}
         />
         <Legend wrapperStyle={{ fontSize: 11, color: tickColor }} />
-        <Bar dataKey="input" name="Input" stackId="a" fill="#6366f1" />
-        <Bar dataKey="output" name="Output" stackId="a" fill="#a5b4fc" />
+        <Bar dataKey="input" name="Input" stackId="a" fill={PALETTE.indigo500} />
+        <Bar dataKey="output" name="Output" stackId="a" fill={PALETTE.indigo300} />
       </BarChart>
     </ResponsiveContainer>
   )

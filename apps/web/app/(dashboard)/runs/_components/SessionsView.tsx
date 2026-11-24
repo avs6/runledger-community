@@ -87,10 +87,10 @@ export default function SessionsView({
           <input type="hidden" name="tab" value="sessions" />
           <div className="grid gap-3 lg:grid-cols-6">
             <div className="lg:col-span-2">
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Search</label>
+              <label htmlFor="sessionsview-search" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Search</label>
               <div className="relative mt-1">
                 <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
+                <input id="sessionsview-search"
                   name="q"
                   defaultValue={searchParams?.q ?? ''}
                   placeholder="Session ID or user..."
@@ -100,8 +100,8 @@ export default function SessionsView({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">End user</label>
-              <input
+              <label htmlFor="sessionsview-end-user" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">End user</label>
+              <input id="sessionsview-end-user"
                 name="end_user_id"
                 defaultValue={searchParams?.end_user_id ?? ''}
                 placeholder="user ID"
@@ -110,10 +110,10 @@ export default function SessionsView({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">API Key</label>
+              <label htmlFor="sessionsview-api-key" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">API Key</label>
               <div className="relative mt-1">
                 <KeyRound className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
+                <input id="sessionsview-api-key"
                   name="api_key_id"
                   defaultValue={searchParams?.api_key_id ?? ''}
                   placeholder="key_abc..."
@@ -123,8 +123,8 @@ export default function SessionsView({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Time</label>
-              <select
+              <label htmlFor="sessionsview-time" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Time</label>
+              <select id="sessionsview-time"
                 name="time"
                 defaultValue={timePreset}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
@@ -137,8 +137,8 @@ export default function SessionsView({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Min turns</label>
-              <input
+              <label htmlFor="sessionsview-min-turns" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Min turns</label>
+              <input id="sessionsview-min-turns"
                 type="number"
                 min={1}
                 name="min_turns"
@@ -149,8 +149,8 @@ export default function SessionsView({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Min cost</label>
-              <input
+              <label htmlFor="sessionsview-min-cost" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Min cost</label>
+              <input id="sessionsview-min-cost"
                 type="number"
                 step="0.0001"
                 min={0}
@@ -164,8 +164,8 @@ export default function SessionsView({
 
           <div className="grid gap-3 lg:grid-cols-6">
             <div>
-              <label className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Max cost</label>
-              <input
+              <label htmlFor="sessionsview-max-cost" className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Max cost</label>
+              <input id="sessionsview-max-cost"
                 type="number"
                 step="0.0001"
                 min={0}

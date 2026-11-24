@@ -336,11 +336,11 @@ export default function RunFilters() {
               {CHIP_LABELS[key] ?? key}
             </span>
             <span>{display}</span>
-            <button
+            <button aria-label="Remove"
               onClick={() => removeChip(key)}
               className="ml-0.5 rounded-full opacity-60 hover:opacity-100 transition-opacity"
             >
-              <X className="h-3 w-3" />
+              <X aria-hidden="true" className="h-3 w-3" />
             </button>
           </span>
         ))}
@@ -567,7 +567,7 @@ export default function RunFilters() {
         {isCustom && (
           <div className="ml-1 flex items-center gap-1.5">
             <span className="text-xs text-muted-foreground">from</span>
-            <input
+            <input aria-label="From param"
               type="datetime-local"
               step="1"
               className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
@@ -575,7 +575,7 @@ export default function RunFilters() {
               onBlur={e => { if (e.target.value) updateParam('from', new Date(e.target.value).toISOString()) }}
             />
             <span className="text-xs text-muted-foreground">to</span>
-            <input
+            <input aria-label="To param"
               type="datetime-local"
               step="1"
               className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"

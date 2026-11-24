@@ -51,11 +51,17 @@ export default async function DashboardLayout({
     <ThemeProvider>
       <SessionProvider session={session}>
         <PasswordChangeGate />
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-blue-800 focus:shadow-lg dark:focus:bg-slate-900 dark:focus:text-blue-200"
+        >
+          Skip to main content
+        </a>
         <div className="flex h-screen overflow-hidden bg-transparent">
           <Sidebar />
-          <div className="flex flex-1 flex-col overflow-hidden">
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <TopBar />
-            <main className="flex-1 overflow-auto p-4 text-[15px] sm:p-6">
+            <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-auto p-3 text-[15px] focus:outline-none sm:p-6">
               <div className="mx-auto w-full max-w-[1600px]">
                 <Suspense fallback={null}>
                   <AreaNav />

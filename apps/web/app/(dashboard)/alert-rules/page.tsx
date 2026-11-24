@@ -9,6 +9,7 @@ import { useRole } from '@/components/rbac/useRole'
 import { Building2, Radio, Link2, Layers } from 'lucide-react'
 import { listAlertRules, createAlertRule, updateAlertRule, deleteAlertRule, listAlertHistory, emailAnalyticsReport } from '@/lib/api'
 import type { AlertRule, AlertFiring } from '@/types/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -182,8 +183,8 @@ export default function AlertRulesPage() {
 
 
       <form onSubmit={handleCreateAlert} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <input className={inputCls} placeholder="Rule name (e.g. High error rate)" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
-        <select className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
+        <input aria-label="Rule name (e.g. High error rate)" className={inputCls} placeholder="Rule name (e.g. High error rate)" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
+        <select aria-label="New alert metric" className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
           <option value="error_rate">Error Rate</option>
           <option value="p95_latency">P95 Latency (ms)</option>
           <option value="avg_score">Avg Score</option>
@@ -194,14 +195,14 @@ export default function AlertRulesPage() {
           <option value="budget_breach_count">Budget Breach Count</option>
         </select>
         <div className="flex gap-2">
-          <select className={`${inputCls} w-24`} value={newAlertOperator} onChange={(e) => setNewAlertOperator(e.target.value)}>
+          <select aria-label="New alert operator" className={`${inputCls} w-24`} value={newAlertOperator} onChange={(e) => setNewAlertOperator(e.target.value)}>
             <option value="gt">&gt; (above)</option>
             <option value="lt">&lt; (below)</option>
           </select>
-          <input className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
+          <input aria-label="Threshold" className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
         </div>
         <div className="flex items-center gap-2">
-          <input className={`${inputCls} w-24`} type="number" min="5" max="1440" placeholder="60" value={newAlertWindow} onChange={(e) => setNewAlertWindow(e.target.value)} />
+          <input aria-label="New alert window" className={`${inputCls} w-24`} type="number" min="5" max="1440" placeholder="60" value={newAlertWindow} onChange={(e) => setNewAlertWindow(e.target.value)} />
           <span className="text-sm text-slate-600">min window</span>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -221,7 +222,7 @@ export default function AlertRulesPage() {
       {alertRules.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-600">
               <tr>
@@ -267,7 +268,7 @@ export default function AlertRulesPage() {
       {alertHistory.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-medium text-slate-800">Recent Firings</h3>
-          <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
+          <div role="region" aria-label="Recent Firings (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 uppercase text-slate-600">
                 <tr>
@@ -306,7 +307,7 @@ export default function AlertRulesPage() {
         </button>
       </div>
       {editingRuleId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <ModalFrame onClose={resetEditing} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <div>
               <h2 className="text-lg font-semibold text-slate-950 dark:text-white">Edit alert rule</h2>
@@ -315,8 +316,8 @@ export default function AlertRulesPage() {
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <input className={inputCls} value={editAlertName} onChange={(e) => setEditAlertName(e.target.value)} />
-              <select className={inputCls} value={editAlertMetric} onChange={(e) => setEditAlertMetric(e.target.value)}>
+              <input aria-label="Edit alert name" className={inputCls} value={editAlertName} onChange={(e) => setEditAlertName(e.target.value)} />
+              <select aria-label="Edit alert metric" className={inputCls} value={editAlertMetric} onChange={(e) => setEditAlertMetric(e.target.value)}>
                 <option value="error_rate">Error Rate</option>
                 <option value="p95_latency">P95 Latency (ms)</option>
                 <option value="avg_score">Avg Score</option>
@@ -327,14 +328,14 @@ export default function AlertRulesPage() {
                 <option value="budget_breach_count">Budget Breach Count</option>
               </select>
               <div className="flex gap-2">
-                <select className={`${inputCls} w-24`} value={editAlertOperator} onChange={(e) => setEditAlertOperator(e.target.value)}>
+                <select aria-label="Edit alert operator" className={`${inputCls} w-24`} value={editAlertOperator} onChange={(e) => setEditAlertOperator(e.target.value)}>
                   <option value="gt">&gt; (above)</option>
                   <option value="lt">&lt; (below)</option>
                 </select>
-                <input className={`${inputCls} flex-1`} type="number" step="any" min="0" value={editAlertThreshold} onChange={(e) => setEditAlertThreshold(e.target.value)} />
+                <input aria-label="Edit alert threshold" className={`${inputCls} flex-1`} type="number" step="any" min="0" value={editAlertThreshold} onChange={(e) => setEditAlertThreshold(e.target.value)} />
               </div>
               <div className="flex items-center gap-2">
-                <input className={`${inputCls} w-24`} type="number" min="5" max="1440" value={editAlertWindow} onChange={(e) => setEditAlertWindow(e.target.value)} />
+                <input aria-label="Edit alert window" className={`${inputCls} w-24`} type="number" min="5" max="1440" value={editAlertWindow} onChange={(e) => setEditAlertWindow(e.target.value)} />
                 <span className="text-sm text-slate-600">min window</span>
               </div>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -351,7 +352,7 @@ export default function AlertRulesPage() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   )

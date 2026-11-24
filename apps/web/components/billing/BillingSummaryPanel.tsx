@@ -76,7 +76,7 @@ export default function BillingSummaryPanel({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <select aria-label="Months"
             value={months}
             onChange={(e) => setMonths(Number(e.target.value))}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-white"

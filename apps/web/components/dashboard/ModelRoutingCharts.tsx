@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { PALETTE } from '@/lib/tokens'
 
 export interface ModelTimelinePoint {
   period: string
@@ -72,8 +73,8 @@ export function StackedResourceTimeline({
     <ResponsiveContainer width="100%" height={300}>
       <BarChart data={data} margin={{ top: 16, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="rgba(15,23,42,0.06)" vertical={false} />
-        <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} width={44} />
+        <XAxis dataKey="period" tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} />
+        <YAxis tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} width={44} />
         <Tooltip
           content={({ active, label, payload }) => {
             if (!active || !payload?.length) return null
@@ -110,10 +111,10 @@ export function StackedResourceTimeline({
               </div>
             )
           }}
-          contentStyle={{ borderRadius: 12, border: '1px solid #dbe3ee', boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
+          contentStyle={{ borderRadius: 12, border: `1px solid ${PALETTE.mist200}`, boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
         />
         {keys.map((key) => (
-          <Bar key={key} dataKey={key} stackId="models" fill={colors[key] ?? '#64748b'} radius={[4, 4, 0, 0]} />
+          <Bar key={key} dataKey={key} stackId="models" fill={colors[key] ?? PALETTE.slate500} radius={[4, 4, 0, 0]} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -170,13 +171,13 @@ export function ModelQualityCostBars({ data }: { data: QualityCostPoint[] }) {
     <ResponsiveContainer width="100%" height={300}>
       <BarChart data={data} layout="vertical" margin={{ top: 8, right: 18, left: 8, bottom: 0 }}>
         <CartesianGrid stroke="rgba(15,23,42,0.06)" horizontal={false} />
-        <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} tickFormatter={money} />
-        <YAxis type="category" dataKey="model" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} width={140} />
+        <XAxis type="number" tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} tickFormatter={money} />
+        <YAxis type="category" dataKey="model" tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} width={140} />
         <Tooltip
           formatter={(value: unknown, name: unknown) => [name === 'latency' ? `${Number(value).toFixed(0)}ms` : money(Number(value)), String(name ?? '')]}
-          contentStyle={{ borderRadius: 12, border: '1px solid #dbe3ee', boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
+          contentStyle={{ borderRadius: 12, border: `1px solid ${PALETTE.mist200}`, boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
         />
-        <Bar dataKey="cost" fill="#2563eb" radius={[0, 8, 8, 0]} maxBarSize={20} name="cost" />
+        <Bar dataKey="cost" fill={PALETTE.blue600} radius={[0, 8, 8, 0]} maxBarSize={20} name="cost" />
       </BarChart>
     </ResponsiveContainer>
   )

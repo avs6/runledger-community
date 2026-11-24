@@ -14,6 +14,7 @@ import { num } from '@/lib/utils'
 import { RelatedPanel } from '@/components/context/RelatedPanel'
 import { PromotionPanel } from './_components/PromotionPanel'
 import { PromptDiffView } from './_components/PromptDiffView'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500'
@@ -246,7 +247,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
 
       {/* Edit modal */}
       {editingVersion && canWrite && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <ModalFrame onClose={() => setEditingVersion(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-2xl rounded-xl bg-white dark:bg-gray-900 p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
@@ -255,20 +256,20 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
               <button aria-label="Close editor" onClick={() => setEditingVersion(null)}><X className="h-5 w-5 text-gray-400" /></button>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Content</label>
-              <textarea
+              <label htmlFor="name-content" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Content</label>
+              <textarea id="name-content"
                 className={`${inputCls} h-48 resize-y font-mono`}
                 value={editContent}
                 onChange={e => setEditContent(e.target.value)}
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Commit message</label>
-              <input className={inputCls} value={editMsg} onChange={e => setEditMsg(e.target.value)} />
+              <label htmlFor="name-commit-message" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Commit message</label>
+              <input id="name-commit-message" className={inputCls} value={editMsg} onChange={e => setEditMsg(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Environment</label>
-              <select aria-label="Environment for the new version" className={inputCls} value={editEnv} onChange={e => setEditEnv(e.target.value)}>
+              <label htmlFor="name-environment" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Environment</label>
+              <select id="name-environment" aria-label="Environment for the new version" className={inputCls} value={editEnv} onChange={e => setEditEnv(e.target.value)}>
                 <option value="dev">dev</option>
                 <option value="staging">staging</option>
               </select>
@@ -285,7 +286,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* New version form */}
@@ -301,7 +302,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                   Content <span className="text-red-500">*</span>
                   <span className="ml-1 text-gray-400 font-normal">(use {'{{variable}}'} for placeholders)</span>
                 </label>
-                <textarea
+                <textarea aria-label="Prompt template"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   rows={6}
@@ -312,20 +313,20 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Commit Message</label>
-                  <input value={commitMsg} onChange={(e) => setCommitMsg(e.target.value)} placeholder="Improve tone" className={inputCls} />
+                  <label htmlFor="name-commit-message-2" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Commit Message</label>
+                  <input id="name-commit-message-2" value={commitMsg} onChange={(e) => setCommitMsg(e.target.value)} placeholder="Improve tone" className={inputCls} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Environment</label>
-                  <select aria-label="Environment" value={versionEnv} onChange={(e) => setVersionEnv(e.target.value)} className={inputCls}>
+                  <label htmlFor="name-environment-2" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Environment</label>
+                  <select id="name-environment-2" aria-label="Environment" value={versionEnv} onChange={(e) => setVersionEnv(e.target.value)} className={inputCls}>
                     <option value="dev">dev</option>
                     <option value="staging">staging</option>
                   </select>
                   <p className="mt-1 text-xs text-gray-400">Production needs an approved promotion.</p>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Model Hint</label>
-                  <input value={modelHint} onChange={(e) => setModelHint(e.target.value)} placeholder="gpt-4o-mini" className={inputCls} />
+                  <label htmlFor="name-model-hint" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Model Hint</label>
+                  <input id="name-model-hint" value={modelHint} onChange={(e) => setModelHint(e.target.value)} placeholder="gpt-4o-mini" className={inputCls} />
                 </div>
               </div>
               <div className="flex gap-2">
@@ -404,11 +405,11 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                             {isExpanded ? 'Hide content' : 'Show full content'}
                           </button>
                           {isExpanded ? (
-                            <pre className="mt-2 rounded bg-gray-50 dark:bg-gray-800 p-3 text-xs font-mono text-gray-700 dark:text-gray-300 overflow-auto max-h-96 whitespace-pre-wrap border border-gray-200 dark:border-gray-700">
+                            <pre tabIndex={0} className="mt-2 rounded bg-gray-50 dark:bg-gray-800 p-3 text-xs font-mono text-gray-700 dark:text-gray-300 overflow-auto max-h-96 whitespace-pre-wrap border border-gray-200 dark:border-gray-700">
                               {v.content}
                             </pre>
                           ) : (
-                            <pre className="mt-1 rounded bg-gray-50 dark:bg-gray-800 p-2 text-xs font-mono text-gray-700 dark:text-gray-300 overflow-auto max-h-24 whitespace-pre-wrap">
+                            <pre tabIndex={0} className="mt-1 rounded bg-gray-50 dark:bg-gray-800 p-2 text-xs font-mono text-gray-700 dark:text-gray-300 overflow-auto max-h-24 whitespace-pre-wrap">
                               {v.content.length > 200 ? v.content.slice(0, 200) + '…' : v.content}
                             </pre>
                           )}

@@ -2,6 +2,8 @@ import Link from 'next/link'
 import UsageView from './_components/UsageView'
 import EngineeringView from './_components/EngineeringView'
 import ScorecardsView from './_components/ScorecardsView'
+import { tabPanelProps } from '@/components/ui/tablist'
+import { TabLink } from '@/components/ui/tab-link'
 
 /**
  * Model Usage, Scorecards and Engineering were three pages over the same model telemetry
@@ -33,11 +35,12 @@ export default function ModelUsagePage({ searchParams = {} }: PageProps) {
     <div className="space-y-4">
       <div role="tablist" aria-label="Model usage views" className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800/50">
         {TABS.map((t) => (
-          <Link
+          <TabLink
             key={t.id}
             href={hrefFor(t.id)}
-            role="tab"
-            aria-selected={tab === t.id}
+            prefix="model-usage"
+            tabKey={t.id}
+            selected={tab === t.id}
             className={`flex-1 rounded-lg px-3 py-1.5 text-center text-xs font-semibold transition-all ${
               tab === t.id
                 ? 'bg-white text-blue-700 shadow-sm dark:bg-slate-900 dark:text-blue-300'
@@ -45,12 +48,14 @@ export default function ModelUsagePage({ searchParams = {} }: PageProps) {
             }`}
           >
             {t.label}
-          </Link>
+          </TabLink>
         ))}
       </div>
-      {tab === 'usage' && <UsageView searchParams={searchParams} />}
-      {tab === 'scorecards' && <ScorecardsView />}
-      {tab === 'engineering' && <EngineeringView searchParams={searchParams} />}
+      <div {...tabPanelProps('model-usage', tab)} className="focus:outline-none">
+        {tab === 'usage' && <UsageView searchParams={searchParams} />}
+        {tab === 'scorecards' && <ScorecardsView />}
+        {tab === 'engineering' && <EngineeringView searchParams={searchParams} />}
+      </div>
     </div>
   )
 }

@@ -18,31 +18,35 @@
   --orb-2: rgba(203, 213, 225, 0.18);
   --orb-3: rgba(226, 232, 240, 0.20);
 
+  /* Semantic colours are used as text (text-status-*) and as tinted fills (bg-status-* /10).
+     Values meet WCAG 2.1 AA as text: 4.5:1 on white, the page background and the tertiary
+     surface in light mode; on card, secondary and tertiary surfaces in dark mode (review W2-B). */
+
   /* ── Scope visual language ── */
-  --scope-platform: 215 16% 47%;
-  --scope-organization: 213 68% 46%;
+  --scope-platform: 215 18% 42%;
+  --scope-organization: 213 68% 40%;
   --scope-workspace: 245 58% 51%;
   --scope-access-group: 263 70% 50%;
-  --scope-api-key: 38 92% 50%;
+  --scope-api-key: 30 90% 33%;
 
   /* ── Status semantics ── */
-  --status-success: 152 69% 31%;
-  --status-warning: 38 92% 50%;
-  --status-error: 0 84% 58%;
-  --status-info: 213 68% 46%;
-  --status-neutral: 215 16% 47%;
+  --status-success: 152 72% 26%;
+  --status-warning: 30 90% 33%;
+  --status-error: 0 74% 42%;
+  --status-info: 213 68% 40%;
+  --status-neutral: 215 18% 42%;
 
   /* ── Severity ── */
-  --severity-low: 215 16% 47%;
-  --severity-medium: 38 92% 50%;
-  --severity-high: 24 95% 53%;
-  --severity-critical: 0 84% 58%;
+  --severity-low: 215 18% 42%;
+  --severity-medium: 30 90% 33%;
+  --severity-high: 20 90% 38%;
+  --severity-critical: 0 74% 42%;
 
   /* ── Runtime ── */
-  --runtime-active: 152 69% 31%;
-  --runtime-degraded: 38 92% 50%;
-  --runtime-down: 0 84% 58%;
-  --runtime-maintenance: 213 68% 46%;
+  --runtime-active: 152 72% 26%;
+  --runtime-degraded: 30 90% 33%;
+  --runtime-down: 0 74% 42%;
+  --runtime-maintenance: 213 68% 40%;
 
   /* ── Density ── */
   --row-height: 48px;
@@ -55,27 +59,27 @@
   --orb-2: rgba(100, 116, 139, 0.03);
   --orb-3: rgba(71, 85, 105, 0.02);
 
-  --scope-platform: 215 20% 60%;
-  --scope-organization: 217 72% 60%;
-  --scope-workspace: 245 58% 65%;
-  --scope-access-group: 263 70% 65%;
+  --scope-platform: 215 20% 66%;
+  --scope-organization: 217 80% 68%;
+  --scope-workspace: 245 70% 74%;
+  --scope-access-group: 263 75% 74%;
   --scope-api-key: 38 85% 58%;
 
   --status-success: 152 60% 45%;
   --status-warning: 38 85% 58%;
-  --status-error: 0 72% 58%;
-  --status-info: 217 72% 60%;
-  --status-neutral: 215 20% 60%;
+  --status-error: 0 85% 72%;
+  --status-info: 217 80% 68%;
+  --status-neutral: 215 20% 66%;
 
-  --severity-low: 215 20% 60%;
+  --severity-low: 215 20% 66%;
   --severity-medium: 38 85% 58%;
   --severity-high: 24 85% 60%;
-  --severity-critical: 0 72% 58%;
+  --severity-critical: 0 85% 72%;
 
   --runtime-active: 152 60% 45%;
   --runtime-degraded: 38 85% 58%;
-  --runtime-down: 0 72% 58%;
-  --runtime-maintenance: 217 72% 60%;
+  --runtime-down: 0 85% 72%;
+  --runtime-maintenance: 217 80% 68%;
 }
 
 [data-density="compact"] {
@@ -95,13 +99,15 @@
     --popover-foreground: 222 47% 10%;
     --primary: 213 68% 42%;
     --primary-foreground: 0 0% 100%;
+    /* Primary used as text (links, active tabs, mapped violet text); same as primary in light. */
+    --primary-text: 213 68% 40%;
     --secondary: 210 22% 92%;
     --secondary-foreground: 222 47% 14%;
     --muted: 210 24% 93%;
-    --muted-foreground: 219 14% 44%;
+    --muted-foreground: 219 16% 40%;
     --accent: 213 46% 91%;
     --accent-foreground: 222 47% 10%;
-    --destructive: 0 84% 58%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 98%;
     --border: 212 20% 86%;
     --input: 212 20% 86%;
@@ -128,7 +134,13 @@
     --input-bg: 0 0% 100% / 0.86;
     --input-text: 222 47% 10%;
     --input-border: 212 22% 80%;
-    --input-placeholder: 215 16% 47%;
+    --input-placeholder: 215 18% 42%;
+
+    /* ── App shell ── */
+    --shell: 210 40% 98%;
+    --shell-sidebar: 210 38% 95%;
+    --shell-raised: 210 40% 98%;
+    --shell-border: 214 32% 91%;
   }
 
   .dark {
@@ -139,19 +151,21 @@
     --card-foreground: 210 17% 93%;
     --popover: 220 14% 12%;
     --popover-foreground: 210 17% 93%;
-    --primary: 217 72% 56%;
+    /* Darker than before so white text on primary buttons meets 4.5:1; text uses --primary-text. */
+    --primary: 217 72% 50%;
     --primary-foreground: 0 0% 100%;
+    --primary-text: 217 85% 72%;
     --secondary: 220 12% 18%;
     --secondary-foreground: 210 17% 88%;
     --muted: 220 12% 17%;
-    --muted-foreground: 215 14% 55%;
+    --muted-foreground: 215 16% 68%;
     --accent: 217 40% 20%;
     --accent-foreground: 210 17% 93%;
-    --destructive: 0 62% 52%;
+    --destructive: 0 65% 48%;
     --destructive-foreground: 0 0% 98%;
     --border: 220 10% 20%;
     --input: 220 10% 20%;
-    --ring: 217 72% 56%;
+    --ring: 217 85% 65%;
     --chart-1: 217 72% 56%;
     --chart-2: 173 58% 42%;
     --chart-3: 38 85% 55%;
@@ -170,7 +184,12 @@
     --input-bg: 220 13% 15% / 0.95;
     --input-text: 210 17% 93%;
     --input-border: 220 10% 24%;
-    --input-placeholder: 215 14% 45%;
+    --input-placeholder: 215 14% 62%;
+
+    --shell: 225 22% 11%;
+    --shell-sidebar: 225 22% 11%;
+    --shell-raised: 228 18% 13%;
+    --shell-border: 225 13% 17%;
   }
 
   * {
@@ -389,7 +408,7 @@
   .text-violet-600,
   .dark .dark\:text-violet-400,
   .dark .dark\:text-violet-300 {
-    color: hsl(var(--primary)) !important;
+    color: hsl(var(--primary-text)) !important;
   }
 
   .bg-violet-100,
@@ -476,7 +495,7 @@
   }
 
   .dark main .text-slate-500 {
-    color: hsl(215 14% 50%) !important;
+    color: hsl(215 14% 62%) !important;
   }
 
   /* Gray text (used by some pages) */
@@ -552,6 +571,193 @@
     color: hsl(var(--input-text)) !important;
     border-color: hsl(var(--input-border)) !important;
   }
+}
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7, review W2-B). Many components set
+   focus:outline-none with a faint ring; this outline wins so keyboard focus is always visible
+   (3:1 against light and dark surfaces via --ring). Mouse focus is unaffected (:focus-visible).
+   Elements focused only programmatically (tabindex="-1", e.g. <main> after the skip link) are excluded. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid hsl(var(--ring)) !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* -- Contrast-safe text (WCAG 2.1 AA, review W2-B) ------------------------------------
+   Pages use Tailwind palette classes directly. These remaps lift the shades that fall below
+   4.5:1 to the nearest passing shade: light mode against white and slate-100, dark mode
+   against the card and tertiary surfaces; white text on mid-tone fills gets a darker fill.
+   Generated from the Tailwind palette; keep in sync with docs/accessibility/wcag-checklist.md. */
+html:not(.dark) main .text-slate-400:not(:hover), html:not(.dark) main .text-gray-400:not(:hover),
+html:not(.dark) main .text-slate-500:not(:hover), html:not(.dark) main .text-gray-500:not(:hover),
+html:not(.dark) [role="dialog"] .text-slate-400:not(:hover), html:not(.dark) [role="dialog"] .text-slate-500:not(:hover) {
+  color: hsl(var(--muted-foreground)) !important;
+}
+html:not(.dark) main .placeholder\:text-slate-400::placeholder, html:not(.dark) main .placeholder\:text-gray-400::placeholder {
+  color: hsl(var(--input-placeholder)) !important;
+}
+.dark .dark\:text-slate-500, .dark .dark\:text-slate-600, .dark .dark\:text-gray-600,
+.dark main .text-slate-400:not(:hover), .dark main .text-gray-400:not(:hover), .dark [role="dialog"] .text-slate-500:not(:hover) {
+  color: hsl(var(--muted-foreground)) !important;
+}
+html:not(.dark) .text-red-400:not(:hover) { color: #b91c1c; } /* red-700 */
+html:not(.dark) .text-red-500:not(:hover) { color: #b91c1c; } /* red-700 */
+html:not(.dark) .text-red-600:not(:hover) { color: #b91c1c; } /* red-700 */
+html:not(.dark) .text-orange-400:not(:hover) { color: #c2410c; } /* orange-700 */
+html:not(.dark) .text-orange-500:not(:hover) { color: #c2410c; } /* orange-700 */
+html:not(.dark) .text-orange-600:not(:hover) { color: #c2410c; } /* orange-700 */
+html:not(.dark) .text-amber-400:not(:hover) { color: #b45309; } /* amber-700 */
+html:not(.dark) .text-amber-500:not(:hover) { color: #b45309; } /* amber-700 */
+html:not(.dark) .text-amber-600:not(:hover) { color: #b45309; } /* amber-700 */
+html:not(.dark) .text-yellow-400:not(:hover) { color: #854d0e; } /* yellow-800 */
+html:not(.dark) .text-yellow-500:not(:hover) { color: #854d0e; } /* yellow-800 */
+html:not(.dark) .text-yellow-600:not(:hover) { color: #854d0e; } /* yellow-800 */
+html:not(.dark) .text-lime-400:not(:hover) { color: #4d7c0f; } /* lime-700 */
+html:not(.dark) .text-lime-500:not(:hover) { color: #4d7c0f; } /* lime-700 */
+html:not(.dark) .text-lime-600:not(:hover) { color: #4d7c0f; } /* lime-700 */
+html:not(.dark) .text-green-400:not(:hover) { color: #15803d; } /* green-700 */
+html:not(.dark) .text-green-500:not(:hover) { color: #15803d; } /* green-700 */
+html:not(.dark) .text-green-600:not(:hover) { color: #15803d; } /* green-700 */
+html:not(.dark) .text-emerald-400:not(:hover) { color: #047857; } /* emerald-700 */
+html:not(.dark) .text-emerald-500:not(:hover) { color: #047857; } /* emerald-700 */
+html:not(.dark) .text-emerald-600:not(:hover) { color: #047857; } /* emerald-700 */
+html:not(.dark) .text-teal-400:not(:hover) { color: #0f766e; } /* teal-700 */
+html:not(.dark) .text-teal-500:not(:hover) { color: #0f766e; } /* teal-700 */
+html:not(.dark) .text-teal-600:not(:hover) { color: #0f766e; } /* teal-700 */
+html:not(.dark) .text-cyan-400:not(:hover) { color: #0e7490; } /* cyan-700 */
+html:not(.dark) .text-cyan-500:not(:hover) { color: #0e7490; } /* cyan-700 */
+html:not(.dark) .text-cyan-600:not(:hover) { color: #0e7490; } /* cyan-700 */
+html:not(.dark) .text-sky-400:not(:hover) { color: #0369a1; } /* sky-700 */
+html:not(.dark) .text-sky-500:not(:hover) { color: #0369a1; } /* sky-700 */
+html:not(.dark) .text-sky-600:not(:hover) { color: #0369a1; } /* sky-700 */
+html:not(.dark) .text-blue-400:not(:hover) { color: #2563eb; } /* blue-600 */
+html:not(.dark) .text-blue-500:not(:hover) { color: #2563eb; } /* blue-600 */
+html:not(.dark) .text-indigo-400:not(:hover) { color: #4f46e5; } /* indigo-600 */
+html:not(.dark) .text-indigo-500:not(:hover) { color: #4f46e5; } /* indigo-600 */
+html:not(.dark) .text-violet-400:not(:hover) { color: #7c3aed; } /* violet-600 */
+html:not(.dark) .text-violet-500:not(:hover) { color: #7c3aed; } /* violet-600 */
+html:not(.dark) .text-purple-400:not(:hover) { color: #9333ea; } /* purple-600 */
+html:not(.dark) .text-purple-500:not(:hover) { color: #9333ea; } /* purple-600 */
+html:not(.dark) .text-fuchsia-400:not(:hover) { color: #a21caf; } /* fuchsia-700 */
+html:not(.dark) .text-fuchsia-500:not(:hover) { color: #a21caf; } /* fuchsia-700 */
+html:not(.dark) .text-fuchsia-600:not(:hover) { color: #a21caf; } /* fuchsia-700 */
+html:not(.dark) .text-pink-400:not(:hover) { color: #be185d; } /* pink-700 */
+html:not(.dark) .text-pink-500:not(:hover) { color: #be185d; } /* pink-700 */
+html:not(.dark) .text-pink-600:not(:hover) { color: #be185d; } /* pink-700 */
+html:not(.dark) .text-rose-400:not(:hover) { color: #be123c; } /* rose-700 */
+html:not(.dark) .text-rose-500:not(:hover) { color: #be123c; } /* rose-700 */
+html:not(.dark) .text-rose-600:not(:hover) { color: #be123c; } /* rose-700 */
+.dark .text-red-500:not([class*="dark:text-"]):not(:hover) { color: #f87171; } /* red-400 */
+.dark .text-red-600:not([class*="dark:text-"]):not(:hover) { color: #f87171; } /* red-400 */
+.dark .text-red-700:not([class*="dark:text-"]):not(:hover) { color: #f87171; } /* red-400 */
+.dark .text-orange-600:not([class*="dark:text-"]):not(:hover) { color: #fb923c; } /* orange-400 */
+.dark .text-orange-700:not([class*="dark:text-"]):not(:hover) { color: #fb923c; } /* orange-400 */
+.dark .text-amber-600:not([class*="dark:text-"]):not(:hover) { color: #fbbf24; } /* amber-400 */
+.dark .text-amber-700:not([class*="dark:text-"]):not(:hover) { color: #fbbf24; } /* amber-400 */
+.dark .text-yellow-600:not([class*="dark:text-"]):not(:hover) { color: #facc15; } /* yellow-400 */
+.dark .text-yellow-700:not([class*="dark:text-"]):not(:hover) { color: #facc15; } /* yellow-400 */
+.dark .text-lime-600:not([class*="dark:text-"]):not(:hover) { color: #a3e635; } /* lime-400 */
+.dark .text-lime-700:not([class*="dark:text-"]):not(:hover) { color: #a3e635; } /* lime-400 */
+.dark .text-green-600:not([class*="dark:text-"]):not(:hover) { color: #4ade80; } /* green-400 */
+.dark .text-green-700:not([class*="dark:text-"]):not(:hover) { color: #4ade80; } /* green-400 */
+.dark .text-emerald-600:not([class*="dark:text-"]):not(:hover) { color: #34d399; } /* emerald-400 */
+.dark .text-emerald-700:not([class*="dark:text-"]):not(:hover) { color: #34d399; } /* emerald-400 */
+.dark .text-teal-600:not([class*="dark:text-"]):not(:hover) { color: #2dd4bf; } /* teal-400 */
+.dark .text-teal-700:not([class*="dark:text-"]):not(:hover) { color: #2dd4bf; } /* teal-400 */
+.dark .text-cyan-600:not([class*="dark:text-"]):not(:hover) { color: #22d3ee; } /* cyan-400 */
+.dark .text-cyan-700:not([class*="dark:text-"]):not(:hover) { color: #22d3ee; } /* cyan-400 */
+.dark .text-sky-600:not([class*="dark:text-"]):not(:hover) { color: #38bdf8; } /* sky-400 */
+.dark .text-sky-700:not([class*="dark:text-"]):not(:hover) { color: #38bdf8; } /* sky-400 */
+.dark .text-blue-500:not([class*="dark:text-"]):not(:hover) { color: #60a5fa; } /* blue-400 */
+.dark .text-blue-600:not([class*="dark:text-"]):not(:hover) { color: #60a5fa; } /* blue-400 */
+.dark .text-blue-700:not([class*="dark:text-"]):not(:hover) { color: #60a5fa; } /* blue-400 */
+.dark .text-indigo-500:not([class*="dark:text-"]):not(:hover) { color: #a5b4fc; } /* indigo-300 */
+.dark .text-indigo-600:not([class*="dark:text-"]):not(:hover) { color: #a5b4fc; } /* indigo-300 */
+.dark .text-indigo-700:not([class*="dark:text-"]):not(:hover) { color: #a5b4fc; } /* indigo-300 */
+.dark .text-violet-500:not([class*="dark:text-"]):not(:hover) { color: #a78bfa; } /* violet-400 */
+.dark .text-violet-600:not([class*="dark:text-"]):not(:hover) { color: #a78bfa; } /* violet-400 */
+.dark .text-violet-700:not([class*="dark:text-"]):not(:hover) { color: #a78bfa; } /* violet-400 */
+.dark .text-purple-500:not([class*="dark:text-"]):not(:hover) { color: #c084fc; } /* purple-400 */
+.dark .text-purple-600:not([class*="dark:text-"]):not(:hover) { color: #c084fc; } /* purple-400 */
+.dark .text-purple-700:not([class*="dark:text-"]):not(:hover) { color: #c084fc; } /* purple-400 */
+.dark .text-fuchsia-500:not([class*="dark:text-"]):not(:hover) { color: #e879f9; } /* fuchsia-400 */
+.dark .text-fuchsia-600:not([class*="dark:text-"]):not(:hover) { color: #e879f9; } /* fuchsia-400 */
+.dark .text-fuchsia-700:not([class*="dark:text-"]):not(:hover) { color: #e879f9; } /* fuchsia-400 */
+.dark .text-pink-500:not([class*="dark:text-"]):not(:hover) { color: #f472b6; } /* pink-400 */
+.dark .text-pink-600:not([class*="dark:text-"]):not(:hover) { color: #f472b6; } /* pink-400 */
+.dark .text-pink-700:not([class*="dark:text-"]):not(:hover) { color: #f472b6; } /* pink-400 */
+.dark .text-rose-500:not([class*="dark:text-"]):not(:hover) { color: #fb7185; } /* rose-400 */
+.dark .text-rose-600:not([class*="dark:text-"]):not(:hover) { color: #fb7185; } /* rose-400 */
+.dark .text-rose-700:not([class*="dark:text-"]):not(:hover) { color: #fb7185; } /* rose-400 */
+.bg-red-500.text-white:not(:hover) { background-color: #dc2626; } /* red-600 */
+.bg-orange-500.text-white:not(:hover) { background-color: #c2410c; } /* orange-700 */
+.bg-orange-600.text-white:not(:hover) { background-color: #c2410c; } /* orange-700 */
+.bg-amber-500.text-white:not(:hover) { background-color: #b45309; } /* amber-700 */
+.bg-amber-600.text-white:not(:hover) { background-color: #b45309; } /* amber-700 */
+.bg-yellow-500.text-white:not(:hover) { background-color: #a16207; } /* yellow-700 */
+.bg-yellow-600.text-white:not(:hover) { background-color: #a16207; } /* yellow-700 */
+.bg-lime-500.text-white:not(:hover) { background-color: #4d7c0f; } /* lime-700 */
+.bg-lime-600.text-white:not(:hover) { background-color: #4d7c0f; } /* lime-700 */
+.bg-green-500.text-white:not(:hover) { background-color: #15803d; } /* green-700 */
+.bg-green-600.text-white:not(:hover) { background-color: #15803d; } /* green-700 */
+.bg-emerald-500.text-white:not(:hover) { background-color: #047857; } /* emerald-700 */
+.bg-emerald-600.text-white:not(:hover) { background-color: #047857; } /* emerald-700 */
+.bg-teal-500.text-white:not(:hover) { background-color: #0f766e; } /* teal-700 */
+.bg-teal-600.text-white:not(:hover) { background-color: #0f766e; } /* teal-700 */
+.bg-cyan-500.text-white:not(:hover) { background-color: #0e7490; } /* cyan-700 */
+.bg-cyan-600.text-white:not(:hover) { background-color: #0e7490; } /* cyan-700 */
+.bg-sky-500.text-white:not(:hover) { background-color: #0369a1; } /* sky-700 */
+.bg-sky-600.text-white:not(:hover) { background-color: #0369a1; } /* sky-700 */
+.bg-blue-500.text-white:not(:hover) { background-color: #2563eb; } /* blue-600 */
+.bg-indigo-500.text-white:not(:hover) { background-color: #4f46e5; } /* indigo-600 */
+.bg-violet-500.text-white:not(:hover) { background-color: #7c3aed; } /* violet-600 */
+.bg-purple-500.text-white:not(:hover) { background-color: #9333ea; } /* purple-600 */
+.bg-fuchsia-500.text-white:not(:hover) { background-color: #c026d3; } /* fuchsia-600 */
+.bg-pink-500.text-white:not(:hover) { background-color: #db2777; } /* pink-600 */
+.bg-rose-500.text-white:not(:hover) { background-color: #e11d48; } /* rose-600 */
+
+/* Code blocks on a dark fill keep light text in light mode too (the text-slate-100/200 remap above
+   targets light cards, not these). White text on a dark-mode blue-500 fill gets blue-600. */
+html body main pre[class*="bg-slate-950"], html body main pre[class*="bg-slate-900"], html body main pre[class*="bg-gray-900"] {
+  color: #f1f5f9 !important;
+}
+.dark .dark\:bg-blue-500.text-white:not(:hover), .dark .dark\:bg-indigo-500.text-white:not(:hover) {
+  background-color: #2563eb;
+}
+
+/* The vendored Redoc reference (/api-docs) has a light theme only: keep its panel light in dark mode. */
+.dark main .redoc-surface {
+  background-color: #ffffff !important;
+  color: #333333;
+  color-scheme: light;
+}
+
+/* Reflow (WCAG 1.4.10): long ids, URIs and keys in code wrap instead of widening the page.
+   <pre> blocks keep their own horizontal scroll. */
+main code:not(pre code) {
+  overflow-wrap: anywhere;
+}
+
+/* Sign-in backdrop (was an arbitrary Tailwind value with raw hex in app/login/page.tsx). */
+.auth-backdrop {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(147, 197, 253, 0.26), transparent 28rem),
+    radial-gradient(circle at 85% 25%, rgba(203, 213, 225, 0.36), transparent 24rem),
+    linear-gradient(135deg, #f8fafc, #edf3f9 58%, #f3f6fa);
+}
+.dark .auth-backdrop {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(59, 130, 246, 0.12), transparent 28rem),
+    radial-gradient(circle at 85% 25%, rgba(51, 65, 85, 0.2), transparent 24rem),
+    linear-gradient(135deg, #0a0e1a, #0f172a 58%, #0a0e1a);
 }
 
 /* ── Print styles (used by "Print / Save PDF" in Runs) ───────────────────── */

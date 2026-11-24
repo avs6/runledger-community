@@ -13,7 +13,7 @@ import {
   type OAuth2Provider,
   type ProviderKind,
 } from '@/lib/api'
-import { SecretInput } from './SecretInput'
+import { SecretInput } from '@/components/ui/secret-input'
 
 type Provider = OAuth2Provider | LDAPProvider
 

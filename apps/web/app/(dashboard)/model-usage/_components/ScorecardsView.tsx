@@ -15,6 +15,7 @@ import { getModelScorecards, getModelScoreTrends } from '@/lib/api'
 import { getDashboardWindow } from '@/components/dashboard/DashboardScopeBar'
 import type { ModelScorecard, ModelScoreTrend } from '@/types/api'
 import { num } from '@/lib/utils'
+import { PALETTE } from '@/lib/tokens'
 
 type SortKey = keyof ModelScorecard
 type SortDir = 'asc' | 'desc'
@@ -106,7 +107,7 @@ export default function ScorecardsView() {
   return (
     <div className="space-y-3">
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 shadow-lg shadow-amber-500/25">
             <Trophy className="h-5 w-5 text-white" />
@@ -116,7 +117,7 @@ export default function ScorecardsView() {
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Compare models across cost, latency, quality, and reliability.</p>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Model Usage', href: '/model-usage' },
             { label: 'Eval Studio', href: '/evaluation' },
@@ -166,7 +167,7 @@ export default function ScorecardsView() {
         </div>
       ) : (
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 overflow-hidden">
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Model data (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800">
@@ -242,11 +243,11 @@ export default function ScorecardsView() {
                                     <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
                                       <CartesianGrid strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-700" />
                                       <XAxis dataKey="date" tick={{ fontSize: 10 }} className="fill-slate-500" />
-                                      <YAxis yAxisId="left" tick={{ fontSize: 10 }} stroke="#3b82f6" />
-                                      <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} stroke="#ef4444" />
-                                      <Tooltip contentStyle={{ backgroundColor: 'rgba(255,255,255,0.95)', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '11px' }} />
-                                      <Line yAxisId="left" type="monotone" dataKey="quality" stroke="#3b82f6" strokeWidth={2} dot={{ r: 2 }} name="Quality" connectNulls />
-                                      <Line yAxisId="right" type="monotone" dataKey="errorRate" stroke="#ef4444" strokeWidth={2} dot={{ r: 2 }} name="Error %" />
+                                      <YAxis yAxisId="left" tick={{ fontSize: 10 }} stroke={PALETTE.blue500} />
+                                      <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 10 }} stroke={PALETTE.red500} />
+                                      <Tooltip contentStyle={{ backgroundColor: 'rgba(255,255,255,0.95)', border: `1px solid ${PALETTE.slate200}`, borderRadius: '8px', fontSize: '11px' }} />
+                                      <Line yAxisId="left" type="monotone" dataKey="quality" stroke={PALETTE.blue500} strokeWidth={2} dot={{ r: 2 }} name="Quality" connectNulls />
+                                      <Line yAxisId="right" type="monotone" dataKey="errorRate" stroke={PALETTE.red500} strokeWidth={2} dot={{ r: 2 }} name="Error %" />
                                     </LineChart>
                                   </ResponsiveContainer>
                                 </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal as SharedModal } from '@/components/ui/modal'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -218,7 +219,7 @@ export default function OrganizationsPage() {
 
   return (
     <div className="p-8 space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Organizations</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -232,8 +233,8 @@ export default function OrganizationsPage() {
           >
             <Plus className="h-4 w-4" /> New Organization
           </button>
-          <button onClick={load} className="rounded-lg border border-slate-300 p-2 text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">
-            <RefreshCw className="h-4 w-4" />
+          <button aria-label="Refresh" onClick={load} className="rounded-lg border border-slate-300 p-2 text-slate-500 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">
+            <RefreshCw aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -245,12 +246,12 @@ export default function OrganizationsPage() {
       <div className="flex items-center justify-between gap-4">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${organizations.length} organizations...`} className={`${inputCls} w-full pl-8`} />
+          <input aria-label="Search organizations" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${organizations.length} organizations...`} className={`${inputCls} w-full pl-8`} />
         </div>
         <span className="text-xs font-medium text-slate-500">{organizations.length} total</span>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr>
@@ -334,10 +335,10 @@ export default function OrganizationsPage() {
       {showCreate && (
         <Modal title="New organization" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} className="space-y-3">
-            <input autoFocus type="text" required placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={`${inputCls} w-full`} />
-            <input type="email" required placeholder="Org admin email" value={orgAdminEmail} onChange={(e) => setOrgAdminEmail(e.target.value)} className={`${inputCls} w-full`} />
-            <input type="text" placeholder="Org admin full name (optional)" value={orgAdminName} onChange={(e) => setOrgAdminName(e.target.value)} className={`${inputCls} w-full`} />
-            <input type="text" placeholder="Temporary password (blank = generate)" value={orgAdminPassword} onChange={(e) => setOrgAdminPassword(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Organization name" data-autofocus type="text" required placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Org admin email" type="email" required placeholder="Org admin email" value={orgAdminEmail} onChange={(e) => setOrgAdminEmail(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Org admin full name (optional)" type="text" placeholder="Org admin full name (optional)" value={orgAdminName} onChange={(e) => setOrgAdminName(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Temporary password (blank = generate)" type="text" placeholder="Temporary password (blank = generate)" value={orgAdminPassword} onChange={(e) => setOrgAdminPassword(e.target.value)} className={`${inputCls} w-full`} />
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input type="checkbox" checked={skipVerification} onChange={(e) => setSkipVerification(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
               Mark seeded admin as verified
@@ -353,14 +354,14 @@ export default function OrganizationsPage() {
       {editing && (
         <Modal title={`Edit ${editing.name}`} onClose={() => setEditing(null)}>
           <form onSubmit={handleSaveEdit} className="space-y-3">
-            <input autoFocus type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
-            <select value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className={`${inputCls} w-full`}>
+            <input aria-label="Edit name" data-autofocus type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+            <select aria-label="Edit plan" value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className={`${inputCls} w-full`}>
               <option value="free">Free</option>
               <option value="starter">Starter</option>
               <option value="growth">Growth</option>
               <option value="enterprise">Enterprise</option>
             </select>
-            <select
+            <select aria-label="Edit status"
               value={editStatus}
               onChange={(e) => setEditStatus(e.target.value as TenantStatus)}
               disabled={editing.is_default || editing.id === currentTenantId}
@@ -392,7 +393,7 @@ export default function OrganizationsPage() {
               <label className="mb-1 block text-xs font-medium text-slate-500">
                 Type {deleting.name} to confirm
               </label>
-              <input autoFocus value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} className={`${inputCls} w-full`} />
+              <input aria-label="Delete confirmation" data-autofocus value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} className={`${inputCls} w-full`} />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDeleting(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600">Cancel</button>
@@ -406,15 +407,5 @@ export default function OrganizationsPage() {
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
+  return <SharedModal title={title} onClose={onClose}>{children}</SharedModal>
 }

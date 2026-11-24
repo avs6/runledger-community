@@ -201,7 +201,7 @@ export default async function ApiKeyDetailPage({
               </p>
             </div>
           </div>
-          <div className="mt-4 overflow-x-auto">
+          <div role="region" aria-label="Budget assignment (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>

@@ -35,6 +35,7 @@ import Link from 'next/link'
 import { Building2, ChevronDown, ChevronUp, Pencil, Plus, Save, Trash2, Wallet, X } from 'lucide-react'
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
+import { PALETTE } from '@/lib/tokens'
 
 const WINDOWS = [7, 14, 30, 90]
 const LEDGER_PAGE_SIZE = 12
@@ -131,31 +132,31 @@ function OutcomeForm({
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-slate-800 dark:text-white">{title}</h2>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <X className="h-3.5 w-3.5" />
+          <button aria-label="Cancel" type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
       <div className="mt-2 grid gap-2 md:grid-cols-3">
         <div>
-          <label className={labelCls}>Outcome type</label>
-          <input value={draft.outcome_type} onChange={(e) => setDraft(p => ({ ...p, outcome_type: e.target.value }))} placeholder="refund_resolved" className={inputCls} />
+          <label htmlFor="outcomes-outcome-type" className={labelCls}>Outcome type</label>
+          <input id="outcomes-outcome-type" value={draft.outcome_type} onChange={(e) => setDraft(p => ({ ...p, outcome_type: e.target.value }))} placeholder="refund_resolved" className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>Value (USD)</label>
-          <input value={draft.value_usd} onChange={(e) => setDraft(p => ({ ...p, value_usd: e.target.value }))} placeholder="12.00" className={inputCls} />
+          <label htmlFor="outcomes-value-usd" className={labelCls}>Value (USD)</label>
+          <input id="outcomes-value-usd" value={draft.value_usd} onChange={(e) => setDraft(p => ({ ...p, value_usd: e.target.value }))} placeholder="12.00" className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>Run ID</label>
-          <input value={draft.run_id} onChange={(e) => setDraft(p => ({ ...p, run_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor="outcomes-run-id" className={labelCls}>Run ID</label>
+          <input id="outcomes-run-id" value={draft.run_id} onChange={(e) => setDraft(p => ({ ...p, run_id: e.target.value }))} placeholder="Optional" className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>Session ID</label>
-          <input value={draft.session_id} onChange={(e) => setDraft(p => ({ ...p, session_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor="outcomes-session-id" className={labelCls}>Session ID</label>
+          <input id="outcomes-session-id" value={draft.session_id} onChange={(e) => setDraft(p => ({ ...p, session_id: e.target.value }))} placeholder="Optional" className={inputCls} />
         </div>
         <div>
-          <label className={labelCls}>End user</label>
-          <input value={draft.end_user_id} onChange={(e) => setDraft(p => ({ ...p, end_user_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor="outcomes-end-user" className={labelCls}>End user</label>
+          <input id="outcomes-end-user" value={draft.end_user_id} onChange={(e) => setDraft(p => ({ ...p, end_user_id: e.target.value }))} placeholder="Optional" className={inputCls} />
         </div>
         <div className="flex items-end gap-2">
           <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 dark:border-slate-600 dark:text-slate-300">
@@ -174,8 +175,8 @@ function OutcomeForm({
         </div>
       </div>
       <div className="mt-2">
-        <label className={labelCls}>Labels JSON</label>
-        <textarea
+        <label htmlFor="outcomes-labels-json" className={labelCls}>Labels JSON</label>
+        <textarea id="outcomes-labels-json"
           value={draft.labels}
           onChange={(e) => setDraft(p => ({ ...p, labels: e.target.value }))}
           rows={2}
@@ -461,7 +462,7 @@ export default function OutcomesPage() {
                     <XAxis dataKey="day" tick={{ fontSize: 10 }} />
                     <YAxis tickFormatter={v => `${v.toFixed(0)}%`} domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => { const n = valueToNumber(value); return n !== null ? `${num(n).toFixed(1)}%` : '' }} />
-                    <Line type="monotone" dataKey="success_rate" stroke="#6366f1" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="success_rate" stroke={PALETTE.indigo500} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -478,7 +479,7 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Workflow ROI by Feature Tag</p>
               </div>
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
@@ -517,7 +518,7 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality Score vs Success Rate</p>
               </div>
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
@@ -549,13 +550,13 @@ export default function OutcomesPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Outcome Ledger</p>
           <div className="flex items-center gap-2">
-            <input
+            <input aria-label="Filter type"
               value={filterOutcomeType}
               onChange={(e) => { setLedgerOffset(0); setFilterOutcomeType(e.target.value) }}
               placeholder="Filter type"
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
             />
-            <select
+            <select aria-label="Filter success"
               value={filterSuccess}
               onChange={(e) => { setLedgerOffset(0); setFilterSuccess(e.target.value as 'all' | 'true' | 'false') }}
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
@@ -597,18 +598,18 @@ export default function OutcomesPage() {
                     {item.value_usd && <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">{money(item.value_usd, 2)}</span>}
                   </div>
                   {canWrite && <div className="flex items-center gap-1">
-                    <button
+                    <button aria-label="Edit"
                       onClick={() => { setEditingId(item.id); setEditDraft(draftFromOutcome(item)) }}
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
                     >
-                      <Pencil className="h-3 w-3" />
+                      <Pencil aria-hidden="true" className="h-3 w-3" />
                     </button>
-                    <button
+                    <button aria-label="Delete"
                       disabled={deletingId === item.id}
                       onClick={() => handleDelete(item.id)}
                       className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 disabled:opacity-50"
                     >
-                      <Trash2 className="h-3 w-3" />
+                      <Trash2 aria-hidden="true" className="h-3 w-3" />
                     </button>
                   </div>}
                 </div>

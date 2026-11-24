@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import type { BillingPeriod } from '@/types/api'
 import { createBillingPeriod } from '@/lib/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 function lastDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
@@ -50,12 +51,12 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <ModalFrame onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-950 dark:text-white">New Billing Period</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
-            <X className="h-5 w-5" />
+          <button aria-label="Close" onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 
@@ -102,6 +103,6 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
           </div>
         </form>
       </div>
-    </div>
+    </ModalFrame>
   )
 }

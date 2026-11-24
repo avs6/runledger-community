@@ -38,6 +38,7 @@ import type {
 } from '@/types/api'
 import { useRole } from '@/components/rbac/useRole'
 import { num } from '@/lib/utils'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
@@ -333,7 +334,7 @@ export default function AccessGroupsPage() {
                 {group.dashboard_filters && Object.keys(group.dashboard_filters).length > 0 && (
                   <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
                     <p className="font-semibold text-slate-700 dark:text-slate-200 mb-1">Dashboard Filters</p>
-                    <pre className="overflow-x-auto font-mono text-[11px]">
+                    <pre tabIndex={0} className="overflow-x-auto font-mono text-[11px]">
                       {JSON.stringify(group.dashboard_filters, null, 2)}
                     </pre>
                   </div>
@@ -375,26 +376,26 @@ export default function AccessGroupsPage() {
 
       {/* ── Create / Edit Access Group Modal ───────────────────────────────── */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setShowCreateModal(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:border dark:border-slate-800">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
                 {editingGroup ? 'Edit Access Group' : 'Create Access Group'}
               </h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setShowCreateModal(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveGroup} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="access-groups-group-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Group Name *
                 </label>
-                <input
+                <input id="access-groups-group-name"
                   type="text"
                   required
                   placeholder="e.g. Finance Analytics Team"
@@ -405,10 +406,10 @@ export default function AccessGroupsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="access-groups-description" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Description
                 </label>
-                <textarea
+                <textarea id="access-groups-description"
                   placeholder="Brief description of the group's purpose..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -422,10 +423,10 @@ export default function AccessGroupsPage() {
               </p>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="access-groups-guardrail-safety-profile-rule-enforcemen" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Guardrail Safety Profile / Rule Enforcement
                 </label>
-                <select
+                <select id="access-groups-guardrail-safety-profile-rule-enforcemen"
                   value={guardrailProfile}
                   onChange={(e) => setGuardrailProfile(e.target.value)}
                   className={inputCls}
@@ -468,12 +469,12 @@ export default function AccessGroupsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* ── Manage Members Modal ───────────────────────────────────────────── */}
       {managingGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setManagingGroup(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:border dark:border-slate-800">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
               <div>
@@ -482,17 +483,17 @@ export default function AccessGroupsPage() {
                 </h2>
                 <p className="text-xs text-slate-500">{managingGroup.name}</p>
               </div>
-              <button
+              <button aria-label="Close"
                 onClick={() => setManagingGroup(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
               >
-                <X className="h-5 w-5" />
+                <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
 
             {/* Add Member Form */}
             <form onSubmit={handleAddMember} className="mt-4 flex gap-2">
-              <select
+              <select aria-label="Selected user ID"
                 value={selectedUserId}
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 className={`${inputCls} flex-1`}
@@ -575,7 +576,7 @@ export default function AccessGroupsPage() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   )

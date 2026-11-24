@@ -31,7 +31,7 @@ export default function ChartTooltip<TValue extends ValueType = number, TName ex
       }))
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur-sm dark:border-slate-300 dark:bg-[#f0f4f8]/95">
+    <div className="rounded-xl border border-slate-200 bg-white/95 px-3.5 py-2.5 shadow-xl backdrop-blur-sm dark:border-slate-300 dark:bg-slate-100/95">
       {label && (
         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
           {String(label)}

@@ -51,9 +51,11 @@ import {
   testPlatformWebhookDefaults,
   updatePlatformWebhookDefaults,
 } from '@/lib/api'
+import { PALETTE } from '@/lib/tokens'
+import { SecretInput } from '@/components/ui/secret-input'
 
 const inputCls =
-  'rounded border border-stone-300 dark:border-stone-700 bg-[#fbfaf7] dark:bg-[#16181F] text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-500 dark:focus:ring-[#D8CAAA]'
+  'rounded border border-stone-300 dark:border-stone-700 bg-paper dark:bg-ink-field text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-500 dark:focus:ring-brass'
 
 const TABS = [
   { id: 'compliance', label: 'Compliance', description: 'Signed ledgers and audit evidence', icon: Lock },
@@ -284,9 +286,9 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6 lg:p-8">
-      <div className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-[#fbfaf7]/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950/55 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-stone-200 bg-paper/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950/55 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-stone-700 dark:text-[#D8CAAA]">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-stone-700 dark:text-brass">
             Platform Console
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">
@@ -298,10 +300,10 @@ export default function SettingsPage() {
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Theme</span>
-          <select
+          <select aria-label="Theme"
             value={theme ?? 'system'}
             onChange={(e) => setTheme(e.target.value)}
-            className="rounded-lg border border-stone-200 bg-[#fbfaf7] px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-stone-500 dark:border-stone-700 dark:bg-[#16181F] dark:text-slate-100"
+            className="rounded-lg border border-stone-200 bg-paper px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-stone-500 dark:border-stone-700 dark:bg-ink-field dark:text-slate-100"
           >
             <option value="light">Light</option>
             <option value="dark">Dark</option>
@@ -320,13 +322,13 @@ export default function SettingsPage() {
               className={`group rounded-2xl border p-4 text-left transition-all ${
                 selected
                   ? 'border-stone-300 bg-stone-100 text-slate-950 shadow-sm ring-1 ring-stone-400/20 dark:border-stone-500/40 dark:bg-stone-700/30 dark:text-white'
-                  : 'border-stone-200 bg-[#fbfaf7]/70 text-slate-700 hover:border-stone-300 hover:bg-[#fffdf8] dark:border-slate-800 dark:bg-slate-950/45 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900'
+                  : 'border-stone-200 bg-paper/70 text-slate-700 hover:border-stone-300 hover:bg-paper-hover dark:border-slate-800 dark:bg-slate-950/45 dark:text-slate-300 dark:hover:border-slate-700 dark:hover:bg-slate-900'
               }`}
             >
               <div className="flex items-start gap-3">
                 <span className={`rounded-xl p-2 ${
                   selected
-                    ? 'bg-stone-700 text-white dark:bg-[#D8CAAA] dark:text-[#111318]'
+                    ? 'bg-stone-700 text-white dark:bg-brass dark:text-ink'
                     : 'bg-slate-100 text-slate-500 group-hover:text-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:group-hover:text-slate-200'
                 }`}>
                   <Icon className="h-4 w-4" />
@@ -346,7 +348,7 @@ export default function SettingsPage() {
 
 
 
-      <div className="rounded-2xl border border-stone-200 bg-[#fbfaf7]/80 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
+      <div className="rounded-2xl border border-stone-200 bg-paper/80 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950/40">
 
         {/* ── Compliance ────────────────────────────────────────────────────────── */}
         {activeTab === 'compliance' && (
@@ -435,7 +437,7 @@ export default function SettingsPage() {
                     <a
                       key={String(label)}
                       href={String(href)}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm transition hover:border-stone-300 hover:bg-[#fffdf8] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm transition hover:border-stone-300 hover:bg-paper-hover dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-medium text-slate-900 dark:text-slate-100">{label}</span>
@@ -494,7 +496,7 @@ export default function SettingsPage() {
                 <button
                   onClick={handleGenerateSnapshot}
                   disabled={generatingSnap}
-                  className="rounded bg-stone-700 px-3 py-1.5 text-sm text-white hover:bg-stone-600 disabled:opacity-50 dark:bg-[#D8CAAA] dark:text-[#111318] dark:hover:bg-[#E8DDC9]"
+                  className="rounded bg-stone-700 px-3 py-1.5 text-sm text-white hover:bg-stone-600 disabled:opacity-50 dark:bg-brass dark:text-ink dark:hover:bg-brass-light"
                 >
                   {generatingSnap ? 'Generating…' : 'Generate Snapshot'}
                 </button>
@@ -502,7 +504,7 @@ export default function SettingsPage() {
               <p className="text-xs text-gray-500 dark:text-gray-400">
                 Each snapshot is an HMAC-SHA256 signed record of daily spend. Use Verify to confirm integrity and preserve the final close chain.
               </p>
-              <div className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+              <div role="region" aria-label="Ledger snapshots (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 dark:bg-gray-800 text-xs uppercase text-gray-500 dark:text-gray-400">
                     <tr>
@@ -553,7 +555,7 @@ export default function SettingsPage() {
                               <button
                                 onClick={() => handleVerifySnapshot(snap)}
                                 disabled={verifyingSnap === snap.snapshot_date}
-                                className="text-xs font-medium text-stone-700 hover:underline disabled:opacity-50 dark:text-[#D8CAAA]"
+                                className="text-xs font-medium text-stone-700 hover:underline disabled:opacity-50 dark:text-brass"
                               >
                                 {verifyingSnap === snap.snapshot_date ? 'Verifying…' : 'Verify'}
                               </button>
@@ -568,19 +570,19 @@ export default function SettingsPage() {
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
-              <a href="/billing" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-[#fffdf8] dark:hover:border-slate-600 dark:hover:bg-slate-800">
+              <a href="/billing" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-paper-hover dark:hover:border-slate-600 dark:hover:bg-slate-800">
                 <p className="font-medium">Billing period detail</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Review the closed accounting period that should feed ledger closure.
                 </p>
               </a>
-              <a href="/chargeback" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-[#fffdf8] dark:hover:border-slate-600 dark:hover:bg-slate-800">
+              <a href="/chargeback" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-paper-hover dark:hover:border-slate-600 dark:hover:bg-slate-800">
                 <p className="font-medium">Chargeback allocation</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Confirm ownership allocation before treating the close package as complete.
                 </p>
               </a>
-              <a href="/audit" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-[#fffdf8] dark:hover:border-slate-600 dark:hover:bg-slate-800">
+              <a href="/audit" className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-4 text-sm text-slate-600 dark:text-slate-300 hover:border-stone-300 hover:bg-paper-hover dark:hover:border-slate-600 dark:hover:bg-slate-800">
                 <p className="font-medium">Audit log and governance evidence</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Use Audit Log and Tool Registry as the downstream evidence companions to ledger verification.
@@ -597,9 +599,9 @@ export default function SettingsPage() {
 
         {activeTab === 'delivery' && (
           <div className="space-y-6">
-            <div className="rounded-lg border border-stone-200 bg-[#fbfaf7] p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-lg border border-stone-200 bg-paper p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-[#D8CAAA]">
+                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-brass">
                   <Mail className="h-5 w-5" />
                 </div>
                 <div>
@@ -672,7 +674,7 @@ export default function SettingsPage() {
                           setSavingPlatformWebhooks(false)
                         }
                       }}
-                      className="rounded bg-stone-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-600 disabled:opacity-50 dark:bg-[#D8CAAA] dark:text-[#111318]"
+                      className="rounded bg-stone-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-stone-600 disabled:opacity-50 dark:bg-brass dark:text-ink"
                     >
                       {savingPlatformWebhooks ? 'Saving...' : 'Save defaults'}
                     </button>
@@ -701,8 +703,8 @@ export default function SettingsPage() {
                 </div>
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-                    <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Generic webhook</label>
-                    <input
+                    <label htmlFor="settings-generic-webhook" className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Generic webhook</label>
+                    <input id="settings-generic-webhook"
                       className={`${inputCls} mt-2 w-full`}
                       placeholder="https://example.com/webhooks/runledger"
                       value={platformWebhookDefaults?.generic_webhook_url ?? ''}
@@ -713,8 +715,8 @@ export default function SettingsPage() {
                     </p>
                   </div>
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-                    <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Slack webhook</label>
-                    <input
+                    <label htmlFor="settings-slack-webhook" className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">Slack webhook</label>
+                    <input id="settings-slack-webhook"
                       className={`${inputCls} mt-2 w-full`}
                       placeholder="https://hooks.slack.com/services/..."
                       value={platformWebhookDefaults?.slack_webhook_url ?? ''}
@@ -775,9 +777,9 @@ export default function SettingsPage() {
 
         {activeTab === 'storage' && (
           <div className="space-y-6">
-            <div className="rounded-lg border border-stone-200 bg-[#fbfaf7] p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-lg border border-stone-200 bg-paper p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-[#D8CAAA]">
+                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-brass">
                   <Server className="h-5 w-5" />
                 </div>
                 <div>
@@ -821,9 +823,9 @@ export default function SettingsPage() {
 
         {activeTab === 'backup' && (
           <div className="space-y-6">
-            <div className="rounded-lg border border-stone-200 bg-[#fbfaf7] p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-lg border border-stone-200 bg-paper p-6 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-start justify-between gap-3">
-                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-[#D8CAAA]">
+                <div className="rounded-xl bg-stone-100 p-2 text-stone-700 dark:bg-stone-700/35 dark:text-brass">
                   <DatabaseBackup className="h-5 w-5" />
                 </div>
                 <div>
@@ -885,7 +887,7 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 overflow-x-auto">
+                <div role="region" aria-label="Worker Queue Visibility (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:text-slate-400">
@@ -1004,8 +1006,8 @@ export default function SettingsPage() {
 
               <div className="mt-6 grid gap-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Cadence</label>
-                  <select
+                  <label htmlFor="settings-cadence" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Cadence</label>
+                  <select id="settings-cadence"
                     className={`${inputCls} w-full`}
                     value={backupConfig?.cadence ?? 'daily'}
                     onChange={(e) => setBackupConfig((prev) => prev ? { ...prev, cadence: e.target.value as BackupTargetConfig['cadence'] } : prev)}
@@ -1016,8 +1018,8 @@ export default function SettingsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Run time</label>
-                  <select
+                  <label htmlFor="settings-run-time" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Run time</label>
+                  <select id="settings-run-time"
                     className={`${inputCls} w-full`}
                     value={String(backupConfig?.run_hour_utc ?? 2)}
                     onChange={(e) => setBackupConfig((prev) => prev ? { ...prev, run_hour_utc: Number(e.target.value) } : prev)}
@@ -1028,8 +1030,8 @@ export default function SettingsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Retention</label>
-                  <select
+                  <label htmlFor="settings-retention" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Retention</label>
+                  <select id="settings-retention"
                     className={`${inputCls} w-full`}
                     value={String(backupConfig?.retention_days ?? 30)}
                     onChange={(e) => setBackupConfig((prev) => prev ? { ...prev, retention_days: Number(e.target.value) } : prev)}
@@ -1044,8 +1046,8 @@ export default function SettingsPage() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">S3 bucket</label>
-                  <input
+                  <label htmlFor="settings-s3-bucket" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">S3 bucket</label>
+                  <input id="settings-s3-bucket"
                     className={`${inputCls} w-full`}
                     placeholder="runledger-backups"
                     value={backupConfig?.bucket ?? ''}
@@ -1053,8 +1055,8 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">AWS region</label>
-                  <input
+                  <label htmlFor="settings-aws-region" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">AWS region</label>
+                  <input id="settings-aws-region"
                     className={`${inputCls} w-full`}
                     placeholder="us-east-1"
                     value={backupConfig?.region ?? ''}
@@ -1065,8 +1067,8 @@ export default function SettingsPage() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Encryption</label>
-                  <select
+                  <label htmlFor="settings-encryption" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Encryption</label>
+                  <select id="settings-encryption"
                     className={`${inputCls} w-full`}
                     value={backupConfig.encryption_mode}
                     onChange={(e) => setBackupConfig((prev) => ({ ...prev, encryption_mode: e.target.value as BackupTargetConfig['encryption_mode'] }))}
@@ -1088,8 +1090,8 @@ export default function SettingsPage() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Endpoint URL</label>
-                  <input
+                  <label htmlFor="settings-endpoint-url" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Endpoint URL</label>
+                  <input id="settings-endpoint-url"
                     className={`${inputCls} w-full`}
                     placeholder="http://runledger-minio:9000"
                     value={backupConfig?.endpoint_url ?? ''}
@@ -1097,8 +1099,8 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Prefix</label>
-                  <input
+                  <label htmlFor="settings-prefix" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Prefix</label>
+                  <input id="settings-prefix"
                     className={`${inputCls} w-full`}
                     placeholder="runledger"
                     value={backupConfig?.prefix ?? ''}
@@ -1109,25 +1111,22 @@ export default function SettingsPage() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Access key</label>
-                  <input
+                  <label htmlFor="settings-access-key" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Access key</label>
+                  <input id="settings-access-key"
                     className={`${inputCls} w-full`}
                     placeholder="runledger"
                     value={backupConfig.access_key_id ?? ''}
                     onChange={(e) => setBackupConfig((prev) => ({ ...prev, access_key_id: e.target.value }))}
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">Secret key</label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    className={`${inputCls} w-full`}
-                    placeholder={backupConfig.has_secret_access_key ? 'Stored — leave blank to keep' : 'Secret access key'}
-                    value={backupConfig.secret_access_key ?? ''}
-                    onChange={(e) => setBackupConfig((prev) => ({ ...prev, secret_access_key: e.target.value }))}
-                  />
-                </div>
+                <SecretInput
+                  id="settings-secret-key"
+                  label="Secret key"
+                  stored={Boolean(backupConfig.has_secret_access_key)}
+                  value={backupConfig.secret_access_key || undefined}
+                  onChange={(v) => setBackupConfig((prev) => ({ ...prev, secret_access_key: v ?? '' }))}
+                  placeholder={backupConfig.has_secret_access_key ? 'New secret access key' : 'Secret access key'}
+                />
               </div>
 
               <div className="mt-5 grid gap-3 md:grid-cols-2">
@@ -1185,7 +1184,7 @@ export default function SettingsPage() {
                       setSavingBackupConfig(false)
                     }
                   }}
-                  className="rounded bg-stone-700 px-4 py-2 text-sm font-medium text-white hover:bg-stone-600 disabled:opacity-60 dark:bg-[#D8CAAA] dark:text-[#111318]"
+                  className="rounded bg-stone-700 px-4 py-2 text-sm font-medium text-white hover:bg-stone-600 disabled:opacity-60 dark:bg-brass dark:text-ink"
                 >
                   {savingBackupConfig ? 'Saving…' : 'Save schedule'}
                 </button>
@@ -1281,7 +1280,7 @@ export default function SettingsPage() {
               ) : backupRuns.length === 0 ? (
                 <p className="text-sm text-slate-500 dark:text-slate-400">No backup runs have been recorded yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Backup History (scrollable)" tabIndex={0} className="overflow-x-auto">
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">
@@ -1345,7 +1344,7 @@ export default function SettingsPage() {
               ) : backupSnapshots.length === 0 ? (
                 <p className="text-sm text-slate-500 dark:text-slate-400">No snapshots recorded yet.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div role="region" aria-label="Snapshot Inventory (scrollable)" tabIndex={0} className="overflow-x-auto">
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-200 dark:border-gray-700">

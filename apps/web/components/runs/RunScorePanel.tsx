@@ -72,8 +72,8 @@ export default function RunScorePanel({ runId }: Props) {
 
       <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Score name</label>
-          <select value={scoreName} onChange={(e) => setScoreName(e.target.value)} className={inputCls}>
+          <label htmlFor="runscorepanel-score-name" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Score name</label>
+          <select id="runscorepanel-score-name" value={scoreName} onChange={(e) => setScoreName(e.target.value)} className={inputCls}>
             <option value="quality">quality</option>
             <option value="accuracy">accuracy</option>
             <option value="helpfulness">helpfulness</option>
@@ -84,8 +84,8 @@ export default function RunScorePanel({ runId }: Props) {
         </div>
         {scoreName === 'custom' && (
           <div>
-            <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Custom name</label>
-            <input
+            <label htmlFor="runscorepanel-custom-name" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Custom name</label>
+            <input id="runscorepanel-custom-name"
               type="text"
               placeholder="my_score"
               className={inputCls}
@@ -94,8 +94,8 @@ export default function RunScorePanel({ runId }: Props) {
           </div>
         )}
         <div>
-          <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Value (0–1)</label>
-          <input
+          <label htmlFor="runscorepanel-value-0-1" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Value (0–1)</label>
+          <input id="runscorepanel-value-0-1"
             type="number"
             step="0.01"
             min="0"
@@ -107,8 +107,8 @@ export default function RunScorePanel({ runId }: Props) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Label (optional)</label>
-          <input
+          <label htmlFor="runscorepanel-label-optional" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Label (optional)</label>
+          <input id="runscorepanel-label-optional"
             type="text"
             placeholder="e.g. thumbs_up"
             value={scoreLabel}
@@ -117,8 +117,8 @@ export default function RunScorePanel({ runId }: Props) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Confidence</label>
-          <input
+          <label htmlFor="runscorepanel-confidence" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Confidence</label>
+          <input id="runscorepanel-confidence"
             type="number"
             step="0.1"
             min="0"

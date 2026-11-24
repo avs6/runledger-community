@@ -325,7 +325,7 @@ function AuditLog() {
               {(['before', 'after'] as const).map((k) => (
                 <div key={k}>
                   <p className="mb-1 font-semibold capitalize text-slate-700 dark:text-slate-300">{k}</p>
-                  <pre className="max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-[11px] dark:bg-slate-900">
+                  <pre tabIndex={0} className="max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 font-mono text-[11px] dark:bg-slate-900">
                     {selected[k] ? JSON.stringify(selected[k], null, 2) : '—'}
                   </pre>
                 </div>

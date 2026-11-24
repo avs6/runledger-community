@@ -1,7 +1,7 @@
 'use client'
 
 import { useSession, signOut } from 'next-auth/react'
-import { Moon, Sun, LogOut, User, ChevronDown, Shield, LayoutGrid, Check, Building2, Search, Keyboard, Clock, Rows3 } from 'lucide-react'
+import { Moon, Sun, LogOut, User, ChevronDown, Shield, LayoutGrid, Check, Building2, Search, Keyboard, Clock, Rows3, Menu } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -13,6 +13,7 @@ import { apiRequest } from '@/lib/api'
 import { CommandCenter, openCommandPalette, openShortcutsHelp } from '@/components/command/CommandCenter'
 import { setPreferenceSettings, usePreferenceSettings } from '@/components/command/preferences-store'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
+import { NAV_DRAWER_ID, setNavDrawerOpen, useNavDrawerOpen } from './nav-drawer'
 
 interface Workspace {
   id: string
@@ -41,6 +42,9 @@ export default function TopBar() {
   const [mounted, setMounted] = useState(false)
   const wsButtonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const userButtonRef = useRef<HTMLButtonElement>(null)
+  const userMenuRef = useRef<HTMLDivElement>(null)
+  const drawerOpen = useNavDrawerOpen()
   const { isPlatformAdmin, isOrgAdmin, tenantRole, workspaceRole } = useRole()
   const prefs = usePreferenceSettings()
   const [isMac, setIsMac] = useState(false)
@@ -59,18 +63,15 @@ export default function TopBar() {
   const currentWorkspaceId = (s?.workspaceId as string) || ''
 
   const badge = roleBadge(workspaceRole || tenantRole, isPlatformAdmin)
+  // The old per-scope dashboards were merged into /analytics?scope=… (W2-A); only that page shows a scope chip.
   const analyticsScope = pathname === '/analytics' ? searchParams.get('scope') : null
-  const dashboardScope = pathname.startsWith('/global-dashboard')
-    ? 'Platform'
-    : pathname.startsWith('/organization/dashboard')
-      ? 'Org'
-      : analyticsScope === 'platform'
-        ? 'Platform'
-        : analyticsScope === 'org'
-          ? 'Org'
-          : pathname === '/' || pathname.startsWith('/dashboard') || pathname === '/analytics'
-        ? 'Workspace'
-        : null
+  const dashboardScope = pathname !== '/analytics'
+    ? null
+    : analyticsScope === 'platform'
+      ? 'Platform'
+      : analyticsScope === 'org'
+        ? 'Org'
+        : 'Workspace'
 
   // Mount flag for portal (SSR-safe)
   useEffect(() => { setMounted(true) }, [])
@@ -123,6 +124,29 @@ export default function TopBar() {
     }
   }, [wsMenuOpen])
 
+  // User menu: close on outside click; Escape closes either menu and returns focus to its button.
+  useEffect(() => {
+    if (!userMenuOpen) return
+    function handleClick(e: MouseEvent) {
+      const target = e.target as Node
+      if (userButtonRef.current?.contains(target) || userMenuRef.current?.contains(target)) return
+      setUserMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [userMenuOpen])
+
+  useEffect(() => {
+    if (!userMenuOpen && !wsMenuOpen) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      if (userMenuOpen) { setUserMenuOpen(false); userButtonRef.current?.focus() }
+      if (wsMenuOpen) { setWsMenuOpen(false); wsButtonRef.current?.focus() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [userMenuOpen, wsMenuOpen])
+
   // Fetch workspaces when workspace menu opens
   useEffect(() => {
     if (!wsMenuOpen || !apiKey || workspaces.length > 0) return
@@ -164,20 +188,25 @@ export default function TopBar() {
   const wsDropdown = mounted && wsMenuOpen && dropdownPos ? createPortal(
     <div
       ref={dropdownRef}
-      className="fixed w-64 rounded-xl border border-slate-200 bg-[#f8fafc] py-1.5 shadow-xl dark:border-[#292c34] dark:bg-[#1b1e27]"
+      id="workspace-menu"
+      role="group"
+      aria-labelledby="workspace-menu-title"
+      className="fixed w-64 rounded-xl border border-shell-border bg-shell-raised py-1.5 shadow-xl"
       style={{ top: dropdownPos.top, left: dropdownPos.left, zIndex: 99999 }}
     >
       <div className="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Switch Workspace</p>
+        <p id="workspace-menu-title" className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">Switch Workspace</p>
       </div>
       {workspaces.length === 0 ? (
-        <div className="px-3 py-3 text-xs text-slate-400">Loading workspaces…</div>
+        <div role="status" className="px-3 py-3 text-xs text-slate-500 dark:text-slate-400">Loading workspaces…</div>
       ) : (
         workspaces.map((ws) => {
           const isCurrent = ws.id === currentWorkspaceId
           return (
             <button
               key={ws.id}
+              type="button"
+              aria-current={isCurrent ? 'true' : undefined}
               onClick={() => handleSwitchWorkspace(ws)}
               className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-sm transition-colors ${
                 isCurrent
@@ -185,13 +214,13 @@ export default function TopBar() {
                   : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/40'
               }`}
             >
-              <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${
-                isCurrent ? 'bg-blue-600' : 'bg-gradient-to-br from-slate-400 to-slate-500'
+              <div aria-hidden="true" className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white ${
+                isCurrent ? 'bg-blue-600' : 'bg-gradient-to-br from-slate-500 to-slate-600'
               }`}>
                 {ws.name.charAt(0).toUpperCase()}
               </div>
               <span className="flex-1 text-left font-medium truncate">{ws.name}</span>
-              {isCurrent && <Check className="h-4 w-4 shrink-0 text-blue-600" />}
+              {isCurrent && <Check className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-300" aria-label="Current workspace" />}
             </button>
           )
         })
@@ -199,7 +228,7 @@ export default function TopBar() {
       <div className="mx-3 border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
         {(isOrgAdmin || isPlatformAdmin) && (
           <a href="/workspace" className="flex w-full items-center gap-2 px-0 py-1.5 text-xs text-slate-500 transition-colors hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-400">
-            <LayoutGrid className="h-3.5 w-3.5" /> Manage workspaces
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" /> Manage workspaces
           </a>
         )}
       </div>
@@ -208,33 +237,47 @@ export default function TopBar() {
   ) : null
 
   return (
-    <header className="relative z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-[#f8fafc]/95 px-4 dark:border-[#252830] dark:bg-[#151821]">
-      {/* Left: org > workspace breadcrumb + switcher */}
-      <div className="flex items-center gap-1.5">
+    <header className="relative z-30 flex h-14 items-center justify-between gap-2 border-b border-shell-border bg-shell/95 px-2 sm:px-4">
+      {/* Left: menu (small screens), org > workspace breadcrumb + switcher */}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setNavDrawerOpen(!drawerOpen)}
+          aria-label="Open navigation"
+          aria-expanded={drawerOpen}
+          aria-controls={NAV_DRAWER_ID}
+          className="rounded-lg p-2 text-slate-600 hover:bg-blue-50 hover:text-slate-900 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+        >
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
         {orgName && (
           <>
-            <div className="flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-slate-400" />
-              <span className="text-xs font-medium tracking-[-0.01em] text-slate-500 dark:text-slate-400">{orgName}</span>
+            <div className="hidden items-center gap-1.5 md:flex">
+              <Building2 className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <span className="text-xs font-medium tracking-[-0.01em] text-slate-600 dark:text-slate-400">{orgName}</span>
             </div>
-            <span className="text-slate-300 dark:text-slate-600">/</span>
+            <span className="hidden text-slate-400 md:inline dark:text-slate-500" aria-hidden="true">/</span>
           </>
         )}
 
         {/* Workspace switcher button — ref is ONLY on the button itself */}
         <button
           ref={wsButtonRef}
+          type="button"
           onClick={() => wsMenuOpen ? setWsMenuOpen(false) : openWsMenu()}
           disabled={switching}
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold tracking-[-0.015em] text-slate-700 transition-colors hover:bg-blue-50 dark:hover:bg-slate-800/50 disabled:opacity-60"
+          aria-expanded={wsMenuOpen}
+          aria-controls="workspace-menu"
+          aria-label={`Workspace: ${workspaceName}. Switch workspace`}
+          className="flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold tracking-[-0.015em] text-slate-700 transition-colors hover:bg-blue-50 dark:text-slate-200 dark:hover:bg-slate-800/50 disabled:opacity-60"
         >
-          <LayoutGrid className={`h-3.5 w-3.5 ${switching ? 'animate-spin text-blue-500' : 'text-blue-700'}`} />
-          <span>{workspaceName}</span>
-          {!switching && <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${wsMenuOpen ? 'rotate-180' : ''}`} />}
+          <LayoutGrid aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 ${switching ? 'animate-spin text-blue-500' : 'text-blue-700 dark:text-blue-300'}`} />
+          <span className="truncate">{workspaceName}</span>
+          {!switching && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform dark:text-slate-400 ${wsMenuOpen ? 'rotate-180' : ''}`} />}
         </button>
 
         {badge && (
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+          <span className={`hidden rounded-full px-2 py-0.5 text-[10px] font-semibold sm:inline ${badge.cls}`}>
             {badge.label}
           </span>
         )}
@@ -252,25 +295,25 @@ export default function TopBar() {
       <CommandCenter />
 
       {/* Right: controls */}
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
           onClick={openCommandPalette}
           aria-label="Search and commands"
           aria-keyshortcuts="Meta+K Control+K"
-          className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-700 sm:flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+          className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-800 md:flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white"
         >
           <Search className="h-3.5 w-3.5" aria-hidden />
           <span className="w-40 text-left lg:w-56">Search runs, workflows, keys…</span>
-          <kbd className="rounded border border-slate-200 px-1 font-mono text-[10px] dark:border-slate-700">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          <kbd className="rounded border border-slate-200 px-1 font-mono text-[10px] dark:border-slate-600">{isMac ? '⌘' : 'Ctrl'} K</kbd>
         </button>
         <button
           type="button"
           onClick={openCommandPalette}
           aria-label="Search and commands"
-          className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 sm:hidden dark:hover:bg-slate-800/50"
+          className="rounded-lg p-2 text-slate-600 hover:bg-blue-50 md:hidden dark:text-slate-300 dark:hover:bg-slate-800/50"
         >
-          <Search className="h-4 w-4" />
+          <Search className="h-4 w-4" aria-hidden="true" />
         </button>
 
         {/* Notification centre (W2-D) */}
@@ -278,33 +321,38 @@ export default function TopBar() {
 
         {/* Theme toggle */}
         <button
+          type="button"
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-          className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-blue-50 hover:text-slate-700 dark:text-slate-600 dark:hover:bg-slate-800/50 dark:hover:text-slate-200"
-          aria-label="Toggle theme"
+          className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-blue-50 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+          aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
         >
-          {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
         </button>
 
         {/* User menu */}
         <div className="relative">
           <button
+            ref={userButtonRef}
+            type="button"
             onClick={() => setUserMenuOpen(!userMenuOpen)}
-            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-slate-700 transition-colors hover:bg-blue-50 dark:hover:bg-slate-800/50"
+            aria-expanded={userMenuOpen}
+            aria-controls="user-menu"
+            aria-label={`Account menu for ${displayName}`}
+            className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-sm text-slate-700 transition-colors hover:bg-blue-50 sm:px-2.5 dark:text-slate-200 dark:hover:bg-slate-800/50"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/15">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/15" aria-hidden="true">
               {isPlatformAdmin
-                ? <Shield className="h-3.5 w-3.5 text-blue-700" />
-                : <User className="h-3.5 w-3.5 text-blue-700" />
+                ? <Shield className="h-3.5 w-3.5 text-blue-700 dark:text-blue-300" />
+                : <User className="h-3.5 w-3.5 text-blue-700 dark:text-blue-300" />
               }
             </div>
-            <span className="max-w-[120px] truncate font-semibold tracking-[-0.015em]">{displayName}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+            <span className="hidden max-w-[120px] truncate font-semibold tracking-[-0.015em] sm:inline">{displayName}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
           </button>
 
           {userMenuOpen && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
-              <div className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-slate-200 bg-[#f8fafc] py-1.5 shadow-lg dark:border-[#292c34] dark:bg-[#1b1e27]">
+              <div ref={userMenuRef} id="user-menu" className="absolute right-0 top-full z-50 mt-1 w-56 rounded-xl border border-shell-border bg-shell-raised py-1.5 shadow-lg">
                 <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
                   <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{displayName}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{email}</p>
@@ -315,7 +363,7 @@ export default function TopBar() {
                   )}
                 </div>
                 <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Display</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">Display</p>
                   <button
                     type="button"
                     role="switch"
@@ -324,7 +372,7 @@ export default function TopBar() {
                     className="mt-1 flex w-full items-center justify-between gap-2 rounded-md py-1 text-sm text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                   >
                     <span className="flex items-center gap-2"><Clock className="h-4 w-4" aria-hidden /> Times</span>
-                    <span className="text-xs text-slate-500">{prefs.time_format === 'relative' ? 'Relative' : 'Absolute'}</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400">{prefs.time_format === 'relative' ? 'Relative' : 'Absolute'}</span>
                   </button>
                   <button
                     type="button"
@@ -334,7 +382,7 @@ export default function TopBar() {
                     className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-sm text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
                   >
                     <span className="flex items-center gap-2"><Rows3 className="h-4 w-4" aria-hidden /> Density</span>
-                    <span className="text-xs text-slate-500">{prefs.density === 'compact' ? 'Compact' : 'Comfortable'}</span>
+                    <span className="text-xs text-slate-600 dark:text-slate-400">{prefs.density === 'compact' ? 'Compact' : 'Comfortable'}</span>
                   </button>
                 </div>
                 <button
@@ -342,21 +390,22 @@ export default function TopBar() {
                   onClick={() => { setUserMenuOpen(false); openShortcutsHelp() }}
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60 transition-colors"
                 >
-                  <Keyboard className="h-4 w-4" />
+                  <Keyboard className="h-4 w-4" aria-hidden="true" />
                   Keyboard shortcuts
                 </button>
                 <Link
                   href="/account"
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60 transition-colors"
                 >
-                  <User className="h-4 w-4" />
+                  <User className="h-4 w-4" aria-hidden="true" />
                   Account &amp; sessions
                 </Link>
                 <button
+                  type="button"
                   onClick={handleSignOut}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 transition-colors"
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/20 transition-colors"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
                   Sign out
                 </button>
               </div>

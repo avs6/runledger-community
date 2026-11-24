@@ -63,7 +63,7 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
   return (
     <div className="space-y-3">
       {/* ── Header ───────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-500/25">
             <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125v-3.75" /></svg>
@@ -134,7 +134,7 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-700/40 bg-slate-50/80 dark:bg-slate-800/60">
@@ -177,7 +177,7 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
           <div className="border-b border-slate-100 dark:border-slate-700/40 px-3 py-2">
             <h2 className="text-xs font-semibold text-slate-900 dark:text-white">Audit Log (recent {audit.events.length})</h2>
           </div>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-700/40 bg-slate-50/80 dark:bg-slate-800/60">

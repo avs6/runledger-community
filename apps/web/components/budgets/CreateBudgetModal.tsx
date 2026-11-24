@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Budget, BudgetSimulateResult } from '@/types/api'
 import { createBudget, getAccessGroups, listApiKeys, simulateBudget } from '@/lib/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 interface Props {
   apiKey: string
@@ -179,11 +180,11 @@ export default function CreateBudgetModal({
     if (scopeType === 'access_group') {
       return (
         <div>
-          <label className={labelCls}>Access group</label>
+          <label htmlFor="createbudgetmodal-access-group" className={labelCls}>Access group</label>
           {loadingEntities ? (
             <p className="text-sm text-gray-400">Loading access groups…</p>
           ) : accessGroups.length > 0 ? (
-            <select
+            <select id="createbudgetmodal-access-group"
               value={scopeId}
               onChange={(e) => setScopeId(e.target.value)}
               required
@@ -197,7 +198,7 @@ export default function CreateBudgetModal({
               ))}
             </select>
           ) : (
-            <input
+            <input aria-label="Access group UUID"
               type="text"
               value={scopeId}
               onChange={(e) => setScopeId(e.target.value)}
@@ -216,11 +217,11 @@ export default function CreateBudgetModal({
     if (scopeType === 'api_key') {
       return (
         <div>
-          <label className={labelCls}>API key</label>
+          <label htmlFor="createbudgetmodal-api-key" className={labelCls}>API key</label>
           {loadingEntities ? (
             <p className="text-sm text-gray-400">Loading API keys…</p>
           ) : apiKeys.length > 0 ? (
-            <select
+            <select id="createbudgetmodal-api-key"
               value={scopeId}
               onChange={(e) => setScopeId(e.target.value)}
               required
@@ -234,7 +235,7 @@ export default function CreateBudgetModal({
               ))}
             </select>
           ) : (
-            <input
+            <input aria-label="API key UUID"
               type="text"
               value={scopeId}
               onChange={(e) => setScopeId(e.target.value)}
@@ -261,7 +262,7 @@ export default function CreateBudgetModal({
                 ? 'Application ID'
                 : 'Provider profile ID'}
         </label>
-        <input
+        <input aria-label="Scope ID"
           type="text"
           value={scopeId}
           onChange={(e) => setScopeId(e.target.value)}
@@ -285,7 +286,7 @@ export default function CreateBudgetModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <ModalFrame onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900">
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
           <h2 className="text-base font-semibold text-gray-900 dark:text-white">New Budget</h2>
@@ -366,7 +367,7 @@ export default function CreateBudgetModal({
               <label className={labelCls}>
                 {action === 'fallback' ? 'Fallback to model' : 'Downgrade to model'}
               </label>
-              <input
+              <input aria-label="Model"
                 type="text"
                 value={downgradeModel}
                 onChange={(e) => setDowngradeModel(e.target.value)}
@@ -415,6 +416,6 @@ export default function CreateBudgetModal({
           </div>
         </form>
       </div>
-    </div>
+    </ModalFrame>
   )
 }

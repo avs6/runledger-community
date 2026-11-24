@@ -44,7 +44,7 @@ function OIDCCallbackPageInner() {
 
   if (error) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f3f6fa] dark:bg-[#0a0e1a]">
+      <main className="flex min-h-screen items-center justify-center bg-canvas dark:bg-ink-night">
         <div className="w-full max-w-md rounded-2xl border border-red-200 bg-white p-8 shadow-lg dark:border-red-800/60 dark:bg-slate-800">
           <p className="text-center text-red-700 dark:text-red-300">{error}</p>
           <button
@@ -59,7 +59,7 @@ function OIDCCallbackPageInner() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f3f6fa] dark:bg-[#0a0e1a]">
+    <main className="flex min-h-screen items-center justify-center bg-canvas dark:bg-ink-night">
       <div className="flex flex-col items-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-3 border-blue-200 border-t-blue-600" />
         <p className="text-sm text-slate-500 dark:text-slate-400">Completing sign-in...</p>

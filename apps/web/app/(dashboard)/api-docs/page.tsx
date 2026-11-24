@@ -129,7 +129,7 @@ function TryIt({ apiKey, ops, picked }: { apiKey: string; ops: Operation[]; pick
           <p className="text-xs text-slate-500 dark:text-slate-400">
             <span className={`font-semibold ${result.status < 400 ? 'text-status-success' : 'text-status-error'}`}>{result.status}</span> · {result.ms} ms
           </p>
-          <pre className="mt-1 max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100">{result.text || '(empty body)'}</pre>
+          <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded-lg bg-slate-950 p-3 text-[11px] leading-relaxed text-slate-100">{result.text || '(empty body)'}</pre>
         </div>
       )}
     </section>
@@ -248,7 +248,7 @@ export default function ApiDocsPage() {
 
       <TryIt apiKey={apiKey} ops={ops} picked={picked} />
 
-      <section aria-label="API reference" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800">
+      <section aria-label="API reference" className="redoc-surface overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800">
         {redocError ? (
           <div className="p-4"><SectionError message={redocError} /></div>
         ) : !spec || !redocReady ? (

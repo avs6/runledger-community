@@ -17,6 +17,12 @@ Use these instead of hand-rolled equivalents. Live examples: `/design-system` (d
 | `Time` (`time.tsx`) | Every timestamp: `<Time iso={row.created_at} />` follows the user's relative/absolute setting. |
 | `withUndo` (`undo-toast.ts`) | Reversible actions only (archive, delete-and-recreate): run now, toast with Undo calling the real inverse API. Irreversible actions keep `useConfirm`. |
 | `useSelection`, `SelectBox`, `BulkActionBar` (`bulk-actions.tsx`) | Row selection + bulk bar, only for lists with a bulk endpoint (e.g. `POST /workflows/bulk`). |
+| `Modal` (`modal.tsx`) | Any new dialog (Radix): focus trap, Escape and backdrop close, focus returns to the opener, title labels it. Mark the field to focus first with `data-autofocus`. |
+| `ModalFrame` (`modal-frame.tsx`) | Wraps an older hand-built `fixed inset-0` overlay so it behaves as a modal dialog (trap, Escape, restore, labelled by its heading). Prefer `Modal` for new code. |
+| `SecretInput`, `MaskedConfigSecrets` (`secret-input.tsx`) | Write-only secrets: a stored secret shows masked with **Replace**; `onChange(undefined)` keeps it. `MaskedConfigSecrets` adds Replace actions under a JSON config editor whose keys come back as `••••••••`. |
+| `tabProps`, `tabPanelProps` (`tablist.ts`) | Hand-built tab bars: roles, `aria-controls`, roving tabindex and Arrow/Home/End keys. |
+| `useDismiss` (`use-dismiss.ts`) | Popovers and dropdowns: close on outside click or Escape (focus back to the toggle). Never an invisible full-screen click-catcher div. |
+| `focusOnMount`, `focusMarkedOnOpen` (`lib/focus.ts`) | Focus a field the user just revealed, instead of `autoFocus` (jsx-a11y forbids it). |
 
 Power-user layer (`components/command/`, mounted by TopBar): ⌘K palette (`openCommandPalette()`), shortcuts
 cheat sheet (`openShortcutsHelp()`), recent items, and `usePreferenceSettings()` for density / time format.
@@ -26,5 +32,13 @@ Routes: link with `lib/routes.ts` (`routes.apiKeysKeyId(id)`, `STATIC_ROUTES`), 
 `npm run gen:routes`.
 
 Colours: use the Tailwind tokens backed by CSS variables (`text-status-error`, `bg-severity-high`,
-`text-scope-workspace`, `bg-runtime-degraded`). Charts take `CHART_SERIES` / `seriesColor(i)` from
-`lib/tokens.ts`, the only place raw hex is allowed (eslint warns elsewhere).
+`text-scope-workspace`, `bg-runtime-degraded`, `bg-shell`, `border-shell-border`). They meet WCAG 2.1 AA
+as text in light and dark mode. Charts take `CHART_SERIES` / `seriesColor(i)` and `CHART_UI` from
+`lib/tokens.ts`; other literal colours for SVG/inline styles go through `PALETTE` there. Raw hex
+anywhere else in TSX is a lint error.
+
+Accessibility (review W2-B): `npm run lint` runs `plugin:jsx-a11y/recommended` as errors, and
+`e2e/a11y.spec.ts` runs axe-core on every nav page (light, dark, 375 px). Give every icon-only button an
+`aria-label` and `aria-hidden` on the icon; every field a `<label htmlFor>` or `aria-label`. Below `sm`,
+`DataTable` renders stacked cards and the sidebar is a drawer; wide custom tables go in a
+`role="region" tabIndex={0} overflow-x-auto` wrapper. Checklist: `docs/accessibility/wcag-checklist.md`.

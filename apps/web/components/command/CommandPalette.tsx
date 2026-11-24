@@ -56,7 +56,7 @@ export function CommandPalette({
   const [skipped, setSkipped] = useState<string[]>([])
   const [recent, setRecent] = useState<Preference[]>([])
   const [active, setActive] = useState(0)
-  const listRef = useRef<HTMLUListElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -142,7 +142,12 @@ export function CommandPalette({
     else if (e.key === 'Enter') { e.preventDefault(); items[active]?.run() }
   }
 
-  let lastGroup = ''
+  const groups: { group: string; entries: { item: Item; index: number }[] }[] = []
+  items.forEach((item, index) => {
+    const last = groups[groups.length - 1]
+    if (last && last.group === item.group) last.entries.push({ item, index })
+    else groups.push({ group: item.group, entries: [{ item, index }] })
+  })
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -154,9 +159,8 @@ export function CommandPalette({
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Search runs, workflows, API keys and routes, or run an action.</DialogPrimitive.Description>
           <div className="flex items-center gap-2 border-b border-slate-200 px-3 dark:border-slate-700">
-            {searching ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-hidden /> : <Search className="h-4 w-4 text-slate-400" aria-hidden />}
+            {searching ? <Loader2 className="h-4 w-4 animate-spin text-slate-400" aria-hidden /> : <Search className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden />}
             <input
-              autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search runs, workflows, keys, routes… or type a command"
@@ -166,44 +170,50 @@ export function CommandPalette({
               aria-controls="command-palette-list"
               aria-activedescendant={items[active] ? `cmd-${items[active].id}` : undefined}
               maxLength={200}
-              className="h-12 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+              className="h-12 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-slate-400"
             />
             <Kbd>Esc</Kbd>
           </div>
-          <ul id="command-palette-list" ref={listRef} role="listbox" aria-label="Results" className="max-h-[55vh] overflow-y-auto p-2">
-            {searchError && <li role="alert" className="px-2 py-1.5 text-xs text-status-error">{searchError}</li>}
-            {items.length === 0 && !searching && (
-              <li className="px-2 py-6 text-center text-sm text-slate-500">No matches for “{query.trim()}”.</li>
-            )}
-            {items.map((item, i) => {
-              const header = item.group !== lastGroup ? item.group : null
-              lastGroup = item.group
-              const Icon = item.icon
+          {searchError && <p role="alert" className="px-4 pt-2 text-xs text-status-error">{searchError}</p>}
+          {/* Options are reached with the arrow keys (aria-activedescendant on the input), not Tab. */}
+          <div id="command-palette-list" ref={listRef} role="listbox" aria-label="Results" className="max-h-[55vh] overflow-y-auto p-2">
+            {groups.map(({ group, entries }) => {
+              const headerId = `cmd-group-${group.replace(/\W+/g, '-').toLowerCase()}`
               return (
-                <li key={item.id} role="presentation">
-                  {header && <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{header}</p>}
-                  <button
-                    type="button"
-                    id={`cmd-${item.id}`}
-                    role="option"
-                    aria-selected={i === active}
-                    data-index={i}
-                    onMouseMove={() => setActive(i)}
-                    onClick={() => item.run()}
-                    className={cn('flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm', i === active ? 'bg-blue-50 text-blue-900 dark:bg-slate-800 dark:text-white' : 'text-slate-700 dark:text-slate-200')}
-                  >
-                    <Icon className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {item.hint && <span className="shrink-0 truncate text-[11px] text-slate-400">{item.hint}</span>}
-                  </button>
-                </li>
+                <div key={group} role="group" aria-labelledby={headerId}>
+                  <p id={headerId} role="presentation" className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{group}</p>
+                  {entries.map(({ item, index }) => {
+                    const Icon = item.icon
+                    return (
+                      <div
+                        key={item.id}
+                        id={`cmd-${item.id}`}
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={index === active}
+                        data-index={index}
+                        onMouseMove={() => setActive(index)}
+                        onClick={() => item.run()}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.run() } }}
+                        className={cn('flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm', index === active ? 'bg-blue-50 text-blue-900 dark:bg-slate-800 dark:text-white' : 'text-slate-700 dark:text-slate-200')}
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        {item.hint && <span className="shrink-0 truncate text-[11px] text-slate-500 dark:text-slate-400">{item.hint}</span>}
+                      </div>
+                    )
+                  })}
+                </div>
               )
             })}
-            {skipped.includes('api_key') && query.trim() && (
-              <li className="px-2 pt-2 text-[11px] text-slate-400">API keys are searched for workspace admins only.</li>
-            )}
-          </ul>
-          <div className="flex items-center gap-3 border-t border-slate-200 px-3 py-2 text-[11px] text-slate-400 dark:border-slate-700">
+          </div>
+          {items.length === 0 && !searching && (
+            <p role="status" className="px-4 pb-6 pt-2 text-center text-sm text-slate-500 dark:text-slate-400">No matches for “{query.trim()}”.</p>
+          )}
+          {skipped.includes('api_key') && query.trim() && (
+            <p className="px-4 pb-2 text-[11px] text-slate-500 dark:text-slate-400">API keys are searched for workspace admins only.</p>
+          )}
+          <div className="flex items-center gap-3 border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
             <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span>
             <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
             <span className="ml-auto flex items-center gap-1"><Command className="h-3 w-3" aria-hidden /> K anywhere</span>

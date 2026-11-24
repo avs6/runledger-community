@@ -24,6 +24,7 @@ import {
   listPluginExecutions,
 } from '@/lib/api'
 import type { PluginResponse, PluginExecutionResponse } from '@/types/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 type PluginCategory = 'all' | 'security' | 'telemetry' | 'ops' | 'finops'
 
@@ -346,7 +347,7 @@ export function PluginsTab() {
           <Puzzle className="h-5 w-5 text-blue-600" /> Installed Plugins ({plugins.length})
         </h3>
 
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-xs uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
               <tr>
@@ -450,7 +451,7 @@ export function PluginsTab() {
 
       {/* Custom Modal */}
       {showCustomModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setShowCustomModal(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900 space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Plus className="h-4 w-4 text-blue-600" /> Create Custom Interceptor / Webhook Plugin
@@ -458,10 +459,10 @@ export function PluginsTab() {
 
             <form onSubmit={handleCreateCustom} className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pluginstab-plugin-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Plugin Name *
                 </label>
-                <input
+                <input id="pluginstab-plugin-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -471,10 +472,10 @@ export function PluginsTab() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pluginstab-plugin-interceptor-type" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Plugin Interceptor Type
                 </label>
-                <select
+                <select id="pluginstab-plugin-interceptor-type"
                   value={pluginType}
                   onChange={(e) => setPluginType(e.target.value)}
                   className={inputCls}
@@ -487,10 +488,10 @@ export function PluginsTab() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pluginstab-lifecycle-hooks-comma-separated" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Lifecycle Hooks (comma-separated)
                 </label>
-                <input
+                <input id="pluginstab-lifecycle-hooks-comma-separated"
                   value={hooksStr}
                   onChange={(e) => setHooksStr(e.target.value)}
                   placeholder="pre_gateway, post_gateway, on_budget_exceeded"
@@ -499,10 +500,10 @@ export function PluginsTab() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pluginstab-description" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Description
                 </label>
-                <input
+                <input id="pluginstab-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Custom interceptor description..."
@@ -511,10 +512,10 @@ export function PluginsTab() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pluginstab-priority-order-1-highest" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Priority Order (1 = highest)
                 </label>
-                <input
+                <input id="pluginstab-priority-order-1-highest"
                   type="number"
                   value={priority}
                   onChange={(e) => setPriority(Number(e.target.value))}
@@ -539,7 +540,7 @@ export function PluginsTab() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   )

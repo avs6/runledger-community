@@ -254,8 +254,8 @@ export default function ChargebackRulesPanel({
           </div>
         </div>
         <div className="mb-3 grid gap-2 md:grid-cols-4">
-          <input className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
-          <input className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
+          <input aria-label="Name (e.g. Support)" className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
+          <input aria-label="Code (optional)" className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
           <select className={inputCls} value={ccForm.parent_id} onChange={(e) => setCcForm((f) => ({ ...f, parent_id: e.target.value }))} aria-label="Parent cost center">
             <option value="">No parent</option>
             {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
@@ -358,7 +358,7 @@ export default function ChargebackRulesPanel({
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">

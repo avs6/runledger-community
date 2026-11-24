@@ -27,6 +27,8 @@ import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts'
 import { modelColor } from '@/lib/modelColors'
+import { PALETTE, CHART_UI } from '@/lib/tokens'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 function fmt$(v: string | number) {
   const n = typeof v === 'string' ? parseFloat(v) : v
@@ -210,24 +212,24 @@ function SpendChart({ data }: { data: SpendOverTime }) {
       <AreaChart data={points} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#0d9488" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="#0d9488" stopOpacity={0} />
+            <stop offset="5%" stopColor={PALETTE.teal600} stopOpacity={0.3} />
+            <stop offset="95%" stopColor={PALETTE.teal600} stopOpacity={0} />
           </linearGradient>
           <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.2} />
-            <stop offset="95%" stopColor="#7c3aed" stopOpacity={0} />
+            <stop offset="5%" stopColor={PALETTE.violet600} stopOpacity={0.2} />
+            <stop offset="95%" stopColor={PALETTE.violet600} stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis dataKey="date" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-        <YAxis yAxisId="cost" tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => `$${v}`} />
-        <YAxis yAxisId="calls" orientation="right" tick={{ fontSize: 10, fill: '#94a3b8' }} />
+        <XAxis dataKey="date" tick={{ fontSize: 10, fill: CHART_UI.axis }} />
+        <YAxis yAxisId="cost" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => `$${v}`} />
+        <YAxis yAxisId="calls" orientation="right" tick={{ fontSize: 10, fill: CHART_UI.axis }} />
         <Tooltip
-          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown, name: unknown) => { const n = Number(v); return [String(name) === 'cost' ? `$${n.toFixed(4)}` : n.toLocaleString(), String(name) === 'cost' ? 'Cost' : 'LLM Calls'] }}
         />
-        <Area yAxisId="cost" type="monotone" dataKey="cost" stroke="#0d9488" strokeWidth={2} fill="url(#g1)" />
-        <Area yAxisId="calls" type="monotone" dataKey="calls" stroke="#7c3aed" strokeWidth={1.5} fill="url(#g2)" strokeDasharray="4 2" />
+        <Area yAxisId="cost" type="monotone" dataKey="cost" stroke={PALETTE.teal600} strokeWidth={2} fill="url(#g1)" />
+        <Area yAxisId="calls" type="monotone" dataKey="calls" stroke={PALETTE.violet600} strokeWidth={1.5} fill="url(#g2)" strokeDasharray="4 2" />
       </AreaChart>
     </ResponsiveContainer>
   )
@@ -250,14 +252,14 @@ function TokenChart({ data }: { data: SpendOverTime }) {
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={points} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis dataKey="date" tick={{ fontSize: 9, fill: '#94a3b8' }} />
-        <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} tickFormatter={v => fmtTokens(v)} />
+        <XAxis dataKey="date" tick={{ fontSize: 9, fill: CHART_UI.axis }} />
+        <YAxis tick={{ fontSize: 9, fill: CHART_UI.axis }} tickFormatter={v => fmtTokens(v)} />
         <Tooltip
-          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown, name: unknown) => [fmtTokens(Number(v)), String(name) === 'input' ? 'Input Tokens' : 'Output Tokens']}
         />
-        <Bar dataKey="input" stackId="tok" fill="#2563eb" radius={[0, 0, 0, 0]} />
-        <Bar dataKey="output" stackId="tok" fill="#06b6d4" radius={[2, 2, 0, 0]} />
+        <Bar dataKey="input" stackId="tok" fill={PALETTE.blue600} radius={[0, 0, 0, 0]} />
+        <Bar dataKey="output" stackId="tok" fill={PALETTE.cyan500} radius={[2, 2, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -293,7 +295,7 @@ function ModelChart({ data }: { data: SpendByModel }) {
             {pie.map((entry, i) => <Cell key={i} fill={entry.color} stroke="none" />)}
           </Pie>
           <Tooltip
-            contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+            contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
             formatter={(v: unknown) => fmt$(Number(v))}
           />
         </PieChart>
@@ -349,10 +351,10 @@ function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetr
     <ResponsiveContainer width="100%" height={Math.max(160, bars.length * 32)}>
       <BarChart data={bars} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={120} />
+        <XAxis type="number" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
+        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={120} />
         <Tooltip
-          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown) => [metric === 'cost' ? fmt$(Number(v)) : Number(v).toLocaleString(), metricLabel]}
         />
         <Bar dataKey={metric} radius={[0, 6, 6, 0]}>
@@ -373,13 +375,13 @@ function FeatureChart({ data, metric }: { data: SpendByFeature; metric: FeatureM
     <ResponsiveContainer width="100%" height={Math.max(160, bars.length * 28)}>
       <BarChart data={bars} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis type="number" tick={{ fontSize: 10, fill: '#94a3b8' }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} width={120} />
+        <XAxis type="number" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
+        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={120} />
         <Tooltip
-          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+          contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown) => [metric === 'cost' ? fmt$(Number(v)) : Number(v).toLocaleString(), metricLabel]}
         />
-        <Bar dataKey={metric} fill="#7c3aed" radius={[0, 6, 6, 0]} />
+        <Bar dataKey={metric} fill={PALETTE.violet600} radius={[0, 6, 6, 0]} />
       </BarChart>
     </ResponsiveContainer>
   )
@@ -411,7 +413,7 @@ function LiveActivityBar({ runs }: { runs: RunListItem[] }) {
               style={{
                 height,
                 background: failed
-                  ? 'linear-gradient(180deg, #ef4444, #ef444499)'
+                  ? `linear-gradient(180deg, ${PALETTE.red500}, ${PALETTE.red500}99)`
                   : `linear-gradient(180deg, ${modelColor(run.primary_model)}, ${modelColor(run.primary_model)}88)`,
               }}
             />
@@ -443,10 +445,10 @@ function StatusDonut({ runs }: { runs: RunListItem[] }) {
   if (total === 0) return <EmptyState label="No runs" />
 
   const pie = [
-    { name: 'Succeeded', value: succeeded, color: '#22c55e' },
-    { name: 'Failed', value: failed, color: '#ef4444' },
-    { name: 'Running', value: running, color: '#3b82f6' },
-    { name: 'Cancelled', value: cancelled, color: '#94a3b8' },
+    { name: 'Succeeded', value: succeeded, color: PALETTE.green500 },
+    { name: 'Failed', value: failed, color: PALETTE.red500 },
+    { name: 'Running', value: running, color: PALETTE.blue500 },
+    { name: 'Cancelled', value: cancelled, color: PALETTE.slate400 },
   ].filter(s => s.value > 0)
 
   const successRate = total > 0 ? Math.round((succeeded / total) * 100) : 0
@@ -460,7 +462,7 @@ function StatusDonut({ runs }: { runs: RunListItem[] }) {
               {pie.map((entry, i) => <Cell key={i} fill={entry.color} />)}
             </Pie>
             <Tooltip
-              contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+              contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
             />
           </PieChart>
         </ResponsiveContainer>
@@ -508,12 +510,12 @@ function LatencyDistribution({ runs }: { runs: RunListItem[] }) {
       <ResponsiveContainer width="100%" height={160}>
         <BarChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-          <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#94a3b8' }} />
-          <YAxis tick={{ fontSize: 9, fill: '#94a3b8' }} />
+          <XAxis dataKey="name" tick={{ fontSize: 9, fill: CHART_UI.axis }} />
+          <YAxis tick={{ fontSize: 9, fill: CHART_UI.axis }} />
           <Tooltip
-            contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }}
+            contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           />
-          <Bar dataKey="count" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="count" fill={PALETTE.amber500} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
       <div className="flex justify-center gap-4 text-[10px]">
@@ -618,13 +620,13 @@ function ModelRadar({ data, runs }: { data: SpendByModel; runs: RunListItem[] })
     <div className="space-y-2">
       <ResponsiveContainer width="100%" height={280}>
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
-          <PolarGrid stroke="#475569" strokeOpacity={0.2} />
-          <PolarAngleAxis dataKey="axis" tick={{ fontSize: 10, fill: '#94a3b8' }} />
+          <PolarGrid stroke={PALETTE.slate600} strokeOpacity={0.2} />
+          <PolarAngleAxis dataKey="axis" tick={{ fontSize: 10, fill: CHART_UI.axis }} />
           <PolarRadiusAxis tick={false} axisLine={false} domain={[0, 100]} />
           {top.map(m => (
             <Radar key={m.model} name={m.model} dataKey={m.model} stroke={modelColor(m.model)} fill={modelColor(m.model)} fillOpacity={0.12} strokeWidth={2} />
           ))}
-          <Tooltip contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: '#e2e8f0' }} />
+          <Tooltip contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }} />
         </RadarChart>
       </ResponsiveContainer>
       <div className="flex flex-wrap justify-center gap-1.5">
@@ -726,13 +728,13 @@ function SankeyChart({ modelData, featureData, runs }: { modelData: SpendByModel
       {leftNodes.map(n => (
         <g key={`l-${n.name}`}>
           <rect x={140} y={n.y} width={nodeW} height={n.h} rx={3} fill={n.color} />
-          <text x={136} y={n.y + n.h / 2} textAnchor="end" dominantBaseline="central" fontSize={10} fill="#94a3b8">{n.name}</text>
+          <text x={136} y={n.y + n.h / 2} textAnchor="end" dominantBaseline="central" fontSize={10} fill={PALETTE.slate400}>{n.name}</text>
         </g>
       ))}
       {rightNodes.map(n => (
         <g key={`r-${n.name}`}>
-          <rect x={W - 140} y={n.y} width={nodeW} height={n.h} rx={3} fill="#7c3aed" />
-          <text x={W - 140 + nodeW + 4} y={n.y + n.h / 2} dominantBaseline="central" fontSize={10} fill="#94a3b8">{n.name}</text>
+          <rect x={W - 140} y={n.y} width={nodeW} height={n.h} rx={3} fill={PALETTE.violet600} />
+          <text x={W - 140 + nodeW + 4} y={n.y + n.h / 2} dominantBaseline="central" fontSize={10} fill={PALETTE.slate400}>{n.name}</text>
         </g>
       ))}
     </svg>
@@ -787,10 +789,10 @@ function ParallelCoordinates({ data, runs }: { data: SpendByModel; runs: RunList
         const x = padX + ai * axisSpacing
         return (
           <g key={label}>
-            <line x1={x} y1={padY} x2={x} y2={H - padY} stroke="#475569" strokeWidth={1} strokeOpacity={0.3} />
-            <text x={x} y={padY - 8} textAnchor="middle" fontSize={9} fill="#94a3b8">{label}</text>
-            <text x={x} y={H - padY + 14} textAnchor="middle" fontSize={8} fill="#64748b">{formatAxis(ai, maxs[ai])}</text>
-            <text x={x} y={H - 4} textAnchor="middle" fontSize={8} fill="#64748b">{formatAxis(ai, mins[ai])}</text>
+            <line x1={x} y1={padY} x2={x} y2={H - padY} stroke={PALETTE.slate600} strokeWidth={1} strokeOpacity={0.3} />
+            <text x={x} y={padY - 8} textAnchor="middle" fontSize={9} fill={PALETTE.slate400}>{label}</text>
+            <text x={x} y={H - padY + 14} textAnchor="middle" fontSize={8} fill={PALETTE.slate500}>{formatAxis(ai, maxs[ai])}</text>
+            <text x={x} y={H - 4} textAnchor="middle" fontSize={8} fill={PALETTE.slate500}>{formatAxis(ai, mins[ai])}</text>
           </g>
         )
       })}
@@ -869,9 +871,9 @@ function RidgePlot({ runs }: { runs: RunListItem[] }) {
           const pathD = `M${padX},${baseY} L${points.join(' L')} L${padX + areaW},${baseY} Z`
           return (
             <g key={model}>
-              <line x1={padX} y1={baseY} x2={W - 20} y2={baseY} stroke="#475569" strokeWidth={0.5} strokeOpacity={0.2} />
+              <line x1={padX} y1={baseY} x2={W - 20} y2={baseY} stroke={PALETTE.slate600} strokeWidth={0.5} strokeOpacity={0.2} />
               <path d={pathD} fill={modelColor(model)} fillOpacity={0.35} stroke={modelColor(model)} strokeWidth={1.5} />
-              <text x={padX - 6} y={baseY - rowH / 3} textAnchor="end" fontSize={10} fill="#94a3b8">{model}</text>
+              <text x={padX - 6} y={baseY - rowH / 3} textAnchor="end" fontSize={10} fill={PALETTE.slate400}>{model}</text>
             </g>
           )
         })}
@@ -879,7 +881,7 @@ function RidgePlot({ runs }: { runs: RunListItem[] }) {
           const v = (i / 5) * globalMax
           const x = padX + (i / 5) * (W - padX - 20)
           return (
-            <text key={i} x={x} y={H - 4} textAnchor="middle" fontSize={8} fill="#64748b">{fmtDuration(v)}</text>
+            <text key={i} x={x} y={H - 4} textAnchor="middle" fontSize={8} fill={PALETTE.slate500}>{fmtDuration(v)}</text>
           )
         })}
       </svg>
@@ -1035,7 +1037,7 @@ function Card({ title, sub, icon, children, action, controls }: {
     <>
       {shell}
       {expanded && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setExpanded(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm">
           <div className="w-[min(1180px,calc(100vw-2rem))]">
             <CardShell
               title={title}
@@ -1050,7 +1052,7 @@ function Card({ title, sub, icon, children, action, controls }: {
               {children}
             </CardShell>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </>
   )
@@ -1289,10 +1291,12 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
       <div className="flex flex-wrap items-center gap-2">
         {embedded && (
           <button
+            type="button"
+            aria-label="Refresh"
             onClick={load}
             className="mr-1 flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-500 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
           >
-            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw aria-hidden="true" className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
           </button>
         )}
         <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />

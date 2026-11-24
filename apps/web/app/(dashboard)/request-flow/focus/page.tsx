@@ -108,8 +108,8 @@ export default async function RequestFlowFocusPage({ searchParams }: PageProps) 
   }
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-auto bg-[#f4f8fc] p-4 text-slate-950">
-      <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#f4f8fc]/95 p-3 shadow-sm backdrop-blur">
+    <div className="fixed inset-0 z-[100] overflow-auto bg-canvas-soft p-4 text-slate-950">
+      <div className="sticky top-0 z-20 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-canvas-soft/95 p-3 shadow-sm backdrop-blur">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
             <Route className="h-3.5 w-3.5" />
