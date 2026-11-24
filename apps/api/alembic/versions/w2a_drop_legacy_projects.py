@@ -6,7 +6,7 @@ Project/TeamModel budget and fallback lookups were removed in Wave 1 (A-17, G-16
 No other table references them. The downgrade recreates the empty tables.
 
 Revision ID: w2a_drop_legacy_projects
-Revises: security_secrets_audit_rls
+Revises: w2e_rollups_session_refresh
 """
 
 import sqlalchemy as sa
@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 
 revision = "w2a_drop_legacy_projects"
-down_revision = "security_secrets_audit_rls"
+down_revision = "w2e_rollups_session_refresh"
 branch_labels = None
 depends_on = None
 
