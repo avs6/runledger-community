@@ -10,6 +10,9 @@ Govern an agent's tools with one policy system, end to end:
   4. Through the gateway, a request offering `wire_transfer` in tools[] is held (202 +
      approval id) instead of reaching the model; after approval the agent resubmits with
      metadata["runledger.approval_id"].
+  5. Streamed requests: a payment tool that needs approval only for large amounts (an
+     argument condition) is held up front when the request streams, because a stream
+     can't be withheld once the model starts calling the tool.
 
 Required env vars:
   RUNLEDGER_BASE_URL       API, e.g. http://localhost:8201
@@ -43,6 +46,14 @@ agent = httpx.Client(base_url=BASE_URL, headers={"Authorization": f"Bearer {AGEN
 POLICIES = [
     {"name": "wire transfers need approval", "tool_name": "wire_transfer", "action": "require_approval", "priority": 10},
     {"name": "no shell", "tool_name": "shell", "action": "block", "priority": 20},
+    {
+        "name": "large payments need approval",
+        "tool_name": "pay_invoice",
+        "action": "require_approval",
+        "condition_type": "argument_contains",
+        "condition_config": {"key": "amount", "value": "10000"},
+        "priority": 30,
+    },
 ]
 
 
@@ -88,6 +99,19 @@ def main() -> None:
             print("          approve it on the Approvals page, then resubmit with:")
             print(f'          body["metadata"] = {{"runledger.approval_id": "{hold_id}"}}')
             print("          (`shell` is removed from tools[] because it is blocked)")
+
+            # 5. Streamed: whether a pay_invoice *call* needs approval depends on its
+            # arguments, which only exist once the model streams them. The gateway holds
+            # the streamed request before any bytes are sent; without "stream" it would go
+            # through and finalize would decide on the real arguments.
+            pay_tool = {"type": "function", "function": {"name": "pay_invoice", "parameters": {"type": "object"}}}
+            streamed = httpx.post(
+                f"{GATEWAY_URL}/gateway/chat/completions",
+                headers={"Authorization": f"Bearer {AGENT_KEY}"},
+                json={"model": ALIAS, "stream": True, "messages": body["messages"], "tools": [pay_tool]},
+                timeout=60,
+            )
+            print(f"[gateway] streamed: {streamed.status_code}, approval {streamed.headers.get('x-runledger-approval-id')}")
     finally:
         for p in created:
             admin.delete(f"/tool-policies/{p['id']}")

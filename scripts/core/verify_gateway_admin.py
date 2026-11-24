@@ -265,7 +265,7 @@ def run(args: argparse.Namespace) -> int:
         )
         if args.gateway_url:
             gw = httpx.post(
-                f"{args.gateway_url.rstrip('/')}/v1/chat/completions",
+                f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
                 headers={"Authorization": f"Bearer {raw_key}"},
                 json={"model": other_alias, "messages": [{"role": "user", "content": "hi"}]},
                 timeout=30,
