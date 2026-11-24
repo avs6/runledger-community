@@ -22,7 +22,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
 .wrap{overflow-x:auto}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;font-weight:600}
-.w0{background:var(--bad-bg);color:var(--bad)}.w4{background:var(--acc-bg);color:var(--acc)}.w5{background:var(--code);color:var(--ink)}.w1{background:var(--acc-bg);color:var(--acc)}.w2{background:var(--warn-bg);color:var(--warn)}.w3{background:var(--ok-bg);color:var(--ok)}
+.w0{background:var(--bad-bg);color:var(--bad)}.w4{background:var(--acc-bg);color:var(--acc)}.w5{background:var(--warn-bg);color:var(--warn)}.w6{background:var(--code);color:var(--ink)}.w1{background:var(--acc-bg);color:var(--acc)}.w2{background:var(--warn-bg);color:var(--warn)}.w3{background:var(--ok-bg);color:var(--ok)}
 .stream{margin:14px 0}
 details.card summary{cursor:pointer;font-weight:600;list-style:none}details.card summary::-webkit-details-marker{display:none}
 details.card summary::before{content:"▸ ";color:var(--mute)}details.card[open] summary::before{content:"▾ "}
@@ -49,7 +49,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <h1>Review burn-down: parallel strategy</h1>
 <p class="lede">How to finish every open item in <code>docs/review/runledger-review.html</code> and add a round of UI/UX "good to have" improvements, using many agents at once without them colliding with each other or with other sessions. Snapshot taken 2026-11-22; refreshed the same day after master <code>67de27b</code>.</p>
 
-<nav class="toc"><a href="#carry">Wave 1 carry-over</a><a href="#scope">Scope</a><a href="#rules">Ground rules</a><a href="#waves">Waves</a><a href="#w0">Wave 0</a><a href="#w1">Wave 1 streams</a><a href="#w2">Wave 2 UX</a><a href="#w3">Wave 3 clean-up</a><a href="#w4">Wave 4 Headroom</a><a href="#w5">Wave 5 close-out</a><a href="#own">File ownership</a><a href="#prompt">Kick-off prompt</a><a href="#risks">Risks</a></nav>
+<nav class="toc"><a href="#carry">Wave 1 carry-over</a><a href="#scope">Scope</a><a href="#rules">Ground rules</a><a href="#waves">Waves</a><a href="#w0">Wave 0</a><a href="#w1">Wave 1 streams</a><a href="#w2">Wave 2 UX</a><a href="#w3">Wave 3 clean-up</a><a href="#w4">Wave 4 Headroom</a><a href="#w5">Wave 5 Rust hot path</a><a href="#w6">Wave 6 close-out</a><a href="#own">File ownership</a><a href="#prompt">Kick-off prompt</a><a href="#risks">Risks</a></nav>
 
 <div class="status"><b>Status (2026-11-22): Wave 0 is complete</b> on branch <code>review/base</code> (commits 7a3bd4d to 5b87364); Wave 1 streams cut from there. What changed for the streams:<ul style="margin:6px 0 0 18px"><li><b>0.3</b> All 129 <code>/analytics/*-posture</code> endpoints, their schemas, fetchers, page cards and 110 examples are gone. Related context is now <code>GET /context?entity=&amp;id=</code> plus the lazy <code>&lt;RelatedPanel&gt;</code> drawer (<code>components/context/RelatedPanel.tsx</code>). Don't reintroduce per-page context cards.</li><li><b>0.2</b> <code>routers/analytics/</code> is a package (<code>_shared</code>, <code>spend</code>, <code>users</code>, <code>economics</code>, <code>scores</code>, <code>scoped</code>, <code>explorer</code>, <code>optimization</code>; <code>__init__</code> fixes registration order). The Gateway page is <code>gateway/page.tsx</code> + <code>_components/useGatewayState.tsx</code> (state, via <code>useGateway()</code>) + one <code>*Tab.tsx</code> per tab and one file per panel. <code>lib/api/</code> has <code>client</code>, <code>observe</code>, <code>gateway</code>, <code>finops</code>, <code>governance</code>, <code>build</code>, <code>platform</code> behind an index barrel.</li><li><b>0.4</b> Kit in <code>components/ui</code>: <code>DataTable</code>, <code>useConfirm</code>/<code>ConfirmDialog</code>, <code>AsyncCard</code>/<code>SectionError</code>, <code>EmptyState</code>, <code>PageHeader</code>, <code>TimeRangePicker</code>; <code>apiFetchPage</code>; typed <code>lib/routes.ts</code>; Tailwind tokens (status, severity, scope, runtime) and <code>lib/tokens.ts</code>. ESLint warns on <code>confirm()</code> (48) and raw hex (328): clear them on the pages you own. Live reference: <code>/design-system</code>.</li><li><b>0.5</b> CI: lint, dead-link check (<code>npm run check:routes</code>), a11y report (266 issues), single Alembic head + up/down on Postgres, cargo fmt/clippy/test, helm lint, Docker builds, Playwright smoke (<code>npm run e2e</code>, passes locally).</li></ul>Earlier fixes: every code-deep gateway item plus S-01, S-02, S-12, S-13 and G-21 to G-26 are done (struck through below), so W1-B is small. Verified on review/base: 952 API tests, verify-security 108/108, api-health 171/171, org-access 82, budgets 11, billing 48, ingestion 39.</div>
 <div class="status"><b>Status (2026-11-24): Wave 1 is complete and merged to master.</b> All nine streams were integrated on <code>review/base</code> in the order I → D → B → C → F → E → G → H, then A (planned first, but it finished last) with one linear migration chain (<code>095 → finops_budget_spend → gateway_runtime_attribution → workflows_spine → observe_outcomes_views → build_experiments_prompt_gov → governance_tool_policy → security_secrets_audit_rls</code>). Verified on the rebuilt local stack: 1127 API tests, all 14 <code>verify-*</code> scripts, Playwright 5/5 (sidebar smoke + BFF), cargo test/fmt/clippy, tsc/eslint/check:routes. Integration fixes: <code>ledger.py</code> import, agent-memory envelope prefix, RLS on <code>outcomes</code>, runaway-hold actor, canonical ledger total, run-detail metadata, gateway-rs header array.</div>
@@ -74,7 +74,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <tr><td>I Platform</td><td>CI images <b>user</b></td><td>Set <code>DOCKERHUB_USERNAME</code>/<code>DOCKERHUB_TOKEN</code> so CI builds and pushes images.</td></tr>
 <tr><td>Integration</td><td>Gateway end-to-end checks</td><td>Optional gateway paths not yet run on the merged stack: <code>verify-governance --gateway-url http://localhost:8210 --alias &lt;alias&gt;</code> (approval holds), <code>verify-budgets --gateway-url … --alias …</code> and <code>verify-gateway-admin --gateway-url http://localhost:8210</code>.</td></tr>
 <tr><td>Integration</td><td>Schema drift</td><td><code>prompt_versions.variables</code> is JSON in the database but JSONB in the model (pre-existing, noted by W1-G).</td></tr>
-<tr><td>Integration</td><td>Review register</td><td><code>runledger-review.html</code> not yet tagged with the Wave 1 resolutions (Wave 5 single-writer step).</td></tr>
+<tr><td>Integration</td><td>Review register</td><td><code>runledger-review.html</code> not yet tagged with the Wave 1 resolutions (Wave 6 single-writer step).</td></tr>
 </tbody></table></div>
 
 <h2 id="scope">What's left</h2>
@@ -83,7 +83,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card stat"><b>96</b><span>feature findings resolved in Wave 1 (A 9 · B 5 · C 10 · D 8 · E 20 · F 5 · G 15 · H 12 · I 12)</span></div>
 <div class="card stat"><b>6</b><span>feature findings partly resolved: S-02, G-02, G-18, O-16, P-06, I-28 (see <a href="#carry">carry-over</a>)</span></div>
 <div class="card stat"><b>0</b><span>open code-deep items: cd:B-01, B-05, B-06, B-09, M-02, M-03, S-04, S-06 resolved; cd:S-05 closes once <code>GATEWAY_INTERNAL_TOKEN</code> is set in a deployment</span></div>
-<div class="card stat"><b>~75</b><span>open UI rows (ui-nav, ui-matrix, ui-fixes, tr-gui), plus themes and legacy surfaces: Wave 2. Delivery items (A-23, G-27) and repo clean-up: Wave 3; tagging the review: Wave 5</span></div>
+<div class="card stat"><b>~75</b><span>open UI rows (ui-nav, ui-matrix, ui-fixes, tr-gui), plus themes and legacy surfaces: Wave 2. Delivery items (A-23, G-27) and repo clean-up: Wave 3; tagging the review: Wave 6</span></div>
 </div>
 <p class="note"><b>ID collision:</b> the code-deep register reuses prefixes (its <code>B-</code> = budget, <code>G-</code> = gateway, <code>S-</code> = security) that mean something else in the feature register. In this plan, code-deep items are written <code>cd:B-05</code> and so on. Agents must quote the section as well as the ID when reporting.</p>
 
@@ -92,7 +92,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card"><h3>Isolation</h3>One stream = one worktree = one branch (<code>review/&lt;stream&gt;</code>), cut from the <code>review/base</code> branch made in Wave 0. Never work in the main checkout; other sessions use it.</div>
 <div class="card"><h3>File ownership</h3>Each stream owns the files in the <a href="#own">ownership table</a>. To change another stream's file, keep the edit small and additive, and list it under "cross-stream edits" in the PR body.</div>
 <div class="card"><h3>Migrations</h3>At most one Alembic revision per stream, named <code>&lt;stream&gt;_&lt;slug&gt;</code>. The integrator re-points <code>down_revision</code> at merge time, so the chain stays linear.</div>
-<div class="card"><h3>Single writer for the review</h3>Only the Wave 5 integrator edits <code>runledger-review.html</code>. Streams list the resolved IDs (with their section) in the PR body.</div>
+<div class="card"><h3>Single writer for the review</h3>Only the Wave 6 integrator edits <code>runledger-review.html</code>. Streams list the resolved IDs (with their section) in the PR body.</div>
 <div class="card"><h3>Done bar (AGENTS.md)</h3>Backend → UI → CRUD → docs → scripts (with asserts) → examples. Postman is skipped (the project has none). Ruff, mypy, pytest, tsc and eslint must be clean.</div>
 <div class="card"><h3>Environments</h3>Unit tests in the worktree only. The one Docker stack (ports 8201/3201) belongs to the integrator. Never touch the X230 (production). No commits outside the stream's branch.</div>
 </div>
@@ -104,7 +104,8 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card"><span class="tag w2">Wave 2 · parallel</span> <span class="sb pt">in progress</span><h3>UX enhancements</h3>Navigation redesign, merging duplicate pages, a11y, and the good-to-have features. <b>3–4 agents.</b></div>
 <div class="card"><span class="tag w3">Wave 3 · audit, then parallel</span><h3>Audit and clean up</h3>Audit demo seeding, scripts, examples and docs; remove demo seeding, move demo scenarios to their own repo, rebuild examples and docs. <b>1 + 4 agents.</b></div>
 <div class="card"><span class="tag w4">Wave 4 · spike, then parallel</span><h3>Headroom token saving</h3>Benchmark Headroom, then add it to the gateway as a Context Compiler stage with recorded savings. <b>1 + 4 agents.</b></div>
-<div class="card"><span class="tag w5">Wave 5 · serial</span><h3>Integrate and close out</h3>Merge, run E2E on Docker, tag the review. <b>1 agent.</b></div>
+<div class="card"><span class="tag w5">Wave 5 · measure, then parallel</span><h3>Rust hot path</h3>Move the gateway's per-request decisions and non-OpenAI provider adapters into gateway-rs from a read-only snapshot, with shadow mode and shared decision tests. <b>1 + 4–5 agents.</b></div>
+<div class="card"><span class="tag w6">Wave 6 · serial</span><h3>Integrate and close out</h3>Merge, run E2E on Docker, tag the review. <b>1 agent.</b></div>
 </div>
 
 <h2 id="w0"><span class="tag w0">Wave 0</span> Foundation (must finish before Wave 1) <span class="sb ok">complete</span></h2>
@@ -251,7 +252,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <tr><td><code>scripts/</code> (90 files, 1.3 MB)</td><td>Classify every file: <b>verification</b> (asserts product behaviour), <b>demo/simulation</b> (scenarios, traffic, seeding), <b>ops tool</b> (backup, bench, Kafka, MCP validate), <b>dead</b>. List every reference to it (CI, AGENTS.md, README, docs, Makefile, package.json, compose)</td><td><code>run_demo.py</code> (28 subcommands: scenario, labs, cleanup, seed-demo, full-simulate, all, traffic, otlp-traffic, bench, localai, mcp-validate, kafka, backup and the verify-* commands); <code>core/</code> (15 <code>verify_*.py</code>, <code>seed_demo.py</code>, <code>full_simulate.py</code>, <code>demo_scenario.py</code>, <code>scenarios/_base.py</code> at 78 KB); <code>labs/</code> (36 files); <code>localai/</code>, <code>integrations/</code>, <code>mcp/</code>, <code>bench/</code>, <code>configs/</code></td></tr>
 <tr><td><code>examples/</code> (85 files)</td><td>Map each example to a feature in the current feature list; run each against a throwaway stack; flag stale endpoints, numbering collisions, duplicates and features with no example</td><td>Wave 0 removed 110 posture examples and Waves 1–2 added new ones, so numbering and coverage are uneven</td></tr>
 <tr><td><code>docs/</code> (109 pages)</td><td>Check each page against current behaviour and the Wave 2 navigation: accurate, stale, duplicate, or demo-only; check <code>mint.json</code> nav covers every page; check the API reference against OpenAPI</td><td>Demo-only pages: <code>demo-runbook.md</code>, <code>demo-script.md</code>, <code>demo-asset-bundle.md</code>, <code>demo-visual-regression.md</code>; likely-stale: <code>deployment.md</code> vs <code>deployment/</code>, <code>product-data-alignment.md</code>, <code>optimization.mdx</code> vs <code>optimization/</code></td></tr>
-<tr><td>Repo hygiene</td><td>Leftovers from earlier work (moved here from the close-out wave, now Wave 5)</td><td><code>scratch/</code>, root <code>main.py</code>, <code>apps/api;C</code>, version drift, <code>TODO_ITEMS</code> (<span class="ids">tr-delivery, A-23, G-27, top</span>)</td></tr>
+<tr><td>Repo hygiene</td><td>Leftovers from earlier work (moved here from the close-out wave, now Wave 6)</td><td><code>scratch/</code>, root <code>main.py</code>, <code>apps/api;C</code>, version drift, <code>TODO_ITEMS</code> (<span class="ids">tr-delivery, A-23, G-27, top</span>)</td></tr>
 </tbody></table></div>
 <p class="note"><b>Decisions for the owner before step 2</b> (the audit lists them with a recommendation): the name of the new demo repository (proposed <code>runledger-demo</code>) and whether it keeps the scripts' git history; where verification lives once <code>run_demo.py</code> is gone (proposed <code>tests/e2e/</code> run with pytest, so CI and AGENTS.md point at one place); whether the dev bootstrap account stays for local development and the smoke test (proposed: yes, development only, never in production).</p>
 
@@ -299,11 +300,53 @@ p.legend{font-size:13px;color:var(--mute)}
 </div>
 <p>Done when: a route with Headroom on shows real token and dollar savings on recorded traffic; the stage fails open; no prompt content leaves the deployment; tenant isolation holds for any stored originals; quality on the eval set is within the threshold agreed in the spike; and the full test, verification and Playwright suites pass on a rebuilt stack.</p>
 
-<h2 id="w5"><span class="tag w5">Wave 5</span> Integration &amp; close-out (one agent)</h2>
+<h2 id="w5"><span class="tag w5">Wave 5</span> Rust hot path <span class="sb pt">after Wave 4 · gated on measurement</span></h2>
+<p>Goal: take Python off the per-request path of the gateway without creating a second policy system. Today <code>gateway-rs</code> calls back into the Python API up to five times per request (<code>preflight</code>, <code>provider-execute</code>, <code>route-result</code>, <code>finalize</code>, <code>mirror</code>). The preflight alone runs about 14 SQL statements (p50 ≈ 25 ms, p99 ≈ 75 ms, W1-B). That is small next to a model call but dominates cache hits and caps throughput per CPU. Providers that aren't OpenAI-compatible (<code>execution_mode = python_adapter</code>: Anthropic, Bedrock and others) also stream their whole response through Python. The microservices are not in scope: their cost is in ONNX, PyTorch, Kùzu or Qdrant, not in Python.</p>
+
+<h3>Principles</h3>
+<div class="grid">
+<div class="card"><h3>One rule source</h3>Rules are created, edited, validated and audited only in the Python API and Postgres. Rust receives a read-only, versioned <b>snapshot</b> and applies it. No rule logic is written or configured in Rust.</div>
+<div class="card"><h3>Shared decision tests</h3>One file of golden cases (request + snapshot + counter state → decision, status, headers, decision trace) runs against both the Python preflight and the Rust engine in CI. Any disagreement fails the build.</div>
+<div class="card"><h3>Safe fallback</h3>If the snapshot is missing or stale, or a route uses something Rust can't evaluate (custom guardrail logic runs in the Python sandbox interpreter; LLM or partner guardrails), the request takes today's Python preflight. Rust never guesses.</div>
+<div class="card"><h3>Shadow before switch</h3>Rust decides in shadow first: Python's answer is served, Rust's is compared and mismatches are recorded. A per-workspace flag switches to Rust only after a clean shadow period, and flips back instantly.</div>
+</div>
+
+<h3>Step 1 · Measure (one agent; the go/no-go gate)</h3>
+<ul>
+<li>Extend the <code>gateway-bench</code> CI job: preflight p50/p99 and SQL count (exists), plus end-to-end overhead on an exact-cache hit, a semantic-cache hit, and a streamed Anthropic call through <code>python_adapter</code>; requests per second per API CPU core at saturation.</li>
+<li>Profile the Python preflight to split time into SQL, Redis, guardrail regex and serialization.</li>
+<li>Output <code>docs/review/rust-hot-path-spike.html</code> with the numbers and a target per step (for example cache-hit overhead under 5 ms p99). <b>Owner decision:</b> go/no-go, and which of steps 2A–2E to do.</li>
+</ul>
+
+<h3>Step 2 · Migration (streams; 2A first, the rest in parallel once its snapshot exists)</h3>
+<div class="grid">
+<div class="card"><h3>W5-A · Snapshot and golden tests</h3><b>Python side:</b> build a per-workspace snapshot (routes, aliases, routing groups, policies, budget tiers and caps, IP ACLs and trusted proxies, rate limits, regex/PII guardrail rules, auto-tag rules, required metadata, agent policies), versioned and signed, published to Redis on every audited config change, with a pub/sub invalidation. <b>Both sides:</b> the golden decision-test file and harness, wired into CI for Python now and Rust as it lands.</div>
+<div class="card"><h3>W5-B · Rust decision engine</h3>In <code>gateway-rs</code>: load and cache the snapshot; evaluate IP ACL, required metadata, rate limits (running the same Redis Lua scripts Python uses, so counters stay shared), budget and cost-cap checks against the Redis counters, route selection and fallback order, regex/PII guardrails and redaction, and the <code>X-RunLedger-Decision</code> trace. Shadow mode, the per-workspace switch and the fallback rules above. Golden tests must pass.</div>
+<div class="card"><h3>W5-C · Provider adapters</h3>Port the <code>python_adapter</code> providers to Rust, starting with the highest traffic: Anthropic Messages (request and response translation, streaming events, usage), then Bedrock (SigV4 signing, event-stream decoding), then the rest. Each provider moves to <code>direct_http</code> only after recorded-response tests match the Python adapter; the Python adapter stays as the fallback until then.</div>
+<div class="card"><h3>W5-D · Async write path</h3>Turn <code>finalize</code>, <code>route-result</code> and <code>mirror</code> into fire-and-forget events (a Redis stream consumed by a Python worker) so the response never waits on the API. Budget and cost-cap counters are incremented atomically in Redis on the request path; the worker writes the durable Postgres record (spend, run, ledger) idempotently. Verify-budgets and verify-billing must still pass exactly (no lost or double-counted spend).</div>
+<div class="card"><h3>W5-E · Router and ingest (optional, only if step 1 shows the need)</h3>Fold <code>router-svc</code>'s heuristic classifier into <code>gateway-rs</code> as a snapshot-configured step (the LLM classifier mode stays a service). A Rust ingest/OTLP front that validates, batches and bulk-loads events, only if ingest throughput is measured as a bottleneck.</div>
+</div>
+<div class="wrap"><table><thead><tr><th>Stream</th><th>Owns</th><th>Must not touch</th></tr></thead><tbody>
+<tr><td>W5-A</td><td>Snapshot builder and publisher in the API, the invalidation hook in the audited mutation paths, <code>tests/golden/</code> decision cases and harness</td><td><code>gateway-rs</code> logic</td></tr>
+<tr><td>W5-B</td><td><code>apps/gateway-rs</code> decision modules, shadow comparison and the per-workspace switch</td><td>Rule authoring, admin APIs, the database schema</td></tr>
+<tr><td>W5-C</td><td><code>apps/gateway-rs</code> provider modules, recorded-response fixtures</td><td>Decision modules (W5-B)</td></tr>
+<tr><td>W5-D</td><td>The event stream, the Python consumer worker, idempotent writers</td><td>Decision and provider modules</td></tr>
+<tr><td>W5-E</td><td>Router step in <code>gateway-rs</code>; optional ingest front as its own crate</td><td>Everything above</td></tr>
+</tbody></table></div>
+
+<h3>Rollout and rollback</h3>
+<ul>
+<li>Order: shadow on every workspace → switch internal and test workspaces → switch everyone. Adapters switch per provider.</li>
+<li>Watch on the System Status page: shadow mismatch rate (must be 0 before a switch), fallback rate and its reasons, snapshot age, p99 overhead.</li>
+<li>Rollback is the per-workspace flag (and the per-provider execution mode), no redeploy. The Python preflight and adapters stay in place for one release after full switch-over, then the duplicated code is removed.</li>
+</ul>
+<p>Done when: the step-1 targets are met on the rebuilt stack; golden tests pass for both engines; the shadow mismatch rate is 0 over the agreed period; verify-budgets, verify-billing, verify-security and verify-governance pass with Rust deciding; the fallback is exercised by tests; and no rule can be edited anywhere but the API.</p>
+
+<h2 id="w6"><span class="tag w6">Wave 6</span> Integration &amp; close-out (one agent)</h2>
 <ul>
 <li class="done">Merge streams into <code>review/integration</code> in this order: A → I → D → B → C → F → E → G → H, then Wave 2. Re-chain migrations at each merge and run the full test suite after each one.<span class="left">Wave 1 done on 2026-11-24: merged on <code>review/base</code> (A last), re-chained, fast-forwarded to master and pushed; stream branches and worktrees removed. Repeat for Wave 2.</span></li>
 <li>Rebuild the local Docker stack; run <code>verify_api_health.py</code>, every <code>scripts/</code> E2E, and the Playwright smoke suite.<span class="left">Done for Wave 1 (all 14 verify scripts, Playwright 5/5); the optional <code>--gateway-url</code> paths are still to run.</span></li>
-<li>Delivery (<span class="ids">tr-delivery, A-23, G-27, top</span>): moved to <a href="#w3">Wave 3</a> (docs, examples, scripts, repo hygiene). Wave 5 checks the result on the rebuilt stack.</li>
+<li>Delivery (<span class="ids">tr-delivery, A-23, G-27, top</span>): moved to <a href="#w3">Wave 3</a> (docs, examples, scripts, repo hygiene). Wave 6 checks the result on the rebuilt stack.</li>
 <li>Tag every resolved row in <code>runledger-review.html</code> (single writer), re-run the tag-balance check, and add a final status banner.</li>
 <li>Open one PR per wave, or one integration PR, as the user prefers. Never deploy to the X230 unless asked.</li>
 </ul>
