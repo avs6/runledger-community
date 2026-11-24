@@ -24,6 +24,7 @@ Single entry point for the entire demo lifecycle:
     python scripts/run_demo.py verify-gateway-runtime  # in-process: decision trace, attribution, cache profile, pass-through, p50/p99
     python scripts/run_demo.py verify-gateway-admin  # role matrix, route/policy invariants, tiers, audit
     python scripts/run_demo.py verify-workflows   # workflow attribution, page data, envelope, archive
+    python scripts/run_demo.py verify-firstrun    # onboarding checklist from real data, notification centre
     python scripts/run_demo.py verify-observe     # runs, explorer, flow, sessions, outcomes, live stream
     python scripts/run_demo.py verify-build       # prompts approvals, experiments + Playground via gateway, judge, runbooks, memory
     python scripts/run_demo.py verify-governance  # tool policy enforced end to end, approval holds, MCP, simulator
@@ -147,6 +148,10 @@ def cmd_verify_gateway_runtime(args: argparse.Namespace) -> int:
     return _run_script(CORE_DIR / "verify_gateway_runtime.py", getattr(args, "args", []))
 def cmd_verify_gateway_admin(args: argparse.Namespace) -> int:
     return _run_script(CORE_DIR / "verify_gateway_admin.py", getattr(args, "args", []))
+def cmd_verify_firstrun(args: argparse.Namespace) -> int:
+    return _run_script(CORE_DIR / "verify_firstrun.py", getattr(args, "args", []))
+
+
 def cmd_verify_workflows(args: argparse.Namespace) -> int:
     return _run_script(CORE_DIR / "verify_workflows.py", getattr(args, "args", []))
 def cmd_verify_observe(args: argparse.Namespace) -> int:
@@ -448,6 +453,12 @@ def main() -> int:
     p.add_argument("args", nargs=argparse.REMAINDER)
 
     p = sub.add_parser(
+        "verify-firstrun",
+        help="End-to-end check of the data-driven onboarding checklist and the notification centre.",
+    )
+    p.add_argument("args", nargs=argparse.REMAINDER)
+
+    p = sub.add_parser(
         "verify-observe",
         help="End-to-end check of runs, explorer, flow, sessions, outcomes and the live stream.",
     )
@@ -493,6 +504,7 @@ def main() -> int:
         "verify-gateway-runtime",
         "verify-gateway-admin",
         "verify-workflows",
+        "verify-firstrun",
         "verify-observe",
         "verify-build",
         "verify-governance",
@@ -515,6 +527,7 @@ def main() -> int:
         "verify-api-health": cmd_verify_api_health,
         "verify-billing": cmd_verify_billing,
         "verify-workflows": cmd_verify_workflows,
+        "verify-firstrun": cmd_verify_firstrun,
         "verify-security": cmd_verify_security,
         "verify-platform": cmd_verify_platform,
         "verify-gateway-runtime": cmd_verify_gateway_runtime,

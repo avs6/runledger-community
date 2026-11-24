@@ -119,6 +119,7 @@
         "governance/prompts",
         "governance/approvals",
         "governance/alerts",
+        "governance/notification-centre",
         "governance/security-controls",
         "governance/audit-log",
         "governance/retention",

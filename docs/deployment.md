@@ -56,7 +56,13 @@ python -c "import secrets; print(secrets.token_hex(32))"
 NEXTAUTH_URL="https://your-frontend.railway.app"
 NEXTAUTH_SECRET="<random-32-char-secret>"
 NEXT_PUBLIC_API_URL="https://your-api.railway.app"
+# Optional
+NEXT_PUBLIC_DOCS_URL="https://docs.example.com"   # where "Docs" links in the app point (default: docs/ on GitHub)
+NEXT_PUBLIC_ENABLE_DESIGN_SYSTEM="false"          # true shows /design-system to everyone; otherwise platform admins only
 ```
+
+These are read at build time. The internal `/design-system` reference returns 404 in production
+builds unless `NEXT_PUBLIC_ENABLE_DESIGN_SYSTEM=true` or the viewer is a platform admin.
 
 ---
 
