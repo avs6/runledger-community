@@ -20,6 +20,8 @@ This page is the reference for the ones you'll actually touch.
 | `SECRETS_KMS_KEY_ID` | empty | AWS KMS key id/ARN. When set, new secrets use envelope encryption (a KMS data key per 5 minutes; only the wrapped key is stored). |
 | `LEDGER_MASTER_KEY` | empty | Legacy. Still used to decrypt ledger keys written before secrets moved to `SECRETS_MASTER_KEY`. |
 | `LOG_REDACTION` | `on` | Masks passwords, tokens, API keys, e-mails, IPs and payload fields in API logs. `off` only for local debugging. |
+| `SESSION_TTL_DAYS` | `7` | Dashboard session length: the refresh token's lifetime (the NextAuth cookie matches it). |
+| `SESSION_ACCESS_TTL_MINUTES` | `15` | Lifetime of each dashboard session key; the dashboard renews it with the refresh token, so a leaked key value expires quickly. |
 | `SQL_ECHO` | off | `1` echoes SQL with bound parameters (local debugging only; leaks data into logs). |
 | `DATABASE_URL` | in-compose Postgres | `postgresql+asyncpg://…` |
 | `REDIS_URL` | in-compose Redis | Queue + budget hot-path. Compose builds it from `REDIS_PASSWORD`. |

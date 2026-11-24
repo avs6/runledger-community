@@ -165,10 +165,48 @@ async def tenant_is_active(db: AsyncSession, workspace: Workspace) -> bool:
     return tenant is not None and tenant.status == TenantStatusEnum.active
 
 
-async def create_session_key(
+@dataclass
+class IssuedSession:
+    """What a dashboard sign-in or refresh hands back (review P-06).
+
+    ``access_key`` is a short-lived session key (``SESSION_ACCESS_TTL_MINUTES``). The
+    ``refresh_token`` (only on sign-in) lasts the session (``SESSION_TTL_DAYS``), is
+    never accepted as a bearer key, and is held only in the dashboard's encrypted
+    cookie; ``POST /auth/refresh`` trades it for a new access key."""
+
+    access_key: str
+    key: ApiKey
+    access_expires_at: datetime
+    refresh_expires_at: datetime
+    refresh_token: str | None = None
+
+
+REFRESH_PREFIX = "rl_refresh_"
+
+
+def hash_refresh_token(raw: str) -> str:
+    from runledger_api.services.auth import _hmac_hash  # noqa: PLC0415
+
+    return _hmac_hash(raw)
+
+
+def _access_expiry(now: datetime, refresh_expires_at: datetime) -> datetime:
+    return min(now + timedelta(minutes=settings.session_access_ttl_minutes), refresh_expires_at)
+
+
+async def create_dashboard_session(
     db: AsyncSession, *, user: User, workspace: Workspace, name: str = "dashboard-session"
-) -> tuple[str, ApiKey]:
-    """Mint a session key for ``user`` in ``workspace``. Caller commits."""
+) -> IssuedSession:
+    """Start a refreshable dashboard session for ``user`` in ``workspace``. Caller commits.
+
+    The session row is the first access key; it carries the refresh token's HMAC.
+    Refreshes mint child keys under it (``session_parent_id``)."""
+    import secrets  # noqa: PLC0415
+
+    now = datetime.now(UTC)
+    refresh_expires_at = now + timedelta(days=settings.session_ttl_days)
+    access_expires_at = _access_expiry(now, refresh_expires_at)
+    refresh_token = f"{REFRESH_PREFIX}{secrets.token_urlsafe(32)}"
     raw_key, key_hash, key_prefix = generate_api_key(EnvironmentEnum.dev)
     key = ApiKey(
         workspace_id=workspace.id,
@@ -176,14 +214,115 @@ async def create_session_key(
         key_prefix=key_prefix,
         name=name,
         scopes=[],
-        expires_at=datetime.now(UTC) + timedelta(days=settings.session_ttl_days),
+        expires_at=access_expires_at,
         is_session=True,
         created_by=user.email,
         user_id=user.id,
+        refresh_hash=hash_refresh_token(refresh_token),
+        refresh_expires_at=refresh_expires_at,
     )
     db.add(key)
     await db.flush()
-    return raw_key, key
+    return IssuedSession(
+        access_key=raw_key,
+        key=key,
+        access_expires_at=access_expires_at,
+        refresh_expires_at=refresh_expires_at,
+        refresh_token=refresh_token,
+    )
+
+
+async def create_session_key(
+    db: AsyncSession, *, user: User, workspace: Workspace, name: str = "dashboard-session"
+) -> tuple[str, ApiKey]:
+    """Mint a session for ``user`` in ``workspace``; returns (access key, row). Caller
+    commits. Use :func:`create_dashboard_session` to also get the refresh token."""
+    issued = await create_dashboard_session(db, user=user, workspace=workspace, name=name)
+    return issued.access_key, issued.key
+
+
+class SessionRefreshError(Exception):
+    """The refresh token is unknown, expired or revoked, or its owner lost access."""
+
+
+async def refresh_dashboard_session(db: AsyncSession, refresh_token: str) -> IssuedSession:
+    """Trade a refresh token for a new short-lived access key. Caller commits.
+
+    Earlier access keys of the session stay valid until their own (short) expiry, so
+    concurrent refreshes don't invalidate each other. Access is re-checked here, as on
+    every request: an inactive account, a lost membership or a suspended workspace or
+    org ends the session."""
+    if not refresh_token or not refresh_token.startswith(REFRESH_PREFIX):
+        raise SessionRefreshError("invalid refresh token")
+    now = datetime.now(UTC)
+    root = (
+        await db.execute(
+            select(ApiKey).where(
+                ApiKey.refresh_hash == hash_refresh_token(refresh_token),
+                ApiKey.is_session.is_(True),
+                ApiKey.revoked_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if root is None or root.refresh_expires_at is None or root.refresh_expires_at <= now:
+        raise SessionRefreshError("session expired or revoked")
+    user = await db.get(User, root.user_id) if root.user_id else None
+    workspace = await db.get(Workspace, root.workspace_id)
+    if (
+        user is None
+        or not user.is_active
+        or workspace is None
+        or workspace.status != WorkspaceStatusEnum.active
+        or not await tenant_is_active(db, workspace)
+        or not await has_workspace_access(db, user, workspace)
+    ):
+        raise SessionRefreshError("session no longer has access")
+    raw_key, key_hash, key_prefix = generate_api_key(EnvironmentEnum.dev)
+    access_expires_at = _access_expiry(now, root.refresh_expires_at)
+    child = ApiKey(
+        workspace_id=root.workspace_id,
+        key_hash=key_hash,
+        key_prefix=key_prefix,
+        name=root.name,
+        scopes=[],
+        expires_at=access_expires_at,
+        is_session=True,
+        created_by=root.created_by,
+        user_id=root.user_id,
+        session_parent_id=root.id,
+    )
+    db.add(child)
+    root.last_used_at = now
+    await db.flush()
+    return IssuedSession(
+        access_key=raw_key,
+        key=child,
+        access_expires_at=access_expires_at,
+        refresh_expires_at=root.refresh_expires_at,
+    )
+
+
+def session_root_id(key: ApiKey) -> uuid.UUID:
+    """The session a key belongs to (itself for the first key of a session)."""
+    return key.session_parent_id or key.id
+
+
+async def revoke_session_family(db: AsyncSession, key: ApiKey) -> int:
+    """Revoke a whole dashboard session: its row, refresh token and every access key
+    minted under it. Caller commits. Returns the number of keys revoked."""
+    root_id = session_root_id(key)
+    result = await db.execute(
+        update(ApiKey)
+        .where(
+            or_(ApiKey.id == root_id, ApiKey.session_parent_id == root_id),
+            ApiKey.is_session.is_(True),
+            ApiKey.revoked_at.is_(None),
+        )
+        .values(revoked_at=datetime.now(UTC))
+        .execution_options(synchronize_session=False)
+    )
+    key.revoked_at = key.revoked_at or datetime.now(UTC)
+    return int(result.rowcount or 0)
 
 
 async def revoke_user_sessions(

@@ -100,7 +100,7 @@ def purge_session_keys() -> int:
 async def _purge_session_keys() -> int:
     from datetime import timedelta  # noqa: PLC0415
 
-    from sqlalchemy import delete, or_  # noqa: PLC0415
+    from sqlalchemy import and_, delete, func, or_  # noqa: PLC0415
 
     from runledger_api.models.tenant import ApiKey  # noqa: PLC0415
 
@@ -112,7 +112,17 @@ async def _purge_session_keys() -> int:
             result = await session.execute(
                 delete(ApiKey).where(
                     ApiKey.is_session.is_(True),
-                    or_(ApiKey.revoked_at < cutoff, ApiKey.expires_at < cutoff),
+                    or_(
+                        ApiKey.revoked_at < cutoff,
+                        # A session row lives as long as its refresh token (P-06);
+                        # deleting it cascades to the access keys minted under it.
+                        func.coalesce(ApiKey.refresh_expires_at, ApiKey.expires_at) < cutoff,
+                        # Refreshed access keys are worthless once expired.
+                        and_(
+                            ApiKey.session_parent_id.is_not(None),
+                            ApiKey.expires_at < datetime.now(UTC) - timedelta(hours=1),
+                        ),
+                    ),
                 )
             )
             await session.commit()

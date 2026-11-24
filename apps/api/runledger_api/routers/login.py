@@ -3,7 +3,8 @@ Dashboard authentication endpoints (NextAuth).
 
 POST /auth/login                    email + password (rate limited)
 POST /auth/switch-workspace         re-issue a session for another accessible workspace
-POST /auth/logout                   revoke the current session key
+POST /auth/refresh                  trade the session's refresh token for a new access key
+POST /auth/logout                   revoke the current session (every key it minted)
 GET  /auth/me                       current session, derived server-side
 GET  /auth/sessions                 the caller's live dashboard sessions
 DELETE /auth/sessions/{key_id}      revoke one of the caller's sessions
@@ -18,8 +19,11 @@ GET  /auth/oauth2/{id}/authorize    start OAuth2 (state + PKCE kept in Redis)
 POST /auth/oauth2/callback          finish OAuth2
 POST /auth/ldap/login               LDAP username + password (rate limited)
 
-Every successful login returns a short-lived workspace-scoped session key. The key
-is tied to its user (``api_keys.user_id``) and re-validated on each request.
+Every successful login returns a short-lived workspace-scoped access key
+(``SESSION_ACCESS_TTL_MINUTES``, default 15) and a refresh token valid for the session
+(``SESSION_TTL_DAYS``). Keys are tied to their user (``api_keys.user_id``) and
+re-validated on each request; the refresh token is only accepted by /auth/refresh
+(review P-06).
 """
 
 from __future__ import annotations
@@ -47,7 +51,12 @@ from runledger_api.schemas.auth import (
     SessionKeyResponse,
     VerifyEmailRequest,
 )
-from runledger_api.schemas.runs import LoginRequest, LoginResponse
+from runledger_api.schemas.runs import (
+    LoginRequest,
+    LoginResponse,
+    RefreshRequest,
+    RefreshResponse,
+)
 from runledger_api.schemas.security import (
     AuthProviderInfo,
     AuthProvidersResponse,
@@ -86,10 +95,15 @@ from runledger_api.services.security import (
     validate_oidc_id_token,
 )
 from runledger_api.services.sessions import (
+    IssuedSession,
+    SessionRefreshError,
     accessible_workspaces,
-    create_session_key,
+    create_dashboard_session,
     has_workspace_access,
+    refresh_dashboard_session,
+    revoke_session_family,
     revoke_user_sessions,
+    session_root_id,
     tenant_is_active,
 )
 
@@ -169,10 +183,20 @@ async def _issue_session(
         workspace = next((ws for ws in candidates if ws.id == preferred_workspace_id), workspace)
 
     user.last_login_at = datetime.now(UTC)
-    raw_key, _key = await create_session_key(db, user=user, workspace=workspace, name=session_name)
+    issued = await create_dashboard_session(db, user=user, workspace=workspace, name=session_name)
     payload = await _session_payload(db, user, workspace)
     await db.commit()
-    return LoginResponse(api_key=raw_key, **payload)
+    return _login_response(issued, payload)
+
+
+def _login_response(issued: IssuedSession, payload: dict[str, Any]) -> LoginResponse:
+    return LoginResponse(
+        api_key=issued.access_key,
+        refresh_token=issued.refresh_token,
+        access_expires_at=issued.access_expires_at,
+        refresh_expires_at=issued.refresh_expires_at,
+        **payload,
+    )
 
 
 def _parse_uuid(value: str | None) -> uuid.UUID | None:
@@ -280,21 +304,46 @@ async def switch_workspace(
     if target.status != "active" or not await tenant_is_active(db, target):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This workspace is not active")
 
-    raw_key, _key = await create_session_key(db, user=user, workspace=target)
-    current_key.revoked_at = datetime.now(UTC)
+    issued = await create_dashboard_session(db, user=user, workspace=target)
+    if current_key.is_session:
+        await revoke_session_family(db, current_key)
     payload = await _session_payload(db, user, target)
     await db.commit()
     log.info("workspace_switch", user_id=str(user.id), workspace_id=str(target.id))
-    return LoginResponse(api_key=raw_key, **payload)
+    return _login_response(issued, payload)
+
+
+@router.post("/auth/refresh", response_model=RefreshResponse)
+async def refresh_session(body: RefreshRequest, db: DbDep) -> RefreshResponse:
+    """Trade the session's refresh token for a new short-lived access key (P-06).
+
+    Unauthenticated by design: the refresh token is the credential. 401 when it is
+    unknown, expired or revoked (logout, switch, admin revoke), or when the owner no
+    longer has access to the workspace."""
+    try:
+        issued = await refresh_dashboard_session(db, body.refresh_token)
+    except SessionRefreshError as exc:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Session expired; sign in again",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+    await db.commit()
+    return RefreshResponse(
+        api_key=issued.access_key,
+        access_expires_at=issued.access_expires_at,
+        refresh_expires_at=issued.refresh_expires_at,
+    )
 
 
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
     current_key: Annotated[ApiKey, Depends(get_current_api_key)], db: DbDep
 ) -> Response:
-    """Revoke the session key used for this request (no-op for non-session keys)."""
-    if current_key.is_session and current_key.revoked_at is None:
-        current_key.revoked_at = datetime.now(UTC)
+    """Revoke the session used for this request: its refresh token and every access key
+    it minted (no-op for non-session keys)."""
+    if current_key.is_session:
+        await revoke_session_family(db, current_key)
         await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -324,7 +373,9 @@ async def list_my_sessions(
                 ApiKey.is_session.is_(True),
                 ApiKey.user_id == user.id,
                 ApiKey.revoked_at.is_(None),
-                (ApiKey.expires_at.is_(None)) | (ApiKey.expires_at > now),
+                # One row per session: the session row, alive while its refresh token is.
+                ApiKey.session_parent_id.is_(None),
+                func.coalesce(ApiKey.refresh_expires_at, ApiKey.expires_at) > now,
             )
             .order_by(ApiKey.created_at.desc())
             .limit(100)
@@ -338,9 +389,9 @@ async def list_my_sessions(
             key_prefix=k.key_prefix,
             name=k.name,
             created_at=k.created_at,
-            expires_at=k.expires_at,
+            expires_at=k.refresh_expires_at or k.expires_at,
             last_used_at=k.last_used_at,
-            current=k.id == current_key.id,
+            current=k.id == session_root_id(current_key),
         )
         for k, ws_name in rows
     ]
@@ -357,7 +408,7 @@ async def revoke_my_session(
     if key is None or not key.is_session or key.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Session not found")
     if key.revoked_at is None:
-        key.revoked_at = datetime.now(UTC)
+        await revoke_session_family(db, key)
         await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

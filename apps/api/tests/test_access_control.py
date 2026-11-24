@@ -65,6 +65,7 @@ _PUBLIC = {
     "/gateway/passthrough/{slug}",  # API key checked in the handler
     "/gateway/passthrough/{slug}/{upstream_path:path}",
     "/auth/login",
+    "/auth/refresh",  # the refresh token is the credential (review P-06)
     "/auth/bootstrap-status",  # first-run check for the login/setup pages
     "/auth/verify-email",
     "/auth/resend-verification",

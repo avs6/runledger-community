@@ -4,11 +4,14 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import { BFF_SESSION_KEY } from '@/lib/api/client'
 // Registers the server-side session-key resolver used by apiFetch in server components.
 import '@/lib/server-session'
+import { expiryMs, needsRefresh, refreshAccessToken, signedOut } from '@/lib/session-refresh'
 
 // BFF (review P-06): the workspace session key is stored only in the encrypted,
 // httpOnly NextAuth JWT cookie. The session object (what /api/auth/session returns and
 // what server pages hand to client components) carries BFF_SESSION_KEY instead, browser
 // calls go through /api/rl/*, and server code resolves the real key from the cookie.
+// The key is short-lived; the refresh token next to it (same cookie) renews it, see
+// lib/session-refresh.ts and middleware.ts.
 
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8201'
 
@@ -18,6 +21,8 @@ function buildUserFromApiResponse(data: Record<string, unknown>) {
     email: data.email as string,
     name: (data.full_name as string) || (data.email as string),
     apiKey: data.api_key as string,
+    refreshToken: (data.refresh_token as string | null) ?? undefined,
+    accessExpiresAt: expiryMs(data.access_expires_at),
     workspaceId: data.workspace_id as string,
     workspaceName: data.workspace_name as string,
     tenantId: data.tenant_id as string,
@@ -76,7 +81,9 @@ function applySessionInfo(token: JWT, info: Record<string, unknown>) {
 }
 
 /** POST /auth/switch-workspace with the current key; the API revokes the old key. */
-async function switchWorkspace(apiKey: string, workspaceId: string): Promise<{ apiKey: string } | { error: string }> {
+type SwitchedSession = { apiKey: string; refreshToken?: string; accessExpiresAt?: number }
+
+async function switchWorkspace(apiKey: string, workspaceId: string): Promise<SwitchedSession | { error: string }> {
   try {
     const res = await fetch(`${API_URL}/auth/switch-workspace`, {
       method: 'POST',
@@ -89,8 +96,13 @@ async function switchWorkspace(apiKey: string, workspaceId: string): Promise<{ a
       if (res.status === 401) return { error: 'session_expired' }
       return { error: typeof body?.detail === 'string' ? body.detail : 'Could not switch workspace' }
     }
-    const data = (await res.json()) as { api_key?: string }
-    return data.api_key ? { apiKey: data.api_key } : { error: 'Could not switch workspace' }
+    const data = (await res.json()) as { api_key?: string; refresh_token?: string; access_expires_at?: string }
+    if (!data.api_key) return { error: 'Could not switch workspace' }
+    return {
+      apiKey: data.api_key,
+      refreshToken: data.refresh_token ?? undefined,
+      accessExpiresAt: expiryMs(data.access_expires_at),
+    }
   } catch {
     return { error: 'Could not switch workspace' }
   }
@@ -226,6 +238,8 @@ export const authOptions: AuthOptions = {
       if (user) {
         const u = user as unknown as Record<string, unknown>
         token.apiKey = u.apiKey as string
+        token.refreshToken = u.refreshToken as string | undefined
+        token.accessExpiresAt = u.accessExpiresAt as number | undefined
         token.workspaceId = u.workspaceId as string
         token.workspaceName = u.workspaceName as string
         token.tenantId = u.tenantId as string
@@ -243,13 +257,23 @@ export const authOptions: AuthOptions = {
       //                           the new key never leaves the server.
       //   { refresh: true }     → re-read roles after a password change or invite accept.
       // Roles and workspace are always re-read from GET /auth/me, never taken from the client.
+      // Short-lived access key (review P-06): renew it with the refresh token. The
+      // middleware usually does this first; this covers /api/auth/session polling.
+      if (needsRefresh(token)) {
+        const outcome = await refreshAccessToken(token)
+        if (outcome.status === 'refreshed') token = outcome.token
+        else if (outcome.status === 'expired') token = signedOut(token)
+      }
       if (trigger === 'update' && session) {
         const s = session as Record<string, unknown>
         token.switchError = null
         if (typeof s.switchWorkspaceId === 'string' && token.apiKey) {
           const switched = await switchWorkspace(token.apiKey, s.switchWorkspaceId)
-          if ('apiKey' in switched) token.apiKey = switched.apiKey
-          else token.switchError = switched.error
+          if ('apiKey' in switched) {
+            token.apiKey = switched.apiKey
+            token.refreshToken = switched.refreshToken
+            token.accessExpiresAt = switched.accessExpiresAt
+          } else token.switchError = switched.error
         }
         if (token.apiKey && (s.switchWorkspaceId || s.refresh)) {
           const info = await fetchSessionInfo(token.apiKey)
@@ -280,7 +304,15 @@ export const authOptions: AuthOptions = {
     // Server logout revokes the session key, even if the browser never calls the API
     // itself (review P-06). Best effort: sign-out completes locally either way.
     async signOut({ token }) {
-      const key = (token as JWT | null)?.apiKey
+      let current = token as JWT | null
+      // An expired access key can't call /auth/logout: renew it first so the session
+      // (refresh token included) is really revoked.
+      if (current && needsRefresh(current)) {
+        const outcome = await refreshAccessToken(current)
+        if (outcome.status !== 'refreshed') return
+        current = outcome.token
+      }
+      const key = current?.apiKey
       if (!key) return
       try {
         await fetch(`${API_URL}/auth/logout`, {
@@ -298,7 +330,8 @@ export const authOptions: AuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    // Matches the API's SESSION_TTL_DAYS (dashboard session keys expire with it).
+    // Matches the API's SESSION_TTL_DAYS (the refresh token's lifetime). The access key
+    // inside the cookie is short-lived and renewed by middleware.ts (review P-06).
     maxAge: SESSION_MAX_AGE_SECONDS,
   },
 }
@@ -326,6 +359,10 @@ declare module 'next-auth' {
 declare module 'next-auth/jwt' {
   interface JWT {
     apiKey?: string
+    /** Long-lived; only ever sent to POST /auth/refresh, never to the browser. */
+    refreshToken?: string
+    /** When apiKey expires (ms since epoch). */
+    accessExpiresAt?: number
     switchError?: string | null
     workspaceId?: string
     workspaceName?: string
