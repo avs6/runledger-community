@@ -6,6 +6,7 @@ import { inputCls } from './shared'
 import { RecommendationPanel } from './RecommendationPanel'
 import { PolicyAnalysisPanel } from './PolicyAnalysisPanel'
 import { useGateway } from './useGatewayState'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 export function PoliciesTab() {
   const {
@@ -106,141 +107,143 @@ export function PoliciesTab() {
           <p className="text-sm text-slate-500 dark:text-slate-400">No routing policies yet.</p>
         </div>
       ) : (
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
-            <tr>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Alias</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Strategy</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Config</th>
-              <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-              <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Insights</th>
-              <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
-              {canManage && <th className="px-4 py-2.5" />}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-            {routingPolicies.map((p) => (
-              <>
-                <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                  <td className="px-4 py-2.5 font-mono text-sm font-semibold dark:text-slate-200">{p.alias}</td>
-                  <td className="px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300">{p.policy_type}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-slate-400 max-w-[200px] truncate" title={JSON.stringify(p.config)}>
-                    {Object.keys(p.config).length ? JSON.stringify(p.config) : '—'}
-                  </td>
-                  <td className="px-4 py-2.5 text-center">
-                    <button
-                      onClick={() => canManage && handleTogglePolicy(p)}
-                      disabled={!canManage}
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${p.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'} ${canManage ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
-                    >
-                      {p.is_active ? 'Active' : 'Disabled'}
-                    </button>
-                  </td>
-                  <td className="px-4 py-2.5 text-center">
-                    <button
-                      onClick={() => {
-                        void handleLoadRecommendation(p.alias)
-                        void handleLoadPolicyAnalysis(p.id)
-                      }}
-                      disabled={loadingRec[p.alias] || loadingPolicyAnalysis[p.id]}
-                      title="View outcome-based routing recommendation"
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${expandedRec === p.alias ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400 hover:bg-violet-50 hover:text-violet-600 dark:hover:bg-violet-900/20 dark:hover:text-violet-300'}`}
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {loadingRec[p.alias] || loadingPolicyAnalysis[p.id] ? '…' : expandedRec === p.alias ? 'Hide' : 'Analyze'}
-                    </button>
-                  </td>
-                  <td className="px-4 py-2.5">
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      {(p.policy_type === 'ab_test' || p.policy_type === 'canary') && (
-                        <button
-                          onClick={() => void handlePromotePolicy(p.id)}
-                          className="rounded-lg border border-indigo-200 px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-950/30"
-                        >
-                          Promote
-                        </button>
-                      )}
-                      {p.policy_type === 'canary' && (
-                        <button
-                          onClick={() => void handleAdvanceCanary(p.id)}
-                          className="rounded-lg border border-emerald-200 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/40 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
-                        >
-                          Advance
-                        </button>
-                      )}
-                      {(p.policy_type === 'canary' || p.policy_type === 'ab_test') && (
-                        <button
-                          onClick={() => void handleRollbackPolicy(p.id)}
-                          className="rounded-lg border border-amber-200 px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-950/30"
-                        >
-                          Roll back
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                  {canManage && (
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button aria-label="Edit" onClick={() => beginPolicyEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
-                          <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                        </button>
-                        <button aria-label="Delete" onClick={() => handleDeletePolicy(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+        <ScrollRegion label="Routing policies">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+              <tr>
+                <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Alias</th>
+                <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Strategy</th>
+                <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Config</th>
+                <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Insights</th>
+                <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+                {canManage && <th className="px-4 py-2.5" />}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+              {routingPolicies.map((p) => (
+                <>
+                  <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <td className="px-4 py-2.5 font-mono text-sm font-semibold dark:text-slate-200">{p.alias}</td>
+                    <td className="px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300">{p.policy_type}</td>
+                    <td className="px-4 py-2.5 font-mono text-xs text-slate-400 max-w-[200px] truncate" title={JSON.stringify(p.config)}>
+                      {Object.keys(p.config).length ? JSON.stringify(p.config) : '—'}
                     </td>
-                  )}
-                </tr>
-                {policyEditState?.id === p.id && (
-                  <tr>
-                    <td colSpan={canManage ? 7 : 6} className="px-4 py-4 bg-indigo-50/40 dark:bg-indigo-900/10">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="sm:col-span-2">
-                          <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit routing policy</p>
-                          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Change policy type, active state, and raw config JSON while keeping analysis and promotion tools nearby.</p>
-                        </div>
-                        <select aria-label="Policy type" value={policyEditState.policyType} onChange={(e) => setPolicyEditState({ ...policyEditState, policyType: e.target.value as RoutingPolicyType })} className={inputCls}>
-                          <option value="manual">manual</option>
-                          <option value="weighted">weighted</option>
-                          <option value="canary">canary</option>
-                          <option value="ab_test">ab_test</option>
-                          <option value="cost_optimized">cost_optimized</option>
-                          <option value="latency_optimized">latency_optimized</option>
-                        </select>
-                        <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                          <input type="checkbox" checked={policyEditState.isActive} onChange={(e) => setPolicyEditState({ ...policyEditState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                          Policy active
-                        </label>
-                        <textarea aria-label="Config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
-                        {policyEditError && <p className="text-xs text-red-500 sm:col-span-2">{policyEditError}</p>}
-                        <div className="sm:col-span-2 flex items-center gap-2">
-                          <button onClick={() => void handleSavePolicyEdit()} disabled={savingPolicyEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-                            {savingPolicyEdit ? 'Saving...' : 'Save changes'}
-                          </button>
-                          <button onClick={() => setPolicyEditState(null)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
+                    <td className="px-4 py-2.5 text-center">
+                      <button
+                        onClick={() => canManage && handleTogglePolicy(p)}
+                        disabled={!canManage}
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${p.is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'} ${canManage ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
+                      >
+                        {p.is_active ? 'Active' : 'Disabled'}
+                      </button>
                     </td>
-                  </tr>
-                )}
-                {expandedRec === p.alias && recommendations[p.alias] && (
-                  <tr key={`${p.id}-rec`}>
-                    <td colSpan={canManage ? 7 : 6} className="px-4 py-0 bg-violet-50/50 dark:bg-violet-900/10">
-                      <div className="py-3 space-y-4">
-                        <RecommendationPanel rec={recommendations[p.alias]} />
-                        {policyAnalysis[p.id] && (
-                          <PolicyAnalysisPanel analysis={policyAnalysis[p.id]} />
+                    <td className="px-4 py-2.5 text-center">
+                      <button
+                        onClick={() => {
+                          void handleLoadRecommendation(p.alias)
+                          void handleLoadPolicyAnalysis(p.id)
+                        }}
+                        disabled={loadingRec[p.alias] || loadingPolicyAnalysis[p.id]}
+                        title="View outcome-based routing recommendation"
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${expandedRec === p.alias ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400 hover:bg-violet-50 hover:text-violet-600 dark:hover:bg-violet-900/20 dark:hover:text-violet-300'}`}
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        {loadingRec[p.alias] || loadingPolicyAnalysis[p.id] ? '…' : expandedRec === p.alias ? 'Hide' : 'Analyze'}
+                      </button>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {(p.policy_type === 'ab_test' || p.policy_type === 'canary') && (
+                          <button
+                            onClick={() => void handlePromotePolicy(p.id)}
+                            className="rounded-lg border border-indigo-200 px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900/40 dark:text-indigo-300 dark:hover:bg-indigo-950/30"
+                          >
+                            Promote
+                          </button>
+                        )}
+                        {p.policy_type === 'canary' && (
+                          <button
+                            onClick={() => void handleAdvanceCanary(p.id)}
+                            className="rounded-lg border border-emerald-200 px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/40 dark:text-emerald-300 dark:hover:bg-emerald-950/30"
+                          >
+                            Advance
+                          </button>
+                        )}
+                        {(p.policy_type === 'canary' || p.policy_type === 'ab_test') && (
+                          <button
+                            onClick={() => void handleRollbackPolicy(p.id)}
+                            className="rounded-lg border border-amber-200 px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-950/30"
+                          >
+                            Roll back
+                          </button>
                         )}
                       </div>
                     </td>
+                    {canManage && (
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button aria-label="Edit" onClick={() => beginPolicyEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                            <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                          <button aria-label="Delete" onClick={() => handleDeletePolicy(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
-                )}
-              </>
-            ))}
-          </tbody>
-        </table>
+                  {policyEditState?.id === p.id && (
+                    <tr>
+                      <td colSpan={canManage ? 7 : 6} className="px-4 py-4 bg-indigo-50/40 dark:bg-indigo-900/10">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div className="sm:col-span-2">
+                            <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit routing policy</p>
+                            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Change policy type, active state, and raw config JSON while keeping analysis and promotion tools nearby.</p>
+                          </div>
+                          <select aria-label="Policy type" value={policyEditState.policyType} onChange={(e) => setPolicyEditState({ ...policyEditState, policyType: e.target.value as RoutingPolicyType })} className={inputCls}>
+                            <option value="manual">manual</option>
+                            <option value="weighted">weighted</option>
+                            <option value="canary">canary</option>
+                            <option value="ab_test">ab_test</option>
+                            <option value="cost_optimized">cost_optimized</option>
+                            <option value="latency_optimized">latency_optimized</option>
+                          </select>
+                          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                            <input type="checkbox" checked={policyEditState.isActive} onChange={(e) => setPolicyEditState({ ...policyEditState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                            Policy active
+                          </label>
+                          <textarea aria-label="Config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
+                          {policyEditError && <p className="text-xs text-red-500 sm:col-span-2">{policyEditError}</p>}
+                          <div className="sm:col-span-2 flex items-center gap-2">
+                            <button onClick={() => void handleSavePolicyEdit()} disabled={savingPolicyEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+                              {savingPolicyEdit ? 'Saving...' : 'Save changes'}
+                            </button>
+                            <button onClick={() => setPolicyEditState(null)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                  {expandedRec === p.alias && recommendations[p.alias] && (
+                    <tr key={`${p.id}-rec`}>
+                      <td colSpan={canManage ? 7 : 6} className="px-4 py-0 bg-violet-50/50 dark:bg-violet-900/10">
+                        <div className="py-3 space-y-4">
+                          <RecommendationPanel rec={recommendations[p.alias]} />
+                          {policyAnalysis[p.id] && (
+                            <PolicyAnalysisPanel analysis={policyAnalysis[p.id]} />
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </div>
   </section>

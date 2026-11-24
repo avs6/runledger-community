@@ -11,6 +11,7 @@ import { listProviderPricing, createProviderPricing, updateProviderPricing, dele
 import type { ProviderPricingResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import UnpricedUsagePanel from '@/components/monitoring/UnpricedUsagePanel'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -376,116 +377,118 @@ export default function ProvidersTab() {
               </div>
 
               {/* Model table */}
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 dark:border-slate-700/40">
-                    <th className="px-3 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Model</th>
-                    <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Input/1M</th>
-                    <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Output/1M</th>
-                    <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Cached/1M</th>
-                    <th className="px-3 py-1.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Scope</th>
-                    <th className="px-3 py-1.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Tags</th>
-                    {canManage && <th className="px-3 py-1.5 w-24" />}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100/60 dark:divide-slate-700/30">
-                  {models.map((p) => {
-                    const isExpanded = expandedId === p.id
-                    return (
-                      <>
-                        <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group">
-                          <td className="px-3 py-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={() => {
-                                  if (isExpanded) { setExpandedId(null) } else { setExpandedId(p.id) }
-                                }}
-                                className="text-slate-400 hover:text-indigo-500"
-                              >
-                                {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                              </button>
-                              <span className="font-mono font-medium text-slate-900 dark:text-slate-100">{p.display_name || p.model}</span>
-                              {p.display_name && <span className="font-mono text-[10px] text-slate-400">{p.model}</span>}
-                            </div>
-                          </td>
-                          {editState?.id === p.id ? (
-                            <>
-                              <td className="px-3 py-1"><input aria-label="Input" type="number" step="0.0001" value={editState.input} onChange={(e) => setEditState({ ...editState, input: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
-                              <td className="px-3 py-1"><input aria-label="Output" type="number" step="0.0001" value={editState.output} onChange={(e) => setEditState({ ...editState, output: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
-                              <td className="px-3 py-1"><input aria-label="Cached" type="number" step="0.0001" value={editState.cached} onChange={(e) => setEditState({ ...editState, cached: e.target.value })} className={`${inputCls} w-20 text-right`} placeholder="—" /></td>
-                            </>
-                          ) : (
-                            <>
-                              <td className="px-3 py-1.5 text-right font-mono text-slate-700 dark:text-slate-300">${parseFloat(p.input_cost_per_1m).toFixed(4)}</td>
-                              <td className="px-3 py-1.5 text-right font-mono text-slate-700 dark:text-slate-300">${parseFloat(p.output_cost_per_1m).toFixed(4)}</td>
-                              <td className="px-3 py-1.5 text-right font-mono text-slate-400">{p.cached_input_cost_per_1m ? `$${parseFloat(p.cached_input_cost_per_1m).toFixed(4)}` : '—'}</td>
-                            </>
-                          )}
-                          <td className="px-3 py-1.5 text-center">
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.workspace_id ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
-                              {p.workspace_id ? 'WS' : 'Global'}
-                            </span>
-                          </td>
-                          <td className="px-3 py-1.5 text-center">
-                            <div className="flex flex-wrap justify-center gap-0.5">
-                              {p.tags.map((t) => (
-                                <span key={t} className="rounded-full bg-sky-100 dark:bg-sky-900/30 px-1.5 py-0.5 text-[9px] font-medium text-sky-700 dark:text-sky-300">{t}</span>
-                              ))}
-                            </div>
-                          </td>
-                          {canManage && (
-                            <td className="px-3 py-1.5 text-right">
-                              {editState?.id === p.id ? (
-                                <div className="flex items-center justify-end gap-1">
-                                  <button onClick={handleSaveEdit} disabled={savingEdit} className="rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{savingEdit ? '…' : 'Save'}</button>
-                                  <button onClick={() => setEditState(null)} className="rounded border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
-                                </div>
-                              ) : (
-                                <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  {p.workspace_id && (
-                                    <button onClick={() => startEdit(p)} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
-                                      <Pencil className="h-3 w-3" />
-                                    </button>
-                                  )}
-                                  <button onClick={() => handleReprice(p.provider, p.model)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
-                                    <RefreshCw className="h-3 w-3" />
-                                  </button>
-                                  {p.workspace_id && (
-                                    <button onClick={() => handleDeletePricing(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
-                                  )}
-                                </div>
-                              )}
+              <ScrollRegion label="Provider pricing">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-100 dark:border-slate-700/40">
+                      <th className="px-3 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Model</th>
+                      <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Input/1M</th>
+                      <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Output/1M</th>
+                      <th className="px-3 py-1.5 text-right text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Cached/1M</th>
+                      <th className="px-3 py-1.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Scope</th>
+                      <th className="px-3 py-1.5 text-center text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Tags</th>
+                      {canManage && <th className="px-3 py-1.5 w-24" />}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100/60 dark:divide-slate-700/30">
+                    {models.map((p) => {
+                      const isExpanded = expandedId === p.id
+                      return (
+                        <>
+                          <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group">
+                            <td className="px-3 py-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => {
+                                    if (isExpanded) { setExpandedId(null) } else { setExpandedId(p.id) }
+                                  }}
+                                  className="text-slate-400 hover:text-indigo-500"
+                                >
+                                  {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                                </button>
+                                <span className="font-mono font-medium text-slate-900 dark:text-slate-100">{p.display_name || p.model}</span>
+                                {p.display_name && <span className="font-mono text-[10px] text-slate-400">{p.model}</span>}
+                              </div>
                             </td>
-                          )}
-                        </tr>
-                        {isExpanded && (
-                          <tr key={`${p.id}-detail`}>
-                            <td colSpan={canManage ? 7 : 6} className="px-3 py-2 bg-slate-50/50 dark:bg-slate-800/30">
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                  {/* Quick links */}
-                                  <div className="sm:col-span-2 flex flex-wrap gap-1.5">
-                                    {[
-                                      { label: 'Budgets', href: `/budgets?scope_type=provider_profile&scope_id=${encodeURIComponent(p.id)}` },
-                                      { label: 'Budget Overrides', href: `/budgets?scope_type=provider_profile&scope_id=${encodeURIComponent(p.id)}&view=overrides` },
-                                      { label: 'Billing', href: '/billing' },
-                                      { label: 'Chargeback', href: '/chargeback' },
-                                      { label: 'Gateway', href: '/gateway' },
-                                      { label: 'Playground', href: '/playground' },
-                                    ].map(({ label, href }) => (
-                                      <Link key={label} href={href} className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">{label}</Link>
-                                    ))}
+                            {editState?.id === p.id ? (
+                              <>
+                                <td className="px-3 py-1"><input aria-label="Input" type="number" step="0.0001" value={editState.input} onChange={(e) => setEditState({ ...editState, input: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
+                                <td className="px-3 py-1"><input aria-label="Output" type="number" step="0.0001" value={editState.output} onChange={(e) => setEditState({ ...editState, output: e.target.value })} className={`${inputCls} w-20 text-right`} /></td>
+                                <td className="px-3 py-1"><input aria-label="Cached" type="number" step="0.0001" value={editState.cached} onChange={(e) => setEditState({ ...editState, cached: e.target.value })} className={`${inputCls} w-20 text-right`} placeholder="—" /></td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="px-3 py-1.5 text-right font-mono text-slate-700 dark:text-slate-300">${parseFloat(p.input_cost_per_1m).toFixed(4)}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-slate-700 dark:text-slate-300">${parseFloat(p.output_cost_per_1m).toFixed(4)}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-slate-400">{p.cached_input_cost_per_1m ? `$${parseFloat(p.cached_input_cost_per_1m).toFixed(4)}` : '—'}</td>
+                              </>
+                            )}
+                            <td className="px-3 py-1.5 text-center">
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${p.workspace_id ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
+                                {p.workspace_id ? 'WS' : 'Global'}
+                              </span>
+                            </td>
+                            <td className="px-3 py-1.5 text-center">
+                              <div className="flex flex-wrap justify-center gap-0.5">
+                                {p.tags.map((t) => (
+                                  <span key={t} className="rounded-full bg-sky-100 dark:bg-sky-900/30 px-1.5 py-0.5 text-[9px] font-medium text-sky-700 dark:text-sky-300">{t}</span>
+                                ))}
+                              </div>
+                            </td>
+                            {canManage && (
+                              <td className="px-3 py-1.5 text-right">
+                                {editState?.id === p.id ? (
+                                  <div className="flex items-center justify-end gap-1">
+                                    <button onClick={handleSaveEdit} disabled={savingEdit} className="rounded bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{savingEdit ? '…' : 'Save'}</button>
+                                    <button onClick={() => setEditState(null)} className="rounded border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">Cancel</button>
                                   </div>
-                                </div>
-                            </td>
+                                ) : (
+                                  <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                    {p.workspace_id && (
+                                      <button onClick={() => startEdit(p)} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
+                                        <Pencil className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                    <button onClick={() => handleReprice(p.provider, p.model)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
+                                      <RefreshCw className="h-3 w-3" />
+                                    </button>
+                                    {p.workspace_id && (
+                                      <button onClick={() => handleDeletePricing(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
+                                        <Trash2 className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </td>
+                            )}
                           </tr>
-                        )}
-                      </>
-                    )
-                  })}
-                </tbody>
-              </table>
+                          {isExpanded && (
+                            <tr key={`${p.id}-detail`}>
+                              <td colSpan={canManage ? 7 : 6} className="px-3 py-2 bg-slate-50/50 dark:bg-slate-800/30">
+                                  <div className="grid gap-2 sm:grid-cols-2">
+                                    {/* Quick links */}
+                                    <div className="sm:col-span-2 flex flex-wrap gap-1.5">
+                                      {[
+                                        { label: 'Budgets', href: `/budgets?scope_type=provider_profile&scope_id=${encodeURIComponent(p.id)}` },
+                                        { label: 'Budget Overrides', href: `/budgets?scope_type=provider_profile&scope_id=${encodeURIComponent(p.id)}&view=overrides` },
+                                        { label: 'Billing', href: '/billing' },
+                                        { label: 'Chargeback', href: '/chargeback' },
+                                        { label: 'Gateway', href: '/gateway' },
+                                        { label: 'Playground', href: '/playground' },
+                                      ].map(({ label, href }) => (
+                                        <Link key={label} href={href} className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[9px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">{label}</Link>
+                                      ))}
+                                    </div>
+                                  </div>
+                              </td>
+                            </tr>
+                          )}
+                        </>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </ScrollRegion>
             </div>
           ))}
         </div>

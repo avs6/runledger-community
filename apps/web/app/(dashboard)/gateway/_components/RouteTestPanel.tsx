@@ -7,6 +7,7 @@ import { apiErrorMessage } from '@/lib/api'
 import { SectionError } from '@/components/ui/async-card'
 import { parseCsvTags } from './shared'
 import { useGateway } from './useGatewayState'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 function usd(value: string | null): string {
   if (value == null) return 'unpriced'
@@ -103,28 +104,30 @@ export function RouteTestPanel() {
             <p key={w} className="text-xs text-status-warning">{w}</p>
           ))}
           {result.candidates.length > 0 && (
-            <table className="w-full text-left text-xs" aria-label="Candidate routes">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700">
-                  <th scope="col" className="py-1 font-medium">Route</th>
-                  <th scope="col" className="py-1 font-medium">Priority</th>
-                  <th scope="col" className="py-1 font-medium">Region</th>
-                  <th scope="col" className="py-1 font-medium">Est. cost</th>
-                  <th scope="col" className="py-1 font-medium">p50 / p95 (7d)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.candidates.map((c) => (
-                  <tr key={c.route_id} className={`border-b border-slate-100 dark:border-slate-800 ${c.selected ? 'bg-violet-50 font-semibold dark:bg-violet-950/30' : ''}`}>
-                    <td className="py-1">{c.selected && <span className="mr-1 text-violet-600">●</span>}{c.provider}/{c.target_model}</td>
-                    <td className="py-1">{c.priority}</td>
-                    <td className="py-1">{c.region ?? '—'}</td>
-                    <td className="py-1">{usd(c.est_cost_usd)}</td>
-                    <td className="py-1">{c.p50_latency_ms ? `${parseFloat(c.p50_latency_ms).toFixed(0)} / ${parseFloat(c.p95_latency_ms ?? '0').toFixed(0)} ms (${c.sample_size})` : '—'}</td>
+            <ScrollRegion label="Candidate routes">
+              <table className="w-full text-left text-xs" aria-label="Candidate routes">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700">
+                    <th scope="col" className="py-1 font-medium">Route</th>
+                    <th scope="col" className="py-1 font-medium">Priority</th>
+                    <th scope="col" className="py-1 font-medium">Region</th>
+                    <th scope="col" className="py-1 font-medium">Est. cost</th>
+                    <th scope="col" className="py-1 font-medium">p50 / p95 (7d)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {result.candidates.map((c) => (
+                    <tr key={c.route_id} className={`border-b border-slate-100 dark:border-slate-800 ${c.selected ? 'bg-violet-50 font-semibold dark:bg-violet-950/30' : ''}`}>
+                      <td className="py-1">{c.selected && <span className="mr-1 text-violet-600">●</span>}{c.provider}/{c.target_model}</td>
+                      <td className="py-1">{c.priority}</td>
+                      <td className="py-1">{c.region ?? '—'}</td>
+                      <td className="py-1">{usd(c.est_cost_usd)}</td>
+                      <td className="py-1">{c.p50_latency_ms ? `${parseFloat(c.p50_latency_ms).toFixed(0)} / ${parseFloat(c.p95_latency_ms ?? '0').toFixed(0)} ms (${c.sample_size})` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
           )}
         </div>
       )}

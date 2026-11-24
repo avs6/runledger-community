@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { getVersionCompare } from '@/lib/api'
 import type { VersionCompareResult } from '@/types/api'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 const inputCls =
   'h-9 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500'
@@ -127,45 +128,47 @@ export default function ChangeImpactPanel({ apiKey }: Props) {
 
           {/* Span-type breakdown table */}
           {result.by_span_type.length > 0 && (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                  <th className="pb-1 font-medium">Span type</th>
-                  <th className="pb-1 text-right font-medium">Baseline cost</th>
-                  <th className="pb-1 text-right font-medium">Comparison cost</th>
-                  <th className="pb-1 text-right font-medium">Δ%</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.by_span_type.map((row) => {
-                  const pct = row.delta_pct != null ? parseFloat(row.delta_pct) : null
-                  return (
-                    <tr key={row.span_type} className="border-b border-gray-100 last:border-0 dark:border-gray-700">
-                      <td className="py-1.5 dark:text-gray-300">{row.span_type}</td>
-                      <td className="py-1.5 text-right tabular-nums dark:text-gray-300">
-                        ${parseFloat(row.baseline_cost).toFixed(6)}
-                      </td>
-                      <td className="py-1.5 text-right tabular-nums dark:text-gray-300">
-                        ${parseFloat(row.comparison_cost).toFixed(6)}
-                      </td>
-                      <td
-                        className={`py-1.5 text-right tabular-nums font-medium ${
-                          pct == null
-                            ? 'text-gray-400 dark:text-gray-500'
-                            : pct > 0
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-green-600 dark:text-green-400'
-                        }`}
-                      >
-                        {pct == null
-                          ? '—'
-                          : `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+            <ScrollRegion label="Change impact">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                    <th className="pb-1 font-medium">Span type</th>
+                    <th className="pb-1 text-right font-medium">Baseline cost</th>
+                    <th className="pb-1 text-right font-medium">Comparison cost</th>
+                    <th className="pb-1 text-right font-medium">Δ%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.by_span_type.map((row) => {
+                    const pct = row.delta_pct != null ? parseFloat(row.delta_pct) : null
+                    return (
+                      <tr key={row.span_type} className="border-b border-gray-100 last:border-0 dark:border-gray-700">
+                        <td className="py-1.5 dark:text-gray-300">{row.span_type}</td>
+                        <td className="py-1.5 text-right tabular-nums dark:text-gray-300">
+                          ${parseFloat(row.baseline_cost).toFixed(6)}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums dark:text-gray-300">
+                          ${parseFloat(row.comparison_cost).toFixed(6)}
+                        </td>
+                        <td
+                          className={`py-1.5 text-right tabular-nums font-medium ${
+                            pct == null
+                              ? 'text-gray-400 dark:text-gray-500'
+                              : pct > 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-green-600 dark:text-green-400'
+                          }`}
+                        >
+                          {pct == null
+                            ? '—'
+                            : `${pct > 0 ? '+' : ''}${pct.toFixed(2)}%`}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </ScrollRegion>
           )}
         </div>
       )}

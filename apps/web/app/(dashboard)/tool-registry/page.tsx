@@ -18,6 +18,7 @@ import type { AccessGroupResponse, McpToolListItem, SearchToolResponse, ToolPoli
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import ReadOnlyNotice from '@/components/rbac/ReadOnlyNotice'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500'
@@ -450,39 +451,41 @@ export default function ToolGovernancePage() {
             ) : tools.length === 0 ? (
               <EntityEmptyState kind="tools" icon={Wrench} compact />
             ) : (
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
-                  <tr>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Tool</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policy</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Effective</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Description</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Cost</th>
-                    <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
-                  {tools.map((tool) => (
-                    <tr key={tool.tool_name} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="px-3 py-1.5 font-mono font-semibold text-slate-900 dark:text-slate-200">{tool.tool_name}</td>
-                      <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.policy}</td>
-                      <td className="px-3 py-1.5">
-                        <span title={tool.effective_policy_name ? `Decided by ${tool.effective_policy_name}` : 'No policy matches: allowed'} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${actionBadge[tool.effective_action ?? 'allow'] ?? actionBadge.allow}`}>
-                          <Zap className="h-2.5 w-2.5" />{tool.effective_action ?? 'allow'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400 max-w-[200px] truncate">{tool.description || '-'}</td>
-                      <td className="px-3 py-1.5"><Link href="/chargeback?dimension=feature_tag" className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"><DollarSign className="h-2.5 w-2.5" />View</Link></td>
-                      <td className="px-3 py-1.5">
-                        <div className="flex justify-end gap-1">
-                          <button onClick={() => startEditRegistry(tool)} aria-label={`Edit ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-cyan-500 hover:bg-cyan-500/10"><Pencil className="h-3 w-3" /></button>
-                          <button onClick={() => void handleDeleteRegistry(tool.tool_name)} aria-label={`Remove ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 className="h-3 w-3" /></button>
-                        </div>
-                      </td>
+              <ScrollRegion label="Tools">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
+                    <tr>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Tool</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policy</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Effective</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Description</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Cost</th>
+                      <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
+                    {tools.map((tool) => (
+                      <tr key={tool.tool_name} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td className="px-3 py-1.5 font-mono font-semibold text-slate-900 dark:text-slate-200">{tool.tool_name}</td>
+                        <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.policy}</td>
+                        <td className="px-3 py-1.5">
+                          <span title={tool.effective_policy_name ? `Decided by ${tool.effective_policy_name}` : 'No policy matches: allowed'} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${actionBadge[tool.effective_action ?? 'allow'] ?? actionBadge.allow}`}>
+                            <Zap className="h-2.5 w-2.5" />{tool.effective_action ?? 'allow'}
+                          </span>
+                        </td>
+                        <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400 max-w-[200px] truncate">{tool.description || '-'}</td>
+                        <td className="px-3 py-1.5"><Link href="/chargeback?dimension=feature_tag" className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"><DollarSign className="h-2.5 w-2.5" />View</Link></td>
+                        <td className="px-3 py-1.5">
+                          <div className="flex justify-end gap-1">
+                            <button onClick={() => startEditRegistry(tool)} aria-label={`Edit ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-cyan-500 hover:bg-cyan-500/10"><Pencil className="h-3 w-3" /></button>
+                            <button onClick={() => void handleDeleteRegistry(tool.tool_name)} aria-label={`Remove ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 className="h-3 w-3" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
             )}
           </div>
         </div>
@@ -532,38 +535,40 @@ export default function ToolGovernancePage() {
                 <p className="text-xs text-slate-500">No search providers yet</p>
               </div>
             ) : (
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
-                  <tr>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Provider</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Type</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Queries</th>
-                    <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policies</th>
-                    <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
-                  {searchToolsList.map((tool) => (
-                    <tr key={tool.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <td className="px-3 py-1.5">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">{tool.name}</div>
-                        <div className="text-[10px] text-slate-500">{tool.endpoint_url || 'managed'}</div>
-                      </td>
-                      <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.tool_type}</td>
-                      <td className="px-3 py-1.5 font-mono text-slate-600 dark:text-slate-300">{tool.total_queries}</td>
-                      <td className="px-3 py-1.5">
-                        <button onClick={() => changeTab('policies')} className="text-violet-600 hover:text-violet-500 dark:text-violet-400 font-medium">{tool.policy_count} policies</button>
-                      </td>
-                      <td className="px-3 py-1.5">
-                        <div className="flex justify-end gap-1">
-                          <button aria-label="Edit" onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
-                          <button aria-label="Delete" onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
-                        </div>
-                      </td>
+              <ScrollRegion label="Search providers">
+                <table className="w-full text-xs">
+                  <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
+                    <tr>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Provider</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Type</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Queries</th>
+                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policies</th>
+                      <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
+                    {searchToolsList.map((tool) => (
+                      <tr key={tool.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td className="px-3 py-1.5">
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">{tool.name}</div>
+                          <div className="text-[10px] text-slate-500">{tool.endpoint_url || 'managed'}</div>
+                        </td>
+                        <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.tool_type}</td>
+                        <td className="px-3 py-1.5 font-mono text-slate-600 dark:text-slate-300">{tool.total_queries}</td>
+                        <td className="px-3 py-1.5">
+                          <button onClick={() => changeTab('policies')} className="text-violet-600 hover:text-violet-500 dark:text-violet-400 font-medium">{tool.policy_count} policies</button>
+                        </td>
+                        <td className="px-3 py-1.5">
+                          <div className="flex justify-end gap-1">
+                            <button aria-label="Edit" onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label="Delete" onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
             )}
           </div>
         </div>
@@ -682,18 +687,20 @@ export default function ToolGovernancePage() {
                     ))}
                   </div>
                   {impact.by_tool.filter((r) => r.changed > 0).length > 0 && (
-                    <table className="mt-2 w-full">
-                      <thead><tr className="text-left text-[10px] uppercase text-slate-500"><th className="py-1">Tool</th><th>Calls</th><th>Changed</th><th>Before</th><th>After</th></tr></thead>
-                      <tbody>
-                        {impact.by_tool.filter((r) => r.changed > 0).slice(0, 10).map((r) => (
-                          <tr key={r.tool_name} className="border-t border-slate-100 dark:border-slate-800">
-                            <td className="py-1 font-mono">{r.tool_name}</td><td>{r.calls}</td><td>{r.changed}</td>
-                            <td>{Object.entries(r.before).map(([k, v]) => `${k} ${v}`).join(', ')}</td>
-                            <td>{Object.entries(r.after).map(([k, v]) => `${k} ${v}`).join(', ')}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <ScrollRegion label="Tool policy impact">
+                      <table className="mt-2 w-full">
+                        <thead><tr className="text-left text-[10px] uppercase text-slate-500"><th className="py-1">Tool</th><th>Calls</th><th>Changed</th><th>Before</th><th>After</th></tr></thead>
+                        <tbody>
+                          {impact.by_tool.filter((r) => r.changed > 0).slice(0, 10).map((r) => (
+                            <tr key={r.tool_name} className="border-t border-slate-100 dark:border-slate-800">
+                              <td className="py-1 font-mono">{r.tool_name}</td><td>{r.calls}</td><td>{r.changed}</td>
+                              <td>{Object.entries(r.before).map(([k, v]) => `${k} ${v}`).join(', ')}</td>
+                              <td>{Object.entries(r.after).map(([k, v]) => `${k} ${v}`).join(', ')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </ScrollRegion>
                   )}
                   {impact.notes.map((n) => <p key={n} className="mt-1 text-[11px] text-slate-500">{n}</p>)}
                 </section>

@@ -129,60 +129,62 @@ export default function UsersPage() {
           ) : filteredUsers.length === 0 ? (
             <p className="text-sm text-gray-400 dark:text-gray-500">No users match this filter.</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b dark:border-gray-700 text-left text-xs font-medium text-gray-500 dark:text-gray-400">
-                  <th className="pb-2 pr-4">User</th>
-                  <th className="pb-2 pr-4">Tier</th>
-                  <th className="pb-2 pr-4">Spend</th>
-                  <th className="pb-2 pr-4">Runs</th>
-                  <th className="pb-2 pr-4">Calls</th>
-                  <th className="pb-2">Last active</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => {
-                  const tier = cohortTierFromCost(u.cost_usd)
-                  const isAnomaly = anomalySet.has(u.end_user_id)
-                  const anomaly = anomalyMap.get(u.end_user_id)
-                  return (
-                    <tr key={u.end_user_id} className="border-b dark:border-gray-700 last:border-0">
-                      <td className="py-2 pr-4">
-                        <Link
-                          href={`/analytics/users/${encodeURIComponent(u.end_user_id)}`}
-                          className="font-mono text-xs hover:underline dark:text-gray-300"
-                        >
-                          {u.end_user_id}
-                        </Link>
-                      </td>
-                      <td className="py-2 pr-4">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${TIER_COLOURS[tier]}`}
-                        >
-                          {tier}
-                        </span>
-                        {isAnomaly && (
-                          <span
-                            title={anomaly?.reason}
-                            className="ml-1 inline-flex items-center text-amber-500"
+            <div role="region" aria-label="End users (scrollable)" tabIndex={0} className="overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b dark:border-gray-700 text-left text-xs font-medium text-gray-500 dark:text-gray-400">
+                    <th className="pb-2 pr-4">User</th>
+                    <th className="pb-2 pr-4">Tier</th>
+                    <th className="pb-2 pr-4">Spend</th>
+                    <th className="pb-2 pr-4">Runs</th>
+                    <th className="pb-2 pr-4">Calls</th>
+                    <th className="pb-2">Last active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers.map((u) => {
+                    const tier = cohortTierFromCost(u.cost_usd)
+                    const isAnomaly = anomalySet.has(u.end_user_id)
+                    const anomaly = anomalyMap.get(u.end_user_id)
+                    return (
+                      <tr key={u.end_user_id} className="border-b dark:border-gray-700 last:border-0">
+                        <td className="py-2 pr-4">
+                          <Link
+                            href={`/analytics/users/${encodeURIComponent(u.end_user_id)}`}
+                            className="font-mono text-xs hover:underline dark:text-gray-300"
                           >
-                            <AlertTriangle className="h-3 w-3" />
+                            {u.end_user_id}
+                          </Link>
+                        </td>
+                        <td className="py-2 pr-4">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${TIER_COLOURS[tier]}`}
+                          >
+                            {tier}
                           </span>
-                        )}
-                      </td>
-                      <td className="py-2 pr-4 dark:text-gray-200">${parseFloat(u.cost_usd).toFixed(4)}</td>
-                      <td className="py-2 pr-4 dark:text-gray-200">{u.run_count}</td>
-                      <td className="py-2 pr-4 dark:text-gray-200">{u.call_count}</td>
-                      <td className="py-2 text-gray-400 dark:text-gray-500">
-                        {u.last_active
-                          ? new Date(u.last_active).toLocaleDateString()
-                          : '—'}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                          {isAnomaly && (
+                            <span
+                              title={anomaly?.reason}
+                              className="ml-1 inline-flex items-center text-amber-500"
+                            >
+                              <AlertTriangle className="h-3 w-3" />
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 pr-4 dark:text-gray-200">${parseFloat(u.cost_usd).toFixed(4)}</td>
+                        <td className="py-2 pr-4 dark:text-gray-200">{u.run_count}</td>
+                        <td className="py-2 pr-4 dark:text-gray-200">{u.call_count}</td>
+                        <td className="py-2 text-gray-400 dark:text-gray-500">
+                          {u.last_active
+                            ? new Date(u.last_active).toLocaleDateString()
+                            : '—'}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </CardContent>
       </Card>

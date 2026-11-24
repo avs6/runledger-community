@@ -13,6 +13,7 @@ import {
 import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import type { RunEconomics } from '@/types/api'
 import { PALETTE } from '@/lib/tokens'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 const SPAN_COLOURS: Record<string, string> = {
   llm: PALETTE.indigo500,       // indigo
@@ -101,28 +102,30 @@ export default function EconomicsBreakdown({ data }: Props) {
 
       {/* Model cost table */}
       {data.cost_by_model.length > 0 && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
-              <th className="pb-1 font-medium">Model</th>
-              <th className="pb-1 font-medium">Provider</th>
-              <th className="pb-1 text-right font-medium">Calls</th>
-              <th className="pb-1 text-right font-medium">Cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.cost_by_model.map((m) => (
-              <tr key={`${m.provider}/${m.model}`} className="border-b border-gray-100 last:border-0 dark:border-gray-700">
-                <td className="py-1.5 font-mono text-xs dark:text-gray-300">{m.model}</td>
-                <td className="py-1.5 text-gray-500 dark:text-gray-400">{m.provider}</td>
-                <td className="py-1.5 text-right tabular-nums dark:text-gray-300">{m.call_count}</td>
-                <td className="py-1.5 text-right tabular-nums font-medium dark:text-gray-200">
-                  ${parseFloat(m.cost_usd).toFixed(6)}
-                </td>
+        <ScrollRegion label="Economics breakdown">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                <th className="pb-1 font-medium">Model</th>
+                <th className="pb-1 font-medium">Provider</th>
+                <th className="pb-1 text-right font-medium">Calls</th>
+                <th className="pb-1 text-right font-medium">Cost</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.cost_by_model.map((m) => (
+                <tr key={`${m.provider}/${m.model}`} className="border-b border-gray-100 last:border-0 dark:border-gray-700">
+                  <td className="py-1.5 font-mono text-xs dark:text-gray-300">{m.model}</td>
+                  <td className="py-1.5 text-gray-500 dark:text-gray-400">{m.provider}</td>
+                  <td className="py-1.5 text-right tabular-nums dark:text-gray-300">{m.call_count}</td>
+                  <td className="py-1.5 text-right tabular-nums font-medium dark:text-gray-200">
+                    ${parseFloat(m.cost_usd).toFixed(6)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </div>
   )

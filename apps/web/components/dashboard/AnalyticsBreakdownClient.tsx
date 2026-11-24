@@ -29,6 +29,7 @@ import {
 import { modelColor } from '@/lib/modelColors'
 import { PALETTE, CHART_UI } from '@/lib/tokens'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 function fmt$(v: string | number) {
   const n = typeof v === 'string' ? parseFloat(v) : v
@@ -308,29 +309,31 @@ function ModelChart({ data }: { data: SpendByModel }) {
           </span>
         ))}
       </div>
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-700 dark:text-slate-500">
-            <th className="pb-1.5 text-left font-medium">Model</th>
-            <th className="pb-1.5 text-right font-medium">Cost</th>
-            <th className="pb-1.5 text-right font-medium">Tokens</th>
-            <th className="pb-1.5 text-right font-medium">Calls</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-          {data.items.map((m, i) => (
-            <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-              <td className="flex items-center gap-1.5 py-1.5 font-mono text-slate-800 dark:text-slate-200">
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: modelColor(m.model) }} />
-                {m.model}
-              </td>
-              <td className="py-1.5 text-right font-medium text-slate-700 dark:text-slate-300">{fmt$(m.cost_usd)}</td>
-              <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{fmtTokens(m.input_tokens + m.output_tokens)}</td>
-              <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{m.call_count}</td>
+      <ScrollRegion label="Models">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-700 dark:text-slate-500">
+              <th className="pb-1.5 text-left font-medium">Model</th>
+              <th className="pb-1.5 text-right font-medium">Cost</th>
+              <th className="pb-1.5 text-right font-medium">Tokens</th>
+              <th className="pb-1.5 text-right font-medium">Calls</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
+            {data.items.map((m, i) => (
+              <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                <td className="flex items-center gap-1.5 py-1.5 font-mono text-slate-800 dark:text-slate-200">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: modelColor(m.model) }} />
+                  {m.model}
+                </td>
+                <td className="py-1.5 text-right font-medium text-slate-700 dark:text-slate-300">{fmt$(m.cost_usd)}</td>
+                <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{fmtTokens(m.input_tokens + m.output_tokens)}</td>
+                <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{m.call_count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
     </div>
   )
 }
@@ -556,7 +559,8 @@ function ActivityHeatmap({ runs }: { runs: RunListItem[] }) {
         <div className="flex w-8 shrink-0 flex-col gap-[3px] pt-5">
           {days.map(d => <div key={d} className="flex h-[18px] items-center text-[9px] text-slate-400">{d}</div>)}
         </div>
-        <div className="flex-1 overflow-x-auto">
+        {/* Focusable so keyboard users can scroll it (axe scrollable-region-focusable). */}
+        <div role="region" aria-label="Spend by day and hour (scrollable)" tabIndex={0} className="flex-1 overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
           <div className="flex gap-[2px]">
             {hours.map(h => (
               <div key={h} className="flex flex-col items-center gap-[3px]">
@@ -1403,33 +1407,35 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
       {/* Full model breakdown table (non-embedded only) */}
       {!embedded && byModel && byModel.items.length > 0 && (
         <Card title="Model Breakdown" sub="Full cost, token, and call detail per model" icon={Layers}>
-          <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-              <tr>
-                <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Provider</th>
-                <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Model</th>
-                <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Cost</th>
-                <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Input Tokens</th>
-                <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Output Tokens</th>
-                <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Calls</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-              {byModel.items.map((m, i) => (
-                <tr key={i} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{m.provider}</td>
-                  <td className="px-4 py-2.5 font-mono text-sm font-medium dark:text-slate-200">
-                    <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: modelColor(m.model) }} />
-                    {m.model}
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-mono font-semibold text-violet-700 dark:text-violet-400">{fmt$(m.cost_usd)}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-500">{m.input_tokens.toLocaleString()}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-500">{m.output_tokens.toLocaleString()}</td>
-                  <td className="px-4 py-2.5 text-right text-slate-500">{m.call_count}</td>
+          <div role="region" aria-label="Model breakdown (scrollable)" tabIndex={0} className="overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <table className="w-full text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
+                <tr>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Provider</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Model</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Cost</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Input Tokens</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Output Tokens</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Calls</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
+                {byModel.items.map((m, i) => (
+                  <tr key={i} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{m.provider}</td>
+                    <td className="px-4 py-2.5 font-mono text-sm font-medium dark:text-slate-200">
+                      <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: modelColor(m.model) }} />
+                      {m.model}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-violet-700 dark:text-violet-400">{fmt$(m.cost_usd)}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-500">{m.input_tokens.toLocaleString()}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-500">{m.output_tokens.toLocaleString()}</td>
+                    <td className="px-4 py-2.5 text-right text-slate-500">{m.call_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       )}
     </div>

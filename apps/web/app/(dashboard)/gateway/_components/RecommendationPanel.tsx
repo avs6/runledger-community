@@ -3,6 +3,7 @@
 import { TrendingDown } from 'lucide-react'
 import { num } from '@/lib/utils'
 import type { RoutingRecommendationResponse } from '@/types/api'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 export function RecommendationPanel({ rec }: { rec: RoutingRecommendationResponse }) {
   const hasData = rec.total_outcomes_sampled > 0 && rec.models.some((m) => m.cost_per_success !== null)
@@ -17,47 +18,49 @@ export function RecommendationPanel({ rec }: { rec: RoutingRecommendationRespons
 
       {/* Per-model table */}
       {hasData && (
-        <table className="w-full text-xs border-collapse">
-          <thead>
-            <tr className="text-left text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-700">
-              <th className="py-1.5 pr-4 font-medium">Model</th>
-              <th className="py-1.5 pr-4 font-medium text-right">Outcomes</th>
-              <th className="py-1.5 pr-4 font-medium text-right">Success rate</th>
-              <th className="py-1.5 pr-4 font-medium text-right">Cost / success</th>
-              <th className="py-1.5 font-medium text-right">vs current</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {rec.models.map((m, i) => {
-              const isBest = m.model === rec.best_model
-              const imp = m.improvement_vs_current
-              return (
-                <tr key={m.model} className={isBest ? 'font-semibold' : ''}>
-                  <td className="py-1.5 pr-4 dark:text-slate-200 font-mono">
-                    {m.model}
-                    {isBest && i === 0 && (
-                      <span className="ml-1.5 rounded-full bg-violet-100 dark:bg-violet-900/30 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:text-violet-300">best</span>
-                    )}
-                  </td>
-                  <td className="py-1.5 pr-4 text-right text-slate-500 dark:text-slate-400">{m.sample_count}</td>
-                  <td className="py-1.5 pr-4 text-right text-slate-600 dark:text-slate-300">
-                    {m.success_rate > 0 ? `${(num(m.success_rate) * 100).toFixed(1)}%` : '—'}
-                  </td>
-                  <td className="py-1.5 pr-4 text-right dark:text-slate-200">
-                    {m.cost_per_success != null ? `$${num(m.cost_per_success).toFixed(4)}` : '—'}
-                  </td>
-                  <td className="py-1.5 text-right">
-                    {imp != null ? (
-                      <span className={`${imp > 0 ? 'text-emerald-600 dark:text-emerald-400' : imp < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-400'}`}>
-                        {imp > 0 ? `↓${(imp * 100).toFixed(1)}%` : imp < 0 ? `↑${(Math.abs(imp) * 100).toFixed(1)}%` : '—'}
-                      </span>
-                    ) : '—'}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <ScrollRegion label="Route recommendations">
+          <table className="w-full text-xs border-collapse">
+            <thead>
+              <tr className="text-left text-slate-400 dark:text-slate-500 border-b border-slate-200 dark:border-slate-700">
+                <th className="py-1.5 pr-4 font-medium">Model</th>
+                <th className="py-1.5 pr-4 font-medium text-right">Outcomes</th>
+                <th className="py-1.5 pr-4 font-medium text-right">Success rate</th>
+                <th className="py-1.5 pr-4 font-medium text-right">Cost / success</th>
+                <th className="py-1.5 font-medium text-right">vs current</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {rec.models.map((m, i) => {
+                const isBest = m.model === rec.best_model
+                const imp = m.improvement_vs_current
+                return (
+                  <tr key={m.model} className={isBest ? 'font-semibold' : ''}>
+                    <td className="py-1.5 pr-4 dark:text-slate-200 font-mono">
+                      {m.model}
+                      {isBest && i === 0 && (
+                        <span className="ml-1.5 rounded-full bg-violet-100 dark:bg-violet-900/30 px-1.5 py-0.5 text-[10px] font-medium text-violet-700 dark:text-violet-300">best</span>
+                      )}
+                    </td>
+                    <td className="py-1.5 pr-4 text-right text-slate-500 dark:text-slate-400">{m.sample_count}</td>
+                    <td className="py-1.5 pr-4 text-right text-slate-600 dark:text-slate-300">
+                      {m.success_rate > 0 ? `${(num(m.success_rate) * 100).toFixed(1)}%` : '—'}
+                    </td>
+                    <td className="py-1.5 pr-4 text-right dark:text-slate-200">
+                      {m.cost_per_success != null ? `$${num(m.cost_per_success).toFixed(4)}` : '—'}
+                    </td>
+                    <td className="py-1.5 text-right">
+                      {imp != null ? (
+                        <span className={`${imp > 0 ? 'text-emerald-600 dark:text-emerald-400' : imp < 0 ? 'text-red-500 dark:text-red-400' : 'text-slate-400'}`}>
+                          {imp > 0 ? `↓${(imp * 100).toFixed(1)}%` : imp < 0 ? `↑${(Math.abs(imp) * 100).toFixed(1)}%` : '—'}
+                        </span>
+                      ) : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
 
       <p className="text-[11px] text-slate-400 dark:text-slate-500">

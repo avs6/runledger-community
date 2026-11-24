@@ -261,9 +261,10 @@ export default function VectorStoresPage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase ${statusCls(c.status)}`}>{c.status}</span>
 {canWrite && (
-                        <button onClick={() => handleDelete(c.id, c.name)} disabled={deleting === c.id}
-                          className="rounded-lg p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 opacity-0 group-hover:opacity-100 transition-all">
-                          {deleting === c.id ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                        <button type="button" onClick={() => handleDelete(c.id, c.name)} disabled={deleting === c.id}
+                          aria-label={`Delete collection ${c.name}`}
+                          className="rounded-lg p-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all">
+                          {deleting === c.id ? <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" /> : <Trash2 className="h-3 w-3" aria-hidden="true" />}
                         </button>
                         )}
                       </div>

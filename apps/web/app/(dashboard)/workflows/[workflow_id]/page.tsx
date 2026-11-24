@@ -16,6 +16,7 @@ import { archiveWorkflow, getWorkflowCost, getWorkflowOverview, getWorkflowRunsP
 import { routes } from '@/lib/routes'
 import { num } from '@/lib/utils'
 import type { RunSummary, WorkflowCostAttribution, WorkflowOverview } from '@/types/api'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 import {
   ConnectSnippets,
   HealthCard,
@@ -189,34 +190,38 @@ function WorkflowDetail() {
       <div className="grid gap-4 lg:grid-cols-2">
         <AsyncCard title="Cost by step" description="Rolled up from provider calls under each span" loading={cost.loading && !cost.data} error={cost.error} onRetry={cost.retry} empty={!!cost.data && cost.data.cost_by_step.length === 0} emptyTitle="No priced calls yet">
           {cost.data && (
-            <table className="w-full text-xs">
-              <caption className="sr-only">Cost by step</caption>
-              <thead><tr className="text-left text-slate-500"><th className="py-1">Step</th><th>Calls</th><th>Avg</th><th className="text-right">Total</th></tr></thead>
-              <tbody>
-                {cost.data.cost_by_step.map((s) => (
-                  <tr key={s.step_name} className="border-t border-slate-100 dark:border-slate-800">
-                    <td className="py-1 font-mono">{s.step_name}</td><td>{s.invocation_count}</td><td>{money(s.avg_cost)}</td><td className="text-right">{money(s.total_cost)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr className="border-t border-slate-200 font-semibold dark:border-slate-700"><td className="py-1">Steps total</td><td colSpan={2} className="text-slate-500">runs total {money(cost.data.total_cost)}</td><td className="text-right">{money(cost.data.steps_cost)}</td></tr></tfoot>
-            </table>
+            <ScrollRegion label="Cost by step">
+              <table className="w-full text-xs">
+                <caption className="sr-only">Cost by step</caption>
+                <thead><tr className="text-left text-slate-500"><th className="py-1">Step</th><th>Calls</th><th>Avg</th><th className="text-right">Total</th></tr></thead>
+                <tbody>
+                  {cost.data.cost_by_step.map((s) => (
+                    <tr key={s.step_name} className="border-t border-slate-100 dark:border-slate-800">
+                      <td className="py-1 font-mono">{s.step_name}</td><td>{s.invocation_count}</td><td>{money(s.avg_cost)}</td><td className="text-right">{money(s.total_cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot><tr className="border-t border-slate-200 font-semibold dark:border-slate-700"><td className="py-1">Steps total</td><td colSpan={2} className="text-slate-500">runs total {money(cost.data.total_cost)}</td><td className="text-right">{money(cost.data.steps_cost)}</td></tr></tfoot>
+              </table>
+            </ScrollRegion>
           )}
         </AsyncCard>
 
         <AsyncCard title="Cost by model" loading={cost.loading && !cost.data} error={cost.error} onRetry={cost.retry} empty={!!cost.data && cost.data.cost_by_model.length === 0} emptyTitle="No model calls yet">
           {cost.data && (
-            <table className="w-full text-xs">
-              <caption className="sr-only">Cost by model</caption>
-              <thead><tr className="text-left text-slate-500"><th className="py-1">Model</th><th>Calls</th><th>Tokens</th><th className="text-right">Cost</th></tr></thead>
-              <tbody>
-                {cost.data.cost_by_model.map((m) => (
-                  <tr key={`${m.provider}/${m.model}`} className="border-t border-slate-100 dark:border-slate-800">
-                    <td className="py-1">{m.provider}/{m.model}</td><td>{m.calls}</td><td>{m.total_tokens.toLocaleString()}</td><td className="text-right">{money(m.total_cost)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ScrollRegion label="Cost by model">
+              <table className="w-full text-xs">
+                <caption className="sr-only">Cost by model</caption>
+                <thead><tr className="text-left text-slate-500"><th className="py-1">Model</th><th>Calls</th><th>Tokens</th><th className="text-right">Cost</th></tr></thead>
+                <tbody>
+                  {cost.data.cost_by_model.map((m) => (
+                    <tr key={`${m.provider}/${m.model}`} className="border-t border-slate-100 dark:border-slate-800">
+                      <td className="py-1">{m.provider}/{m.model}</td><td>{m.calls}</td><td>{m.total_tokens.toLocaleString()}</td><td className="text-right">{money(m.total_cost)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
           )}
         </AsyncCard>
 

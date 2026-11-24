@@ -439,7 +439,7 @@ export default function CatalogTab() {
                       </div>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{model.provider}</p>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
                       <button onClick={() => openEditForm(model)} title="Edit" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200">
                         <Pencil className="h-3.5 w-3.5" />
                       </button>

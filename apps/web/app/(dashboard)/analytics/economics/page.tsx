@@ -9,6 +9,7 @@ import type { Annotation, RegressionList, WorkflowTopList } from '@/types/api'
 import ChangeImpactPanel from '@/components/economics/ChangeImpactPanel'
 import RegressionTable from '@/components/economics/RegressionTable'
 import AnnotationForm from '@/components/economics/AnnotationForm'
+import { ScrollRegion } from '@/components/ui/scroll-region'
 
 function Section({
   title,
@@ -166,30 +167,32 @@ export default function EconomicsPage() {
         {loadingWorkflows ? (
           <Skeleton />
         ) : workflows && workflows.items.length > 0 ? (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                <th className="pb-1 font-medium">Feature tag</th>
-                <th className="pb-1 text-right font-medium">Runs</th>
-                <th className="pb-1 text-right font-medium">Avg cost</th>
-                <th className="pb-1 text-right font-medium">P95 cost</th>
-                <th className="pb-1 text-right font-medium">Total cost</th>
-                <th className="pb-1 text-right font-medium">Calls</th>
-              </tr>
-            </thead>
-            <tbody>
-              {workflows.items.map((w, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-0 dark:border-slate-700">
-                  <td className="py-2 font-mono text-xs dark:text-slate-300">{w.feature_tag ?? '-'}</td>
-                  <td className="py-2 text-right tabular-nums dark:text-slate-300">{w.run_count}</td>
-                  <td className="py-2 text-right tabular-nums dark:text-slate-300">${parseFloat(w.avg_cost_usd).toFixed(6)}</td>
-                  <td className="py-2 text-right tabular-nums dark:text-slate-300">${parseFloat(w.p95_cost_usd).toFixed(6)}</td>
-                  <td className="py-2 text-right tabular-nums font-medium dark:text-slate-200">${parseFloat(w.total_cost_usd).toFixed(4)}</td>
-                  <td className="py-2 text-right tabular-nums dark:text-slate-300">{w.call_count}</td>
+          <ScrollRegion label="Top workflows by cost">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                  <th className="pb-1 font-medium">Feature tag</th>
+                  <th className="pb-1 text-right font-medium">Runs</th>
+                  <th className="pb-1 text-right font-medium">Avg cost</th>
+                  <th className="pb-1 text-right font-medium">P95 cost</th>
+                  <th className="pb-1 text-right font-medium">Total cost</th>
+                  <th className="pb-1 text-right font-medium">Calls</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {workflows.items.map((w, i) => (
+                  <tr key={i} className="border-b border-slate-100 last:border-0 dark:border-slate-700">
+                    <td className="py-2 font-mono text-xs dark:text-slate-300">{w.feature_tag ?? '-'}</td>
+                    <td className="py-2 text-right tabular-nums dark:text-slate-300">{w.run_count}</td>
+                    <td className="py-2 text-right tabular-nums dark:text-slate-300">${parseFloat(w.avg_cost_usd).toFixed(6)}</td>
+                    <td className="py-2 text-right tabular-nums dark:text-slate-300">${parseFloat(w.p95_cost_usd).toFixed(6)}</td>
+                    <td className="py-2 text-right tabular-nums font-medium dark:text-slate-200">${parseFloat(w.total_cost_usd).toFixed(4)}</td>
+                    <td className="py-2 text-right tabular-nums dark:text-slate-300">{w.call_count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
         ) : (
           <p className="text-sm text-slate-500 dark:text-slate-400">No workflow data yet.</p>
         )}

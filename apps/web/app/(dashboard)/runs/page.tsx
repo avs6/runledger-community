@@ -126,7 +126,7 @@ function HeroChart({ items, stats }: { items: RunListItem[]; stats: RunStatsResp
             Open flow
           </Link>
         </div>
-        <div className="mt-4 flex h-44 items-end gap-[3px] rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-950/50">
+        <div className="mt-4 flex h-44 items-end gap-px sm:gap-[3px] rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-950/50">
           {sample.length === 0 ? (
             <div className="flex h-full w-full items-center justify-center text-sm text-slate-500">No activity in this window.</div>
           ) : (
@@ -138,7 +138,7 @@ function HeroChart({ items, stats }: { items: RunListItem[]; stats: RunStatsResp
                   key={run.id}
                   href={`/runs/${run.id}`}
                   title={`${run.primary_model ?? 'Unknown model'} / ${run.feature_tag ?? 'untagged'} / ${run.status}`}
-                  className="min-w-[6px] flex-1 rounded-t-md transition hover:opacity-75"
+                  className="min-w-[2px] flex-1 rounded-t-md transition hover:opacity-75 sm:min-w-[6px]"
                   style={{
                     height,
                     background: `linear-gradient(180deg, ${modelColor(run.primary_model)}, ${modelColor(run.primary_model)}99)`,
