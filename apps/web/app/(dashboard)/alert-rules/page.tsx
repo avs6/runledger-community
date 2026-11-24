@@ -1,5 +1,6 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { useSession } from 'next-auth/react'
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
@@ -218,7 +219,7 @@ export default function AlertRulesPage() {
       </form>
 
       {alertRules.length === 0 ? (
-        <p className="text-sm text-slate-500">No alert rules yet.</p>
+        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
           <table className="w-full text-sm">

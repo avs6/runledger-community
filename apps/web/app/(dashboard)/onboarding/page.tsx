@@ -19,6 +19,7 @@ import {
 } from '@/lib/api'
 import type { DemoModeStatus, OnboardingStatus } from '@/types/api'
 import { useRole } from '@/components/rbac/useRole'
+import { FirstRunChecklist } from '@/components/onboarding/FirstRunChecklist'
 import { GATEWAY_OPENAI_BASE_URL, MCP_URL, OTLP_TRACES_URL, PUBLIC_API_URL, SDK_INSTALL } from '@/lib/endpoints'
 
 /* ------------------------------------------------------------------ */
@@ -328,7 +329,10 @@ export default function OnboardingPage() {
 
   return (
     <div className="space-y-5">
-      {/* ── Hero ── */}
+      {/* ── First run: four data-driven steps (GET /onboarding/checklist) ── */}
+      <FirstRunChecklist />
+
+      {/* ── Go further: the broader readiness model (GET /settings/onboarding-status) ── */}
       <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -336,9 +340,9 @@ export default function OnboardingPage() {
               <Rocket className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Onboarding</h1>
+              <h2 className="text-lg font-semibold tracking-tight text-slate-950 dark:text-white">Go further</h2>
               <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-                Complete these steps to get the most out of RunLedger — from foundation to integrations.
+                Optional setup across FinOps, gateway, observability and safety. Every check reads real workspace data.
               </p>
             </div>
           </div>

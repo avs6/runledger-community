@@ -39,3 +39,6 @@ export const STATUS_HEX = {
 export function seriesColor(i: number): string {
   return CHART_SERIES[((i % CHART_SERIES.length) + CHART_SERIES.length) % CHART_SERIES.length]
 }
+
+/** Primary colour handed to Redoc's theme on /api-docs (Redoc needs a literal colour). */
+export const REDOC_PRIMARY = '#4f46e5'

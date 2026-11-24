@@ -78,6 +78,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // NextAuth's own routes (/api/auth) refresh in the jwt callback; /api/setup is public.
-  matcher: ['/((?!api/auth|api/setup|_next/static|_next/image|favicon.ico).*)'],
+  // NextAuth's own routes (/api/auth) refresh in the jwt callback; /api/setup and the
+  // vendored public libraries under /vendor (Redoc for /api-docs, W2-D) are public.
+  matcher: ['/((?!api/auth|api/setup|vendor/|_next/static|_next/image|favicon.ico).*)'],
 }

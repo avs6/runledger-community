@@ -1,92 +1,130 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, useCallback } from 'react'
-import { useSession } from 'next-auth/react'
-import { toast } from 'sonner'
-import {
-  HelpCircle, RefreshCw, Activity, Wrench, Network, Shield,
-  PiggyBank, Building2, Settings, BookOpen, Zap, GitBranch,
-  Search, Bot, BarChart2, FileText,
-} from 'lucide-react'
+import { BookOpen, Code2, ExternalLink, HelpCircle, Rocket, Route } from 'lucide-react'
+import { PageHeader } from '@/components/ui/page-header'
+import { HELP_TOPICS } from '@/components/help/InlineHelp'
+import { FirstRunChecklist } from '@/components/onboarding/FirstRunChecklist'
+import { DOCS_BASE_URL, docsUrl } from '@/lib/docs'
 
-const sectionIcons: Record<string, typeof Activity> = {
-  observe: Activity,
-  build: Bot,
-  gateway: Network,
-  governance: Shield,
-  finops: PiggyBank,
-  org_access: Building2,
-  platform: Settings,
-}
-
-const sectionColors: Record<string, string> = {
-  observe: 'border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400',
-  build: 'border-violet-200 dark:border-violet-800 text-violet-600 dark:text-violet-400',
-  gateway: 'border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400',
-  governance: 'border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400',
-  finops: 'border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400',
-  org_access: 'border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400',
-  platform: 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-400',
-}
-
-const sectionRoutes: Record<string, string> = {
-  observe: '/analytics',
-  build: '/agents',
-  gateway: '/gateway',
-  governance: '/tool-registry',
-  finops: '/cost-savings',
-  org_access: '/organization',
-  platform: '/settings',
-}
+/** Docs by area, in the order of the workflow: define, send, control, record, review, improve. */
+const GUIDES: { area: string; links: { label: string; path: string; app?: string }[] }[] = [
+  {
+    area: 'Start',
+    links: [
+      { label: 'Quickstart', path: 'quickstart.mdx', app: '/onboarding' },
+      { label: 'Concepts: workflows, runs, feature tags', path: 'concepts.mdx', app: '/workflows' },
+      { label: 'Python SDK', path: 'instrumentation/python-sdk.mdx' },
+      { label: 'TypeScript SDK', path: 'instrumentation/typescript-sdk.mdx' },
+      { label: 'OTLP ingest', path: 'otlp.md', app: '/otlp' },
+    ],
+  },
+  {
+    area: 'Gateway',
+    links: [
+      { label: 'Overview', path: 'gateway/overview.mdx', app: '/gateway' },
+      { label: 'Providers', path: 'gateway/providers.mdx', app: '/gateway?tab=routes' },
+      { label: 'Routing and fallbacks', path: 'gateway/routing.mdx' },
+      { label: 'Runtime controls', path: 'gateway/runtime-controls.mdx' },
+      { label: 'Caching', path: 'gateway/caching.mdx' },
+    ],
+  },
+  {
+    area: 'Governance',
+    links: [
+      { label: 'Tool governance', path: 'governance/tool-governance.mdx', app: '/tool-registry' },
+      { label: 'Approvals', path: 'governance/approvals.mdx', app: '/approvals' },
+      { label: 'Alerts', path: 'governance/alerts.mdx', app: '/alert-rules' },
+      { label: 'Prompts', path: 'governance/prompts.mdx', app: '/prompts' },
+      { label: 'Audit log', path: 'governance/audit-log.mdx', app: '/audit' },
+    ],
+  },
+  {
+    area: 'FinOps',
+    links: [
+      { label: 'Budgets', path: 'finops/budgets.mdx', app: '/budgets' },
+      { label: 'Attribution', path: 'finops/attribution.mdx' },
+      { label: 'Chargeback', path: 'finops/chargeback.mdx', app: '/chargeback' },
+      { label: 'Pricing', path: 'finops/pricing.mdx' },
+    ],
+  },
+  {
+    area: 'Observe',
+    links: [
+      { label: 'Runs', path: 'observability/runs.mdx', app: '/runs' },
+      { label: 'Sessions', path: 'observability/sessions.mdx', app: '/sessions' },
+      { label: 'Analytics', path: 'observability/analytics.mdx', app: '/analytics' },
+    ],
+  },
+]
 
 export default function HelpHubPage() {
-  const { data: session } = useSession()
-  const [loading, setLoading] = useState(true)
-
-  const refresh = useCallback(async () => {
-    if (!session?.apiKey) return
-    setLoading(true)
-    setLoading(false)
-  }, [session?.apiKey])
-
-  useEffect(() => { refresh() }, [refresh])
-
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8201'
-
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold dark:text-white flex items-center gap-2">
-            <HelpCircle className="h-6 w-6 text-sky-500" />
-            Help Hub
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Contextual help, feature guides, and quick links to every RunLedger surface. Start here to find your way around.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={`${apiBase}/reference`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 rounded-lg border border-purple-200 bg-white px-3 py-1.5 text-sm font-medium text-purple-700 shadow-sm hover:bg-purple-50 dark:border-purple-700 dark:bg-slate-800 dark:text-purple-300 dark:hover:bg-slate-700"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            API Reference
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
+      <PageHeader
+        icon={HelpCircle}
+        title="Help"
+        description="Where to start, what the core terms mean, and the docs for each area. Look for the ? next to headings for help in place."
+        actions={
+          <a href={DOCS_BASE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> All docs <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
-          <button
-            onClick={refresh}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Link href="/workflows/new" className="rounded-xl border border-slate-200 bg-white/90 p-4 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/80">
+          <Route className="h-5 w-5 text-indigo-500" aria-hidden="true" />
+          <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">Set up a workflow</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Name the work, send its traffic, watch the first run land.</p>
+        </Link>
+        <Link href="/onboarding" className="rounded-xl border border-slate-200 bg-white/90 p-4 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/80">
+          <Rocket className="h-5 w-5 text-indigo-500" aria-hidden="true" />
+          <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">Connection guides</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">LiteLLM, LangGraph, Claude Code, Cursor and more, with snippets for this deployment.</p>
+        </Link>
+        <Link href="/api-docs" className="rounded-xl border border-slate-200 bg-white/90 p-4 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900/80">
+          <Code2 className="h-5 w-5 text-indigo-500" aria-hidden="true" />
+          <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">API Explorer</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Every endpoint with its schema, and a console to try it as yourself.</p>
+        </Link>
       </div>
 
+      <FirstRunChecklist compact />
+
+      <section aria-labelledby="glossary-heading" className="rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <h2 id="glossary-heading" className="text-sm font-semibold text-slate-900 dark:text-white">Core terms</h2>
+        <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {Object.entries(HELP_TOPICS).map(([key, t]) => (
+            <div key={key}>
+              <dt className="text-sm font-medium text-slate-800 dark:text-slate-100">{t.title}</dt>
+              <dd className="text-xs text-slate-500 dark:text-slate-400">
+                {t.body}{' '}
+                <a href={docsUrl(t.docs)} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">Docs</a>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="guides-heading" className="rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <h2 id="guides-heading" className="text-sm font-semibold text-slate-900 dark:text-white">Guides by area</h2>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {GUIDES.map((g) => (
+            <div key={g.area}>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{g.area}</p>
+              <ul className="mt-1.5 space-y-1">
+                {g.links.map((l) => (
+                  <li key={l.path} className="text-sm">
+                    <a href={docsUrl(l.path)} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:text-indigo-600 dark:text-slate-200 dark:hover:text-indigo-400">{l.label}</a>
+                    {l.app && <Link href={l.app} className="ml-1.5 text-[11px] text-indigo-600 hover:underline dark:text-indigo-400">open</Link>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -447,10 +448,7 @@ export default function ToolGovernancePage() {
             {loading ? (
               <div className="flex items-center justify-center py-12"><RefreshCw className="h-4 w-4 animate-spin text-slate-400" /></div>
             ) : tools.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-2">
-                <Wrench className="h-6 w-6 text-slate-400 dark:text-slate-600" />
-                <p className="text-xs text-slate-500">No tools registered yet</p>
-              </div>
+              <EntityEmptyState kind="tools" icon={Wrench} compact />
             ) : (
               <table className="w-full text-xs">
                 <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
@@ -772,7 +770,7 @@ export default function ToolGovernancePage() {
                       </tr>
                     ))}
                     {policies.length === 0 && !loading && (
-                      <tr><td colSpan={4} className="py-6 text-center text-slate-400 text-[10px]">No policies yet.</td></tr>
+                      <tr><td colSpan={4}><EntityEmptyState kind="tool_policies" canCreate={false} compact /></td></tr>
                     )}
                   </tbody>
                 </table>

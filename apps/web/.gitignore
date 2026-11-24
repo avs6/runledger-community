@@ -2,3 +2,6 @@
 # Playwright
 /test-results/
 /playwright-report/
+
+# Vendored at build time by scripts/vendor-redoc.mjs
+/public/vendor/

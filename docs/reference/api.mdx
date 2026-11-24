@@ -1,12 +1,26 @@
 ---
 title: "API Reference"
-description: "RunLedger exposes a complete REST API — browse it interactively with Scalar today, and use the OpenAPI spec as the source for future embedded explorer UX."
+description: "RunLedger exposes a complete REST API — browse it in the dashboard's API Explorer, or with Swagger UI and Scalar on the API host."
 ---
 
 Everything the dashboard and SDKs do is a REST call. The full, always-current API surface is available
 interactively on your running instance.
 
-## Interactive reference (current state)
+## API Explorer in the dashboard
+
+**Platform → API Explorer** (`/api-docs`) renders this deployment's live OpenAPI spec with Redoc:
+every endpoint, grouped by tag, with request and response schemas. Above it:
+
+- **Find an endpoint**: search by path, method, summary or tag; picking one fills the console.
+- **Try it**: send a request as yourself, through the dashboard session (no key to paste). It
+  runs in the current workspace with your role's permissions, and writes are real and audited.
+  `/admin/*` and `/internal/*` are not reachable from the dashboard.
+- **openapi.json**: download the spec.
+
+Redoc is bundled with the web app and served from the dashboard's own origin (the content
+security policy allows no third-party scripts); `npm run build` copies it into `public/vendor`.
+
+## Interactive reference on the API host
 
 As of **Friday, August 14, 2026**, every RunLedger control-plane instance serves a live, interactive API reference generated from the OpenAPI spec using **Scalar**:
 

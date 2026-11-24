@@ -1,11 +1,50 @@
 ---
-title: "Onboarding Wizard"
-description: "Guided setup wizard with 19-step readiness model spanning Foundation, FinOps, Gateway, Observe, and Safety, plus integration-specific paths for 9 agent tools."
+title: "Onboarding"
+description: "A four-step first-run checklist computed from real data, the broader 19-check readiness model, and integration-specific connection paths for 9 agent tools."
 ---
 
-The onboarding wizard walks new users through a structured setup checklist that covers every major feature family, then helps them connect their first AI application with integration-specific instructions and live health status.
+The **Onboarding** page (`/onboarding`) opens with a short first-run checklist, then a broader
+readiness model ("Go further"), then connection guides for each integration.
 
-## Readiness model
+## First-run checklist
+
+Four steps take a workspace from nothing to governed gateway traffic. None of them can be ticked
+by hand: each one is done only when RunLedger sees the records it describes, and the response says
+which records counted.
+
+| Step | Done when | Completed on |
+|---|---|---|
+| `connect_provider` | An active gateway route maps an alias to a provider model | Model Gateway → Routes |
+| `first_request` | The gateway has recorded a request for the workspace (`gateway_requests`) | `/workflows/new` (snippets) |
+| `set_budget` | An active budget exists | Budgets |
+| `add_policy` | An active tool policy or guardrail exists | Tool Governance / Guardrails |
+
+Defining the workflow itself is the guided wizard at `/workflows/new`; the checklist reports
+whether a workflow exists and links there rather than repeating it.
+
+```bash
+curl -H "Authorization: Bearer $RUNLEDGER_API_KEY" http://localhost:8201/onboarding/checklist
+```
+
+```json
+{
+  "steps": [
+    {"key": "connect_provider", "title": "Connect a provider", "done": true,
+     "evidence": "2 active routes (anthropic, openai)", "href": "/gateway?tab=routes",
+     "docs_path": "gateway/providers.mdx", "completed_at": "2026-11-20T09:12:00Z", "count": 2,
+     "meta": {"providers": ["anthropic", "openai"]}},
+    {"key": "first_request", "done": false, "evidence": "The gateway has not recorded a request for this workspace.", "...": "..."}
+  ],
+  "completed": 3, "total": 4, "pct": 75,
+  "workflow": {"defined": true, "count": 1, "wizard_href": "/workflows/new"}
+}
+```
+
+Any workspace key or dashboard session can read it (read-only). The same checklist appears on
+the Help page. Example: `examples/186_first_run_checklist.py --require` exits non-zero until all
+four steps are done, which makes it usable as a provisioning gate.
+
+## Readiness model ("Go further")
 
 The `GET /settings/onboarding-status` endpoint returns a machine-readable readiness summary with 19 boolean checks grouped into five sections.
 

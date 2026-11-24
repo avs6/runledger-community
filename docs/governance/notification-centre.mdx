@@ -1,0 +1,60 @@
+---
+title: "Notification centre"
+description: "The bell in the dashboard's top bar: alert firings and pending approvals, with per-user read state."
+---
+
+The bell in the top bar lists what needs your attention in the current workspace:
+
+- **Alert firings**: each time an [alert rule](/governance/alerts) crosses its threshold
+  (last 30 days). Resolved firings stay in the list, marked resolved.
+- **Pending approvals**: every [approval](/governance/approvals) request still waiting for a
+  decision. Once it is approved, denied or cancelled it leaves the list.
+
+Notifications are not a second copy of these records: the feed is built on request from
+`alert_firings` and `approvals`, so it can't drift from them. Only the read state is stored
+(`notification_reads`, one row per user and item).
+
+## Who sees what
+
+The feed follows the roles of the pages behind it.
+
+| Role | Alerts | Approvals |
+|---|---|---|
+| Platform admin, org admin | ✓ | ✓ |
+| Workspace admin | | ✓ |
+| Editor, contributor, viewer | | |
+
+When a role can see neither, the bell is hidden. Workload API keys can't read the feed: it is
+per user, so it needs a dashboard session.
+
+## API
+
+| Method | Path | Does |
+|---|---|---|
+| `GET` | `/notifications?unread_only=&limit=` | Items newest first, with `unread`, `total` and `sources` |
+| `GET` | `/notifications/unread-count` | Badge count |
+| `POST` | `/notifications/read` | `{"ids": ["approval:<uuid>"]}` or `{"all": true}` |
+| `DELETE` | `/notifications/{id}/read` | Mark one item unread again |
+
+Ids are `<kind>:<source uuid>`, where kind is `alert` or `approval`. Marking ids you can't see
+does nothing; they come back in `ignored`. Items can't be created or deleted directly: they come
+and go with the alert firing or approval they describe.
+
+```bash
+SESSION=$(curl -s -X POST http://localhost:8201/auth/login \
+  -H "Content-Type: application/json" -d '{"email": "you@example.com", "password": "…"}' | jq -r .api_key)
+
+curl -H "Authorization: Bearer $SESSION" "http://localhost:8201/notifications?unread_only=true"
+curl -X POST -H "Authorization: Bearer $SESSION" -H "Content-Type: application/json" \
+  -d '{"all": true}' http://localhost:8201/notifications/read
+```
+
+`examples/186_first_run_checklist.py --digest --mark-read` prints the unread items and marks them
+read. `python scripts/run_demo.py verify-firstrun` checks the whole flow end to end.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Alerts" icon="bell" href="/governance/alerts">Alert rules and firings.</Card>
+  <Card title="Approvals" icon="check" href="/governance/approvals">Approval requests and decisions.</Card>
+</CardGroup>

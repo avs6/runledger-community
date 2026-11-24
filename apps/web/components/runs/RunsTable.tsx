@@ -1,9 +1,11 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { API_URL } from '@/lib/api'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
+import { useSearchParams } from 'next/navigation'
 import { XCircle } from 'lucide-react'
 import type { RunListItem } from '@/types/api'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
@@ -20,6 +22,10 @@ const apiBase = API_URL // BFF proxy in the browser (review P-06)
  */
 export default function RunsTable({ items }: { items: RunListItem[] }) {
   const { data: session } = useSession()
+  const searchParams = useSearchParams()
+  // With no filters, an empty list means no traffic yet: show the first-run guide (W2-D).
+  // The table's own keys (urlPrefix "r": rpage, rsort, rdir, rq) and paging aren't filters.
+  const filtered = Array.from(searchParams.keys()).some((k) => !['tab', 'cursor', 'page', 'rpage', 'rsort', 'rdir', 'rq'].includes(k))
   const apiKey = (session as Record<string, unknown> | null)?.apiKey as string | undefined
   const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set())
   const [cancelling, setCancelling] = useState<Set<string>>(new Set())
@@ -143,6 +149,7 @@ export default function RunsTable({ items }: { items: RunListItem[] }) {
       csvFileName="runs.csv"
       emptyTitle="No runs found"
       emptyDescription="Widen the filters or send traffic through the gateway, SDK or OTLP."
+      empty={filtered ? undefined : <EntityEmptyState kind="runs" />}
     />
   )
 }

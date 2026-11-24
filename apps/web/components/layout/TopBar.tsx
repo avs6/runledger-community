@@ -12,6 +12,7 @@ import { useRole } from '@/components/rbac/useRole'
 import { apiRequest } from '@/lib/api'
 import { CommandCenter, openCommandPalette, openShortcutsHelp } from '@/components/command/CommandCenter'
 import { setPreferenceSettings, usePreferenceSettings } from '@/components/command/preferences-store'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 
 interface Workspace {
   id: string
@@ -272,7 +273,8 @@ export default function TopBar() {
           <Search className="h-4 w-4" />
         </button>
 
-        {/* Notification bell slot (W2-D): render the bell component here, nothing else. */}
+        {/* Notification centre (W2-D) */}
+        <NotificationBell />
 
         {/* Theme toggle */}
         <button
