@@ -50,6 +50,8 @@ struct RuntimePreflightRequest {
     client_ip: Option<String>,
 }
 
+// Mirrors the API's preflight payload; not every field is read here.
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct RuntimeExecutionStep {
     route_id: String,
@@ -79,6 +81,8 @@ struct RuntimeExecutionStep {
     mirror_sample_pct: f64,
 }
 
+// Mirrors the API's preflight payload; not every field is read here.
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct RuntimePreflightResponse {
     api_key_id: Option<String>,
