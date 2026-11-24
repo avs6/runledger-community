@@ -333,6 +333,7 @@ export default async function CostSavingsPage({
             return (
               <Link
                 key={scope}
+                prefetch={false}
                 href={`/cost-savings?scope=${scope}&range=${win.range}&dimension=${dimension}&tab=${activeTab}`}
                 className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                   active ? 'bg-cyan-100 text-cyan-700 ring-1 ring-cyan-300 dark:bg-cyan-500/30 dark:text-cyan-200 dark:ring-cyan-400/40' : 'bg-slate-100 text-slate-500 ring-1 ring-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700 dark:hover:bg-slate-700'
@@ -372,6 +373,7 @@ export default async function CostSavingsPage({
           {TABS.map((tab) => (
             <Link
               key={tab.id}
+              prefetch={false}
               href={`/cost-savings?scope=${selectedScope}&range=${win.range}&dimension=${dimension}&tab=${tab.id}`}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === tab.id
@@ -391,6 +393,7 @@ export default async function CostSavingsPage({
           {['Workspace', 'Workflow', 'Application', 'User', 'Agent', 'Model', 'Tool', 'Time'].map((d) => (
             <Link
               key={d}
+              prefetch={false}
               href={`/cost-savings?scope=${selectedScope}&range=${win.range}&dimension=${d}&tab=breakdown`}
               className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 dimension === d

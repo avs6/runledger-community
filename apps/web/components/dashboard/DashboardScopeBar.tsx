@@ -85,6 +85,7 @@ export default function DashboardScopeBar({
               params.set('range', range.key)
               return (
                 <Link
+                  prefetch={false}
                   key={range.key}
                   href={`${basePath}?${params.toString()}`}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${

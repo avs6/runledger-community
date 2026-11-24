@@ -18,6 +18,8 @@ async function signIn(page: Page) {
 }
 
 test('the sidebar has the six areas, and every page in them loads with breadcrumbs', async ({ page }) => {
+  // One test visits every page in the nav (40+), so it needs more than the 60 s default.
+  test.setTimeout(5 * 60_000)
   await signIn(page)
   await page.goto('/workflows')
   const nav = page.getByRole('navigation', { name: 'Main' })
@@ -36,7 +38,9 @@ test('the sidebar has the six areas, and every page in them loads with breadcrum
       if (res.status() >= 500 && !res.url().includes('/_next/')) serverErrors.push(`${res.status()} ${res.url()}`)
     }
     page.on('response', onResponse)
+    const started = Date.now()
     const resp = await page.goto(href, { waitUntil: 'networkidle' })
+    if (process.env.E2E_TIMINGS) console.log(`${href} ${Date.now() - started} ms`)
     page.off('response', onResponse)
     if (!resp || resp.status() >= 500) failures.push(`${href}: page returned ${resp?.status()}`)
     if (await page.getByText('Application error: a client-side exception has occurred').count()) failures.push(`${href}: client-side exception`)
