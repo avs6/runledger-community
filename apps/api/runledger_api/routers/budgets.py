@@ -606,24 +606,13 @@ async def create_budget(
     )
     db.add(budget)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError as exc:  # concurrent create of the same scope
         await db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT, "An active budget already exists for this scope and period"
         ) from exc
-    await db.refresh(budget)
-
-    await invalidate_workspace_budgets_cache(redis, workspace.id)
-
-    log.info(
-        "budget_created",
-        budget_id=str(budget.id),
-        workspace_id=str(workspace.id),
-        scope_type=budget.scope_type,
-        period_type=budget.period_type,
-        limit_usd=str(budget.limit_usd),
-    )
+    # The audit event commits with the budget, in one transaction (review S-02).
     await emit_audit_event(
         db,
         workspace.id,
@@ -635,6 +624,19 @@ async def create_budget(
             "period_type": budget.period_type,
             "limit_usd": str(budget.limit_usd),
         },
+    )
+    await db.commit()
+    await db.refresh(budget)
+
+    await invalidate_workspace_budgets_cache(redis, workspace.id)
+
+    log.info(
+        "budget_created",
+        budget_id=str(budget.id),
+        workspace_id=str(workspace.id),
+        scope_type=budget.scope_type,
+        period_type=budget.period_type,
+        limit_usd=str(budget.limit_usd),
     )
 
     scope_display_name = await _resolve_scope_display_name(
@@ -1039,8 +1041,7 @@ async def create_notification(
         is_active=True,
     )
     db.add(notification)
-    await db.commit()
-    await db.refresh(notification)
+    await db.flush()
 
     log.info(
         "notification_created",
@@ -1061,6 +1062,7 @@ async def create_notification(
         },
     )
     await db.commit()
+    await db.refresh(notification)
 
     return _notification_response(notification)
 
@@ -1090,8 +1092,7 @@ async def update_notification(
     for key, value in data.items():
         setattr(notification, key, value)
 
-    await db.commit()
-    await db.refresh(notification)
+    await db.flush()
     await emit_audit_event(
         db,
         workspace.id,
@@ -1106,6 +1107,7 @@ async def update_notification(
         },
     )
     await db.commit()
+    await db.refresh(notification)
 
     return _notification_response(notification)
 
@@ -1124,7 +1126,6 @@ async def delete_notification(
         "events": list(notification.events or []),
     }
     await db.delete(notification)
-    await db.commit()
     await emit_audit_event(
         db,
         workspace.id,
@@ -1553,15 +1554,13 @@ async def update_budget(
     budget.api_key_id = key_filter
 
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError as exc:
         await db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT, "An active budget already exists for this scope and period"
         ) from exc
-    await db.refresh(budget)
-    await invalidate_workspace_budgets_cache(redis, workspace.id)
-
+    # Same transaction as the change (review S-02).
     await emit_audit_event(
         db,
         workspace.id,
@@ -1580,6 +1579,8 @@ async def update_budget(
         },
     )
     await db.commit()
+    await db.refresh(budget)
+    await invalidate_workspace_budgets_cache(redis, workspace.id)
 
     spend = await get_budget_spend(redis, budget.id, budget.period_type, db=db)
     scope_display_name = await _resolve_scope_display_name(
@@ -1762,9 +1763,7 @@ async def create_override(
         )
         db.add(approval)
 
-    await db.commit()
-    await db.refresh(override)
-    await invalidate_workspace_budgets_cache(redis, workspace.id)
+    await db.flush()
 
     log.info(
         "budget_override_created",
@@ -1798,6 +1797,8 @@ async def create_override(
             },
         )
     await db.commit()
+    await db.refresh(override)
+    await invalidate_workspace_budgets_cache(redis, workspace.id)
     return _override_response(override, approval)
 
 
@@ -1871,8 +1872,6 @@ async def revoke_override(
         update(BudgetOverride).where(BudgetOverride.id == override_id).values(status="revoked")
     )
     approvals = await _override_approval_map(db, workspace.id, [override.id])
-    await db.commit()
-    await invalidate_workspace_budgets_cache(redis, workspace.id)
     override.status = "revoked"
 
     log.info("budget_override_revoked", override_id=str(override_id))
@@ -1885,6 +1884,7 @@ async def revoke_override(
         after={"status": override.status},
     )
     await db.commit()
+    await invalidate_workspace_budgets_cache(redis, workspace.id)
     return _override_response(override, approvals.get(override.id))
 
 

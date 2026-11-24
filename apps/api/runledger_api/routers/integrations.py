@@ -158,8 +158,7 @@ async def create_kafka_export_config(
         enabled=True,
     )
     db.add(config)
-    await db.commit()
-    await db.refresh(config)
+    await db.flush()
     await emit_audit_event(
         db,
         workspace.id,
@@ -169,6 +168,7 @@ async def create_kafka_export_config(
         after={"label": config.label, "event_types": config.event_types},
     )
     await db.commit()
+    await db.refresh(config)
     return _response(config)
 
 
@@ -205,8 +205,7 @@ async def update_kafka_export_config(
             setattr(config, key, list(value))
         else:
             setattr(config, key, value)
-    await db.commit()
-    await db.refresh(config)
+    await db.flush()
     await emit_audit_event(
         db,
         workspace.id,
@@ -222,6 +221,7 @@ async def update_kafka_export_config(
         },
     )
     await db.commit()
+    await db.refresh(config)
     return _response(config)
 
 
@@ -235,7 +235,7 @@ async def delete_kafka_export_config(
     config = await _get_config(db, workspace.id, config_id)
     before = {"label": config.label, "event_types": list(config.event_types or [])}
     await db.delete(config)
-    await db.commit()
+    await db.flush()
     await emit_audit_event(
         db,
         workspace.id,
