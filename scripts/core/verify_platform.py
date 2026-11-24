@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -131,13 +132,29 @@ def run(args: argparse.Namespace) -> int:
         dict(limited.headers),
     )
 
-    print("\n[6] Sign-out revokes the session key")
+    print("\n[6] Short-lived session keys with refresh; sign-out revokes the session (P-06)")
     second = call("POST", "/auth/login", json={"email": args.admin_email, "password": args.admin_password})
-    key2 = second.json().get("api_key") if second.status_code == 200 else None
+    body2 = second.json() if second.status_code == 200 else {}
+    key2 = body2.get("api_key")
+    refresh = body2.get("refresh_token") or ""
     if key2:
         check(call("GET", "/auth/me", key2).status_code == 200, "a fresh session works")
+        check(refresh.startswith("rl_refresh_"), "login returns a refresh token")
+        expires = body2.get("access_expires_at")
+        ttl = (datetime.fromisoformat(expires) - datetime.now(UTC)).total_seconds() if expires else None
+        check(ttl is not None and 0 < ttl <= 3600, "the session key is short-lived (<= 1 h)", expires)
+        check(call("GET", "/auth/me", refresh).status_code == 401, "the refresh token is not a bearer key")
+        renewed = call("POST", "/auth/refresh", json={"refresh_token": refresh})
+        key3 = renewed.json().get("api_key") if renewed.status_code == 200 else None
+        check(bool(key3) and key3 != key2, "/auth/refresh returns a new session key", renewed.status_code)
+        if key3:
+            check(call("GET", "/auth/me", key3).status_code == 200, "the refreshed key works")
         check(call("POST", "/auth/logout", key2).status_code == 204, "logout is 204")
         check(call("GET", "/auth/me", key2).status_code == 401, "the revoked key is refused (401)")
+        if key3:
+            check(call("GET", "/auth/me", key3).status_code == 401, "logout also revokes refreshed keys")
+        again = call("POST", "/auth/refresh", json={"refresh_token": refresh})
+        check(again.status_code == 401, "the refresh token is dead after logout (401)", again.status_code)
 
     print("\n[7] Feature flags removed")
     check(
