@@ -92,6 +92,17 @@ class UsageHourly(Base):
     cost_usd: Mapped[Decimal] = mapped_column(sa.Numeric(18, 8), nullable=False, default=Decimal(0))
     run_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
     call_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    # Trends read savings and mean latency from the rollup too (review O-16, W2-E):
+    # mean latency = latency_ms_sum / latency_count (calls that reported a latency).
+    savings_usd: Mapped[Decimal] = mapped_column(
+        sa.Numeric(18, 8), nullable=False, default=Decimal(0), server_default=sa.text("0")
+    )
+    latency_ms_sum: Mapped[int] = mapped_column(
+        sa.BigInteger, nullable=False, default=0, server_default=sa.text("0")
+    )
+    latency_count: Mapped[int] = mapped_column(
+        sa.Integer, nullable=False, default=0, server_default=sa.text("0")
+    )
     computed_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False
     )

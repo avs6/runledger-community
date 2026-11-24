@@ -7,6 +7,7 @@ from runledger_api.services.observe import (
     call_access_clauses,
     call_statuses_for,
     resolve_access_group,
+    usage_buckets,
 )
 
 from ._shared import *  # noqa: F403
@@ -185,6 +186,32 @@ async def request_explorer(
 # ── Phase 8: Engineering metrics ─────────────────────────────────────────────
 
 
+async def engineering_breakdown(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    t_from: datetime,
+    t_to: datetime,
+    dimension: str,
+    *,
+    use_rollup: bool = True,
+    limit: int = 10,
+) -> list[CostByDimension]:
+    """Top ``limit`` feature tags or models by successful-call cost (review O-16)."""
+    buckets = await usage_buckets(
+        db,
+        workspace_ids=[workspace_id],
+        t_from=t_from,
+        t_to=t_to,
+        group_by=dimension,
+        use_rollup=use_rollup,
+    )
+    ranked = sorted(buckets.items(), key=lambda kv: (-kv[1].cost_usd, str(kv[0])))
+    return [
+        CostByDimension(name=str(name or "Untagged"), cost_usd=b.cost_usd, call_count=b.call_count)
+        for name, b in ranked[:limit]
+    ]
+
+
 @router.get("/engineering", response_model=EngineeringMetrics)
 async def engineering_metrics(
     workspace: Annotated[Workspace, Depends(get_current_workspace)],
@@ -236,36 +263,11 @@ async def engineering_metrics(
         )
     ).scalar_one()
 
-    # Cost by feature_tag
-    feature_rows = (
-        await db.execute(
-            select(
-                AgentRun.feature_tag,
-                func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-                func.count(ProviderCall.id).label("calls"),
-            )
-            .join(AgentRun, AgentRun.id == ProviderCall.run_id)
-            .where(*base)
-            .group_by(AgentRun.feature_tag)
-            .order_by(func.sum(ProviderCall.cost_usd).desc())
-            .limit(10)
-        )
-    ).all()
-
-    # Cost by model
-    model_rows = (
-        await db.execute(
-            select(
-                ProviderCall.model,
-                func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-                func.count(ProviderCall.id).label("calls"),
-            )
-            .where(*base)
-            .group_by(ProviderCall.model)
-            .order_by(func.sum(ProviderCall.cost_usd).desc())
-            .limit(10)
-        )
-    ).all()
+    # Cost by feature_tag and by model: successful calls, from the hourly rollup plus
+    # the raw edges (review O-16). Latency percentiles, error counts and cache counts
+    # above stay on raw calls: the rollup holds successful-call sums only.
+    feature_rows = await engineering_breakdown(db, workspace.id, t_from, t_to, "feature_tag")
+    model_rows = await engineering_breakdown(db, workspace.id, t_from, t_to, "model")
 
     # Cost by tool
     tool_rows = (
@@ -390,13 +392,8 @@ async def engineering_metrics(
         total_requests=agg.total,
         total_tokens=total_tokens,
         avg_cost_per_request=agg.cost / agg.total if agg.total > 0 else None,
-        cost_by_feature=[
-            CostByDimension(name=r.feature_tag or "Untagged", cost_usd=r.cost, call_count=r.calls)
-            for r in feature_rows
-        ],
-        cost_by_model=[
-            CostByDimension(name=r.model, cost_usd=r.cost, call_count=r.calls) for r in model_rows
-        ],
+        cost_by_feature=feature_rows,
+        cost_by_model=model_rows,
         cost_by_tool=[
             CostByDimension(name=r.tool_name, cost_usd=Decimal(0), call_count=r.calls)
             for r in tool_rows

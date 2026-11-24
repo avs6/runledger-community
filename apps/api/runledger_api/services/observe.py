@@ -27,7 +27,7 @@ from typing import Any
 
 import sqlalchemy as sa
 from fastapi import HTTPException, Request, status
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, null, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.scopes import effective_scopes
@@ -773,3 +773,168 @@ async def spend_by_model_rows(
     for r in (await db.execute(_raw_stmt(lo, t_to))).all():
         _add(r.provider, r.model, r.cost_usd, r.input_tokens, r.output_tokens, r.call_count)
     return sorted(acc.values(), key=lambda m: m.cost_usd, reverse=True)
+
+
+# ── Generic rollup-backed aggregates (O-16, stream W2-E) ──────────────────────
+#
+# Trends, Engineering and the scoped top-models list read whole hours from
+# ``usage_hourly`` and only the edges from raw provider calls: the partial first hour,
+# and everything after the rollup watermark. ``use_rollup=False`` reads everything raw;
+# the parity test (tests/test_w2e_rollup_parity.py) checks both give the same answer.
+# Distinct counts (runs) are not additive across rollup rows, so callers count those
+# from raw calls.
+
+
+@dataclass
+class UsageBucket:
+    cost_usd: Decimal = Decimal(0)
+    input_tokens: int = 0
+    output_tokens: int = 0
+    call_count: int = 0
+    savings_usd: Decimal = Decimal(0)
+    latency_ms_sum: int = 0
+    latency_count: int = 0
+
+    @property
+    def tokens(self) -> int:
+        return self.input_tokens + self.output_tokens
+
+    @property
+    def avg_latency_ms(self) -> Decimal | None:
+        if not self.latency_count:
+            return None
+        return Decimal(self.latency_ms_sum) / Decimal(self.latency_count)
+
+
+def split_rollup_windows(
+    t_from: datetime, t_to: datetime, watermark: datetime | None
+) -> tuple[list[tuple[datetime, datetime]], tuple[datetime, datetime] | None]:
+    """(raw windows, rollup window) covering ``[t_from, t_to)``.
+
+    Only whole hours before the watermark come from the rollup."""
+    if watermark is None:
+        return [(t_from, t_to)], None
+    first_full_hour = _bucket(t_from, "hour")
+    if first_full_hour < t_from:
+        first_full_hour += timedelta(hours=1)
+    split = min(max(watermark, first_full_hour), _bucket(t_to, "hour"))
+    if split <= first_full_hour:
+        return [(t_from, t_to)], None
+    raw = [(t_from, first_full_hour)] if first_full_hour > t_from else []
+    raw.append((split, t_to))
+    return [(lo, hi) for lo, hi in raw if hi > lo], (first_full_hour, split)
+
+
+async def usage_buckets(
+    db: AsyncSession,
+    *,
+    workspace_ids: list[uuid.UUID],
+    t_from: datetime,
+    t_to: datetime,
+    group_by: str | None = None,
+    access: AccessGroupFilters | None = None,
+    api_key_id: uuid.UUID | None = None,
+    use_rollup: bool = True,
+) -> dict[Any, UsageBucket]:
+    """Successful-call usage over ``[t_from, t_to)``, grouped by ``group_by``:
+
+    ``None`` (one bucket, key None), ``"hour"`` / ``"day"`` / ``"week"`` (date_trunc
+    periods), ``"model"`` or ``"feature_tag"`` (the run's feature tag; calls without
+    a run fall under None, as in the rollup)."""
+    rollup_clauses = rollup_access_clauses(access)
+    watermark = (
+        await rollup_watermark(db, workspace_ids)
+        if use_rollup and api_key_id is None and rollup_clauses is not None
+        else None
+    )
+    raw_windows, rollup_window = split_rollup_windows(t_from, t_to, watermark)
+    acc: dict[Any, UsageBucket] = {}
+
+    def _add(row: Any) -> None:
+        b = acc.setdefault(row.k, UsageBucket())
+        b.cost_usd += Decimal(row.cost_usd or 0)
+        b.input_tokens += int(row.input_tokens or 0)
+        b.output_tokens += int(row.output_tokens or 0)
+        b.call_count += int(row.call_count or 0)
+        b.savings_usd += Decimal(row.savings_usd or 0)
+        b.latency_ms_sum += int(row.latency_ms_sum or 0)
+        b.latency_count += int(row.latency_count or 0)
+
+    def _key(time_col: Any, model_col: Any, tag_col: Any) -> Any:
+        if group_by in {"hour", "day", "week"}:
+            return func.date_trunc(group_by, time_col)
+        if group_by == "model":
+            return model_col
+        if group_by == "feature_tag":
+            return tag_col
+        if group_by is None:
+            return null()
+        raise ValueError(f"unsupported group_by: {group_by}")
+
+    if rollup_window is not None:
+        key = _key(UsageHourly.hour, UsageHourly.model, UsageHourly.feature_tag).label("k")
+        stmt = select(
+            key,
+            func.sum(UsageHourly.cost_usd).label("cost_usd"),
+            func.sum(UsageHourly.input_tokens).label("input_tokens"),
+            func.sum(UsageHourly.output_tokens).label("output_tokens"),
+            func.sum(UsageHourly.call_count).label("call_count"),
+            func.sum(UsageHourly.savings_usd).label("savings_usd"),
+            func.sum(UsageHourly.latency_ms_sum).label("latency_ms_sum"),
+            func.sum(UsageHourly.latency_count).label("latency_count"),
+        ).where(
+            UsageHourly.workspace_id.in_(workspace_ids),
+            UsageHourly.hour >= rollup_window[0],
+            UsageHourly.hour < rollup_window[1],
+            *(rollup_clauses or []),
+        )
+        if group_by is not None:
+            stmt = stmt.group_by(key)
+        for r in (await db.execute(stmt)).all():
+            _add(r)
+
+    for lo, hi in raw_windows:
+        key = _key(ProviderCall.created_at, ProviderCall.model, AgentRun.feature_tag).label("k")
+        stmt = select(
+            key,
+            func.sum(ProviderCall.cost_usd).label("cost_usd"),
+            func.sum(ProviderCall.input_tokens).label("input_tokens"),
+            func.sum(ProviderCall.output_tokens).label("output_tokens"),
+            func.count(ProviderCall.id).label("call_count"),
+            func.sum(ProviderCall.savings_usd).label("savings_usd"),
+            func.sum(ProviderCall.latency_ms).label("latency_ms_sum"),
+            func.count(ProviderCall.latency_ms).label("latency_count"),
+        ).where(
+            *_call_filters(workspace_ids, lo, hi, access, api_key_id),
+            ProviderCall.status == "success",
+        )
+        if group_by == "feature_tag":
+            stmt = stmt.select_from(ProviderCall).outerjoin(
+                AgentRun, AgentRun.id == ProviderCall.run_id
+            )
+        if group_by is not None:
+            stmt = stmt.group_by(key)
+        for r in (await db.execute(stmt)).all():
+            if r.call_count:
+                _add(r)
+    return acc
+
+
+async def distinct_runs(
+    db: AsyncSession,
+    *,
+    workspace_ids: list[uuid.UUID],
+    t_from: datetime,
+    t_to: datetime,
+    period: str | None = None,
+) -> dict[Any, int]:
+    """Distinct runs with a successful call, per date_trunc ``period`` (or one total
+    under key None). Raw: distinct counts don't add up across rollup rows."""
+    key = (func.date_trunc(period, ProviderCall.created_at) if period else null()).label("k")
+    stmt = select(key, func.count(ProviderCall.run_id.distinct()).label("runs")).where(
+        *_call_filters(workspace_ids, t_from, t_to, None, None),
+        ProviderCall.status == "success",
+    )
+    if period:
+        stmt = stmt.group_by(key)
+    return {r.k: int(r.runs or 0) for r in (await db.execute(stmt)).all()}

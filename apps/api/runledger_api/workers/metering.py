@@ -278,7 +278,8 @@ async def _run_rollup_hourly(lookback_hours: int) -> dict[str, Any]:
             text("""
                 INSERT INTO usage_hourly
                     (id, workspace_id, model, provider, feature_tag, end_user_id,
-                     hour, input_tokens, output_tokens, cost_usd, run_count, call_count)
+                     hour, input_tokens, output_tokens, cost_usd, run_count, call_count,
+                     savings_usd, latency_ms_sum, latency_count)
                 SELECT
                     gen_random_uuid(),
                     pc.workspace_id,
@@ -291,7 +292,10 @@ async def _run_rollup_hourly(lookback_hours: int) -> dict[str, Any]:
                     COALESCE(SUM(pc.output_tokens), 0),
                     COALESCE(SUM(pc.cost_usd), 0),
                     COUNT(DISTINCT pc.run_id),
-                    COUNT(pc.id)
+                    COUNT(pc.id),
+                    COALESCE(SUM(pc.savings_usd), 0),
+                    COALESCE(SUM(pc.latency_ms), 0),
+                    COUNT(pc.latency_ms)
                 FROM provider_calls pc
                 LEFT JOIN agent_runs ar ON ar.id = pc.run_id
                 WHERE pc.created_at >= :window_start

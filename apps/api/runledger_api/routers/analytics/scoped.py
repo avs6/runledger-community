@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from runledger_api.services.observe import (
+    UsageBucket,
     allowed_scopes,
-    call_access_clauses,
     compute_summary,
+    distinct_runs,
     resolve_access_group,
     run_access_clauses,
+    spend_by_model_rows,
+    usage_buckets,
 )
 
 from ._shared import *  # noqa: F403
@@ -40,14 +43,6 @@ async def scoped_summary(
     # access-group filters (review O-06, O-14).
     kpi = await compute_summary(db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to, access=access)
 
-    base_filter = [
-        ProviderCall.workspace_id.in_(ws_ids),
-        ProviderCall.created_at >= t_from,
-        ProviderCall.created_at < t_to,
-        ProviderCall.status == "success",
-        *call_access_clauses(access),
-    ]
-
     intent_rows = (
         await db.execute(
             select(
@@ -68,22 +63,10 @@ async def scoped_summary(
         )
     ).all()
 
+    # Top models from the hourly rollup plus the raw tail (review O-16).
     model_rows = (
-        await db.execute(
-            select(
-                ProviderCall.provider,
-                ProviderCall.model,
-                func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-                func.coalesce(func.sum(ProviderCall.input_tokens), 0).label("inp"),
-                func.coalesce(func.sum(ProviderCall.output_tokens), 0).label("out"),
-                func.count(ProviderCall.id).label("calls"),
-            )
-            .where(*base_filter)
-            .group_by(ProviderCall.provider, ProviderCall.model)
-            .order_by(func.sum(ProviderCall.cost_usd).desc())
-            .limit(10)
-        )
-    ).all()
+        await spend_by_model_rows(db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to, access=access)
+    )[:10]
 
     return ScopedSummary(
         scope=scope,
@@ -108,10 +91,10 @@ async def scoped_summary(
             ModelSpend(
                 provider=r.provider,
                 model=r.model,
-                cost_usd=r.cost,
-                input_tokens=r.inp,
-                output_tokens=r.out,
-                call_count=r.calls,
+                cost_usd=r.cost_usd,
+                input_tokens=r.input_tokens,
+                output_tokens=r.output_tokens,
+                call_count=r.call_count,
             )
             for r in model_rows
         ],
@@ -245,6 +228,86 @@ async def optimization_opportunities(
 # ── Phase 3: Trends ─────────────────────────────────────────────────────────
 
 
+async def build_trends(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    granularity: str,
+    t_from: datetime,
+    t_to: datetime,
+    *,
+    use_rollup: bool = True,
+) -> TrendsResponse:
+    """Trends from the hourly rollup plus the raw edges (review O-16).
+
+    Cost, calls, tokens, savings and mean latency come from ``usage_buckets``; run counts
+    are distinct, so they are counted from raw calls. ``use_rollup=False`` is the
+    all-raw reference the parity test compares against."""
+    duration = t_to - t_from
+    trunc = {"hourly": "hour", "daily": "day", "weekly": "week"}[granularity]
+    ws_ids = [workspace_id]
+
+    buckets = await usage_buckets(
+        db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to, group_by=trunc, use_rollup=use_rollup
+    )
+    runs_by_period = await distinct_runs(
+        db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to, period=trunc
+    )
+    cur = (
+        await usage_buckets(
+            db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to, use_rollup=use_rollup
+        )
+    ).get(None, UsageBucket())
+    cur_runs = (await distinct_runs(db, workspace_ids=ws_ids, t_from=t_from, t_to=t_to)).get(
+        None, 0
+    )
+    prev = (
+        await usage_buckets(
+            db,
+            workspace_ids=ws_ids,
+            t_from=t_from - duration,
+            t_to=t_from,
+            use_rollup=use_rollup,
+        )
+    ).get(None, UsageBucket())
+    prev_runs = (
+        await distinct_runs(db, workspace_ids=ws_ids, t_from=t_from - duration, t_to=t_from)
+    ).get(None, 0)
+
+    def _pct(cur_val: Decimal, prev_val: Decimal) -> Decimal | None:
+        if prev_val and prev_val > 0:
+            return (cur_val - prev_val) / prev_val * Decimal(100)
+        return None
+
+    def _metric(name: str, current: Decimal, previous: Decimal) -> TrendMetric:
+        return TrendMetric(
+            name=name, current=current, previous=previous, change_pct=_pct(current, previous)
+        )
+
+    return TrendsResponse(
+        points=[
+            TrendPoint(
+                period=str(period),
+                cost_usd=b.cost_usd,
+                run_count=runs_by_period.get(period, 0),
+                call_count=b.call_count,
+                tokens=b.tokens,
+                avg_latency_ms=(
+                    Decimal(str(round(b.avg_latency_ms, 1))) if b.avg_latency_ms else None
+                ),
+                savings_usd=b.savings_usd,
+            )
+            for period, b in sorted(buckets.items())
+        ],
+        metrics=[
+            _metric("cost_usd", cur.cost_usd, prev.cost_usd),
+            _metric("run_count", Decimal(cur_runs), Decimal(prev_runs)),
+            _metric("call_count", Decimal(cur.call_count), Decimal(prev.call_count)),
+            _metric("savings_usd", cur.savings_usd, prev.savings_usd),
+        ],
+        granularity=granularity,
+    )
+
+
 @router.get("/trends", response_model=TrendsResponse)
 async def trends(
     workspace: Annotated[Workspace, Depends(get_current_workspace)],
@@ -256,106 +319,4 @@ async def trends(
     """Cost, usage, and savings trends over time with period-over-period comparison."""
     t_from = _parse_dt(from_dt, _default_from())
     t_to = _parse_dt(to_dt, _default_to())
-    duration = t_to - t_from
-
-    trunc = {"hourly": "hour", "daily": "day", "weekly": "week"}[granularity]
-
-    base = [
-        ProviderCall.workspace_id == workspace.id,
-        ProviderCall.created_at >= t_from,
-        ProviderCall.created_at < t_to,
-        ProviderCall.status == "success",
-    ]
-
-    period_col = func.date_trunc(trunc, ProviderCall.created_at).label("period")
-    rows = (
-        await db.execute(
-            select(
-                period_col,
-                func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-                func.count(ProviderCall.run_id.distinct()).label("runs"),
-                func.count(ProviderCall.id).label("calls"),
-                func.coalesce(
-                    func.sum(ProviderCall.input_tokens) + func.sum(ProviderCall.output_tokens), 0
-                ).label("tokens"),
-                func.avg(ProviderCall.latency_ms).label("latency"),
-                func.coalesce(func.sum(ProviderCall.savings_usd), Decimal(0)).label("savings"),
-            )
-            .where(*base)
-            .group_by(period_col)
-            .order_by(period_col)
-        )
-    ).all()
-
-    # Current and previous period totals for metrics
-    cur = await db.execute(
-        select(
-            func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-            func.count(ProviderCall.run_id.distinct()).label("runs"),
-            func.count(ProviderCall.id).label("calls"),
-            func.coalesce(func.sum(ProviderCall.savings_usd), Decimal(0)).label("savings"),
-        ).where(*base)
-    )
-    cur_row = cur.one()
-
-    prev = await db.execute(
-        select(
-            func.coalesce(func.sum(ProviderCall.cost_usd), Decimal(0)).label("cost"),
-            func.count(ProviderCall.run_id.distinct()).label("runs"),
-            func.count(ProviderCall.id).label("calls"),
-            func.coalesce(func.sum(ProviderCall.savings_usd), Decimal(0)).label("savings"),
-        ).where(
-            ProviderCall.workspace_id == workspace.id,
-            ProviderCall.created_at >= t_from - duration,
-            ProviderCall.created_at < t_from,
-            ProviderCall.status == "success",
-        )
-    )
-    prev_row = prev.one()
-
-    def _pct(cur_val: Decimal, prev_val: Decimal) -> Decimal | None:
-        if prev_val and prev_val > 0:
-            return (cur_val - prev_val) / prev_val * Decimal(100)
-        return None
-
-    return TrendsResponse(
-        points=[
-            TrendPoint(
-                period=str(r.period),
-                cost_usd=r.cost,
-                run_count=r.runs,
-                call_count=r.calls,
-                tokens=r.tokens,
-                avg_latency_ms=Decimal(str(round(r.latency, 1))) if r.latency else None,
-                savings_usd=r.savings,
-            )
-            for r in rows
-        ],
-        metrics=[
-            TrendMetric(
-                name="cost_usd",
-                current=cur_row.cost,
-                previous=prev_row.cost,
-                change_pct=_pct(cur_row.cost, prev_row.cost),
-            ),
-            TrendMetric(
-                name="run_count",
-                current=Decimal(cur_row.runs),
-                previous=Decimal(prev_row.runs),
-                change_pct=_pct(Decimal(cur_row.runs), Decimal(prev_row.runs)),
-            ),
-            TrendMetric(
-                name="call_count",
-                current=Decimal(cur_row.calls),
-                previous=Decimal(prev_row.calls),
-                change_pct=_pct(Decimal(cur_row.calls), Decimal(prev_row.calls)),
-            ),
-            TrendMetric(
-                name="savings_usd",
-                current=cur_row.savings,
-                previous=prev_row.savings,
-                change_pct=_pct(cur_row.savings, prev_row.savings),
-            ),
-        ],
-        granularity=granularity,
-    )
+    return await build_trends(db, workspace.id, granularity, t_from, t_to)
