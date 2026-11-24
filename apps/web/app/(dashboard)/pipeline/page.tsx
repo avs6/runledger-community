@@ -35,16 +35,20 @@ function Toggle({
   checked,
   onChange,
   disabled,
+  label,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
   disabled?: boolean
+  /** Accessible name, e.g. "Route support-bot active". */
+  label: string
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors
@@ -52,6 +56,7 @@ function Toggle({
         ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <span
+        aria-hidden="true"
         className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition
           ${checked ? 'translate-x-4' : 'translate-x-0'}`}
       />
@@ -150,6 +155,7 @@ function RoutesPanel({
               </div>
             </div>
             <Toggle
+              label={`Route ${r.alias} active`}
               checked={r.is_active}
               onChange={(v) => onToggle(r.id, v)}
               disabled={toggling.has(r.id)}
@@ -217,6 +223,7 @@ function CachePanel({
             </p>
           </div>
           <Toggle
+            label={`Cache ${c.name} enabled`}
             checked={c.is_enabled}
             onChange={(v) => onToggle(c.id, v)}
             disabled={toggling.has(c.id)}
@@ -256,6 +263,7 @@ function PoliciesPanel({
             </p>
           </div>
           <Toggle
+            label={`Policy ${p.alias} active`}
             checked={p.is_active}
             onChange={(v) => onToggle(p.id, v)}
             disabled={toggling.has(p.id)}
@@ -795,9 +803,9 @@ export default function PipelineDesignerPage() {
       <PipelineGraph activeStage={activeStage} setActiveStage={setActiveStage} requestCount={requests.length} onStageSelect={selectStage} />
 
       {/* Main Content */}
-      <div className="grid gap-6 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
         {/* Control Panels */}
-        <div className="xl:col-span-2 space-y-4">
+        <div className="min-w-0 xl:col-span-2 space-y-4">
           <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 overflow-hidden">
             <div className="flex border-b border-slate-700/50">
               {tabs.map((t) => (
@@ -839,7 +847,7 @@ export default function PipelineDesignerPage() {
         </div>
 
         {/* Live Feed */}
-        <div className="xl:col-span-3">
+        <div className="min-w-0 xl:col-span-3">
           <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
