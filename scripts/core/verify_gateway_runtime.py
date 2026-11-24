@@ -224,7 +224,13 @@ def preflight_body(raw_key: str, **body: Any) -> dict[str, Any]:
     return {"raw_key": raw_key, "body": payload, "client_ip": "127.0.0.1"}
 
 
-ADMIN = {"X-Admin-Secret": ADMIN_SECRET}
+# The internal channel takes its dedicated token once GATEWAY_INTERNAL_TOKEN is set
+# (review cd:S-05); before that the admin secret.
+ADMIN = (
+    {"X-Gateway-Internal-Token": os.environ["GATEWAY_INTERNAL_TOKEN"]}
+    if os.environ.get("GATEWAY_INTERNAL_TOKEN")
+    else {"X-Admin-Secret": ADMIN_SECRET}
+)
 
 
 async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
