@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.models.guardrails import GuardrailEvent, GuardrailRule
@@ -958,6 +958,9 @@ async def evaluate_guardrails(
     _tool_calls = tool_calls or []
     _msgs = structured_messages or []
     _meta = metadata or {}
+    # One event per evaluated rule, written in a single multi-row INSERT after the loop
+    # instead of one ORM add per rule (review cd:gw-perf).
+    event_rows: list[dict[str, Any]] = []
 
     for rule in rules:
         start = time.monotonic()
@@ -1017,28 +1020,30 @@ async def evaluate_guardrails(
         }
         results.append(entry)
 
-        event = GuardrailEvent(
-            workspace_id=workspace_id,
-            guardrail_rule_id=rule.id,
-            guardrail_name=rule.name,
-            mode=mode,
-            decision=gr.decision,
-            reason=gr.reason,
-            latency_ms=round(elapsed, 2),
-            request_metadata={
+        event_rows.append(
+            {
+                "id": uuid.uuid4(),
+                "workspace_id": workspace_id,
+                "guardrail_rule_id": rule.id,
+                "guardrail_name": rule.name,
+                "mode": mode,
+                "decision": gr.decision,
+                "reason": gr.reason,
+                "latency_ms": round(elapsed, 2),
+                "request_metadata": {
+                    "model": model,
+                    "user_id": user_id,
+                    "end_user_id": end_user_id,
+                },
+                "gateway_request_id": gateway_request_id,
+                "run_id": run_id,
+                "api_key_id": api_key_id,
+                "workflow": workflow,
                 "model": model,
-                "user_id": user_id,
-                "end_user_id": end_user_id,
-            },
-            gateway_request_id=gateway_request_id,
-            run_id=run_id,
-            api_key_id=api_key_id,
-            workflow=workflow,
-            model=model,
-            user_id=user_id or end_user_id,
-            error=error_str,
+                "user_id": user_id or end_user_id,
+                "error": error_str,
+            }
         )
-        db.add(event)
 
         if gr.decision == "block":
             overall_decision = "block"
@@ -1048,7 +1053,8 @@ async def evaluate_guardrails(
             if gr.modified_texts:
                 texts = gr.modified_texts
 
-    await db.flush()
+    if event_rows:
+        await db.execute(insert(GuardrailEvent), event_rows)
     return overall_decision, results, round(total_latency, 2)
 
 
