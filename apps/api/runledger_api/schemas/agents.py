@@ -144,6 +144,24 @@ class WorkflowDefinitionUpdate(BaseModel):
     config: dict[str, Any] | None = None
 
 
+class WorkflowBulkAction(BaseModel):
+    """Archive or restore several workflows at once (review W2-C bulk actions)."""
+
+    ids: list[uuid.UUID] = Field(..., min_length=1, max_length=100)
+    action: Literal["archive", "restore"]
+
+
+class WorkflowBulkFailure(BaseModel):
+    id: uuid.UUID
+    detail: str
+
+
+class WorkflowBulkResult(BaseModel):
+    action: str
+    updated: list[uuid.UUID]
+    failed: list[WorkflowBulkFailure]
+
+
 class WorkflowStats(BaseModel):
     window_days: int
     runs: int = 0

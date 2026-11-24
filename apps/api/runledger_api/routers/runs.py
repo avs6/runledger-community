@@ -20,7 +20,6 @@ from runledger_api.core.db import get_db
 from runledger_api.core.deps import (
     get_current_user,
     get_current_workspace,
-    require_user,
     require_workspace_writer,
 )
 from runledger_api.models.alerts import AlertFiring, AlertRule
@@ -37,9 +36,8 @@ from runledger_api.models.events import (
 from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 from runledger_api.models.ledger import CapturePolicy, SecurityEvent, ToolRegistry
 from runledger_api.models.outcomes import Outcome
-from runledger_api.models.saved_views import SAVED_VIEW_PAGES, SavedView
 from runledger_api.models.tags import Tag
-from runledger_api.models.tenant import Application, Tenant, User, Workspace
+from runledger_api.models.tenant import Application, Tenant, Workspace
 from runledger_api.models.tool_policies import ToolPolicy
 from runledger_api.schemas.runs import (
     GovernanceAlertEvidence,
@@ -63,9 +61,6 @@ from runledger_api.schemas.runs import (
     RunListItem,
     RunListResponse,
     RunStatsResponse,
-    SavedViewCreate,
-    SavedViewList,
-    SavedViewResponse,
     SpanDetail,
     ToolCallDetail,
 )
@@ -1076,103 +1071,7 @@ async def compare_runs(
     )
 
 
-# ── Saved views (ENH; per user, minimal until the W2-C preferences API) ───────
-
-UserSessionDep = Annotated[tuple[Workspace, User], Depends(require_user)]
-
-
-def _check_page(page: str) -> str:
-    if page not in SAVED_VIEW_PAGES:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"page must be one of: {', '.join(SAVED_VIEW_PAGES)}",
-        )
-    return page
-
-
-@router.get("/saved-views", response_model=SavedViewList)
-async def list_saved_views(
-    ws_user: UserSessionDep, db: DbDep, page: str = Query("runs")
-) -> SavedViewList:
-    workspace, user = ws_user
-    rows = (
-        await db.execute(
-            select(SavedView)
-            .where(
-                SavedView.workspace_id == workspace.id,
-                SavedView.user_id == user.id,
-                SavedView.page == _check_page(page),
-            )
-            .order_by(SavedView.name)
-        )
-    ).scalars()
-    return SavedViewList(items=[SavedViewResponse.model_validate(v) for v in rows])
-
-
-@router.post("/saved-views", response_model=SavedViewResponse, status_code=status.HTTP_201_CREATED)
-async def create_saved_view(
-    body: SavedViewCreate, ws_user: UserSessionDep, db: DbDep
-) -> SavedViewResponse:
-    """Create, or replace the query of, the caller's view with this name."""
-    workspace, user = ws_user
-    _check_page(body.page)
-    view = (
-        await db.execute(
-            select(SavedView).where(
-                SavedView.workspace_id == workspace.id,
-                SavedView.user_id == user.id,
-                SavedView.page == body.page,
-                SavedView.name == body.name,
-            )
-        )
-    ).scalar_one_or_none()
-    if view is None:
-        view = SavedView(
-            workspace_id=workspace.id,
-            user_id=user.id,
-            page=body.page,
-            name=body.name,
-            query=body.query,
-        )
-        db.add(view)
-    else:
-        view.query = body.query
-        view.updated_at = datetime.now(UTC)
-    await db.commit()
-    await db.refresh(view)
-    return SavedViewResponse.model_validate(view)
-
-
-@router.put("/saved-views/{view_id}", response_model=SavedViewResponse)
-async def update_saved_view(
-    view_id: uuid.UUID, body: SavedViewCreate, ws_user: UserSessionDep, db: DbDep
-) -> SavedViewResponse:
-    workspace, user = ws_user
-    view = await db.get(SavedView, view_id)
-    if view is None or view.workspace_id != workspace.id or view.user_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Saved view not found")
-    view.page = _check_page(body.page)
-    view.name = body.name
-    view.query = body.query
-    view.updated_at = datetime.now(UTC)
-    try:
-        await db.commit()
-    except sa.exc.IntegrityError as exc:
-        await db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "A view with that name exists") from exc
-    await db.refresh(view)
-    return SavedViewResponse.model_validate(view)
-
-
-@router.delete("/saved-views/{view_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_saved_view(view_id: uuid.UUID, ws_user: UserSessionDep, db: DbDep) -> Response:
-    workspace, user = ws_user
-    view = await db.get(SavedView, view_id)
-    if view is None or view.workspace_id != workspace.id or view.user_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Saved view not found")
-    await db.delete(view)
-    await db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+# Saved views moved to the user-preferences API (routers/preferences.py, review W2-C).
 
 
 # ── Cancel a stuck run ────────────────────────────────────────────────────────

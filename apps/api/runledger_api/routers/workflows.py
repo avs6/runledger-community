@@ -16,6 +16,7 @@ GET    /workflows                     List workflows with 30-day stats
 GET    /workflows/{id}                Get a workflow
 PUT    /workflows/{id}                Update / re-link / archive / restore
 DELETE /workflows/{id}                Archive (runs keep their history)
+POST   /workflows/bulk                Archive or restore up to 100 workflows (per-item result)
 GET    /workflows/{id}/overview       Workflow page: health, budgets, evals, policies, agents
 GET    /workflows/{id}/runs           Runs attributed to the workflow (view over agent_runs)
 GET    /workflows/{id}/cost           Cost by step (span) and by model, rolled up from calls
@@ -56,6 +57,9 @@ from runledger_api.schemas.agents import (
     TrendPoint,
     WorkflowAgentUsage,
     WorkflowBudget,
+    WorkflowBulkAction,
+    WorkflowBulkFailure,
+    WorkflowBulkResult,
     WorkflowCostAttribution,
     WorkflowDefinitionCreate,
     WorkflowDefinitionListResponse,
@@ -403,6 +407,63 @@ async def archive_workflow(workflow_id: uuid.UUID, ws: WorkspaceDep, db: DbDep) 
     wf.status = "archived"
     wf.updated_at = datetime.now(UTC)
     await db.commit()
+
+
+@router.post(
+    "/bulk",
+    response_model=WorkflowBulkResult,
+    dependencies=[Depends(require_workspace_writer), Depends(management_rate_limit)],
+)
+async def bulk_workflows(
+    body: WorkflowBulkAction, ws: WorkspaceDep, db: DbDep
+) -> WorkflowBulkResult:
+    """Archive or restore several workflows. Each id succeeds or fails on its own.
+
+    Restore re-checks the feature-tag link (a tag belongs to one live workflow) and
+    re-links matching runs, exactly like ``PUT {status: active}``. Both actions are
+    reversible, so the UI offers undo instead of a confirm dialog.
+    """
+    target = "archived" if body.action == "archive" else "active"
+    updated: list[uuid.UUID] = []
+    failed: list[WorkflowBulkFailure] = []
+    rows = {
+        wf.id: wf
+        for wf in (
+            await db.execute(
+                select(WorkflowDefinition).where(
+                    WorkflowDefinition.workspace_id == ws.id,
+                    WorkflowDefinition.id.in_(body.ids),
+                )
+            )
+        ).scalars()
+    }
+    for wf_id in dict.fromkeys(body.ids):
+        wf = rows.get(wf_id)
+        if wf is None:
+            failed.append(WorkflowBulkFailure(id=wf_id, detail="Workflow not found"))
+            continue
+        if wf.status == target:
+            updated.append(wf_id)
+            continue
+        try:
+            async with db.begin_nested():
+                if target == "active":
+                    await _validate_links(
+                        db, ws, feature_tag=wf.feature_tag, gateway_alias=None, exclude_id=wf.id
+                    )
+                wf.status = target
+                wf.updated_at = datetime.now(UTC)
+                await db.flush()
+                if target == "active":
+                    await link_existing_runs(db, wf)
+            updated.append(wf_id)
+        except HTTPException as exc:
+            failed.append(WorkflowBulkFailure(id=wf_id, detail=str(exc.detail)))
+        except IntegrityError:
+            failed.append(WorkflowBulkFailure(id=wf_id, detail="feature_tag already linked"))
+    await db.commit()
+    log.info("workflows_bulk", action=body.action, updated=len(updated), failed=len(failed))
+    return WorkflowBulkResult(action=body.action, updated=updated, failed=failed)
 
 
 # ── Runs (view over agent_runs) ─────────────────────────────────────────────

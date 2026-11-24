@@ -1,7 +1,8 @@
 """Observe stream (W1-E): shared service rules and the new runs endpoints.
 
 Covers status vocabulary (O-01/O-10), the composite cursor (O-10), payload access
-(O-05), the access-group status mapping (O-14), saved views and compare (ENH).
+(O-05), the access-group status mapping (O-14) and compare (ENH). Saved views moved to
+the preferences API (tests/test_power_user.py).
 """
 
 from __future__ import annotations
@@ -171,25 +172,6 @@ async def test_run_stats_reports_server_aggregates(
     assert data["success_rate"] == "0.7500"  # 6 / (6 + 2)
     assert data["avg_cost_usd"] == "0.15"
     assert data["p95_duration_ms"] == 3000
-
-
-@pytest.mark.asyncio
-async def test_saved_view_rejects_unknown_page(authed_client: AsyncClient) -> None:
-    resp = await authed_client.post(
-        "/runs/saved-views", json={"page": "billing", "name": "x", "query": "status=failed"}
-    )
-    assert resp.status_code == 422
-
-
-@pytest.mark.asyncio
-async def test_saved_view_delete_of_other_users_view_is_404(
-    authed_client: AsyncClient, mock_db_session: AsyncMock
-) -> None:
-    mock_db_session.get = AsyncMock(
-        return_value=SimpleNamespace(workspace_id=uuid.uuid4(), user_id=uuid.uuid4())
-    )
-    resp = await authed_client.delete(f"/runs/saved-views/{uuid.uuid4()}")
-    assert resp.status_code == 404
 
 
 @pytest.mark.asyncio

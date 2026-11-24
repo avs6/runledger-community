@@ -92,7 +92,6 @@ from runledger_api.models.projects import Project, ProjectKey, TeamModel
 from runledger_api.models.prompts import Prompt, PromptVersion
 from runledger_api.models.replay import UserAnomaly
 from runledger_api.models.retention import RetentionPolicy
-from runledger_api.models.saved_views import SavedView  # noqa: E402
 from runledger_api.models.scores import ScoreEvent, ScoreRollupDaily
 from runledger_api.models.search_tools import SearchTool
 from runledger_api.models.secrets import SecretRecord
@@ -116,6 +115,7 @@ from runledger_api.models.tenant import (
     WorkspaceUser,
 )
 from runledger_api.models.tool_policies import ToolPolicy
+from runledger_api.models.user_preferences import UserPreference
 from runledger_api.models.vector_stores import VectorStoreCollection, VectorStoreQuery
 
 __all__ = [
@@ -236,5 +236,5 @@ __all__ = [
     "TeamModel",
     "VectorStoreCollection",
     "VectorStoreQuery",
-    "SavedView",
+    "UserPreference",
 ]

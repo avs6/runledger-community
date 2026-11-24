@@ -47,10 +47,12 @@ from runledger_api.routers import outcomes as outcomes_router
 from runledger_api.routers import playground as playground_router
 from runledger_api.routers import plugins as plugins_router
 from runledger_api.routers import policies as policies_router
+from runledger_api.routers import preferences as preferences_router
 from runledger_api.routers import prompts as prompts_router
 from runledger_api.routers import providers as providers_router
 from runledger_api.routers import retention as retention_router
 from runledger_api.routers import runbooks as runbooks_router
+from runledger_api.routers import search as search_router
 from runledger_api.routers import security as security_router
 from runledger_api.routers import sessions as sessions_router
 from runledger_api.routers import settings as settings_router
@@ -155,6 +157,8 @@ app.include_router(mcp_registry_router.router)
 app.include_router(plugins_router.router)
 app.include_router(hub_router.router)
 app.include_router(context_router.router)
+app.include_router(preferences_router.router)
+app.include_router(search_router.router)
 
 # ── MCP server — mounted at /mcp (streamable-HTTP transport) ─────────────────
 # Connect Claude Desktop / Claude Code:
