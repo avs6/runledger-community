@@ -30,6 +30,9 @@ helm install runledger ./infra/helm/runledger \
   --set externalRedis.url="redis://redis-host:6379/0" \
   --set secrets.secretKey="$(openssl rand -hex 32)" \
   --set secrets.nextauthSecret="$(openssl rand -hex 32)" \
+  --set secrets.secretsMasterKey="$(openssl rand -hex 32)" \
+  --set secrets.gatewayInternalToken="$(openssl rand -hex 32)" \
+  --set secrets.mcpInternalToken="$(openssl rand -hex 32)" \
   --set ingress.enabled=true \
   --set ingress.hosts.api.host=api.example.com \
   --set ingress.hosts.web.host=app.example.com
@@ -47,8 +50,15 @@ kubectl create secret generic runledger-secrets \
   --from-literal=SECRET_KEY="$(openssl rand -hex 32)" \
   --from-literal=ADMIN_SECRET="$(openssl rand -hex 32)" \
   --from-literal=METRICS_TOKEN="$(openssl rand -hex 24)" \
-  --from-literal=NEXTAUTH_SECRET="$(openssl rand -hex 32)"
+  --from-literal=NEXTAUTH_SECRET="$(openssl rand -hex 32)" \
+  --from-literal=SECRETS_MASTER_KEY="$(openssl rand -hex 32)" \
+  --from-literal=GATEWAY_INTERNAL_TOKEN="$(openssl rand -hex 32)" \
+  --from-literal=MCP_INTERNAL_TOKEN="$(openssl rand -hex 32)"
 ```
+
+In production the chart refuses to render without `SECRETS_MASTER_KEY`, `GATEWAY_INTERNAL_TOKEN` and
+`MCP_INTERNAL_TOKEN` (`secrets.requireProductionSecrets`). gateway-rs and the MCP gateway aren't part of
+this chart. Give them the same two tokens (`RUNLEDGER_GATEWAY_INTERNAL_TOKEN`, `RUNLEDGER_MCP_INTERNAL_TOKEN`).
 
 Then in your values override file:
 
@@ -205,6 +215,13 @@ Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](./ha.m
 | `autoscaling.worker.enabled` | `false` | Enable HPA for workers |
 | `secrets.existingSecret` | `""` | Pre-created Secret name |
 | `secrets.kmsProvider` | `local` | `local` / `aws_kms` / `vault` |
+| `secrets.secretsMasterKey` | `""` | `SECRETS_MASTER_KEY`: Fernet keys/passphrases for stored secrets (first encrypts). Required in production |
+| `secrets.secretsKmsKeyId` | `""` | `SECRETS_KMS_KEY_ID`: AWS KMS key for envelope encryption of stored secrets |
+| `secrets.gatewayInternalToken` | `""` | `GATEWAY_INTERNAL_TOKEN`: gateway-rs → API internal channel. Required in production |
+| `secrets.mcpInternalToken` | `""` | `MCP_INTERNAL_TOKEN`: MCP gateway key resolution. Required in production |
+| `secrets.requireProductionSecrets` | `true` | Fail rendering in production when the three above are missing |
+| `logRedaction` | `on` | `LOG_REDACTION`: mask secrets and PII in API logs |
+| `auth.sessionTtlDays` / `auth.sessionAccessTtlMinutes` | `7` / `15` | Dashboard session length / session key lifetime |
 | `ingress.enabled` | `false` | Create Ingress resources |
 | `migrations.enabled` | `true` | Run Alembic pre-upgrade Job |
 | `backup.enabled` | `false` | Enable nightly multi-store backup CronJob |
