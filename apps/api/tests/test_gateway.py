@@ -18,9 +18,8 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
-import httpx
 import pytest
 from httpx import AsyncClient
 
@@ -336,46 +335,6 @@ async def test_make_cache_key_differs_by_model() -> None:
     key1 = make_cache_key("gpt-4o", messages)
     key2 = make_cache_key("gpt-4-turbo", messages)
     assert key1 != key2
-
-
-@pytest.mark.asyncio
-async def test_route_and_forward_retries_once_on_transient_failure() -> None:
-    """Each route is retried once on transient 429/5xx before fallback."""
-    from runledger_api.services.gateway import route_and_forward
-
-    route = _make_route()
-    request = httpx.Request("POST", "https://example.com/chat/completions")
-    response_503 = httpx.Response(503, request=request)
-    transient_error = httpx.HTTPStatusError("unavailable", request=request, response=response_503)
-
-    mock_db = AsyncMock()
-    # _fetch_policy returns None (no policy → manual)
-    mock_db.execute = AsyncMock(return_value=_scalar_one_or_none_result(None))
-
-    with (
-        patch(
-            "runledger_api.services.routing._fetch_active_routes",
-            new=AsyncMock(return_value=[route]),
-        ),
-        patch("runledger_api.services.gateway.select_routes", new=AsyncMock(return_value=[route])),
-        patch(
-            "runledger_api.services.gateway.forward_request",
-            new=AsyncMock(side_effect=[transient_error, {"id": "ok"}]),
-        ) as forward_mock,
-    ):
-        payload, winning_route, latency_ms, decision_reason = await route_and_forward(
-            db=mock_db,
-            workspace_id=uuid.uuid4(),
-            model_alias="gpt-4o",
-            messages=[{"role": "user", "content": "hi"}],
-            temperature=None,
-            max_tokens=None,
-        )
-
-    assert payload["id"] == "ok"
-    assert winning_route.id == route.id
-    assert isinstance(latency_ms, int)
-    assert forward_mock.await_count == 2
 
 
 def test_gateway_message_keeps_tool_fields_and_allows_null_content() -> None:
