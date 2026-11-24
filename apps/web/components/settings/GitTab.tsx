@@ -5,6 +5,7 @@ import { Github, Upload, Download, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getGithubConfig, saveGithubConfig, pushToGithub, pullFromGithub } from '@/lib/api'
 import type { GithubConfig } from '@/types/api'
+import { SecretInput } from '@/components/ui/secret-input'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -100,23 +101,25 @@ export default function GitTab({ apiKey }: { apiKey: string }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Repository (owner/repo) *</label>
-          <input className={inputCls} value={repo} onChange={e => setRepo(e.target.value)} placeholder="acme/ai-prompts" />
+          <label htmlFor="gittab-repository-owner-repo" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Repository (owner/repo) *</label>
+          <input id="gittab-repository-owner-repo" className={inputCls} value={repo} onChange={e => setRepo(e.target.value)} placeholder="acme/ai-prompts" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Branch</label>
-          <input className={inputCls} value={branch} onChange={e => setBranch(e.target.value)} placeholder="main" />
+          <label htmlFor="gittab-branch" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Branch</label>
+          <input id="gittab-branch" className={inputCls} value={branch} onChange={e => setBranch(e.target.value)} placeholder="main" />
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Path Prefix (folder in repo)</label>
-          <input className={inputCls} value={prefix} onChange={e => setPrefix(e.target.value)} placeholder="prompts/" />
+          <label htmlFor="gittab-path-prefix-folder-in-repo" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Path Prefix (folder in repo)</label>
+          <input id="gittab-path-prefix-folder-in-repo" className={inputCls} value={prefix} onChange={e => setPrefix(e.target.value)} placeholder="prompts/" />
         </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
-            GitHub Token (PAT){config ? ' — leave blank to keep existing' : ''}
-          </label>
-          <input className={inputCls} value={token} onChange={e => setToken(e.target.value)} type="password" placeholder={config ? '••••••••' : 'ghp_...'} />
-        </div>
+        <SecretInput
+          id="gittab-token"
+          label="GitHub Token (PAT)"
+          stored={Boolean(config)}
+          value={token || undefined}
+          onChange={(v) => setToken(v ?? '')}
+          placeholder={config ? 'New token' : 'ghp_...'}
+        />
         <div className="sm:col-span-2 flex items-center gap-2">
           <input type="checkbox" id="autoSync" checked={autoSync} onChange={e => setAutoSync(e.target.checked)} className="rounded" />
           <label htmlFor="autoSync" className="text-sm text-gray-600 dark:text-gray-300">Auto-sync on prompt changes</label>

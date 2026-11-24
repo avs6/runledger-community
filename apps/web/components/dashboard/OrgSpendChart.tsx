@@ -7,8 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Cell,
 } from 'recharts'
-
-const PALETTE = ['#14b8a6', '#6366f1', '#8b5cf6', '#06b6d4', '#f97316', '#10b981', '#ec4899', '#f59e0b']
+import { PALETTE, seriesColor } from '@/lib/tokens'
 
 interface Props { workspaces: OrgDashboardWorkspace[] }
 
@@ -31,7 +30,7 @@ export default function OrgSpendChart({ workspaces }: Props) {
     )
   }
 
-  const tickColor = isDark ? '#6b7280' : '#9ca3af'
+  const tickColor = isDark ? PALETTE.gray500 : PALETTE.gray400
   const gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'
 
   return (
@@ -60,15 +59,15 @@ export default function OrgSpendChart({ workspaces }: Props) {
         <Tooltip
           formatter={(v: unknown) => [`$${((v as number) ?? 0).toFixed(6)}`, 'Spend']}
           contentStyle={{
-            backgroundColor: isDark ? '#0f172a' : '#ffffff',
-            border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
+            backgroundColor: isDark ? PALETTE.slate900 : PALETTE.white,
+            border: `1px solid ${isDark ? PALETTE.slate800 : PALETTE.slate200}`,
             borderRadius: 10,
             fontSize: 12,
           }}
         />
         <Bar dataKey="cost" radius={[0, 4, 4, 0]} maxBarSize={18}>
           {data.map((_, i) => (
-            <Cell key={i} fill={PALETTE[i % PALETTE.length]} />
+            <Cell key={i} fill={seriesColor(i)} />
           ))}
         </Bar>
       </BarChart>

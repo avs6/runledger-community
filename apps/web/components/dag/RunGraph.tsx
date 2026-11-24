@@ -16,6 +16,7 @@ import '@xyflow/react/dist/style.css'
 import type { GraphNode, GraphEdge } from '@/types/api'
 import { SpanNode } from './SpanNode'
 import SpanDetailPanel from './SpanDetailPanel'
+import { PALETTE } from '@/lib/tokens'
 
 const nodeTypes = { span: SpanNode }
 
@@ -67,7 +68,7 @@ export default function RunGraph({
       source: e.source,
       target: e.target,
       type: 'smoothstep',
-      style: { stroke: 'var(--graph-edge, #d1d5db)' },
+      style: { stroke: `var(--graph-edge, ${PALETTE.gray300})` },
     }))
     return applyDagreLayout(rawNodes, rawEdges)
   }, [graphNodes, graphEdges])
@@ -88,7 +89,7 @@ export default function RunGraph({
   )
 
   return (
-    <div className="relative h-full w-full [--graph-bg-dot:#e5e7eb] dark:[--graph-bg-dot:#334155] [--graph-minimap-node:#e5e7eb] dark:[--graph-minimap-node:#475569] [--graph-minimap-mask:rgba(255,255,255,0.6)] dark:[--graph-minimap-mask:rgba(0,0,0,0.5)] [--graph-edge:#d1d5db] dark:[--graph-edge:#475569]">
+    <div className="relative h-full w-full [--graph-bg-dot:theme(colors.gray.200)] dark:[--graph-bg-dot:theme(colors.slate.700)] [--graph-minimap-node:theme(colors.gray.200)] dark:[--graph-minimap-node:theme(colors.slate.600)] [--graph-minimap-mask:rgba(255,255,255,0.6)] dark:[--graph-minimap-mask:rgba(0,0,0,0.5)] [--graph-edge:theme(colors.gray.300)] dark:[--graph-edge:theme(colors.slate.600)]">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -102,9 +103,9 @@ export default function RunGraph({
         maxZoom={2}
         className="bg-gray-50 dark:bg-slate-900"
       >
-        <Background color="var(--graph-bg-dot, #e5e7eb)" gap={20} />
+        <Background color={`var(--graph-bg-dot, ${PALETTE.gray200})`} gap={20} />
         <Controls className="dark:[&>button]:bg-slate-800 dark:[&>button]:border-slate-600 dark:[&>button]:text-slate-300 dark:[&>button:hover]:bg-slate-700" />
-        <MiniMap nodeColor="var(--graph-minimap-node, #e5e7eb)" maskColor="var(--graph-minimap-mask, rgba(255,255,255,0.6))" className="dark:bg-slate-800" />
+        <MiniMap nodeColor={`var(--graph-minimap-node, ${PALETTE.gray200})`} maskColor="var(--graph-minimap-mask, rgba(255,255,255,0.6))" className="dark:bg-slate-800" />
       </ReactFlow>
       <SpanDetailPanel
         node={selectedNode}

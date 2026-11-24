@@ -5,17 +5,7 @@ import { useTheme } from 'next-themes'
 import type { FeatureSpend } from '@/types/api'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
-
-const COLORS = [
-  '#6366f1',
-  '#8b5cf6',
-  '#a78bfa',
-  '#c4b5fd',
-  '#818cf8',
-  '#4f46e5',
-  '#7c3aed',
-  '#6d28d9',
-]
+import { PALETTE, seriesColor } from '@/lib/tokens'
 
 interface Props {
   items: FeatureSpend[]
@@ -40,12 +30,12 @@ export default function SpendByFeatureChart({ items }: Props) {
 
   const isDark = mounted && resolvedTheme === 'dark'
   const tooltipStyle = {
-    backgroundColor: isDark ? '#1f2937' : '#ffffff',
-    border: `1px solid ${isDark ? '#374151' : '#e5e7eb'}`,
-    color: isDark ? '#f3f4f6' : '#111827',
+    backgroundColor: isDark ? PALETTE.gray800 : PALETTE.white,
+    border: `1px solid ${isDark ? PALETTE.gray700 : PALETTE.gray200}`,
+    color: isDark ? PALETTE.gray100 : PALETTE.gray900,
     fontSize: 12,
   }
-  const legendColor = isDark ? '#9ca3af' : '#6b7280'
+  const legendColor = isDark ? PALETTE.gray400 : PALETTE.gray500
 
   if (items.length === 0) {
     return (
@@ -73,7 +63,7 @@ export default function SpendByFeatureChart({ items }: Props) {
           paddingAngle={2}
         >
           {chartData.map((_, i) => (
-            <Cell key={i} fill={COLORS[i % COLORS.length]} />
+            <Cell key={i} fill={seriesColor(i)} />
           ))}
         </Pie>
         <Tooltip

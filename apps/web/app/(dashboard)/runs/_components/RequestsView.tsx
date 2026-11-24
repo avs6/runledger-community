@@ -261,11 +261,11 @@ function PayloadPanel({ run }: { run: RunDetailResponse }) {
       <div className="mt-2 grid gap-3 lg:grid-cols-2">
         <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Prompt</p>
-          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-[11px] leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{promptPreview(run)}</pre>
+          <pre tabIndex={0} className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-[11px] leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{promptPreview(run)}</pre>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Response</p>
-          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-[11px] leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{responsePreview(run)}</pre>
+          <pre tabIndex={0} className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-slate-50 p-2 text-[11px] leading-4 text-slate-700 dark:bg-slate-800 dark:text-slate-300">{responsePreview(run)}</pre>
         </div>
       </div>
     </Card>
@@ -369,7 +369,7 @@ function TableCard({
       {rows.length === 0 ? (
         <p className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">{empty}</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-900/50">

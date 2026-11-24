@@ -1,7 +1,8 @@
 'use client'
 
 import { API_URL } from '@/lib/api'
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useDismiss } from '@/components/ui/use-dismiss'
 import { useSession } from 'next-auth/react'
 import { useSearchParams, type ReadonlyURLSearchParams } from 'next/navigation'
 import { RUN_FILTER_KEYS } from '@/lib/api/observe'
@@ -26,6 +27,10 @@ export default function RunsExportButton() {
   const { data: session } = useSession()
   const params = useSearchParams()
   const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const closeMenu = useCallback(() => setOpen(false), [])
+  useDismiss(open, closeMenu, [rootRef], toggleRef)
 
   async function handleCsvExport() {
     const apiKey = (session as { apiKey?: string })?.apiKey
@@ -125,29 +130,32 @@ export default function RunsExportButton() {
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={rootRef}>
       <div className="flex h-8 overflow-hidden rounded-lg border border-input bg-background shadow-sm">
         <button
           onClick={handleCsvExport}
           className="flex items-center gap-1.5 px-3 text-sm font-medium text-foreground hover:bg-accent transition-colors"
         >
-          <Download className="h-3.5 w-3.5" />
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
           Export CSV
         </button>
         <div className="w-px bg-border" />
         <button
+          ref={toggleRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls="runs-export-menu"
           onClick={() => setOpen(o => !o)}
           className="flex items-center px-2 hover:bg-accent transition-colors"
           aria-label="More export options"
         >
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
         </button>
       </div>
 
       {open && (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
+          <div id="runs-export-menu" className="absolute right-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-border bg-popover shadow-lg">
             <button
               onClick={handleCsvExport}
               className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm text-foreground hover:bg-accent transition-colors"

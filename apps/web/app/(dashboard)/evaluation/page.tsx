@@ -119,11 +119,11 @@ function PromptsTab({
       {showForm && canWrite && (
         <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
           <form onSubmit={handleCreate} className="grid grid-cols-3 gap-3">
-            <div><label className={labelCls}>Name *</label><input value={name} onChange={(e) => setName(e.target.value)} required placeholder="support-agent" className={inputCls} /></div>
-            <div><label className={labelCls}>Description</label><input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
+            <div><label htmlFor="evaluation-name" className={labelCls}>Name *</label><input id="evaluation-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="support-agent" className={inputCls} /></div>
+            <div><label htmlFor="evaluation-description" className={labelCls}>Description</label><input id="evaluation-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
             <div>
-              <label className={labelCls}>Default Env</label>
-              <select value={defaultEnv} onChange={(e) => setDefaultEnv(e.target.value)} className={inputCls}>
+              <label htmlFor="evaluation-default-env" className={labelCls}>Default Env</label>
+              <select id="evaluation-default-env" value={defaultEnv} onChange={(e) => setDefaultEnv(e.target.value)} className={inputCls}>
                 <option value="production">production</option><option value="staging">staging</option><option value="dev">dev</option>
               </select>
             </div>
@@ -135,7 +135,7 @@ function PromptsTab({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
@@ -159,7 +159,7 @@ function PromptsTab({
                 <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
                 {canWrite && (
                   <td className="px-3 py-1.5 text-right">
-                    <button onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button aria-label="Delete" onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
                   </td>
                 )}
               </tr>
@@ -233,18 +233,18 @@ function EvaluatorsTab({
         <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div><label className={labelCls}>Name</label><input value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} placeholder="e.g. Quality Judge" /></div>
+              <div><label htmlFor="evaluation-name-2" className={labelCls}>Name</label><input id="evaluation-name-2" value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} placeholder="e.g. Quality Judge" /></div>
               <div>
-                <label className={labelCls}>Type</label>
-                <select value={type} onChange={(e) => { setType(e.target.value as 'rule' | 'llm_judge'); setConfigText(e.target.value === 'llm_judge' ? '{\n  "model": "<gateway route alias>",\n  "criteria": "Rate quality 0-1.",\n  "gateway_api_key": "<RunLedger API key, stored encrypted>"\n}' : '{\n  "rules": []\n}') }} className={inputCls}>
+                <label htmlFor="evaluation-type" className={labelCls}>Type</label>
+                <select id="evaluation-type" value={type} onChange={(e) => { setType(e.target.value as 'rule' | 'llm_judge'); setConfigText(e.target.value === 'llm_judge' ? '{\n  "model": "<gateway route alias>",\n  "criteria": "Rate quality 0-1.",\n  "gateway_api_key": "<RunLedger API key, stored encrypted>"\n}' : '{\n  "rules": []\n}') }} className={inputCls}>
                   <option value="rule">Rule-based</option><option value="llm_judge">LLM Judge</option>
                 </select>
               </div>
             </div>
-            <div><label className={labelCls}>Description</label><input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="What does this evaluator check?" /></div>
+            <div><label htmlFor="evaluation-description-2" className={labelCls}>Description</label><input id="evaluation-description-2" value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="What does this evaluator check?" /></div>
             <div>
-              <label className={labelCls}>Config (JSON)</label>
-              <textarea value={configText} onChange={(e) => { setConfigText(e.target.value); setConfigError('') }} rows={4} className={`${inputCls} font-mono`} />
+              <label htmlFor="evaluation-config-json" className={labelCls}>Config (JSON)</label>
+              <textarea id="evaluation-config-json" value={configText} onChange={(e) => { setConfigText(e.target.value); setConfigError('') }} rows={4} className={`${inputCls} font-mono`} />
               {configError && <p className="text-[10px] text-red-500">{configError}</p>}
               {type === 'llm_judge' && (
                 <p className="mt-1 text-[10px] text-slate-500">
@@ -259,7 +259,7 @@ function EvaluatorsTab({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
@@ -309,7 +309,7 @@ function EvaluatorsTab({
       {costQuality.length > 0 && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 p-4">
           <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 mb-2">Cost vs Quality by Model</h3>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Cost vs Quality by Model (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
@@ -338,7 +338,7 @@ function EvaluatorsTab({
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 p-4">
           <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 mb-0.5">Best Value Models</h3>
           <p className="text-[10px] text-slate-500 dark:text-slate-400 mb-2">Ranked by quality / cost (higher = better)</p>
-          <div className="overflow-x-auto">
+          <div role="region" aria-label="Best Value Models (scrollable)" tabIndex={0} className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] text-slate-500 dark:text-slate-400">
@@ -470,7 +470,7 @@ export default function EvaluationPage() {
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Compare models, manage datasets & prompts, run evaluator pipelines.</p>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Playground', href: '/playground' },
             { label: 'Agents', href: '/agents' },
@@ -502,12 +502,12 @@ export default function EvaluationPage() {
       </div>
 
       {/* ── Tab bar ────────────────────────────────────────── */}
-      <div className="flex gap-0.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
+      <div className="flex gap-0.5 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => handleTabChange(t.id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
               tab === t.id
                 ? 'bg-white dark:bg-slate-900 text-violet-700 dark:text-violet-300 shadow-sm'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'

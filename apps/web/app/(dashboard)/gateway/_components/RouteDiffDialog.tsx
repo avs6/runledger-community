@@ -3,6 +3,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AlertTriangle } from 'lucide-react'
 import { useGateway } from './useGatewayState'
+import { focusMarkedOnOpen } from '@/lib/focus'
 
 function show(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—'
@@ -17,7 +18,7 @@ export function RouteDiffDialog() {
     <DialogPrimitive.Root open={routeDiff !== null} onOpenChange={(open) => { if (!open) cancelRouteDiff() }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl focus:outline-none dark:border-slate-700 dark:bg-slate-900">
+        <DialogPrimitive.Content onOpenAutoFocus={focusMarkedOnOpen} className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl focus:outline-none dark:border-slate-700 dark:bg-slate-900">
           <DialogPrimitive.Title className="text-base font-semibold text-slate-900 dark:text-white">Review route change</DialogPrimitive.Title>
           <DialogPrimitive.Description className="mt-1 text-sm text-slate-600 dark:text-slate-300">
             These fields change on the next request after you save. Config keys you didn&apos;t edit are kept.
@@ -51,7 +52,7 @@ export function RouteDiffDialog() {
             <button type="button" onClick={cancelRouteDiff} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
               Back to edit
             </button>
-            <button type="button" autoFocus disabled={savingRouteEdit} onClick={() => void confirmRouteDiff()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="button" data-autofocus disabled={savingRouteEdit} onClick={() => void confirmRouteDiff()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {savingRouteEdit ? 'Saving…' : 'Save change'}
             </button>
           </div>

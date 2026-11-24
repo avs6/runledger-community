@@ -12,17 +12,18 @@ import {
 } from 'recharts'
 import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import type { RunEconomics } from '@/types/api'
+import { PALETTE } from '@/lib/tokens'
 
 const SPAN_COLOURS: Record<string, string> = {
-  llm: '#6366f1',       // indigo
-  tool: '#f59e0b',      // amber
-  retrieval: '#14b8a6', // teal
-  chain: '#64748b',     // slate
-  agent: '#475569',     // slate-darker
+  llm: PALETTE.indigo500,       // indigo
+  tool: PALETTE.amber500,      // amber
+  retrieval: PALETTE.teal500, // teal
+  chain: PALETTE.slate500,     // slate
+  agent: PALETTE.slate600,     // slate-darker
 }
 
 function spanColour(spanType: string): string {
-  return SPAN_COLOURS[spanType] ?? '#94a3b8'
+  return SPAN_COLOURS[spanType] ?? PALETTE.slate400
 }
 
 interface Props {
@@ -73,11 +74,11 @@ export default function EconomicsBreakdown({ data }: Props) {
       {chartData.length > 0 ? (
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 4, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#374151" />
-            <XAxis dataKey="span_type" tick={{ fontSize: 12, fill: '#9ca3af' }} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={PALETTE.gray700} />
+            <XAxis dataKey="span_type" tick={{ fontSize: 12, fill: PALETTE.gray400 }} />
             <YAxis
               tickFormatter={(v: number) => `$${v.toFixed(4)}`}
-              tick={{ fontSize: 11, fill: '#9ca3af' }}
+              tick={{ fontSize: 11, fill: PALETTE.gray400 }}
               width={72}
             />
             <Tooltip
@@ -85,7 +86,7 @@ export default function EconomicsBreakdown({ data }: Props) {
                 const numeric = valueToNumber(value) ?? 0
                 return [`$${numeric.toFixed(6)}`, 'Cost']
               }}
-              contentStyle={{ backgroundColor: '#1f2937', border: '1px solid #374151', borderRadius: '6px', color: '#f3f4f6' }}
+              contentStyle={{ backgroundColor: PALETTE.gray800, border: `1px solid ${PALETTE.gray700}`, borderRadius: '6px', color: PALETTE.gray100 }}
             />
             <Bar dataKey="cost" radius={[4, 4, 0, 0]}>
               {chartData.map((entry) => (

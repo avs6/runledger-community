@@ -65,3 +65,21 @@ filters survive; where the target is a tab, the redirect opens that tab.
 Projects and team models are retired: their pages redirect as above, and their tables
 (`projects`, `project_keys`, `team_models`) are dropped by the `w2a_drop_legacy_projects`
 migration. Use workflows (`feature_tag`), workspaces and gateway routes instead.
+
+## Keyboard and small screens
+
+- **Skip link.** The first Tab stop on every dashboard page is "Skip to main content".
+- **Sidebar areas** are buttons (`aria-expanded`); the current page's link has `aria-current="page"`.
+- **Tabs inside a page** (Model Gateway, Model Usage, Monitoring, Budgets, workflow connection
+  snippets) move with ←/→ and Home/End; only the selected tab is in the Tab order.
+- **Dialogs**, the ⌘K palette and the `?` shortcuts sheet keep focus inside while open, close on
+  Escape and return focus to whatever opened them. The workspace switcher, account menu and table
+  column chooser close on Escape too.
+- **Below 1024 px** the sidebar is a drawer: the menu button at the left of the top bar opens it;
+  Escape, the backdrop or following a link closes it.
+- **Below 640 px** lists built on `DataTable` show each row as a card (column: value); other wide
+  tables scroll sideways inside their own box, never the page.
+- The page title follows the breadcrumb trail, for example "Routes · Model Gateway · Gateway · RunLedger".
+
+What is checked automatically, and the known gaps, are in
+[Accessibility › WCAG 2.1 AA checklist](/accessibility/wcag-checklist).

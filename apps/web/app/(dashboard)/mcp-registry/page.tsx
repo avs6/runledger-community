@@ -40,6 +40,7 @@ import type {
 import McpSetupPanel from '@/components/mcp/McpSetupPanel'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 type Tab = 'setup' | 'servers' | 'tools' | 'calls' | 'policies'
 
@@ -438,7 +439,7 @@ export default function McpRegistryPage() {
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
         {tabs.map(item => {
           const Icon = item.icon
           const active = tab === item.key
@@ -446,7 +447,7 @@ export default function McpRegistryPage() {
             <button
               key={item.key}
               onClick={() => selectTab(item.key)}
-              className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
                 active
                   ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
@@ -488,8 +489,8 @@ export default function McpRegistryPage() {
                 <form onSubmit={handleSaveServer} className="mt-4 space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Server name</label>
-                      <input
+                      <label htmlFor="mcp-registry-server-name" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Server name</label>
+                      <input id="mcp-registry-server-name"
                         value={serverForm.name}
                         onChange={e => updateServerForm('name', e.target.value)}
                         required
@@ -498,8 +499,8 @@ export default function McpRegistryPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Transport</label>
-                      <select
+                      <label htmlFor="mcp-registry-transport" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Transport</label>
+                      <select id="mcp-registry-transport"
                         value={serverForm.transport}
                         onChange={e => updateServerForm('transport', e.target.value as ServerFormState['transport'])}
                         className={inputCls}
@@ -512,8 +513,8 @@ export default function McpRegistryPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Description</label>
-                    <textarea
+                    <label htmlFor="mcp-registry-description" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Description</label>
+                    <textarea id="mcp-registry-description"
                       value={serverForm.description}
                       onChange={e => updateServerForm('description', e.target.value)}
                       rows={3}
@@ -525,8 +526,8 @@ export default function McpRegistryPage() {
                   {serverForm.transport === 'stdio' ? (
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Command</label>
-                        <input
+                        <label htmlFor="mcp-registry-command" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Command</label>
+                        <input id="mcp-registry-command"
                           value={serverForm.command}
                           onChange={e => updateServerForm('command', e.target.value)}
                           className={inputCls}
@@ -534,8 +535,8 @@ export default function McpRegistryPage() {
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Args</label>
-                        <input
+                        <label htmlFor="mcp-registry-args" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Args</label>
+                        <input id="mcp-registry-args"
                           value={serverForm.argsStr}
                           onChange={e => updateServerForm('argsStr', e.target.value)}
                           className={inputCls}
@@ -545,8 +546,8 @@ export default function McpRegistryPage() {
                     </div>
                   ) : (
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Endpoint URL</label>
-                      <input
+                      <label htmlFor="mcp-registry-endpoint-url" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Endpoint URL</label>
+                      <input id="mcp-registry-endpoint-url"
                         value={serverForm.url}
                         onChange={e => updateServerForm('url', e.target.value)}
                         className={inputCls}
@@ -557,8 +558,8 @@ export default function McpRegistryPage() {
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Env JSON</label>
-                      <textarea
+                      <label htmlFor="mcp-registry-env-json" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Env JSON</label>
+                      <textarea id="mcp-registry-env-json"
                         value={serverForm.envJson}
                         onChange={e => updateServerForm('envJson', e.target.value)}
                         rows={5}
@@ -566,8 +567,8 @@ export default function McpRegistryPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Auth config JSON</label>
-                      <textarea
+                      <label htmlFor="mcp-registry-auth-config-json" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Auth config JSON</label>
+                      <textarea id="mcp-registry-auth-config-json"
                         value={serverForm.authConfigJson}
                         onChange={e => updateServerForm('authConfigJson', e.target.value)}
                         rows={5}
@@ -577,8 +578,8 @@ export default function McpRegistryPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Auth type</label>
-                    <input
+                    <label htmlFor="mcp-registry-auth-type" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Auth type</label>
+                    <input id="mcp-registry-auth-type"
                       value={serverForm.authType}
                       onChange={e => updateServerForm('authType', e.target.value)}
                       className={inputCls}
@@ -798,7 +799,7 @@ export default function McpRegistryPage() {
 
       {tab === 'tools' && (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/50">
                 <tr>
@@ -840,7 +841,7 @@ export default function McpRegistryPage() {
           </div>
 
           {testingTool && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+            <ModalFrame onClose={() => setTestingTool(null)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
               <div className="w-full max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
                 <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
                   <Play className="h-4 w-4 text-blue-600" /> Test tool: {testingTool.tool_name}
@@ -849,7 +850,7 @@ export default function McpRegistryPage() {
                   Execute this tool through the RunLedger MCP control plane and record the resulting governance trail.
                 </p>
                 <form onSubmit={handleExecuteToolCall} className="space-y-4">
-                  <textarea
+                  <textarea aria-label="Tool args JSON"
                     value={toolArgsJson}
                     onChange={e => setToolArgsJson(e.target.value)}
                     rows={8}
@@ -873,12 +874,12 @@ export default function McpRegistryPage() {
                   </div>
                 </form>
                 {toolResult != null && (
-                  <pre className="max-h-80 overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">
+                  <pre tabIndex={0} className="max-h-80 overflow-auto rounded-xl bg-slate-950 p-4 text-xs text-slate-100">
                     {JSON.stringify(toolResult, null, 2)}
                   </pre>
                 )}
               </div>
-            </div>
+            </ModalFrame>
           )}
         </div>
       )}

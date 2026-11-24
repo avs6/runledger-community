@@ -67,8 +67,8 @@ export default function ChangeImpactPanel({ apiKey }: Props) {
       {/* Inputs */}
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Baseline version</label>
-          <input
+          <label htmlFor="changeimpactpanel-baseline-version" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Baseline version</label>
+          <input id="changeimpactpanel-baseline-version"
             type="text"
             value={baseline}
             onChange={(e) => setBaseline(e.target.value)}
@@ -77,10 +77,10 @@ export default function ChangeImpactPanel({ apiKey }: Props) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+          <label htmlFor="changeimpactpanel-comparison-version" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
             Comparison version
           </label>
-          <input
+          <input id="changeimpactpanel-comparison-version"
             type="text"
             value={comparison}
             onChange={(e) => setComparison(e.target.value)}

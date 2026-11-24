@@ -1,6 +1,7 @@
 'use client'
 
 import { Download } from 'lucide-react'
+import { PALETTE } from '@/lib/tokens'
 
 export default function RequestFlowDownloadButtons({
   svgId,
@@ -27,7 +28,7 @@ export default function RequestFlowDownloadButtons({
       canvas.height = image.height * scale
       const context = canvas.getContext('2d')
       if (!context) return
-      context.fillStyle = '#f8fbff'
+      context.fillStyle = PALETTE.snow
       context.fillRect(0, 0, canvas.width, canvas.height)
       context.scale(scale, scale)
       context.drawImage(image, 0, 0)

@@ -99,7 +99,7 @@ export function CostHeatmap({ rows, columns }: { rows: HeatmapRow[]; columns: st
   }
 
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
       <table className="min-w-full border-separate border-spacing-1 text-xs">
         <thead>
           <tr>

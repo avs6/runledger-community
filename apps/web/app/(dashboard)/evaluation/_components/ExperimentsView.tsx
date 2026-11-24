@@ -32,6 +32,7 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useRole } from '@/components/rbac/useRole'
 import { routes } from '@/lib/routes'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
@@ -263,7 +264,7 @@ export default function ExperimentsView() {
       ) : null}
 
       {showCreate ? (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="New experiment">
+        <ModalFrame onClose={() => setShowCreate(false)} label="New experiment" className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-y-auto rounded-xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">New experiment</h2>
@@ -358,7 +359,7 @@ export default function ExperimentsView() {
               </button>
             </div>
           </div>
-        </div>
+        </ModalFrame>
       ) : null}
     </div>
   )

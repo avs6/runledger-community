@@ -29,6 +29,7 @@ import type {
   OtlpInsights,
   OtlpStats,
 } from '@/types/api'
+import { PALETTE } from '@/lib/tokens'
 
 const PAGE_SIZE = 20
 
@@ -179,9 +180,9 @@ export default function TelemetryPage() {
                 <XAxis dataKey="timestamp" tickFormatter={(v) => new Date(v).toLocaleTimeString([], { hour: 'numeric' })} minTickGap={24} tick={{ fontSize: 10 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
                 <Tooltip labelFormatter={(v) => new Date(String(v)).toLocaleString()} />
-                <Area type="monotone" dataKey="traces" stackId="1" stroke="#4f46e5" fill="#818cf8" fillOpacity={0.35} />
-                <Area type="monotone" dataKey="metrics" stackId="1" stroke="#0f766e" fill="#2dd4bf" fillOpacity={0.3} />
-                <Area type="monotone" dataKey="logs" stackId="1" stroke="#b45309" fill="#fbbf24" fillOpacity={0.25} />
+                <Area type="monotone" dataKey="traces" stackId="1" stroke={PALETTE.indigo600} fill={PALETTE.indigo400} fillOpacity={0.35} />
+                <Area type="monotone" dataKey="metrics" stackId="1" stroke={PALETTE.teal700} fill={PALETTE.teal400} fillOpacity={0.3} />
+                <Area type="monotone" dataKey="logs" stackId="1" stroke={PALETTE.amber700} fill={PALETTE.amber400} fillOpacity={0.25} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -196,7 +197,7 @@ export default function TelemetryPage() {
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
                 <YAxis type="category" dataKey="service_name" width={100} tick={{ fontSize: 10 }} />
                 <Tooltip />
-                <Bar dataKey="resource_count" fill="#2563eb" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="resource_count" fill={PALETTE.blue600} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -271,7 +272,7 @@ export default function TelemetryPage() {
           RunLedger accepts OTLP/HTTP as protobuf (the exporter default) or JSON, optionally gzip-compressed.
           Use a key with the <span className="font-mono">ingest</span> scope. Only traces with an LLM, agent or tool span become runs.
         </p>
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-2.5 text-[11px] font-mono text-green-400">{`# Install the OpenTelemetry SDK and the OTLP/HTTP exporter
+        <pre tabIndex={0} className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-2.5 text-[11px] font-mono text-green-400">{`# Install the OpenTelemetry SDK and the OTLP/HTTP exporter
 pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
 
 # Option A: through the bundled OpenTelemetry Collector
@@ -301,7 +302,7 @@ export OTEL_RESOURCE_ATTRIBUTES="runledger.feature_tag=support-triage"`}</pre>
             No batches received yet. Send traces, metrics, or logs to get started.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
             <table className="w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800">
                 <tr>
@@ -339,7 +340,7 @@ export OTEL_RESOURCE_ATTRIBUTES="runledger.feature_tag=support-triage"`}</pre>
             </table>
             <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2 text-[10px] text-slate-400 dark:border-slate-700">
               <span>{offset + 1}–{Math.min(offset + (otlpBatches?.items.length ?? 0), otlpBatches?.total ?? 0)} of {otlpBatches?.total ?? 0}</span>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 <button type="button" disabled={!hasPreviousPage || loading} onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
                   className="rounded border border-slate-300 px-2 py-0.5 font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300">Prev</button>
                 <button type="button" disabled={!hasNextPage || loading} onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
@@ -423,7 +424,7 @@ export OTEL_RESOURCE_ATTRIBUTES="runledger.feature_tag=support-triage"`}</pre>
 
             <div>
               <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">Payload preview</p>
-              <pre className="max-h-60 overflow-auto rounded-lg bg-slate-950 p-2.5 text-[10px] text-green-300">
+              <pre tabIndex={0} className="max-h-60 overflow-auto rounded-lg bg-slate-950 p-2.5 text-[10px] text-green-300">
                 {selectedBatch.raw_payload_preview ?? 'No preview available.'}
               </pre>
             </div>

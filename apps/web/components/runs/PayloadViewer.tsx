@@ -5,7 +5,7 @@ interface Message {
   content: string
 }
 
-function RoleBadge({ role }: { role: string }) {
+function RoleBadge({ speaker: role }: { speaker: string }) {
   const colors: Record<string, string> = {
     system: 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300',
     user: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300',
@@ -26,7 +26,7 @@ function RoleBadge({ role }: { role: string }) {
 function MessageRow({ msg }: { msg: Message }) {
   return (
     <div className="flex flex-col gap-1 rounded-md border border-gray-100 dark:border-gray-700 p-3">
-      <RoleBadge role={msg.role} />
+      <RoleBadge speaker={msg.role} />
       <p className="whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
         {msg.content}
       </p>
@@ -92,7 +92,7 @@ export default function PayloadViewer({ run }: PayloadViewerProps) {
             Output
           </span>
           <div className="rounded-md border border-green-100 dark:border-green-900 bg-green-50 dark:bg-green-950/30 p-3">
-            <RoleBadge role="assistant" />
+            <RoleBadge speaker="assistant" />
             <p className="mt-2 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200 leading-relaxed">
               {response}
             </p>

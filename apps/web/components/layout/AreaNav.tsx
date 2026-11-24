@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
@@ -15,8 +16,16 @@ export default function AreaNav() {
   const searchParams = useSearchParams()
   const roles = useRole()
   const hit = findNavItem(pathname)
+  const crumbs = hit ? breadcrumbsFor(pathname, searchParams.get('tab')) : []
+  const titleParts = [...crumbs].reverse().map((c) => c.label).filter((l, i, all) => i === 0 || l !== all[i - 1])
+  const title = titleParts.length ? `${titleParts.join(' · ')} · RunLedger` : null
+
+  // Each page gets a descriptive document title (WCAG 2.4.2), e.g. "Routes · Gateway · RunLedger".
+  useEffect(() => {
+    if (title) document.title = title
+  }, [title])
+
   if (!hit) return null
-  const crumbs = breadcrumbsFor(pathname, searchParams.get('tab'))
   const tabs = visibleItems(hit.area, roles)
 
   return (

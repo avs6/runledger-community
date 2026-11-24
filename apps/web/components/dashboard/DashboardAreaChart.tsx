@@ -9,6 +9,7 @@ import {
 } from 'recharts'
 import ChartTooltip from './ChartTooltip'
 import ChartExportButton from './ChartExportButton'
+import { PALETTE } from '@/lib/tokens'
 
 interface Props {
   data: SpendOverTime
@@ -30,7 +31,7 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
 
   const isDark = mounted && resolvedTheme === 'dark'
   const gridColor = isDark ? 'rgba(71,85,105,0.14)' : 'rgba(0,0,0,0.05)'
-  const tickColor = isDark ? '#64748b' : '#9ca3af'
+  const tickColor = isDark ? PALETTE.slate500 : PALETTE.gray400
 
   const chartData = data.points.map(p => ({
     period: fmtPeriod(p.period, data.granularity),
@@ -62,8 +63,8 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
         <AreaChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="dashAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#2563eb" stopOpacity={isDark ? 0.20 : 0.25} />
-              <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+              <stop offset="5%" stopColor={PALETTE.blue600} stopOpacity={isDark ? 0.20 : 0.25} />
+              <stop offset="95%" stopColor={PALETTE.blue600} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="0" stroke={gridColor} vertical={false} />
@@ -87,7 +88,7 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
                   payload.map((p: { value?: number }) => ({
                     label: 'Spend',
                     value: `$${(p.value ?? 0).toFixed(6)}`,
-                    color: '#2563eb',
+                    color: PALETTE.blue600,
                   }))
                 }
               />
@@ -98,24 +99,24 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
               y={avgVal}
               stroke={isDark ? 'rgba(37,99,235,0.35)' : 'rgba(99,102,241,0.35)'}
               strokeDasharray="4 4"
-              label={{ value: 'avg', position: 'right', fontSize: 10, fill: isDark ? '#2563eb' : '#6366f1' }}
+              label={{ value: 'avg', position: 'right', fontSize: 10, fill: isDark ? PALETTE.blue600 : PALETTE.indigo500 }}
             />
           )}
           <Area
             type="monotone"
             dataKey="cost"
-            stroke="#2563eb"
+            stroke={PALETTE.blue600}
             strokeWidth={2.5}
             fill="url(#dashAreaGrad)"
             dot={false}
-            activeDot={{ r: 5, strokeWidth: 2, fill: '#2563eb', stroke: '#fff' }}
+            activeDot={{ r: 5, strokeWidth: 2, fill: PALETTE.blue600, stroke: '#fff' }}
           />
           {chartData.length > 14 && (
             <Brush
               dataKey="period"
               height={28}
-              stroke="#94a3b8"
-              fill={isDark ? '#f1f5f9' : '#f8fafc'}
+              stroke={PALETTE.slate400}
+              fill={isDark ? PALETTE.slate100 : PALETTE.slate50}
               travellerWidth={8}
             />
           )}

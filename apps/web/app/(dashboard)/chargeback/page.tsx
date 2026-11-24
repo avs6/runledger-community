@@ -356,7 +356,7 @@ export default function ChargebackPage() {
           <p className="text-xs text-slate-500">Loading allocation report…</p>
         ) : report ? (
           <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
@@ -423,7 +423,7 @@ export default function ChargebackPage() {
               </p>
             </div>
             <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Allocation Exceptions (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">

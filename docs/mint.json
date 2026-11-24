@@ -207,6 +207,13 @@
         "reference/cli",
         "reference/navigation"
       ]
+    },
+    {
+      "group": "Accessibility",
+      "pages": [
+        "accessibility/wcag-checklist",
+        "accessibility/vpat"
+      ]
     }
   ],
   "footerSocials": {

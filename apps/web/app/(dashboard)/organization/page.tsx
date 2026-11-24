@@ -50,7 +50,7 @@ export default function OrganizationPage() {
 
   const tabButtonClass = useMemo(
     () => (selected: boolean) =>
-      `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+      `flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
         selected
           ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
           : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
@@ -89,7 +89,7 @@ export default function OrganizationPage() {
           </div>
         </div>
 
-        <div className="mt-4 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+        <div className="mt-4 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}

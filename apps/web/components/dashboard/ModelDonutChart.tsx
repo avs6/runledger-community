@@ -8,11 +8,7 @@ import {
 } from 'recharts'
 import ChartTooltip from './ChartTooltip'
 import ChartExportButton from './ChartExportButton'
-
-const PALETTE = [
-  '#14b8a6', '#6366f1', '#8b5cf6', '#06b6d4', '#f97316',
-  '#10b981', '#ec4899', '#f59e0b', '#3b82f6', '#ef4444',
-]
+import { PALETTE, seriesColor } from '@/lib/tokens'
 
 interface Props {
   items: ModelSpend[]
@@ -39,7 +35,7 @@ export default function ModelDonutChart({ items, showExport = true }: Props) {
     name: m.model,
     value: parseFloat(m.cost_usd),
     pct: total > 0 ? (parseFloat(m.cost_usd) / total * 100).toFixed(1) : '0',
-    color: PALETTE[i % PALETTE.length],
+    color: seriesColor(i),
   }))
 
   return (
@@ -91,7 +87,7 @@ export default function ModelDonutChart({ items, showExport = true }: Props) {
               const label = String(value)
               const pct = (entry as { payload?: { pct?: string } })?.payload?.pct
               return (
-                <span style={{ fontSize: 11, color: isDark ? '#94a3b8' : '#64748b' }}>
+                <span style={{ fontSize: 11, color: isDark ? PALETTE.slate400 : PALETTE.slate500 }}>
                   {label.length > 16 ? label.slice(0, 14) + '…' : label}
                   {pct && <span style={{ marginLeft: 4, opacity: 0.7 }}>{pct}%</span>}
                 </span>

@@ -55,17 +55,14 @@ jobs:
       - name: Type check
         run: cd apps/web && npm run typecheck
 
-      - name: Lint
+      # next lint includes jsx-a11y (plugin:jsx-a11y/recommended) as errors since review W2-B.
+      - name: Lint (includes accessibility)
         run: cd apps/web && npm run lint
 
       # Every internal href / router.push / redirect must match a page (lib/routes.ts).
       - name: Dead-link check
         run: cd apps/web && npm run check:routes
 
-      # Accessibility lint reports only until Wave 2-B makes it an error.
-      - name: Accessibility lint (report only)
-        run: cd apps/web && npm run lint:a11y
-        continue-on-error: true
 
       - name: Build
         run: cd apps/web && npm run build
@@ -230,7 +227,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   e2e:
-    name: E2E smoke (Playwright)
+    name: E2E smoke + axe accessibility (Playwright)
     runs-on: ubuntu-latest
     needs: [api, web]
     # Skeleton: reports only until it has run green in CI a few times.
@@ -260,7 +257,8 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/web/package-lock.json
       - run: cd apps/web && npm ci && npx playwright install --with-deps chromium
-      - name: Smoke test every sidebar page
+      # smoke.spec (every sidebar page), bff.spec, a11y.spec (axe WCAG 2.1 AA: light, dark, 375 px).
+      - name: Smoke and accessibility tests on every sidebar page
         run: cd apps/web && npm run e2e
       - uses: actions/upload-artifact@v4
         if: failure()

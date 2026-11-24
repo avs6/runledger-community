@@ -64,6 +64,7 @@ import type {
   GuardrailTestResponse,
   PartnerGuardrailResponse,
 } from '@/types/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500'
@@ -322,7 +323,7 @@ export default function GuardrailsPage() {
         </div>
       )}
       {/* ── Header ───────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-red-600 shadow-lg shadow-rose-500/25">
             <ShieldCheck className="h-5 w-5 text-white" />
@@ -362,7 +363,7 @@ export default function GuardrailsPage() {
       </div>
 
       {/* ── Tab bar ───────────────────────────────── */}
-      <div className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700 pb-px">
+      <div className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-1 pb-px dark:border-slate-700">
         {([
           ['overview', 'Overview'],
           ['rules', 'Rules'],
@@ -372,7 +373,7 @@ export default function GuardrailsPage() {
           ['alerts', 'Alerts'],
         ] as [Tab, string][]).map(([key, label]) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-t-lg transition-colors ${activeTab === key ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 border-b-2 border-rose-500' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-t-lg transition-colors ${activeTab === key ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 border-b-2 border-rose-500' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
           >{label}</button>
         ))}
       </div>
@@ -442,8 +443,8 @@ export default function GuardrailsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-40">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400" />
-              <input type="text" placeholder="Search rules…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`pl-7 ${inputCls}`} />
-              {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X className="h-3 w-3" /></button>}
+              <input aria-label="Search rules" type="text" placeholder="Search rules…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`pl-7 ${inputCls}`} />
+              {searchQuery && <button aria-label="Clear" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X aria-hidden="true" className="h-3 w-3" /></button>}
             </div>
             <div className="flex items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
               {(['all', 'active', 'disabled', 'draft'] as const).map((s) => (
@@ -544,7 +545,7 @@ export default function GuardrailsPage() {
                     <p className="text-[10px] text-slate-500 mt-1">{filter.description}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <select value={filter.severity} onChange={(e) => setFilters((c) => c.map((f, i) => i === index ? { ...f, severity: e.target.value } : f))} className={`w-24 ${inputCls}`}>
+                    <select aria-label="Severity" value={filter.severity} onChange={(e) => setFilters((c) => c.map((f, i) => i === index ? { ...f, severity: e.target.value } : f))} className={`w-24 ${inputCls}`}>
                       <option value="off">Off</option>
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -577,14 +578,14 @@ export default function GuardrailsPage() {
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white">Test Playground</h3>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <select value={playgroundRuleId} onChange={(e) => setPlaygroundRuleId(e.target.value)} className={inputCls}>
+                <select aria-label="Playground rule ID" value={playgroundRuleId} onChange={(e) => setPlaygroundRuleId(e.target.value)} className={inputCls}>
                   <option value="all">All active guardrails</option>
                   {activeRules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
-                <input value={playgroundModel} onChange={(e) => setPlaygroundModel(e.target.value)} className={inputCls} placeholder="Model hint" />
+                <input aria-label="Model hint" value={playgroundModel} onChange={(e) => setPlaygroundModel(e.target.value)} className={inputCls} placeholder="Model hint" />
               </div>
-              <textarea value={playgroundText} onChange={(e) => setPlaygroundText(e.target.value)} placeholder="Paste a prompt or response sample…" className={`${inputCls} min-h-24`} />
-              <div className="flex gap-1.5">
+              <textarea aria-label="Paste a prompt or response sample" value={playgroundText} onChange={(e) => setPlaygroundText(e.target.value)} placeholder="Paste a prompt or response sample…" className={`${inputCls} min-h-24`} />
+              <div className="flex flex-wrap gap-1.5">
                 <button onClick={handleRunPlayground} disabled={runningPlayground || !playgroundText.trim()} className="flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                   <Play className="h-3 w-3" /> {runningPlayground ? 'Running…' : 'Run Test'}
                 </button>
@@ -623,21 +624,21 @@ export default function GuardrailsPage() {
               </div>
               <form onSubmit={handleCreateTestCase} className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <select value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
+                  <select aria-label="Test case rule ID" value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
                     <option value="">Select rule</option>
                     {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
-                  <select value={testCaseExpectedDecision} onChange={(e) => setTestCaseExpectedDecision(e.target.value)} className={inputCls}>
+                  <select aria-label="Test case expected decision" value={testCaseExpectedDecision} onChange={(e) => setTestCaseExpectedDecision(e.target.value)} className={inputCls}>
                     <option value="allow">allow</option>
                     <option value="block">block</option>
                     <option value="modify">modify</option>
                   </select>
                 </div>
-                <input value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
-                <textarea value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
-                <div className="flex gap-1.5">
+                <input aria-label="Test case name" value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
+                <textarea aria-label="Input text" value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
+                <div className="flex flex-wrap gap-1.5">
                   <button type="submit" disabled={savingTestCase || !testCaseRuleId || !testCaseName.trim() || !testCaseInput.trim()} className="rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-white dark:text-slate-900 hover:bg-slate-700 dark:hover:bg-white disabled:opacity-50">{savingTestCase ? 'Saving…' : 'Add test case'}</button>
-                  <select value={selectedRegressionRuleId} onChange={(e) => setSelectedRegressionRuleId(e.target.value)} className={`w-auto ${inputCls}`}>
+                  <select aria-label="Selected regression rule ID" value={selectedRegressionRuleId} onChange={(e) => setSelectedRegressionRuleId(e.target.value)} className={`w-auto ${inputCls}`}>
                     <option value="">Run regression for…</option>
                     {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
@@ -656,7 +657,7 @@ export default function GuardrailsPage() {
                       <span className="ml-1 text-[9px] text-slate-400">expects: {tc.expected_decision}</span>
                       <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{tc.input_text}</p>
                     </div>
-                    <button onClick={() => handleDeleteTestCase(tc)} className="text-slate-400 hover:text-rose-500"><Trash2 className="h-3 w-3" /></button>
+                    <button aria-label="Delete" onClick={() => handleDeleteTestCase(tc)} className="text-slate-400 hover:text-rose-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                   </div>
                 ))}
               </div>
@@ -808,27 +809,27 @@ export default function GuardrailsPage() {
       {/* ══════════════════════════════════════════════ */}
       {/* ── RULE MODAL ───────────────────────────────── */}
       {showRuleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setShowRuleModal(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">{editingRule ? 'Edit Rule' : 'Create Rule'}</h2>
-              <button onClick={() => setShowRuleModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+              <button aria-label="Close" onClick={() => setShowRuleModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X aria-hidden="true" className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleSaveRule} className="p-4 space-y-3">
-              <input required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
-              <textarea value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
+              <input aria-label="Rule name" required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
+              <textarea aria-label="Description" value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
               <div className="grid gap-2 sm:grid-cols-3">
-                <select value={ruleMode} onChange={(e) => setRuleMode(e.target.value)} className={inputCls}>
+                <select aria-label="Rule mode" value={ruleMode} onChange={(e) => setRuleMode(e.target.value)} className={inputCls}>
                   <option value="pre_call">pre_call</option>
                   <option value="post_call">post_call</option>
                   <option value="during_call">during_call</option>
                   <option value="both">both</option>
                 </select>
-                <select value={ruleType} onChange={(e) => setRuleType(e.target.value)} disabled={Boolean(editingRule)} className={inputCls}>
+                <select aria-label="Rule type" value={ruleType} onChange={(e) => setRuleType(e.target.value)} disabled={Boolean(editingRule)} className={inputCls}>
                   <option value="custom">custom</option>
                   <option value="template">template</option>
                 </select>
-                <select value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)} className={inputCls}>
+                <select aria-label="Rule severity" value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)} className={inputCls}>
                   <option value="low">low</option>
                   <option value="medium">medium</option>
                   <option value="high">high</option>
@@ -839,7 +840,7 @@ export default function GuardrailsPage() {
               <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 Guardrail language: a safe Python subset (assignments, if/for, comprehensions, f-strings, common str/list/dict methods, re.search/sub/findall). Inputs: texts, tool_calls, model, metadata… Set <code>result</code> to allow(), block(reason) or modify(texts=…). Other constructs are rejected on save.
               </p>
-              <textarea value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
+              <textarea aria-label="Rule config" value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={ruleSkipSystemMessages} onChange={(e) => setRuleSkipSystemMessages(e.target.checked)} />
                 Skip system messages
@@ -850,12 +851,12 @@ export default function GuardrailsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* ── PARTNER MODAL ────────────────────────────── */}
       {showPartnerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+        <ModalFrame onClose={() => setShowPartnerModal(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 px-4 py-3">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">{partnerForm.id ? 'Edit Partner' : 'Add Partner'}</h2>
@@ -863,24 +864,24 @@ export default function GuardrailsPage() {
             </div>
             <form onSubmit={handleSavePartner} className="p-4 space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
-                <select value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
+                <select aria-label="Provider" value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
                   {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
+                <input aria-label="Name" value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
-                <select value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
+                <select aria-label="Mode" value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
                   <option value="pre_call">pre_call</option>
                   <option value="post_call">post_call</option>
                   <option value="during_call">during_call</option>
                   <option value="both">both</option>
                 </select>
-                <input type="number" min={100} max={30000} value={partnerForm.timeout_ms} onChange={(e) => setPartnerForm((c) => ({ ...c, timeout_ms: Number(e.target.value) || 2000 }))} className={inputCls} placeholder="Timeout (ms)" />
-                <input type="number" min={0} value={partnerForm.priority} onChange={(e) => setPartnerForm((c) => ({ ...c, priority: Number(e.target.value) || 200 }))} className={inputCls} placeholder="Priority" />
+                <input aria-label="Timeout (ms)" type="number" min={100} max={30000} value={partnerForm.timeout_ms} onChange={(e) => setPartnerForm((c) => ({ ...c, timeout_ms: Number(e.target.value) || 2000 }))} className={inputCls} placeholder="Timeout (ms)" />
+                <input aria-label="Priority" type="number" min={0} value={partnerForm.priority} onChange={(e) => setPartnerForm((c) => ({ ...c, priority: Number(e.target.value) || 200 }))} className={inputCls} placeholder="Priority" />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <input value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
-                <select value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
+                <input aria-label="Endpoint URL" value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                <select aria-label="Fallback action" value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
                   <option value="allow">allow</option>
                   <option value="block">block</option>
                 </select>
@@ -902,7 +903,7 @@ export default function GuardrailsPage() {
               </div>
             </form>
           </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   )

@@ -20,6 +20,7 @@ import {
 import { getSession, getSessionCostOverTurns } from '@/lib/api'
 import type { SessionDetail, TurnCostResponse } from '@/types/api'
 import { formatCost, formatDuration, num } from '@/lib/utils'
+import { PALETTE } from '@/lib/tokens'
 
 function RunStatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -194,14 +195,14 @@ export default function SessionDetailPage({
           </h2>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={chartData} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <CartesianGrid strokeDasharray="3 3" stroke={PALETTE.gray200} />
               <XAxis
                 dataKey="turn"
-                tick={{ fontSize: 12, fill: '#9ca3af' }}
-                label={{ value: 'Turn', position: 'insideBottom', offset: -2, fill: '#9ca3af', fontSize: 11 }}
+                tick={{ fontSize: 12, fill: PALETTE.gray400 }}
+                label={{ value: 'Turn', position: 'insideBottom', offset: -2, fill: PALETTE.gray400, fontSize: 11 }}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#9ca3af' }}
+                tick={{ fontSize: 11, fill: PALETTE.gray400 }}
                 tickFormatter={(v: number) => `$${num(v).toFixed(4)}`}
               />
               <Tooltip
@@ -209,7 +210,7 @@ export default function SessionDetailPage({
                 labelFormatter={(l: unknown) => `Turn ${l}`}
                 contentStyle={{
                   background: 'var(--tooltip-bg, #fff)',
-                  border: '1px solid #e5e7eb',
+                  border: `1px solid ${PALETTE.gray200}`,
                   borderRadius: 6,
                   fontSize: 12,
                 }}
@@ -218,16 +219,16 @@ export default function SessionDetailPage({
                 type="monotone"
                 dataKey="cumulative"
                 name="Cumulative"
-                stroke="#6366f1"
+                stroke={PALETTE.indigo500}
                 strokeWidth={2}
-                dot={{ r: 3, fill: '#6366f1' }}
+                dot={{ r: 3, fill: PALETTE.indigo500 }}
                 activeDot={{ r: 5 }}
               />
               <Line
                 type="monotone"
                 dataKey="cost"
                 name="This turn"
-                stroke="#a5b4fc"
+                stroke={PALETTE.indigo300}
                 strokeWidth={1.5}
                 strokeDasharray="4 2"
                 dot={false}

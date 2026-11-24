@@ -12,6 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { PALETTE } from '@/lib/tokens'
 
 export interface ExecutiveTrendPoint {
   period: string
@@ -49,24 +50,24 @@ export function ExecutiveTrendChart({ data }: { data: ExecutiveTrendPoint[] }) {
       <AreaChart data={data} margin={{ top: 12, right: 18, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="executiveActual" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#2563eb" stopOpacity={0.22} />
-            <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+            <stop offset="5%" stopColor={PALETTE.blue600} stopOpacity={0.22} />
+            <stop offset="95%" stopColor={PALETTE.blue600} stopOpacity={0} />
           </linearGradient>
           <linearGradient id="executiveOptimized" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#059669" stopOpacity={0.18} />
-            <stop offset="95%" stopColor="#059669" stopOpacity={0} />
+            <stop offset="5%" stopColor={PALETTE.emerald600} stopOpacity={0.18} />
+            <stop offset="95%" stopColor={PALETTE.emerald600} stopOpacity={0} />
           </linearGradient>
         </defs>
         <CartesianGrid stroke="rgba(15,23,42,0.06)" vertical={false} />
-        <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} tickFormatter={money} width={70} />
+        <XAxis dataKey="period" tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} />
+        <YAxis tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} tickFormatter={money} width={70} />
         <Tooltip
           formatter={(value: unknown, name: unknown) => [money(Number(value)), String(name ?? '')]}
-          contentStyle={{ borderRadius: 12, border: '1px solid #dbe3ee', boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
+          contentStyle={{ borderRadius: 12, border: `1px solid ${PALETTE.mist200}`, boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
         />
-        <Area type="monotone" dataKey="projected" stroke="#94a3b8" strokeDasharray="5 5" strokeWidth={2} fill="transparent" name="Projected" />
-        <Area type="monotone" dataKey="actual" stroke="#2563eb" strokeWidth={2.5} fill="url(#executiveActual)" name="Actual" />
-        <Area type="monotone" dataKey="optimized" stroke="#059669" strokeWidth={2.5} fill="url(#executiveOptimized)" name="Optimized" />
+        <Area type="monotone" dataKey="projected" stroke={PALETTE.slate400} strokeDasharray="5 5" strokeWidth={2} fill="transparent" name="Projected" />
+        <Area type="monotone" dataKey="actual" stroke={PALETTE.blue600} strokeWidth={2.5} fill="url(#executiveActual)" name="Actual" />
+        <Area type="monotone" dataKey="optimized" stroke={PALETTE.emerald600} strokeWidth={2.5} fill="url(#executiveOptimized)" name="Optimized" />
       </AreaChart>
     </ResponsiveContainer>
   )
@@ -81,17 +82,17 @@ export function ExecutiveWaterfallChart({ data }: { data: ExecutiveWaterfallPoin
     <ResponsiveContainer width="100%" height={260}>
       <BarChart data={data} margin={{ top: 14, right: 14, left: 0, bottom: 0 }}>
         <CartesianGrid stroke="rgba(15,23,42,0.06)" vertical={false} />
-        <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} />
-        <YAxis tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} tickFormatter={money} width={70} />
+        <XAxis dataKey="name" tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} />
+        <YAxis tick={{ fontSize: 11, fill: PALETTE.slate500 }} tickLine={false} axisLine={false} tickFormatter={money} width={70} />
         <Tooltip
           formatter={(value: unknown) => money(Number(value))}
-          contentStyle={{ borderRadius: 12, border: '1px solid #dbe3ee', boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
+          contentStyle={{ borderRadius: 12, border: `1px solid ${PALETTE.mist200}`, boxShadow: '0 10px 30px rgba(15,23,42,0.12)' }}
         />
         <Bar dataKey="value" radius={[8, 8, 0, 0]}>
           {data.map((point) => (
             <Cell
               key={point.name}
-              fill={point.kind === 'saving' ? '#10b981' : point.kind === 'end' ? '#2563eb' : '#64748b'}
+              fill={point.kind === 'saving' ? PALETTE.emerald500 : point.kind === 'end' ? PALETTE.blue600 : PALETTE.slate500}
             />
           ))}
         </Bar>

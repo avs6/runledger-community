@@ -7,6 +7,7 @@ import { Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { createDatasetFromRuns } from '@/lib/api'
 import type { EvalDataset } from '@/types/api'
+import { ModalFrame } from '@/components/ui/modal-frame'
 
 const inputCls =
   'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800'
@@ -46,7 +47,7 @@ export function FromRunsDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Dataset from runs">
+    <ModalFrame onClose={onClose} label="Dataset from runs" className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-lg space-y-3 rounded-xl bg-white p-6 shadow-xl dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Dataset from recorded runs</h2>
@@ -79,6 +80,6 @@ export function FromRunsDialog({
           </button>
         </div>
       </div>
-    </div>
+    </ModalFrame>
   )
 }

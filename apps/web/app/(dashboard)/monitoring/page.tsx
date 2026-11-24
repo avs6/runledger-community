@@ -14,6 +14,7 @@ import {
   listMonitoringSecurityEvents,
 } from '@/lib/api/observe'
 import type { AlertFiring, GatewayRequestLog, SecurityEventResponse } from '@/types/api'
+import { tabPanelProps, tabProps } from '@/components/ui/tablist'
 
 type Tab = 'events' | 'alerts' | 'gateway'
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
@@ -138,10 +139,9 @@ function MonitoringInner() {
           <button
             key={t.id}
             type="button"
-            role="tab"
-            aria-selected={tab === t.id}
+            {...tabProps('monitoring', t.id, tab === t.id)}
             onClick={() => setParam({ tab: t.id, kind: null })}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium ${
               tab === t.id ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400'
             }`}
           >
@@ -151,6 +151,7 @@ function MonitoringInner() {
         ))}
       </div>
 
+      <div {...tabPanelProps('monitoring', tab)} className="space-y-4 focus:outline-none">
       <div className="flex flex-wrap items-center gap-2">
         <TimeRangePicker value={range} onChange={r => setParam({ range: r })} />
         {tab === 'events' && (
@@ -217,6 +218,7 @@ function MonitoringInner() {
           csvFileName="gateway-requests.csv"
         />
       )}
+      </div>
     </div>
   )
 }

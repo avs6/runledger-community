@@ -221,7 +221,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 dark:bg-slate-900 dark:text-slate-200">
+      <pre tabIndex={0} className="overflow-x-auto bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 dark:bg-slate-900 dark:text-slate-200">
         <code>{code}</code>
       </pre>
     </div>
@@ -563,8 +563,8 @@ export default function OnboardingPage() {
                 <active.icon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                 <h3 className="text-base font-semibold text-slate-900 dark:text-white">Connect {active.name}</h3>
               </div>
-              <button onClick={() => setSelectedIntegration(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
-                <ChevronUp className="h-5 w-5" />
+              <button aria-label="Close" onClick={() => setSelectedIntegration(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+                <ChevronUp aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
             <ol className="mb-4 space-y-2">

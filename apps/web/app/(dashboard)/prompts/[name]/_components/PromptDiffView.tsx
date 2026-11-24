@@ -55,7 +55,7 @@ export function PromptDiffView({
       {diff.lines.length === 0 ? (
         <p className="text-sm text-slate-500">No content changes.</p>
       ) : (
-        <pre className="max-h-96 overflow-auto rounded border border-slate-200 font-mono text-xs dark:border-slate-700" aria-label="Prompt diff">
+        <pre tabIndex={0} className="max-h-96 overflow-auto rounded border border-slate-200 font-mono text-xs dark:border-slate-700" aria-label="Prompt diff">
           {diff.lines.map((l, i) => (
             <div key={i} className={`whitespace-pre-wrap px-2 ${LINE_CLS[l.kind]}`}>
               {PREFIX[l.kind]}

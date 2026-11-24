@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import type { LifecycleStage } from '@/types/api'
 import { num } from '@/lib/utils'
+import { PALETTE } from '@/lib/tokens'
 
 interface PipelineStageConfig {
   icon: React.ElementType
@@ -107,8 +108,8 @@ export function InteractivePipeline({ stages }: { stages: LifecycleStage[] }) {
                   <p className="mt-1 max-w-xl text-xs text-slate-600 dark:text-slate-400">{ps.description}</p>
                 </div>
               </div>
-              <button onClick={() => setExpandedStage(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/50 hover:text-slate-600 dark:hover:bg-slate-700/50">
-                <X className="h-4 w-4" />
+              <button aria-label="Close" onClick={() => setExpandedStage(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/50 hover:text-slate-600 dark:hover:bg-slate-700/50">
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -175,13 +176,13 @@ interface AgentNode {
 }
 
 const agentNodes: AgentNode[] = [
-  { id: 'agent',    label: 'Agent',         description: 'The top-level orchestrator that receives user requests, delegates to sub-agents, queries memory, enforces policy, selects models, invokes tools, and assembles the final response.', icon: BrainCircuit,     cx: 350, cy: 42,  fill: '#dbeafe', stroke: '#93c5fd', text: '#1e40af', iconBg: '#3b82f6', darkFill: '#1e3a5f', darkStroke: '#3b82f6', darkText: '#93c5fd' },
-  { id: 'subagent', label: 'Sub-Agent',     description: 'A delegated agent that handles a specialized subtask (e.g. code generation, search, analysis). Sub-agents inherit policy context and can invoke their own model calls.', icon: GitBranch,        cx: 112, cy: 140, fill: '#ede9fe', stroke: '#c4b5fd', text: '#5b21b6', iconBg: '#8b5cf6', darkFill: '#2e1065', darkStroke: '#8b5cf6', darkText: '#c4b5fd' },
-  { id: 'memory',   label: 'Memory',        description: 'Persistent context store (vector DB, session history, knowledge graph). Memory retrieval augments prompts with relevant prior context without re-processing.', icon: Database,         cx: 350, cy: 140, fill: '#cffafe', stroke: '#67e8f9', text: '#155e75', iconBg: '#06b6d4', darkFill: '#164e63', darkStroke: '#06b6d4', darkText: '#67e8f9' },
-  { id: 'policy',   label: 'Policy Engine', description: 'Enforces guardrails, budget limits, rate limits, content filters, and routing rules. Every request passes through policy before and after model execution.', icon: ShieldCheck,      cx: 588, cy: 140, fill: '#fef3c7', stroke: '#fcd34d', text: '#92400e', iconBg: '#f59e0b', darkFill: '#451a03', darkStroke: '#f59e0b', darkText: '#fcd34d' },
-  { id: 'model',    label: 'Model',         description: 'The LLM provider endpoint. The gateway routes to the best model based on cost, latency, quality, and policy. Supports fallback, load balancing, and A/B routing.', icon: Cpu,              cx: 112, cy: 240, fill: '#d1fae5', stroke: '#6ee7b7', text: '#065f46', iconBg: '#10b981', darkFill: '#064e3b', darkStroke: '#10b981', darkText: '#6ee7b7' },
-  { id: 'tool',     label: 'Tool',          description: 'External tool or function call (API, database query, code execution). Tools extend the agent\'s capabilities beyond text generation.', icon: Wrench,           cx: 350, cy: 240, fill: '#ffedd5', stroke: '#fdba74', text: '#9a3412', iconBg: '#f97316', darkFill: '#431407', darkStroke: '#f97316', darkText: '#fdba74' },
-  { id: 'response', label: 'Response',      description: 'The final assembled response returned to the caller. Includes the model output, tool results, metadata, and telemetry. Outcome labels are attached here for quality tracking.', icon: MessageSquareText,cx: 588, cy: 240, fill: '#dcfce7', stroke: '#86efac', text: '#14532d', iconBg: '#22c55e', darkFill: '#14532d', darkStroke: '#22c55e', darkText: '#86efac' },
+  { id: 'agent',    label: 'Agent',         description: 'The top-level orchestrator that receives user requests, delegates to sub-agents, queries memory, enforces policy, selects models, invokes tools, and assembles the final response.', icon: BrainCircuit,     cx: 350, cy: 42,  fill: PALETTE.blue100, stroke: PALETTE.blue300, text: PALETTE.blue800, iconBg: PALETTE.blue500, darkFill: PALETTE.navy, darkStroke: PALETTE.blue500, darkText: PALETTE.blue300 },
+  { id: 'subagent', label: 'Sub-Agent',     description: 'A delegated agent that handles a specialized subtask (e.g. code generation, search, analysis). Sub-agents inherit policy context and can invoke their own model calls.', icon: GitBranch,        cx: 112, cy: 140, fill: PALETTE.violet100, stroke: PALETTE.violet300, text: PALETTE.violet800, iconBg: PALETTE.violet500, darkFill: PALETTE.violet950, darkStroke: PALETTE.violet500, darkText: PALETTE.violet300 },
+  { id: 'memory',   label: 'Memory',        description: 'Persistent context store (vector DB, session history, knowledge graph). Memory retrieval augments prompts with relevant prior context without re-processing.', icon: Database,         cx: 350, cy: 140, fill: PALETTE.cyan100, stroke: PALETTE.cyan300, text: PALETTE.cyan800, iconBg: PALETTE.cyan500, darkFill: PALETTE.cyan900, darkStroke: PALETTE.cyan500, darkText: PALETTE.cyan300 },
+  { id: 'policy',   label: 'Policy Engine', description: 'Enforces guardrails, budget limits, rate limits, content filters, and routing rules. Every request passes through policy before and after model execution.', icon: ShieldCheck,      cx: 588, cy: 140, fill: PALETTE.amber100, stroke: PALETTE.amber300, text: PALETTE.amber800, iconBg: PALETTE.amber500, darkFill: PALETTE.amber950, darkStroke: PALETTE.amber500, darkText: PALETTE.amber300 },
+  { id: 'model',    label: 'Model',         description: 'The LLM provider endpoint. The gateway routes to the best model based on cost, latency, quality, and policy. Supports fallback, load balancing, and A/B routing.', icon: Cpu,              cx: 112, cy: 240, fill: PALETTE.emerald100, stroke: PALETTE.emerald300, text: PALETTE.emerald800, iconBg: PALETTE.emerald500, darkFill: PALETTE.emerald900, darkStroke: PALETTE.emerald500, darkText: PALETTE.emerald300 },
+  { id: 'tool',     label: 'Tool',          description: 'External tool or function call (API, database query, code execution). Tools extend the agent\'s capabilities beyond text generation.', icon: Wrench,           cx: 350, cy: 240, fill: PALETTE.orange100, stroke: PALETTE.orange300, text: PALETTE.orange800, iconBg: PALETTE.orange500, darkFill: PALETTE.orange950, darkStroke: PALETTE.orange500, darkText: PALETTE.orange300 },
+  { id: 'response', label: 'Response',      description: 'The final assembled response returned to the caller. Includes the model output, tool results, metadata, and telemetry. Outcome labels are attached here for quality tracking.', icon: MessageSquareText,cx: 588, cy: 240, fill: PALETTE.green100, stroke: PALETTE.green300, text: PALETTE.green900, iconBg: PALETTE.green500, darkFill: PALETTE.green900, darkStroke: PALETTE.green500, darkText: PALETTE.green300 },
 ]
 
 const agentEdges = [
@@ -221,24 +222,24 @@ export function InteractiveAgentGraph() {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: 280 }} role="img" aria-label="Agent dependency graph">
         <defs>
           <linearGradient id="edgeGrad2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#94a3b8" stopOpacity="0.6" />
-            <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.2" />
+            <stop offset="0%" stopColor={PALETTE.slate400} stopOpacity="0.6" />
+            <stop offset="100%" stopColor={PALETTE.slate400} stopOpacity="0.2" />
           </linearGradient>
           <linearGradient id="edgeActive" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.4" />
+            <stop offset="0%" stopColor={PALETTE.blue500} stopOpacity="0.8" />
+            <stop offset="100%" stopColor={PALETTE.blue500} stopOpacity="0.4" />
           </linearGradient>
           <filter id="nodeShadow2" x="-8%" y="-8%" width="116%" height="130%">
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#0f172a" floodOpacity="0.08" />
+            <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor={PALETTE.slate900} floodOpacity="0.08" />
           </filter>
           <filter id="nodeGlow" x="-20%" y="-20%" width="140%" height="160%">
-            <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#3b82f6" floodOpacity="0.3" />
+            <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor={PALETTE.blue500} floodOpacity="0.3" />
           </filter>
           <marker id="arrowHead2" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
-            <path d="M0,0 L7,2.5 L0,5" fill="none" stroke="#94a3b8" strokeWidth="1" />
+            <path d="M0,0 L7,2.5 L0,5" fill="none" stroke={PALETTE.slate400} strokeWidth="1" />
           </marker>
           <marker id="arrowActive" markerWidth="7" markerHeight="5" refX="6" refY="2.5" orient="auto">
-            <path d="M0,0 L7,2.5 L0,5" fill="none" stroke="#3b82f6" strokeWidth="1" />
+            <path d="M0,0 L7,2.5 L0,5" fill="none" stroke={PALETTE.blue500} strokeWidth="1" />
           </marker>
         </defs>
         {agentEdges.map(e => {
@@ -272,8 +273,8 @@ export function InteractiveAgentGraph() {
               className="cursor-pointer transition-all duration-200"
               opacity={isDimmed ? 0.25 : 1}
             >
-              <rect x={n.cx - rx} y={n.cy - ry} width={nodeW} height={nodeH} rx={10} ry={10} fill={n.fill} stroke={isSelected ? '#3b82f6' : n.stroke} strokeWidth={isSelected ? 2 : 1.2} filter={isSelected ? 'url(#nodeGlow)' : 'url(#nodeShadow2)'} className="dark:hidden" />
-              <rect x={n.cx - rx} y={n.cy - ry} width={nodeW} height={nodeH} rx={10} ry={10} fill={n.darkFill} stroke={isSelected ? '#60a5fa' : n.darkStroke} strokeWidth={isSelected ? 2 : 1.2} filter={isSelected ? 'url(#nodeGlow)' : 'url(#nodeShadow2)'} className="hidden dark:block" />
+              <rect x={n.cx - rx} y={n.cy - ry} width={nodeW} height={nodeH} rx={10} ry={10} fill={n.fill} stroke={isSelected ? PALETTE.blue500 : n.stroke} strokeWidth={isSelected ? 2 : 1.2} filter={isSelected ? 'url(#nodeGlow)' : 'url(#nodeShadow2)'} className="dark:hidden" />
+              <rect x={n.cx - rx} y={n.cy - ry} width={nodeW} height={nodeH} rx={10} ry={10} fill={n.darkFill} stroke={isSelected ? PALETTE.blue400 : n.darkStroke} strokeWidth={isSelected ? 2 : 1.2} filter={isSelected ? 'url(#nodeGlow)' : 'url(#nodeShadow2)'} className="hidden dark:block" />
               <circle cx={n.cx - rx + 22} cy={n.cy} r={12} fill={n.iconBg} opacity="0.15" />
               <foreignObject x={n.cx - rx + 22 - 7} y={n.cy - 7} width="14" height="14">
                 <Icon className="h-3.5 w-3.5" style={{ color: n.iconBg }} />
@@ -302,8 +303,8 @@ export function InteractiveAgentGraph() {
                 <p className="mt-0.5 max-w-2xl text-xs text-slate-600 dark:text-slate-400">{selected.description}</p>
               </div>
             </div>
-            <button onClick={() => setSelectedNode(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/50 hover:text-slate-600 dark:hover:bg-slate-700/50">
-              <X className="h-3.5 w-3.5" />
+            <button aria-label="Close" onClick={() => setSelectedNode(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/50 hover:text-slate-600 dark:hover:bg-slate-700/50">
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">

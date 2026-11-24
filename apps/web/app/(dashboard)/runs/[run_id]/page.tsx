@@ -59,7 +59,7 @@ function ProviderCallsTable({ calls }: { calls: ProviderCallDetail[] }) {
     <p className="py-4 text-center text-sm text-muted-foreground">No provider calls</p>
   )
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">
@@ -117,7 +117,7 @@ function SpansTable({ spans }: { spans: SpanDetail[] }) {
     run: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
   }
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">
@@ -166,7 +166,7 @@ function ToolCallsTable({ calls }: { calls: ToolCallDetail[] }) {
     <p className="py-4 text-center text-sm text-muted-foreground">No tool calls</p>
   )
   return (
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
       <table className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">

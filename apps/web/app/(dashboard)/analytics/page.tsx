@@ -96,7 +96,7 @@ function ScopeTabs({
             href={hrefFor(o.scope, currentRange)}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
               active
-                ? 'bg-blue-600 text-white dark:bg-blue-500'
+                ? 'bg-blue-600 text-white dark:bg-blue-600'
                 : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >

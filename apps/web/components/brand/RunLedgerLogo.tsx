@@ -1,3 +1,5 @@
+import { PALETTE } from '@/lib/tokens'
+
 type RunLedgerLogoProps = {
   markSize?: number
   showWordmark?: boolean
@@ -18,17 +20,17 @@ export function RunLedgerMark({ size = 36 }: { size?: number }) {
     >
       <defs>
         <linearGradient id="runledger-blade-a" x1="43" y1="8" x2="84" y2="104" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#93C5FD" />
-          <stop offset="0.48" stopColor="#3B82F6" />
-          <stop offset="1" stopColor="#1E5A94" />
+          <stop stopColor={PALETTE.blue300} />
+          <stop offset="0.48" stopColor={PALETTE.blue500} />
+          <stop offset="1" stopColor={PALETTE.navy500} />
         </linearGradient>
         <linearGradient id="runledger-blade-b" x1="45" y1="10" x2="86" y2="104" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#BFDBFE" />
-          <stop offset="0.5" stopColor="#60A5FA" />
-          <stop offset="1" stopColor="#2F6FA7" />
+          <stop stopColor={PALETTE.blue200} />
+          <stop offset="0.5" stopColor={PALETTE.blue400} />
+          <stop offset="1" stopColor={PALETTE.steel} />
         </linearGradient>
         <filter id="runledger-mark-shadow" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
-          <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor="#1E3A5F" floodOpacity="0.18" />
+          <feDropShadow dx="0" dy="6" stdDeviation="7" floodColor={PALETTE.navy} floodOpacity="0.18" />
         </filter>
       </defs>
       <g filter="url(#runledger-mark-shadow)">
@@ -40,12 +42,12 @@ export function RunLedgerMark({ size = 36 }: { size?: number }) {
           <path d="M-7 -54C15 -52 27 -38 24 -16C13 -20 2 -19 -8 -13C-18 -30 -16 -44 -7 -54Z" fill="url(#runledger-blade-a)" transform="rotate(240)" />
           <path d="M-7 -54C15 -52 27 -38 24 -16C13 -20 2 -19 -8 -13C-18 -30 -16 -44 -7 -54Z" fill="url(#runledger-blade-b)" transform="rotate(300)" />
         </g>
-        <circle cx="64" cy="64" r="24" fill="#050A12" fillOpacity="0.9" />
+        <circle cx="64" cy="64" r="24" fill={PALETTE.ink950} fillOpacity="0.9" />
         <text
           x="64"
           y="76"
           textAnchor="middle"
-          fill="#F8FAFC"
+          fill={PALETTE.slate50}
           fontFamily="Sora, Segoe UI, Arial, sans-serif"
           fontSize="31"
           fontWeight="800"

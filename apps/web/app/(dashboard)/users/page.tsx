@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal as SharedModal } from '@/components/ui/modal'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -250,8 +251,8 @@ export default function UsersPage() {
             >
               <UserPlus className="h-4 w-4" /> New User
             </button>
-            <button onClick={load} className="rounded-lg border border-slate-300 bg-white/70 p-2 text-slate-500 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
-              <RefreshCw className="h-4 w-4" />
+            <button aria-label="Refresh" onClick={load} className="rounded-lg border border-slate-300 bg-white/70 p-2 text-slate-500 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700">
+              <RefreshCw aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -259,11 +260,11 @@ export default function UsersPage() {
         {/* Search bar inside hero */}
         <div className="relative mt-4 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${users.length} users...`} className={`${inputCls} w-full pl-8`} />
+          <input aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={`Search ${users.length} users...`} className={`${inputCls} w-full pl-8`} />
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
         <table className="w-full text-sm">
           <thead className="bg-slate-100/80 dark:bg-slate-800/80">
             <tr>
@@ -346,11 +347,11 @@ export default function UsersPage() {
       {showCreate && (
         <Modal title="New user" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} className="space-y-3">
-            <input autoFocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
-            <input type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Email" data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
+            <input aria-label="Full name (optional)" type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
             <div>
-              <label className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
-              <input type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
+              <label htmlFor="users-temporary-password-leave-blank-to-genera" className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
+              <input id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
               <p className="mt-1 text-xs text-slate-500">The user must change it at first sign-in.</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -359,10 +360,10 @@ export default function UsersPage() {
             </label>
             {accessGroups.length > 0 && (
               <div className="pt-2">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                <p id="users-assign-groups" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
                   Assign to Access Groups
-                </label>
-                <div className="max-h-32 overflow-y-auto space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5 dark:border-slate-700 dark:bg-slate-800/80">
+                </p>
+                <div role="group" aria-labelledby="users-assign-groups" className="max-h-32 overflow-y-auto space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/80 p-2.5 dark:border-slate-700 dark:bg-slate-800/80">
                   {accessGroups.map((g) => {
                     const checked = cSelectedGroupIds.includes(g.id)
                     return (
@@ -414,12 +415,12 @@ export default function UsersPage() {
         <Modal title={`Edit ${editing.email}`} onClose={() => setEditing(null)}>
           <form onSubmit={handleSaveEdit} className="space-y-3">
             <div>
-              <label className="text-xs text-slate-500">Full name</label>
-              <input type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
+              <label htmlFor="users-full-name" className="text-xs text-slate-500">Full name</label>
+              <input id="users-full-name" type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
             </div>
             <div>
-              <label className="flex items-center gap-1 text-xs text-slate-500"><KeyRound className="h-3 w-3" /> Temporary password (leave blank to keep). The user is signed out and must change it.</label>
-              <input type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <label htmlFor="users-temporary-password-leave-blank-to-keep-t" className="flex items-center gap-1 text-xs text-slate-500"><KeyRound className="h-3 w-3" /> Temporary password (leave blank to keep). The user is signed out and must change it.</label>
+              <input id="users-temporary-password-leave-blank-to-keep-t" type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">Cancel</button>
@@ -433,15 +434,5 @@ export default function UsersPage() {
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-xl border border-slate-300 bg-white p-5 shadow-xl shadow-slate-500/20 dark:border-slate-700 dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
+  return <SharedModal title={title} onClose={onClose}>{children}</SharedModal>
 }

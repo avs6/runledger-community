@@ -321,17 +321,17 @@ export function RoutesTab() {
 
     {showGroupForm && (
       <form onSubmit={handleCreateRoutingGroup} className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <input value={newGroupAlias} onChange={(e) => setNewGroupAlias(e.target.value)} className={inputCls} placeholder="Alias (e.g. gpt-4o)" required />
-        <input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className={inputCls} placeholder="Group name" required />
-        <select value={newGroupStrategyType} onChange={(e) => setNewGroupStrategyType(e.target.value as GatewayRoutingGroupStrategy)} className={inputCls}>
+        <input aria-label="Alias (e.g. gpt-4o)" value={newGroupAlias} onChange={(e) => setNewGroupAlias(e.target.value)} className={inputCls} placeholder="Alias (e.g. gpt-4o)" required />
+        <input aria-label="Group name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className={inputCls} placeholder="Group name" required />
+        <select aria-label="New group strategy type" value={newGroupStrategyType} onChange={(e) => setNewGroupStrategyType(e.target.value as GatewayRoutingGroupStrategy)} className={inputCls}>
           <option value="manual">manual</option>
           <option value="latency_optimized">latency_optimized</option>
           <option value="round_robin">round_robin</option>
         </select>
-        <input value={newGroupMatchTags} onChange={(e) => setNewGroupMatchTags(e.target.value)} className={inputCls} placeholder="Match tags (csv)" />
-        <input value={newGroupDefaultTags} onChange={(e) => setNewGroupDefaultTags(e.target.value)} className={inputCls} placeholder="Default tags (csv)" />
-        <input value={newGroupDescription} onChange={(e) => setNewGroupDescription(e.target.value)} className={inputCls} placeholder="Description" />
-        <textarea value={newGroupStrategyConfig} onChange={(e) => { setNewGroupStrategyConfig(e.target.value); setNewGroupStrategyError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"notes":"optional"}' />
+        <input aria-label="Match tags (csv)" value={newGroupMatchTags} onChange={(e) => setNewGroupMatchTags(e.target.value)} className={inputCls} placeholder="Match tags (csv)" />
+        <input aria-label="Default tags (csv)" value={newGroupDefaultTags} onChange={(e) => setNewGroupDefaultTags(e.target.value)} className={inputCls} placeholder="Default tags (csv)" />
+        <input aria-label="Description" value={newGroupDescription} onChange={(e) => setNewGroupDescription(e.target.value)} className={inputCls} placeholder="Description" />
+        <textarea aria-label="New group strategy config" value={newGroupStrategyConfig} onChange={(e) => { setNewGroupStrategyConfig(e.target.value); setNewGroupStrategyError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"notes":"optional"}' />
         {newGroupStrategyError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{newGroupStrategyError}</p>}
         <div className="sm:col-span-2 lg:col-span-3">
           <button type="submit" disabled={creatingGroup} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
@@ -380,12 +380,12 @@ export function RoutesTab() {
                 <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit routing group</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Update the alias mapping, tag defaults, and strategy config without leaving the gateway page.</p>
               </div>
-              <input value={groupEditState.alias} onChange={(e) => setGroupEditState({ ...groupEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
-              <input value={groupEditState.name} onChange={(e) => setGroupEditState({ ...groupEditState, name: e.target.value })} className={inputCls} placeholder="Group name" />
-              <input value={groupEditState.matchTags} onChange={(e) => setGroupEditState({ ...groupEditState, matchTags: e.target.value })} className={inputCls} placeholder="Match tags (csv)" />
-              <input value={groupEditState.defaultTags} onChange={(e) => setGroupEditState({ ...groupEditState, defaultTags: e.target.value })} className={inputCls} placeholder="Default tags (csv)" />
-              <input value={groupEditState.description} onChange={(e) => setGroupEditState({ ...groupEditState, description: e.target.value })} className={`${inputCls} sm:col-span-2`} placeholder="Description" />
-              <select value={groupEditState.strategyType} onChange={(e) => setGroupEditState({ ...groupEditState, strategyType: e.target.value as GatewayRoutingGroupStrategy })} className={inputCls}>
+              <input aria-label="Alias" value={groupEditState.alias} onChange={(e) => setGroupEditState({ ...groupEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
+              <input aria-label="Group name" value={groupEditState.name} onChange={(e) => setGroupEditState({ ...groupEditState, name: e.target.value })} className={inputCls} placeholder="Group name" />
+              <input aria-label="Match tags (csv)" value={groupEditState.matchTags} onChange={(e) => setGroupEditState({ ...groupEditState, matchTags: e.target.value })} className={inputCls} placeholder="Match tags (csv)" />
+              <input aria-label="Default tags (csv)" value={groupEditState.defaultTags} onChange={(e) => setGroupEditState({ ...groupEditState, defaultTags: e.target.value })} className={inputCls} placeholder="Default tags (csv)" />
+              <input aria-label="Description" value={groupEditState.description} onChange={(e) => setGroupEditState({ ...groupEditState, description: e.target.value })} className={`${inputCls} sm:col-span-2`} placeholder="Description" />
+              <select aria-label="Strategy type" value={groupEditState.strategyType} onChange={(e) => setGroupEditState({ ...groupEditState, strategyType: e.target.value as GatewayRoutingGroupStrategy })} className={inputCls}>
                 <option value="manual">manual</option>
                 <option value="latency_optimized">latency_optimized</option>
                 <option value="round_robin">round_robin</option>
@@ -394,7 +394,7 @@ export function RoutesTab() {
                 <input type="checkbox" checked={groupEditState.isActive} onChange={(e) => setGroupEditState({ ...groupEditState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 Group active
               </label>
-              <textarea value={groupEditState.strategyConfigStr} onChange={(e) => { setGroupEditState({ ...groupEditState, strategyConfigStr: e.target.value }); setGroupEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"notes":"optional"}' />
+              <textarea aria-label="Strategy config" value={groupEditState.strategyConfigStr} onChange={(e) => { setGroupEditState({ ...groupEditState, strategyConfigStr: e.target.value }); setGroupEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"notes":"optional"}' />
               {groupEditError && <p className="text-xs text-red-500 sm:col-span-2">{groupEditError}</p>}
               <div className="sm:col-span-2 flex items-center gap-2">
                 <button onClick={() => void handleSaveGroupEdit()} disabled={savingGroupEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
@@ -481,12 +481,12 @@ export function RoutesTab() {
       <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4">
         <form onSubmit={handleCreateRoute} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-slate-500 dark:text-slate-400">Alias (route name) *</label>
-            <input type="text" placeholder="e.g. gpt-4o" value={newRouteAlias} onChange={(e) => setNewRouteAlias(e.target.value)} className={inputCls} required />
+            <label htmlFor="routestab-alias-route-name" className="text-xs text-slate-500 dark:text-slate-400">Alias (route name) *</label>
+            <input id="routestab-alias-route-name" type="text" placeholder="e.g. gpt-4o" value={newRouteAlias} onChange={(e) => setNewRouteAlias(e.target.value)} className={inputCls} required />
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs text-slate-500 dark:text-slate-400">Provider &amp; Model *</label>
-            <select
+            <label htmlFor="routestab-provider-amp-model" className="text-xs text-slate-500 dark:text-slate-400">Provider &amp; Model *</label>
+            <select id="routestab-provider-amp-model"
               className={inputCls}
               value={`${newRouteProvider}::${newRouteTargetModel}`}
               onChange={(e) => {
@@ -535,9 +535,9 @@ export function RoutesTab() {
               )}
             </select>
           </div>
-          <input type="text" placeholder="Base URL (optional)" value={newRouteBaseUrl} onChange={(e) => setNewRouteBaseUrl(e.target.value)} className={inputCls} />
-          <input type="text" placeholder="API key env var (e.g. OPENAI_API_KEY)" value={newRouteApiKeyEnvVar} onChange={(e) => setNewRouteApiKeyEnvVar(e.target.value)} className={inputCls} />
-          <select value={newRouteRoutingGroupId} onChange={(e) => setNewRouteRoutingGroupId(e.target.value)} className={inputCls}>
+          <input aria-label="Base URL (optional)" type="text" placeholder="Base URL (optional)" value={newRouteBaseUrl} onChange={(e) => setNewRouteBaseUrl(e.target.value)} className={inputCls} />
+          <input aria-label="API key env var (e.g. OPENAI_API_KEY)" type="text" placeholder="API key env var (e.g. OPENAI_API_KEY)" value={newRouteApiKeyEnvVar} onChange={(e) => setNewRouteApiKeyEnvVar(e.target.value)} className={inputCls} />
+          <select aria-label="New route routing group ID" value={newRouteRoutingGroupId} onChange={(e) => setNewRouteRoutingGroupId(e.target.value)} className={inputCls}>
             <option value="">No routing group</option>
             {routingGroups
               .filter((group) => group.alias === newRouteAlias.trim() || newRouteAlias.trim().length === 0)
@@ -548,10 +548,10 @@ export function RoutesTab() {
               ))}
           </select>
           <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
-            <label className="text-xs text-slate-500 dark:text-slate-400">
+            <label htmlFor="routestab-provider-config-json-optional-azure-depl" className="text-xs text-slate-500 dark:text-slate-400">
               Provider Config JSON <span className="text-slate-400">(optional — Azure: deployment_name/api_version; Bedrock: region; Vertex: project/location)</span>
             </label>
-            <textarea
+            <textarea id="routestab-provider-config-json-optional-azure-depl"
               placeholder='e.g. {"deployment_name": "my-gpt4o", "api_version": "2024-02-01"}'
               value={newRouteConfigStr}
               onChange={(e) => { setNewRouteConfigStr(e.target.value); setNewRouteConfigError('') }}
@@ -561,30 +561,30 @@ export function RoutesTab() {
             {newRouteConfigError && <p className="text-xs text-red-500">{newRouteConfigError}</p>}
           </div>
           <div className="flex items-center gap-2">
-            <input type="number" placeholder="Priority" value={newRoutePriority} onChange={(e) => setNewRoutePriority(e.target.value)} className={`w-24 ${inputCls}`} min={1} max={100} />
+            <input aria-label="Priority" type="number" placeholder="Priority" value={newRoutePriority} onChange={(e) => setNewRoutePriority(e.target.value)} className={`w-24 ${inputCls}`} min={1} max={100} />
           </div>
-          <input type="text" placeholder="Region (e.g. us-east-1)" value={newRouteRegion} onChange={(e) => setNewRouteRegion(e.target.value)} className={inputCls} />
-          <input type="text" placeholder="Required tags (csv)" value={newRouteRequiredTags} onChange={(e) => setNewRouteRequiredTags(e.target.value)} className={inputCls} />
-          <input type="text" placeholder="Excluded tags (csv)" value={newRouteExcludedTags} onChange={(e) => setNewRouteExcludedTags(e.target.value)} className={inputCls} />
+          <input aria-label="Region (e.g. us-east-1)" type="text" placeholder="Region (e.g. us-east-1)" value={newRouteRegion} onChange={(e) => setNewRouteRegion(e.target.value)} className={inputCls} />
+          <input aria-label="Required tags (csv)" type="text" placeholder="Required tags (csv)" value={newRouteRequiredTags} onChange={(e) => setNewRouteRequiredTags(e.target.value)} className={inputCls} />
+          <input aria-label="Excluded tags (csv)" type="text" placeholder="Excluded tags (csv)" value={newRouteExcludedTags} onChange={(e) => setNewRouteExcludedTags(e.target.value)} className={inputCls} />
           {/* Runtime controls row */}
           <div className="sm:col-span-2 lg:col-span-3 border-t border-indigo-100 dark:border-indigo-900 pt-3 mt-1">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">Runtime Controls</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Daily Cost Cap (USD)</label>
-                <input type="number" placeholder="e.g. 10.00" step="0.01" min="0" value={newRouteDailyCap} onChange={(e) => setNewRouteDailyCap(e.target.value)} className={inputCls} />
+                <label htmlFor="routestab-daily-cost-cap-usd" className="text-xs text-slate-500 dark:text-slate-400">Daily Cost Cap (USD)</label>
+                <input id="routestab-daily-cost-cap-usd" type="number" placeholder="e.g. 10.00" step="0.01" min="0" value={newRouteDailyCap} onChange={(e) => setNewRouteDailyCap(e.target.value)} className={inputCls} />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Monthly Cost Cap (USD)</label>
-                <input type="number" placeholder="e.g. 100.00" step="0.01" min="0" value={newRouteMonthlyCap} onChange={(e) => setNewRouteMonthlyCap(e.target.value)} className={inputCls} />
+                <label htmlFor="routestab-monthly-cost-cap-usd" className="text-xs text-slate-500 dark:text-slate-400">Monthly Cost Cap (USD)</label>
+                <input id="routestab-monthly-cost-cap-usd" type="number" placeholder="e.g. 100.00" step="0.01" min="0" value={newRouteMonthlyCap} onChange={(e) => setNewRouteMonthlyCap(e.target.value)} className={inputCls} />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Per-User RPM Limit</label>
-                <input type="number" placeholder="e.g. 60" min="1" value={newRoutePerUserRpm} onChange={(e) => setNewRoutePerUserRpm(e.target.value)} className={inputCls} />
+                <label htmlFor="routestab-per-user-rpm-limit" className="text-xs text-slate-500 dark:text-slate-400">Per-User RPM Limit</label>
+                <input id="routestab-per-user-rpm-limit" type="number" placeholder="e.g. 60" min="1" value={newRoutePerUserRpm} onChange={(e) => setNewRoutePerUserRpm(e.target.value)} className={inputCls} />
               </div>
               <div className="flex flex-col gap-1 sm:col-span-2">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Fallback Chain Aliases</label>
-                <input
+                <label htmlFor="routestab-fallback-chain-aliases" className="text-xs text-slate-500 dark:text-slate-400">Fallback Chain Aliases</label>
+                <input id="routestab-fallback-chain-aliases"
                   type="text"
                   placeholder="e.g. gpt-4o-mini, gpt-4.1-mini"
                   value={newRouteFallbackAliases}
@@ -596,8 +596,8 @@ export function RoutesTab() {
                 </p>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">On context-length error</label>
-                <input
+                <label htmlFor="routestab-on-context-length-error" className="text-xs text-slate-500 dark:text-slate-400">On context-length error</label>
+                <input id="routestab-on-context-length-error"
                   type="text"
                   placeholder="e.g. long-context alias"
                   value={newRouteContextFallback}
@@ -606,8 +606,8 @@ export function RoutesTab() {
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">On content-policy error</label>
-                <input
+                <label htmlFor="routestab-on-content-policy-error" className="text-xs text-slate-500 dark:text-slate-400">On content-policy error</label>
+                <input id="routestab-on-content-policy-error"
                   type="text"
                   placeholder="e.g. alternate-provider alias"
                   value={newRoutePolicyFallback}
@@ -619,8 +619,8 @@ export function RoutesTab() {
                 </p>
               </div>
               <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Mirror (shadow) alias</label>
-                <input
+                <label htmlFor="routestab-mirror-shadow-alias" className="text-xs text-slate-500 dark:text-slate-400">Mirror (shadow) alias</label>
+                <input id="routestab-mirror-shadow-alias"
                   type="text"
                   placeholder="e.g. candidate-model alias"
                   value={newRouteMirrorAlias}
@@ -629,8 +629,8 @@ export function RoutesTab() {
                 />
               </div>
               <div className="flex flex-col gap-1 lg:col-span-3">
-                <label className="text-xs text-slate-500 dark:text-slate-400">Mirror sample %</label>
-                <input
+                <label htmlFor="routestab-mirror-sample" className="text-xs text-slate-500 dark:text-slate-400">Mirror sample %</label>
+                <input id="routestab-mirror-sample"
                   type="number"
                   min="0"
                   max="100"
@@ -677,8 +677,8 @@ export function RoutesTab() {
               {newRouteContextCompiler && (
                 <div className="mt-2 flex flex-col gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 p-2">
                   <div className="flex flex-col gap-1">
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400">Compaction model (local)</label>
-                    <select className={inputCls} value={newRouteCompilerModel} onChange={(e) => setNewRouteCompilerModel(e.target.value)}>
+                    <label htmlFor="routestab-compaction-model-local" className="text-[11px] text-slate-500 dark:text-slate-400">Compaction model (local)</label>
+                    <select id="routestab-compaction-model-local" className={inputCls} value={newRouteCompilerModel} onChange={(e) => setNewRouteCompilerModel(e.target.value)}>
                       <option value="">— default —</option>
                       {pricing.filter((p) => ['ollama', 'vllm', 'local'].includes(p.provider)).map((m) => (
                         <option key={m.id} value={m.model}>{m.model}</option>
@@ -686,29 +686,29 @@ export function RoutesTab() {
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400">Reranker model</label>
-                    <select className={inputCls} value={newRouteRerankerModel} onChange={(e) => setNewRouteRerankerModel(e.target.value)}>
+                    <label htmlFor="routestab-reranker-model" className="text-[11px] text-slate-500 dark:text-slate-400">Reranker model</label>
+                    <select id="routestab-reranker-model" className={inputCls} value={newRouteRerankerModel} onChange={(e) => setNewRouteRerankerModel(e.target.value)}>
                       <option value="flashrank">flashrank (fast, default)</option>
                       <option value="bge-reranker-base">BGE reranker (quality)</option>
                       <option value="jina-tiny">jina tiny</option>
                     </select>
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400">Engage threshold (tokens · 0 = always)</label>
-                    <input type="number" min="0" value={newRouteCompilerThreshold} onChange={(e) => setNewRouteCompilerThreshold(e.target.value)} className={inputCls} />
+                    <label htmlFor="routestab-engage-threshold-tokens-0-always" className="text-[11px] text-slate-500 dark:text-slate-400">Engage threshold (tokens · 0 = always)</label>
+                    <input id="routestab-engage-threshold-tokens-0-always" type="number" min="0" value={newRouteCompilerThreshold} onChange={(e) => setNewRouteCompilerThreshold(e.target.value)} className={inputCls} />
                   </div>
                   <div className="flex items-center gap-2 border-t border-indigo-200 dark:border-indigo-800 pt-2">
                     <input id="tool-filter" type="checkbox" checked={newRouteToolFilter} onChange={(e) => setNewRouteToolFilter(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                     <label htmlFor="tool-filter" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer" title="Keep only the tools relevant to the request">Tool filtering</label>
                     {newRouteToolFilter && (
-                      <input type="number" min="1" value={newRouteToolK} onChange={(e) => setNewRouteToolK(e.target.value)} className={`w-16 ${inputCls}`} title="Keep top-k tools" />
+                      <input aria-label="Tool key" type="number" min="1" value={newRouteToolK} onChange={(e) => setNewRouteToolK(e.target.value)} className={`w-16 ${inputCls}`} title="Keep top-k tools" />
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <input id="skills" type="checkbox" checked={newRouteSkills} onChange={(e) => setNewRouteSkills(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                     <label htmlFor="skills" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer" title="Inject matched skill bodies from the registry">Skill injection</label>
                     {newRouteSkills && (
-                      <input type="number" min="1" value={newRouteSkillK} onChange={(e) => setNewRouteSkillK(e.target.value)} className={`w-16 ${inputCls}`} title="Max skills injected" />
+                      <input aria-label="Skill key" type="number" min="1" value={newRouteSkillK} onChange={(e) => setNewRouteSkillK(e.target.value)} className={`w-16 ${inputCls}`} title="Max skills injected" />
                     )}
                   </div>
                   <div className="flex items-center gap-2 border-t border-indigo-200 dark:border-indigo-800 pt-2">
@@ -724,19 +724,19 @@ export function RoutesTab() {
                   {newRouteCompress && (
                     <>
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-slate-500 dark:text-slate-400">Compression model</label>
-                        <select className={inputCls} value={newRouteCompressModel} onChange={(e) => setNewRouteCompressModel(e.target.value)}>
+                        <label htmlFor="routestab-compression-model" className="text-[11px] text-slate-500 dark:text-slate-400">Compression model</label>
+                        <select id="routestab-compression-model" className={inputCls} value={newRouteCompressModel} onChange={(e) => setNewRouteCompressModel(e.target.value)}>
                           <option value="bert-base-multilingual">bert-base-multilingual (fast, default)</option>
                           <option value="xlm-roberta-large">xlm-roberta-large (quality)</option>
                         </select>
                       </div>
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-slate-500 dark:text-slate-400">Keep rate (0.1–1.0 · lower = more aggressive)</label>
-                        <input type="number" min="0.1" max="1" step="0.05" value={newRouteCompressRate} onChange={(e) => setNewRouteCompressRate(e.target.value)} className={inputCls} />
+                        <label htmlFor="routestab-keep-rate-0-1-1-0-lower-more-aggressive" className="text-[11px] text-slate-500 dark:text-slate-400">Keep rate (0.1–1.0 · lower = more aggressive)</label>
+                        <input id="routestab-keep-rate-0-1-1-0-lower-more-aggressive" type="number" min="0.1" max="1" step="0.05" value={newRouteCompressRate} onChange={(e) => setNewRouteCompressRate(e.target.value)} className={inputCls} />
                       </div>
                       <div className="flex flex-col gap-1">
-                        <label className="text-[11px] text-slate-500 dark:text-slate-400">Compress when</label>
-                        <select className={inputCls} value={newRouteCompressWhen} onChange={(e) => setNewRouteCompressWhen(e.target.value)}>
+                        <label htmlFor="routestab-compress-when" className="text-[11px] text-slate-500 dark:text-slate-400">Compress when</label>
+                        <select id="routestab-compress-when" className={inputCls} value={newRouteCompressWhen} onChange={(e) => setNewRouteCompressWhen(e.target.value)}>
                           <option value="over_budget">only over token budget</option>
                           <option value="over_pct">over a % of the budget</option>
                           <option value="always">always</option>
@@ -744,8 +744,8 @@ export function RoutesTab() {
                       </div>
                       {newRouteCompressWhen === 'over_pct' && (
                         <div className="flex flex-col gap-1">
-                          <label className="text-[11px] text-slate-500 dark:text-slate-400">Budget fraction to trigger (e.g. 0.8)</label>
-                          <input type="number" min="0.1" max="1" step="0.05" value={newRouteCompressPct} onChange={(e) => setNewRouteCompressPct(e.target.value)} className={inputCls} />
+                          <label htmlFor="routestab-budget-fraction-to-trigger-e-g-0-8" className="text-[11px] text-slate-500 dark:text-slate-400">Budget fraction to trigger (e.g. 0.8)</label>
+                          <input id="routestab-budget-fraction-to-trigger-e-g-0-8" type="number" min="0.1" max="1" step="0.05" value={newRouteCompressPct} onChange={(e) => setNewRouteCompressPct(e.target.value)} className={inputCls} />
                         </div>
                       )}
                     </>
@@ -767,8 +767,8 @@ export function RoutesTab() {
             </div>
             {newRouteIntelligent && (
               <div className="mt-2 flex flex-col gap-1">
-                <label className="text-[11px] text-slate-500 dark:text-slate-400">Routing config (JSON) — tiers, matrix, classifier_mode, llm_model, reasoning_effort, on_failure</label>
-                <textarea
+                <label htmlFor="routestab-routing-config-json-tiers-matrix-classif" className="text-[11px] text-slate-500 dark:text-slate-400">Routing config (JSON) — tiers, matrix, classifier_mode, llm_model, reasoning_effort, on_failure</label>
+                <textarea id="routestab-routing-config-json-tiers-matrix-classif"
                   rows={12}
                   value={newRouteRoutingConfigStr}
                   onChange={(e) => { setNewRouteRoutingConfigStr(e.target.value); setNewRouteRoutingError('') }}
@@ -794,9 +794,9 @@ export function RoutesTab() {
             <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit route configuration</p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Adjust provider target, routing group assignment, runtime caps, fallback aliases, and JSON config in place.</p>
           </div>
-          <input value={routeEditState.alias} onChange={(e) => setRouteEditState({ ...routeEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
-          <input value={routeEditState.targetModel} onChange={(e) => setRouteEditState({ ...routeEditState, targetModel: e.target.value })} className={inputCls} placeholder="Target model" />
-          <select value={routeEditState.routingGroupId} onChange={(e) => setRouteEditState({ ...routeEditState, routingGroupId: e.target.value })} className={inputCls}>
+          <input aria-label="Alias" value={routeEditState.alias} onChange={(e) => setRouteEditState({ ...routeEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
+          <input aria-label="Target model" value={routeEditState.targetModel} onChange={(e) => setRouteEditState({ ...routeEditState, targetModel: e.target.value })} className={inputCls} placeholder="Target model" />
+          <select aria-label="Routing group ID" value={routeEditState.routingGroupId} onChange={(e) => setRouteEditState({ ...routeEditState, routingGroupId: e.target.value })} className={inputCls}>
             <option value="">No routing group</option>
             {routingGroups
               .filter((group) => group.alias === routeEditState.alias.trim() || routeEditState.alias.trim().length === 0)
@@ -806,22 +806,22 @@ export function RoutesTab() {
                 </option>
               ))}
           </select>
-          <input value={routeEditState.baseUrl} onChange={(e) => setRouteEditState({ ...routeEditState, baseUrl: e.target.value })} className={inputCls} placeholder="Base URL" />
-          <input value={routeEditState.apiKeyEnvVar} onChange={(e) => setRouteEditState({ ...routeEditState, apiKeyEnvVar: e.target.value })} className={inputCls} placeholder="API key env var" />
-          <input value={routeEditState.priority} onChange={(e) => setRouteEditState({ ...routeEditState, priority: e.target.value })} className={inputCls} placeholder="Priority" />
-          <input value={routeEditState.region} onChange={(e) => setRouteEditState({ ...routeEditState, region: e.target.value })} className={inputCls} placeholder="Region" />
-          <input value={routeEditState.requiredTags} onChange={(e) => setRouteEditState({ ...routeEditState, requiredTags: e.target.value })} className={inputCls} placeholder="Required tags (csv)" />
-          <input value={routeEditState.excludedTags} onChange={(e) => setRouteEditState({ ...routeEditState, excludedTags: e.target.value })} className={inputCls} placeholder="Excluded tags (csv)" />
-          <input value={routeEditState.dailyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, dailyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Daily cap USD" />
-          <input value={routeEditState.monthlyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, monthlyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Monthly cap USD" />
-          <input value={routeEditState.perUserRpmLimit} onChange={(e) => setRouteEditState({ ...routeEditState, perUserRpmLimit: e.target.value })} className={inputCls} placeholder="Per-user RPM" />
-          <input value={routeEditState.fallbackAliases} onChange={(e) => setRouteEditState({ ...routeEditState, fallbackAliases: e.target.value })} className={inputCls} placeholder="Fallback aliases (csv)" />
-          <input value={routeEditState.contextWindowFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contextWindowFallback: e.target.value })} className={inputCls} placeholder="On context-length error → alias" />
-          <input value={routeEditState.contentPolicyFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contentPolicyFallback: e.target.value })} className={inputCls} placeholder="On content-policy error → alias" />
-          <input value={routeEditState.mirrorAlias} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorAlias: e.target.value })} className={inputCls} placeholder="Mirror (shadow) alias" />
-          <input type="number" min="0" max="100" step="0.1" value={routeEditState.mirrorSamplePct} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorSamplePct: e.target.value })} className={inputCls} placeholder="Mirror sample %" />
-          <textarea value={routeEditState.routeConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routeConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Provider config JSON" />
-          <textarea value={routeEditState.routingConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routingConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[120px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Routing config JSON" />
+          <input aria-label="Base URL" value={routeEditState.baseUrl} onChange={(e) => setRouteEditState({ ...routeEditState, baseUrl: e.target.value })} className={inputCls} placeholder="Base URL" />
+          <input aria-label="API key env var" value={routeEditState.apiKeyEnvVar} onChange={(e) => setRouteEditState({ ...routeEditState, apiKeyEnvVar: e.target.value })} className={inputCls} placeholder="API key env var" />
+          <input aria-label="Priority" value={routeEditState.priority} onChange={(e) => setRouteEditState({ ...routeEditState, priority: e.target.value })} className={inputCls} placeholder="Priority" />
+          <input aria-label="Region" value={routeEditState.region} onChange={(e) => setRouteEditState({ ...routeEditState, region: e.target.value })} className={inputCls} placeholder="Region" />
+          <input aria-label="Required tags (csv)" value={routeEditState.requiredTags} onChange={(e) => setRouteEditState({ ...routeEditState, requiredTags: e.target.value })} className={inputCls} placeholder="Required tags (csv)" />
+          <input aria-label="Excluded tags (csv)" value={routeEditState.excludedTags} onChange={(e) => setRouteEditState({ ...routeEditState, excludedTags: e.target.value })} className={inputCls} placeholder="Excluded tags (csv)" />
+          <input aria-label="Daily cap USD" value={routeEditState.dailyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, dailyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Daily cap USD" />
+          <input aria-label="Monthly cap USD" value={routeEditState.monthlyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, monthlyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Monthly cap USD" />
+          <input aria-label="Per-user RPM" value={routeEditState.perUserRpmLimit} onChange={(e) => setRouteEditState({ ...routeEditState, perUserRpmLimit: e.target.value })} className={inputCls} placeholder="Per-user RPM" />
+          <input aria-label="Fallback aliases (csv)" value={routeEditState.fallbackAliases} onChange={(e) => setRouteEditState({ ...routeEditState, fallbackAliases: e.target.value })} className={inputCls} placeholder="Fallback aliases (csv)" />
+          <input aria-label="On context-length error → alias" value={routeEditState.contextWindowFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contextWindowFallback: e.target.value })} className={inputCls} placeholder="On context-length error → alias" />
+          <input aria-label="On content-policy error → alias" value={routeEditState.contentPolicyFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contentPolicyFallback: e.target.value })} className={inputCls} placeholder="On content-policy error → alias" />
+          <input aria-label="Mirror (shadow) alias" value={routeEditState.mirrorAlias} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorAlias: e.target.value })} className={inputCls} placeholder="Mirror (shadow) alias" />
+          <input aria-label="Mirror sample %" type="number" min="0" max="100" step="0.1" value={routeEditState.mirrorSamplePct} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorSamplePct: e.target.value })} className={inputCls} placeholder="Mirror sample %" />
+          <textarea aria-label="Provider config JSON" value={routeEditState.routeConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routeConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Provider config JSON" />
+          <textarea aria-label="Routing config JSON" value={routeEditState.routingConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routingConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[120px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Routing config JSON" />
           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={routeEditState.piiRedactionEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, piiRedactionEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             PII redaction

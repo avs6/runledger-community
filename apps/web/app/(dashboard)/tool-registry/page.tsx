@@ -387,12 +387,12 @@ export default function ToolGovernancePage() {
       </div>
 
       {/* ── Tab Bar ── */}
-      <div className="flex gap-0.5 rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-slate-100/80 dark:bg-slate-800/50 p-0.5">
+      <div className="flex gap-0.5 overflow-x-auto rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-slate-100/80 dark:bg-slate-800/50 p-0.5">
         {tabDefs.map((t) => (
           <button
             key={t.id}
             onClick={() => changeTab(t.id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
               tab === t.id
                 ? 'bg-white dark:bg-slate-900 text-cyan-700 dark:text-cyan-300 shadow-sm border border-cyan-500/20'
                 : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
@@ -422,18 +422,18 @@ export default function ToolGovernancePage() {
               <h3 className="text-xs font-bold text-cyan-700 dark:text-cyan-300">{editingToolName ? `Edit ${editingToolName}` : 'Register a runtime tool'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Tool name *</label>
-                  <input value={registryForm.tool_name} onChange={(e) => setRegistryForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} disabled={Boolean(editingToolName)} required />
+                  <label htmlFor="tool-registry-tool-name" className="text-[10px] font-medium text-slate-500">Tool name *</label>
+                  <input id="tool-registry-tool-name" value={registryForm.tool_name} onChange={(e) => setRegistryForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} disabled={Boolean(editingToolName)} required />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Policy</label>
-                  <select value={registryForm.policy} onChange={(e) => setRegistryForm((p) => ({ ...p, policy: e.target.value }))} className={inputCls}>
+                  <label htmlFor="tool-registry-policy" className="text-[10px] font-medium text-slate-500">Policy</label>
+                  <select id="tool-registry-policy" value={registryForm.policy} onChange={(e) => setRegistryForm((p) => ({ ...p, policy: e.target.value }))} className={inputCls}>
                     <option value="audit">audit</option><option value="allow">allow</option><option value="require_approval">require_approval</option><option value="block">block</option>
                   </select>
                 </div>
                 <div className="md:col-span-2 flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Description</label>
-                  <input value={registryForm.description} onChange={(e) => setRegistryForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="What this tool does" />
+                  <label htmlFor="tool-registry-description" className="text-[10px] font-medium text-slate-500">Description</label>
+                  <input id="tool-registry-description" value={registryForm.description} onChange={(e) => setRegistryForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="What this tool does" />
                 </div>
               </div>
               <p className="text-[11px] text-slate-500">Enforced everywhere: gateway <code>tools[]</code> and <code>tool_calls</code>, governed MCP calls, <code>/tools/check</code> and <code>/policies/check</code>. Saved as the managed policy <code>registry:&lt;tool&gt;</code> (priority 50).</p>
@@ -505,13 +505,13 @@ export default function ToolGovernancePage() {
             <form onSubmit={handleSaveSearch} className="rounded-xl border border-violet-500/20 bg-violet-500/5 dark:bg-violet-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-violet-700 dark:text-violet-300">{editingSearchId ? 'Edit provider' : 'Create search provider'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
-                <input value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
-                <input value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
-                <input value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
-                <input value={searchForm.auth_type} onChange={(e) => setSearchForm((p) => ({ ...p, auth_type: e.target.value }))} className={inputCls} placeholder="Auth type" />
-                <input value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
-                <input value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
-                <div className="md:col-span-2"><input value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></div>
+                <input aria-label="Provider name" value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
+                <input aria-label="Tool type" value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
+                <input aria-label="Endpoint URL" value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                <input aria-label="Auth type" value={searchForm.auth_type} onChange={(e) => setSearchForm((p) => ({ ...p, auth_type: e.target.value }))} className={inputCls} placeholder="Auth type" />
+                <input aria-label="Rate limit RPM" value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
+                <input aria-label="Cost per query" value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
+                <div className="md:col-span-2"><input aria-label="Description" value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></div>
               </div>
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={searchForm.is_active} onChange={(e) => setSearchForm((p) => ({ ...p, is_active: e.target.checked }))} /> Active
@@ -556,8 +556,8 @@ export default function ToolGovernancePage() {
                       </td>
                       <td className="px-3 py-1.5">
                         <div className="flex justify-end gap-1">
-                          <button onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil className="h-3 w-3" /></button>
-                          <button onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 className="h-3 w-3" /></button>
+                          <button aria-label="Edit" onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+                          <button aria-label="Delete" onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                         </div>
                       </td>
                     </tr>
@@ -589,64 +589,64 @@ export default function ToolGovernancePage() {
               </h3>
               <div className="grid gap-2 md:grid-cols-3">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Name *</label>
-                  <input value={policyForm.name} onChange={(e) => setPolicyForm((p) => ({ ...p, name: e.target.value }))} required className={inputCls} />
+                  <label htmlFor="tool-registry-name" className="text-[10px] font-medium text-slate-500">Name *</label>
+                  <input id="tool-registry-name" value={policyForm.name} onChange={(e) => setPolicyForm((p) => ({ ...p, name: e.target.value }))} required className={inputCls} />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Target Tool *</label>
+                  <label htmlFor="tool-registry-target-tool" className="text-[10px] font-medium text-slate-500">Target Tool *</label>
                   {toolOptions.length > 0 ? (
-                    <select value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} required>
+                    <select id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} required>
                       <option value="">-- Pick --</option><option value="*">* (All)</option>
                       {toolOptions.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
-                  ) : <input value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
+                  ) : <input aria-label="Tool name" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Action *</label>
-                  <select value={policyForm.action} onChange={(e) => setPolicyForm((p) => ({ ...p, action: e.target.value }))} className={inputCls}>
+                  <label htmlFor="tool-registry-action" className="text-[10px] font-medium text-slate-500">Action *</label>
+                  <select id="tool-registry-action" value={policyForm.action} onChange={(e) => setPolicyForm((p) => ({ ...p, action: e.target.value }))} className={inputCls}>
                     <option value="block">block</option><option value="require_approval">require_approval</option><option value="audit">audit</option><option value="allow">allow</option>
                   </select>
                 </div>
               </div>
               <div className="grid gap-2 md:grid-cols-3">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Scope Type</label>
-                  <select value={policyForm.scope_type} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_type: e.target.value, scope_id: '' }))} className={inputCls}>
+                  <label htmlFor="tool-registry-scope-type" className="text-[10px] font-medium text-slate-500">Scope Type</label>
+                  <select id="tool-registry-scope-type" value={policyForm.scope_type} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_type: e.target.value, scope_id: '' }))} className={inputCls}>
                     <option value="workspace">workspace</option><option value="access_group">access_group</option><option value="api_key">api_key</option><option value="mcp_server">mcp_server</option><option value="search_tool">search_tool</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Scope Target</label>
+                  <label htmlFor="tool-registry-scope-target" className="text-[10px] font-medium text-slate-500">Scope Target</label>
                   {policyForm.scope_type === 'access_group' ? (
-                    <select value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- All --</option>{accessGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+                    <select id="tool-registry-scope-target" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- All --</option>{accessGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
                   ) : policyForm.scope_type === 'search_tool' ? (
-                    <select value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- Any --</option>{searchToolsList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+                    <select aria-label="Scope ID" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- Any --</option>{searchToolsList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
                   ) : policyForm.scope_type === 'mcp_server' ? (
-                    <select value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} required><option value="">-- Pick server --</option>{Array.from(new Map(discoveredTools.map((t) => [t.server_id, t.server_name])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                    <select aria-label="Scope ID" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} required><option value="">-- Pick server --</option>{Array.from(new Map(discoveredTools.map((t) => [t.server_id, t.server_name])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                   ) : policyForm.scope_type === 'workspace' ? (
                     <input value="" disabled className={inputCls} placeholder="Whole workspace" aria-label="Scope target (whole workspace)" />
-                  ) : <input value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} placeholder="API key id" required />}
+                  ) : <input aria-label="API key id" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} placeholder="API key id" required />}
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Priority</label>
-                  <input type="number" value={policyForm.priority} onChange={(e) => setPolicyForm((p) => ({ ...p, priority: Number(e.target.value) }))} className={inputCls} />
+                  <label htmlFor="tool-registry-priority" className="text-[10px] font-medium text-slate-500">Priority</label>
+                  <input id="tool-registry-priority" type="number" value={policyForm.priority} onChange={(e) => setPolicyForm((p) => ({ ...p, priority: Number(e.target.value) }))} className={inputCls} />
                 </div>
               </div>
               <div className="grid gap-2 md:grid-cols-2">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Condition Type</label>
-                  <select value={policyForm.condition_type} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_type: e.target.value }))} className={inputCls}>
+                  <label htmlFor="tool-registry-condition-type" className="text-[10px] font-medium text-slate-500">Condition Type</label>
+                  <select id="tool-registry-condition-type" value={policyForm.condition_type} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_type: e.target.value }))} className={inputCls}>
                     <option value="all">all</option><option value="risk_score_gte">risk_score_gte</option><option value="tool_type">tool_type</option><option value="end_user">end_user</option><option value="feature_tag">feature_tag</option><option value="context_equals">context_equals</option><option value="argument_contains">argument_contains</option><option value="mcp_server">mcp_server</option>
                   </select>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[10px] font-medium text-slate-500">Description</label>
-                  <input value={policyForm.description} onChange={(e) => setPolicyForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Why this rule exists" />
+                  <label htmlFor="tool-registry-description-2" className="text-[10px] font-medium text-slate-500">Description</label>
+                  <input id="tool-registry-description-2" value={policyForm.description} onChange={(e) => setPolicyForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Why this rule exists" />
                 </div>
               </div>
               <div className="flex flex-col gap-0.5">
-                <label className="text-[10px] font-medium text-slate-500">Condition Config (JSON)</label>
-                <textarea value={policyForm.condition_config_text} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_config_text: e.target.value }))} className={`${inputCls} min-h-16 font-mono`} />
+                <label htmlFor="tool-registry-condition-config-json" className="text-[10px] font-medium text-slate-500">Condition Config (JSON)</label>
+                <textarea id="tool-registry-condition-config-json" value={policyForm.condition_config_text} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_config_text: e.target.value }))} className={`${inputCls} min-h-16 font-mono`} />
               </div>
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={policyForm.is_active} onChange={(e) => setPolicyForm((p) => ({ ...p, is_active: e.target.checked }))} /> Active
@@ -710,12 +710,12 @@ export default function ToolGovernancePage() {
               <form onSubmit={handleSimulate} className="space-y-2">
                 <div className="grid gap-2 grid-cols-2">
                   <div className="flex flex-col gap-0.5">
-                    <label className="text-[10px] font-medium text-slate-500">Tool Name</label>
-                    <input value={simToolName} onChange={(e) => setSimToolName(e.target.value)} className={inputCls} />
+                    <label htmlFor="tool-registry-tool-name-2" className="text-[10px] font-medium text-slate-500">Tool Name</label>
+                    <input id="tool-registry-tool-name-2" value={simToolName} onChange={(e) => setSimToolName(e.target.value)} className={inputCls} />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <label className="text-[10px] font-medium text-slate-500">Risk Score (0-100)</label>
-                    <input type="number" min={0} max={100} value={simRiskScore} onChange={(e) => setSimRiskScore(Number(e.target.value))} className={inputCls} />
+                    <label htmlFor="tool-registry-risk-score-0-100" className="text-[10px] font-medium text-slate-500">Risk Score (0-100)</label>
+                    <input id="tool-registry-risk-score-0-100" type="number" min={0} max={100} value={simRiskScore} onChange={(e) => setSimRiskScore(Number(e.target.value))} className={inputCls} />
                   </div>
                 </div>
                 <button type="submit" disabled={simulating} className="rounded-lg bg-cyan-600 px-3 py-1.5 text-[10px] font-bold text-white hover:bg-cyan-500 disabled:opacity-50">
@@ -740,7 +740,7 @@ export default function ToolGovernancePage() {
               <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Active Rules ({policies.length})
               </h3>
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-50/60 dark:bg-slate-800/40 text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200/60 dark:border-slate-700/60">
                     <tr>
@@ -763,8 +763,8 @@ export default function ToolGovernancePage() {
                         </td>
                         <td className="py-1.5 px-2">
                           <div className="flex justify-end gap-1">
-                            <button onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10"><Pencil className="h-3 w-3" /></button>
-                            <button onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 className="h-3 w-3" /></button>
+                            <button aria-label="Edit" onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label="Delete" onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                           </div>
                         </td>
                       </tr>
@@ -826,7 +826,7 @@ export default function ToolGovernancePage() {
             </div>
           </div>
 
-          <div className="flex gap-0.5 rounded-lg bg-slate-100/80 dark:bg-slate-800/50 p-0.5">
+          <div className="flex gap-0.5 overflow-x-auto rounded-lg bg-slate-100/80 dark:bg-slate-800/50 p-0.5">
             {([
               { id: 'single' as const, label: 'Single Check', icon: Shield },
               { id: 'report' as const, label: 'Report', icon: FileText },
@@ -834,7 +834,7 @@ export default function ToolGovernancePage() {
               <button
                 key={t.id}
                 onClick={() => { setDryRunSub(t.id); if (t.id === 'report' && !report) void loadReport() }}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                   dryRunSub === t.id ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'
                 }`}
               >

@@ -36,7 +36,7 @@ export function BenchmarkPanel({ apiKey }: { apiKey: string }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select value={days} onChange={(e) => setDays(e.target.value)} className={inputCls}>
+          <select aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} className={inputCls}>
             <option value="1">Last 24h</option>
             <option value="7">Last 7d</option>
             <option value="30">Last 30d</option>

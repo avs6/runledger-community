@@ -177,7 +177,7 @@ export default function OptimizationPage() {
     <div className="space-y-3">
       {dialog}
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/25">
             <Lightbulb className="h-5 w-5 text-white" />
@@ -187,7 +187,7 @@ export default function OptimizationPage() {
             <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Flywheel recommendations learned from your runs, cost and quality, applied to gateway routes with audit and rollback; plus what-if simulations priced from real pricing rows.</p>
           </div>
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { label: 'Gateway', href: '/gateway' },
             { label: 'Eval Studio', href: '/evaluation' },
@@ -217,13 +217,13 @@ export default function OptimizationPage() {
       </div>
 
       {/* ── Tab bar ─────────────────────────────────────── */}
-      <div className="flex gap-0.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
+      <div className="flex gap-0.5 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-0.5">
         {([
           { id: 'opportunities' as ViewTab, label: 'Opportunities', icon: <Lightbulb className="h-3.5 w-3.5" />, count: opps.length },
           { id: 'simulator' as ViewTab, label: 'Simulator', icon: <FlaskConical className="h-3.5 w-3.5" /> },
         ]).map((t) => (
           <button key={t.id} onClick={() => handleTabChange(t.id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
               tab === t.id ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
             }`}>
             {t.icon}{t.label}
@@ -315,29 +315,29 @@ export default function OptimizationPage() {
             </div>
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Current model</label>
-                <select value={currentModel} onChange={e => setCurrentModel(e.target.value)} className={inputCls}>
+                <label htmlFor="optimization-opportunities-current-model" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Current model</label>
+                <select id="optimization-opportunities-current-model" value={currentModel} onChange={e => setCurrentModel(e.target.value)} className={inputCls}>
                   <option value="">Any (all models)</option>
                   {targets.map(m => <option key={`c-${m}`} value={m}>{m}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Proposed model *</label>
-                <select value={proposedModel} onChange={e => setProposedModel(e.target.value)} className={inputCls}>
+                <label htmlFor="optimization-opportunities-proposed-model" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Proposed model *</label>
+                <select id="optimization-opportunities-proposed-model" value={proposedModel} onChange={e => setProposedModel(e.target.value)} className={inputCls}>
                   <option value="">No change</option>
                   {targets.map(m => <option key={`p-${m}`} value={m}>{m}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Intent filter</label>
-                <select value={intent} onChange={e => setIntent(e.target.value)} className={inputCls}>
+                <label htmlFor="optimization-opportunities-intent-filter" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Intent filter</label>
+                <select id="optimization-opportunities-intent-filter" value={intent} onChange={e => setIntent(e.target.value)} className={inputCls}>
                   <option value="">All intents</option>
                   {INTENTS.filter(Boolean).map(i => <option key={i} value={i}>{i}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Time range</label>
-                <select value={simRange} onChange={e => setSimRange(e.target.value)} className={inputCls}>
+                <label htmlFor="optimization-opportunities-time-range" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Time range</label>
+                <select id="optimization-opportunities-time-range" value={simRange} onChange={e => setSimRange(e.target.value)} className={inputCls}>
                   {RANGES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
               </div>
@@ -404,7 +404,7 @@ export default function OptimizationPage() {
               {simResult.impacts.length > 0 && (
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 p-4">
                   <div className="flex items-center gap-2 mb-2"><BarChart3 className="h-4 w-4 text-emerald-600" /><h3 className="text-xs font-bold text-slate-800 dark:text-white">Impact Breakdown</h3></div>
-                  <div className="overflow-x-auto">
+                  <div role="region" aria-label="Impact Breakdown (scrollable)" tabIndex={0} className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-500">

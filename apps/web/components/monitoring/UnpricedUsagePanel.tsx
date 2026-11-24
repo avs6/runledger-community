@@ -73,7 +73,7 @@ export default function UnpricedUsagePanel({
       <p className="mb-2 text-[11px] text-amber-700 dark:text-amber-300">
         Their cost is missing from spend, budgets and chargeback. Add pricing for these models below; existing calls are priced on the next enrichment run.
       </p>
-      <div className="overflow-x-auto">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr>

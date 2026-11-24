@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Activity, BarChart3, Building2, Check, Cpu, FileCheck, FileSpreadsheet, FolderOpen, KeyRound, Layers, Network, Pencil, Plus, Radio, Receipt, Shield, Trash2, UserPlus, Users, Wallet, X } from 'lucide-react'
 import { getOrgFinance, getOrgRuntime, getOrgObserve, getOrgGovernance } from '@/lib/api'
 import type { OrgFinanceSummary, OrgRuntimeSummary, OrgObserveSummary, OrgGovernanceSummary } from '@/types/api'
+import { focusOnMount } from '@/lib/focus'
 
 interface OrgProfile {
   id: string
@@ -344,8 +345,8 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
 
           <form onSubmit={handleSaveProfile} className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Organization Name</label>
-              <input
+              <label htmlFor="orgtab-organization-name" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Organization Name</label>
+              <input id="orgtab-organization-name"
                 className={inputCls + ' w-full'}
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
@@ -895,7 +896,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         </div>
 
         <form onSubmit={handleCreateWorkspace} className="mt-3 flex gap-2">
-          <input
+          <input aria-label="New workspace name"
             className={inputCls + ' flex-1'}
             value={newWsName}
             onChange={(e) => setNewWsName(e.target.value)}
@@ -962,7 +963,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                             <option value="org_billing_admin">Billing Admin</option>
                             <option value="org_auditor">Auditor</option>
                           </select>
-                          <button
+                          <button aria-label="Save"
                             onClick={() => {
                               const sel = document.getElementById(`role-select-${m.user_id}`) as HTMLSelectElement
                               handleSaveMemberRole(m.user_id, sel.value as OrgMember['role'])
@@ -970,10 +971,10 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                             disabled={savingMemberRole}
                             className="p-1 rounded text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 disabled:opacity-50"
                           >
-                            <Check className="h-3.5 w-3.5" />
+                            <Check aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
-                          <button onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
-                            <X className="h-3.5 w-3.5" />
+                          <button aria-label="Cancel" onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <X aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ) : (
@@ -1052,9 +1053,9 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                 onChange={(e) => setMemberForm((f) => ({ ...f, email: e.target.value }))}
                 placeholder="Email address *"
                 className={inputCls + ' w-full'}
-                required autoFocus
+                required ref={focusOnMount} aria-label="Email address"
               />
-              <input
+              <input aria-label="Full name (optional)"
                 value={memberForm.full_name}
                 onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
                 placeholder="Full name (optional)"
@@ -1077,7 +1078,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                 New accounts: mark email verified (use when SMTP is not configured)
               </label>
               <div className="flex gap-2">
-                <select
+                <select aria-label="Role"
                   value={memberForm.role}
                   onChange={(e) => setMemberForm((f) => ({ ...f, role: e.target.value as OrgMember['role'] }))}
                   className={inputCls + ' flex-1'}

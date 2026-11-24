@@ -236,7 +236,7 @@ export default function DataCapturePage() {
       {dialog}
       {/* Hero header */}
       <div className="rounded-2xl border border-slate-200 bg-white/90 p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 ring-1 ring-emerald-200 dark:bg-emerald-500/20 dark:ring-emerald-400/30">
               <Database className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -263,7 +263,7 @@ export default function DataCapturePage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
+      <div className="flex overflow-x-auto gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
         {[
           { key: 'global' as Tab, label: 'Global Policy', icon: Shield },
           { key: 'scoped' as Tab, label: 'Scoped Overrides', icon: Eye },
@@ -272,7 +272,7 @@ export default function DataCapturePage() {
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
               tab === key
                 ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
                 : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
@@ -294,7 +294,7 @@ export default function DataCapturePage() {
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[200px]">
-                <select value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
+                <select aria-label="Privacy mode" value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
                   <option value="METADATA_ONLY">METADATA_ONLY</option>
                   <option value="ERRORS_ONLY">ERRORS_ONLY</option>
                   <option value="SAMPLED">SAMPLED</option>
@@ -303,8 +303,8 @@ export default function DataCapturePage() {
               </div>
               {privacyMode === 'SAMPLED' && (
                 <div className="w-24">
-                  <label className="mb-1 block text-[10px] text-slate-500">Sample %</label>
-                  <input type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
+                  <label htmlFor="data-capture-sample" className="mb-1 block text-[10px] text-slate-500">Sample %</label>
+                  <input id="data-capture-sample" type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
                 </div>
               )}
               <button type="submit" disabled={savingPrivacy} className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50">
@@ -429,7 +429,7 @@ export default function DataCapturePage() {
           ) : scopes.length === 0 ? (
             <p className="text-xs text-slate-400">No scoped overrides. The global policy applies everywhere.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -454,11 +454,11 @@ export default function DataCapturePage() {
                       <td className="px-3 py-2 text-slate-500">{sampledRatePct(scope.sampled_rate)}</td>
                       <td className="px-3 py-2">
                         <div className="flex justify-end gap-1">
-                          <button onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
-                            <Pencil className="h-3 w-3" />
+                          <button aria-label="Edit" onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                            <Pencil aria-hidden="true" className="h-3 w-3" />
                           </button>
-                          <button onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
-                            <Trash2 className="h-3 w-3" />
+                          <button aria-label="Delete" onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
+                            <Trash2 aria-hidden="true" className="h-3 w-3" />
                           </button>
                         </div>
                       </td>
@@ -480,7 +480,7 @@ export default function DataCapturePage() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Test PII Redaction</p>
             </div>
             <p className="mb-2 text-[11px] text-slate-500">Paste sample text to see how RunLedger detects and redacts personally identifiable information.</p>
-            <textarea
+            <textarea aria-label="Sample text to test redaction"
               value={piiText}
               onChange={(e) => setPiiText(e.target.value)}
               rows={3}
@@ -518,7 +518,7 @@ export default function DataCapturePage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <p className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">Redacted Output</p>
-                <pre className="overflow-x-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200">{piiResult.redacted_text}</pre>
+                <pre tabIndex={0} className="overflow-x-auto rounded-lg bg-slate-50 p-3 text-xs text-slate-800 dark:bg-slate-800 dark:text-slate-200">{piiResult.redacted_text}</pre>
               </div>
             </div>
           )}

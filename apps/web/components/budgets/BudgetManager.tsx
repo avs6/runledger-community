@@ -9,6 +9,7 @@ import BudgetNotificationsPanel from './BudgetNotificationsPanel'
 import BudgetOverridesPanel from './BudgetOverridesPanel'
 import CreateBudgetModal from './CreateBudgetModal'
 import RunawayHoldsPanel from './RunawayHoldsPanel'
+import { tabPanelProps, tabProps } from '@/components/ui/tablist'
 
 interface Props {
   initialItems: Budget[]
@@ -131,13 +132,12 @@ export default function BudgetManager({
 
       {/* Tab bar */}
       <div className="rounded-lg bg-slate-100 p-1 dark:bg-slate-800/80">
-        <nav className="flex gap-1" role="tablist" aria-label="Budget sections">
+        <div className="flex flex-wrap gap-1" role="tablist" aria-label="Budget sections">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
+              {...tabProps('budgets', tab.id, activeTab === tab.id)}
               onClick={() => setActiveTab(tab.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === tab.id
@@ -148,9 +148,10 @@ export default function BudgetManager({
               {tab.label}
             </button>
           ))}
-        </nav>
+        </div>
       </div>
 
+      <div {...tabPanelProps('budgets', activeTab ?? 'policies')} className="focus:outline-none">
       {activeTab === 'policies' && (
         <BudgetList
           items={scopedItems}
@@ -171,6 +172,7 @@ export default function BudgetManager({
       {activeTab === 'notifications' && (
         <BudgetNotificationsPanel initialItems={notifications} apiKey={apiKey} />
       )}
+      </div>
 
       {showCreate && (
         <CreateBudgetModal

@@ -177,8 +177,8 @@ export function OrgNotificationsPanel({
                     </div>
                     <div className="grid gap-3 md:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Cadence</label>
-                        <select
+                        <label htmlFor="orgnotificationspanel-cadence" className="mb-1 block text-xs font-medium text-slate-600">Cadence</label>
+                        <select id="orgnotificationspanel-cadence"
                           className={`${inputCls} w-full`}
                           value={emailPrefs.report_frequency}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_frequency: e.target.value })}
@@ -190,8 +190,8 @@ export function OrgNotificationsPanel({
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Delivery hour</label>
-                        <select
+                        <label htmlFor="orgnotificationspanel-delivery-hour" className="mb-1 block text-xs font-medium text-slate-600">Delivery hour</label>
+                        <select id="orgnotificationspanel-delivery-hour"
                           className={`${inputCls} w-full`}
                           value={emailPrefs.report_hour ?? 7}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_hour: Number(e.target.value) })}
@@ -202,8 +202,8 @@ export function OrgNotificationsPanel({
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Timezone</label>
-                        <input
+                        <label htmlFor="orgnotificationspanel-timezone" className="mb-1 block text-xs font-medium text-slate-600">Timezone</label>
+                        <input id="orgnotificationspanel-timezone"
                           className={`${inputCls} w-full`}
                           value={emailPrefs.report_timezone ?? 'UTC'}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_timezone: e.target.value })}
@@ -211,8 +211,8 @@ export function OrgNotificationsPanel({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Recipients</label>
-                        <select
+                        <label htmlFor="orgnotificationspanel-recipients" className="mb-1 block text-xs font-medium text-slate-600">Recipients</label>
+                        <select id="orgnotificationspanel-recipients"
                           className={`${inputCls} w-full`}
                           value={emailPrefs.report_recipient_mode ?? 'workspace_admins'}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_recipient_mode: e.target.value })}
@@ -222,8 +222,8 @@ export function OrgNotificationsPanel({
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Report template</label>
-                        <select
+                        <label htmlFor="orgnotificationspanel-report-template" className="mb-1 block text-xs font-medium text-slate-600">Report template</label>
+                        <select id="orgnotificationspanel-report-template"
                           className={`${inputCls} w-full`}
                           value={emailPrefs.report_template ?? 'detailed'}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_template: e.target.value })}
@@ -236,8 +236,8 @@ export function OrgNotificationsPanel({
                     </div>
                     {emailPrefs.report_recipient_mode === 'custom' && (
                       <div className="mt-3">
-                        <label className="mb-1 block text-xs font-medium text-slate-600">Custom recipients</label>
-                        <textarea
+                        <label htmlFor="orgnotificationspanel-custom-recipients" className="mb-1 block text-xs font-medium text-slate-600">Custom recipients</label>
+                        <textarea id="orgnotificationspanel-custom-recipients"
                           className={`${inputCls} min-h-20 w-full`}
                           value={emailPrefs.report_recipients ?? ''}
                           onChange={(e) => setEmailPrefs({ ...emailPrefs, report_recipients: e.target.value })}
@@ -409,8 +409,8 @@ export function OrgNotificationsPanel({
 
               <div className="space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Incoming webhook URL</label>
-                  <input
+                  <label htmlFor="orgnotificationspanel-incoming-webhook-url" className="mb-1 block text-xs font-medium text-slate-600">Incoming webhook URL</label>
+                  <input id="orgnotificationspanel-incoming-webhook-url"
                     className={`${inputCls} w-full`}
                     placeholder="https://hooks.slack.com/services/..."
                     value={slackWebhookUrl}

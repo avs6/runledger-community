@@ -11,6 +11,7 @@ import RunLedgerLogo, { RunLedgerMark } from '@/components/brand/RunLedgerLogo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { focusOnMount } from '@/lib/focus'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8201'
 
@@ -120,8 +121,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#f3f6fa] text-slate-950 dark:bg-[#0a0e1a] dark:text-slate-50">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(147,197,253,0.26),transparent_28rem),radial-gradient(circle_at_85%_25%,rgba(203,213,225,0.36),transparent_24rem),linear-gradient(135deg,#f8fafc,#edf3f9_58%,#f3f6fa)] dark:bg-[radial-gradient(circle_at_18%_18%,rgba(59,130,246,0.12),transparent_28rem),radial-gradient(circle_at_85%_25%,rgba(51,65,85,0.2),transparent_24rem),linear-gradient(135deg,#0a0e1a,#0f172a_58%,#0a0e1a)]" />
+    <main className="min-h-screen overflow-hidden bg-canvas text-slate-950 dark:bg-ink-night dark:text-slate-50">
+      <div className="auth-backdrop absolute inset-0" />
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/45 to-transparent dark:via-blue-500/25" />
 
       <button
@@ -133,7 +134,7 @@ export default function LoginPage() {
       </button>
 
       <div className="relative grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-        <section className="hidden flex-col justify-between border-r border-slate-200/80 bg-[#eef3f8]/65 p-10 lg:flex xl:p-14 dark:border-slate-700/50 dark:bg-[#0d1225]/80">
+        <section className="hidden flex-col justify-between border-r border-slate-200/80 bg-shell-sidebar/65 p-10 lg:flex xl:p-14 dark:border-slate-700/50 dark:bg-ink-900/80">
           <RunLedgerLogo
             markSize={40}
             wordmarkClassName="text-base text-slate-950 dark:text-slate-50"
@@ -226,8 +227,8 @@ export default function LoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     required
-                    autoFocus
-                    className="h-11 border-slate-300 bg-[#f8fafc] text-slate-950 placeholder:text-slate-400 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
+                    ref={focusOnMount}
+                    className="h-11 border-slate-300 bg-slate-50 text-slate-950 placeholder:text-slate-400 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
                   />
                 </div>
                 <div className="space-y-1.5">
@@ -245,7 +246,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-11 border-slate-300 bg-[#f8fafc] text-slate-950 placeholder:text-slate-400 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
+                    className="h-11 border-slate-300 bg-slate-50 text-slate-950 placeholder:text-slate-400 focus:border-blue-500 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-50 dark:placeholder:text-slate-500 dark:focus:border-blue-500 dark:focus:ring-blue-500/30"
                   />
                 </div>
 
@@ -321,7 +322,7 @@ export default function LoginPage() {
                       value={ldapUsername}
                       onChange={(e) => setLdapUsername(e.target.value)}
                       required
-                      autoFocus
+                      ref={focusOnMount}
                       className="h-10 border-slate-300 bg-white text-slate-950 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-50"
                     />
                     <Input

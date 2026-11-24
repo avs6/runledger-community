@@ -13,6 +13,7 @@ import CatalogTab from './_components/CatalogTab'
 import { RouteDiffDialog } from './_components/RouteDiffDialog'
 import { SectionError } from '@/components/ui/async-card'
 import { GatewayContext, useGatewayState, type Tab } from './_components/useGatewayState'
+import { tabPanelProps, tabProps } from '@/components/ui/tablist'
 
 export default function GatewayPage() {
   const gateway = useGatewayState()
@@ -55,7 +56,7 @@ export default function GatewayPage() {
     <RouteDiffDialog />
     <div className="space-y-3">
       {/* ── Header ─────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 shadow-lg shadow-violet-500/25">
             <Network className="h-5 w-5 text-white" />
@@ -111,7 +112,7 @@ export default function GatewayPage() {
       </div>
 
       {/* ── Tab bar ────────────────────────────────────── */}
-      <div role="tablist" aria-label="Gateway sections" className="flex items-center gap-1 border-b border-slate-200 dark:border-slate-700 pb-px">
+      <div role="tablist" aria-label="Gateway sections" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-slate-200 px-1 pb-px dark:border-slate-700">
         {([
           ['overview', 'Overview'],
           ['routes', 'Routes'],
@@ -124,16 +125,17 @@ export default function GatewayPage() {
         ] as [Tab, string][]).map(([key, label]) => (
           <button
             key={key}
-            role="tab"
-            aria-selected={activeTab === key}
+            type="button"
+            {...tabProps('gateway', key, activeTab === key)}
             onClick={() => setTab(key)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-t-lg transition-colors ${activeTab === key ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 border-b-2 border-violet-500' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold rounded-t-lg transition-colors ${activeTab === key ? 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 border-b-2 border-violet-500' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
           >
             {label}
           </button>
         ))}
       </div>
 
+      <div {...tabPanelProps('gateway', activeTab)} className="focus:outline-none">
       {/* ═══════════════════════════════════════════════════
           TAB: Overview
          ═══════════════════════════════════════════════════ */}
@@ -167,6 +169,7 @@ export default function GatewayPage() {
       {/* Providers & Pricing (was Provider Profiles) and Model Catalog (was AI Hub), W2-A. */}
       {activeTab === 'providers' && <ProvidersTab />}
       {activeTab === 'catalog' && <CatalogTab />}
+      </div>
 
     </div>
     </GatewayContext.Provider>

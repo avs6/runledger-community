@@ -111,7 +111,7 @@ export default function DashboardScopeBar({
         {/* Access Group Selector */}
         <div className="flex items-center gap-1.5">
           <Layers className="h-3.5 w-3.5 text-slate-400" />
-          <select
+          <select aria-label="Selected group ID"
             value={selectedGroupId}
             onChange={(e) => updateFilter('group_id', e.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"

@@ -568,7 +568,7 @@ export default function LivePipelinePage() {
           </h3>
           <div className="flex items-center gap-2">
             <Filter className="h-3.5 w-3.5 text-slate-500" />
-            <select
+            <select aria-label="Status filter"
               value={statusFilter}
               onChange={e => setStatusFilter(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"
@@ -576,7 +576,7 @@ export default function LivePipelinePage() {
               <option value="all">All statuses</option>
               {statuses.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select
+            <select aria-label="Model filter"
               value={modelFilter}
               onChange={e => setModelFilter(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-900 text-xs text-slate-300 px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500"

@@ -232,7 +232,7 @@ export default function McpSetupPanel({
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-start gap-3">
             <div className="rounded-2xl bg-blue-100 p-2 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">
               <Key className="h-5 w-5" />
@@ -301,7 +301,7 @@ export default function McpSetupPanel({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{selected.name}</h2>
@@ -316,7 +316,7 @@ export default function McpSetupPanel({
               {copied === selected.id ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <pre className="mt-4 max-h-[460px] overflow-auto rounded-2xl bg-slate-950 p-4 text-xs leading-6 text-blue-50 shadow-inner">
+          <pre tabIndex={0} className="mt-4 max-h-[460px] overflow-auto rounded-2xl bg-slate-950 p-4 text-xs leading-6 text-blue-50 shadow-inner">
             {snippet}
           </pre>
           <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs leading-5 text-slate-700 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-slate-300">
@@ -330,7 +330,7 @@ export default function McpSetupPanel({
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-blue-700 dark:text-blue-400" />
             <h2 className="text-lg font-semibold text-slate-950 dark:text-white">MCP Tools</h2>
@@ -345,7 +345,7 @@ export default function McpSetupPanel({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center gap-2">
             <Server className="h-5 w-5 text-blue-700 dark:text-blue-400" />
             <h2 className="text-lg font-semibold text-slate-950 dark:text-white">Resources</h2>
@@ -360,7 +360,7 @@ export default function McpSetupPanel({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-blue-700 dark:text-blue-400" />
             <h2 className="text-lg font-semibold text-slate-950 dark:text-white">Prompts</h2>
@@ -376,7 +376,7 @@ export default function McpSetupPanel({
         </section>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
         <div className="flex items-center gap-2">
           <RadioTower className="h-5 w-5 text-blue-700 dark:text-blue-400" />
           <h2 className="text-lg font-semibold text-slate-950 dark:text-white">Connection Modes</h2>

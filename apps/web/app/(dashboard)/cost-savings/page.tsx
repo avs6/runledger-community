@@ -436,7 +436,7 @@ export default async function CostSavingsPage({
           {roiRows.length === 0 ? (
             <div className="bg-white px-5 py-12 text-center text-xs text-slate-400 dark:bg-slate-900">No ROI rows yet.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="ROI Table (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
@@ -526,7 +526,7 @@ export default async function CostSavingsPage({
           {budgetRows.length === 0 ? (
             <div className="bg-white px-5 py-12 text-center text-xs text-slate-400 dark:bg-slate-900">No budget rollup rows for this scope.</div>
           ) : (
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">

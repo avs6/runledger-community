@@ -76,7 +76,7 @@ export default function SpanDetailPanel({
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
                     Payload / Metadata
                   </p>
-                  <pre className="overflow-auto rounded bg-gray-50 p-3 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                  <pre tabIndex={0} className="overflow-auto rounded bg-gray-50 p-3 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-300">
                     {JSON.stringify(node.data.metadata, null, 2)}
                   </pre>
                 </>

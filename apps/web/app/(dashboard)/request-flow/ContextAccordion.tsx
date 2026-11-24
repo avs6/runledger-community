@@ -56,7 +56,7 @@ export default function ContextAccordion({ sections }: { sections: ContextSectio
           <span className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400">
             Investigation Context
           </span>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {sections.map((s) => (
               <span
                 key={s.label}

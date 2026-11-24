@@ -134,10 +134,10 @@ export default function PromptsPage() {
           <CardContent>
             <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="prompts-name" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Name <span className="text-red-500">*</span>
                 </label>
-                <input
+                <input id="prompts-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="support-agent"
@@ -146,10 +146,10 @@ export default function PromptsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="prompts-description" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Description
                 </label>
-                <input
+                <input id="prompts-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Optional description"
@@ -157,10 +157,10 @@ export default function PromptsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                <label htmlFor="prompts-default-environment" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Default Environment
                 </label>
-                <select
+                <select id="prompts-default-environment"
                   value={defaultEnv}
                   onChange={(e) => setDefaultEnv(e.target.value)}
                   className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
@@ -193,7 +193,7 @@ export default function PromptsPage() {
 
       {/* Prompts table */}
       <Card className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700">
-        <CardContent className="p-0">
+        <CardContent tabIndex={0} role="region" aria-label="Prompts (scrollable)" className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 dark:border-gray-700">

@@ -50,8 +50,8 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
     <form onSubmit={handleSubmit} className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Date</label>
-          <input
+          <label htmlFor="annotationform-date" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Date</label>
+          <input id="annotationform-date"
             type="date"
             value={annotationDate}
             onChange={(e) => setAnnotationDate(e.target.value)}
@@ -60,10 +60,10 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
+          <label htmlFor="annotationform-version-optional" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
             Version (optional)
           </label>
-          <input
+          <input id="annotationform-version-optional"
             type="text"
             value={version}
             onChange={(e) => setVersion(e.target.value)}
@@ -73,8 +73,8 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
         </div>
       </div>
       <div>
-        <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Note</label>
-        <textarea
+        <label htmlFor="annotationform-note" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Note</label>
+        <textarea id="annotationform-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           required

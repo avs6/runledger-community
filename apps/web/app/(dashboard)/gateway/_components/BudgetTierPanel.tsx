@@ -247,7 +247,7 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">A key gets the limits of the tier picked here; with no tier it gets the default tier.</p>
           </div>
         </div>
-        <div className="mt-4 overflow-x-auto">
+        <div role="region" aria-label="Assign tiers to API keys (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="border-b border-slate-200 dark:border-slate-700 text-slate-500">
               <tr>

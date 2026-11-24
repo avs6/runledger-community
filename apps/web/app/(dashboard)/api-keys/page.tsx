@@ -1,5 +1,6 @@
 'use client'
 
+import { Modal } from '@/components/ui/modal'
 import { EntityEmptyState } from '@/components/ui/empty-state'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -278,20 +279,20 @@ export default function ApiKeysPage() {
           Create new key <span className="text-violet-600 dark:text-violet-400">{isOrgElevated || isPlatformAdmin ? '— pick a workspace in your org' : '— current workspace only'}</span>
         </p>
         <form onSubmit={handleCreateKey} className="flex flex-wrap gap-2">
-          <input type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
-          <select value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
+          <input aria-label="Key name (optional)" type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+          <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
             <option value="user">User</option>
             <option value="service_account">Service account</option>
             <option value="agent">Agent</option>
             <option value="org">Org</option>
           </select>
-          <input type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+          <input aria-label="Owner reference (optional)" type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
           <select value={newExpiryDays} onChange={(e) => setNewExpiryDays(e.target.value)} aria-label="Key expiry" className={inputCls}>
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value || 'never'} value={o.value}>{o.label}</option>
             ))}
           </select>
-          <select value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
+          <select aria-label="Workspace" value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
             <option value="">Current workspace ({workspaceName ?? 'default'})</option>
             {orgWorkspaces.map((workspace) => (
               <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
@@ -314,15 +315,15 @@ export default function ApiKeysPage() {
           <div className="flex items-center gap-2">
             <span className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</span>
             <div className="relative">
-              <input
+              <input aria-label="Email"
                 value={keyUserFilter}
                 onChange={(e) => setKeyUserFilter(e.target.value)}
                 placeholder="email…"
                 className={`${inputCls} w-44`}
               />
               {keyUserFilter && (
-                <button onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                  <X className="h-3.5 w-3.5" />
+                <button aria-label="Clear" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>
@@ -341,15 +342,15 @@ export default function ApiKeysPage() {
       <div className="flex items-center gap-2">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
+          <input aria-label="Search API keys"
             value={keySearch}
             onChange={(e) => setKeySearch(e.target.value)}
             placeholder={`Search within ${filteredApiKeys.length} key${filteredApiKeys.length !== 1 ? 's' : ''}…`}
             className={`${inputCls} w-full pl-8`}
           />
           {keySearch && (
-            <button onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-              <X className="h-3.5 w-3.5" />
+            <button aria-label="Clear" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <X aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -360,7 +361,7 @@ export default function ApiKeysPage() {
         )}
       </div>
 
-      <div className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
         <table className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
             <tr>
@@ -393,7 +394,7 @@ export default function ApiKeysPage() {
                   </td>
                   <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
                     {editingKeyId === key.id ? (
-                      <input value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+                      <input aria-label="Edit name" value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
                     ) : (
                       <Link href={`/api-keys/${key.id}`} className="hover:text-indigo-600 dark:hover:text-indigo-300">
                         {key.name ?? '—'}
@@ -404,13 +405,13 @@ export default function ApiKeysPage() {
                   <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">
                     {editingKeyId === key.id ? (
                       <div className="flex flex-col gap-2">
-                        <select value={editOwnershipType} onChange={(e) => setEditOwnershipType(e.target.value)} className={inputCls}>
+                        <select aria-label="Edit ownership type" value={editOwnershipType} onChange={(e) => setEditOwnershipType(e.target.value)} className={inputCls}>
                           <option value="user">User</option>
                           <option value="service_account">Service account</option>
                           <option value="agent">Agent</option>
                           <option value="org">Org</option>
                         </select>
-                        <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+                        <input aria-label="Owner reference" value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
                       </div>
                     ) : (
                       <>
@@ -466,12 +467,7 @@ export default function ApiKeysPage() {
       {apiKey && canManageKeys && <KeyRotationPanel apiKey={apiKey} apiKeys={apiKeys} />}
 
       {observeKeyId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setObserveKeyId(null); setObserveFootprint(null) }}>
-          <div className="w-full max-w-2xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Observe Footprint</h2>
-              <button onClick={() => { setObserveKeyId(null); setObserveFootprint(null) }} className="text-slate-400 hover:text-slate-600 dark:hover:text-white"><X className="h-5 w-5" /></button>
-            </div>
+        <Modal title="Observe Footprint" size="lg" onClose={() => { setObserveKeyId(null); setObserveFootprint(null) }}>
             {loadingObserve ? <p className="text-sm text-slate-500">Loading…</p> : observeFootprint ? (
               <div className="space-y-4">
                 <p className="text-xs text-slate-500 dark:text-slate-400">Key: <span className="font-mono">{observeFootprint.key_prefix}…</span></p>
@@ -502,8 +498,7 @@ export default function ApiKeysPage() {
                 )}
               </div>
             ) : <p className="text-sm text-slate-500">No observe data found for this key.</p>}
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
@@ -558,7 +553,7 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <select
+        <select aria-label="Selected key ID"
           value={selectedKeyId}
           onChange={(e) => {
             const keyId = e.target.value
@@ -574,7 +569,7 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
             </option>
           ))}
         </select>
-        <input
+        <input aria-label="Grace hours"
           value={graceHours}
           onChange={(e) => setGraceHours(e.target.value)}
           className={inputCls + ' w-32'}
@@ -605,7 +600,7 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
       ) : history.length === 0 ? (
         <p className="text-sm text-slate-400">No rotation events recorded for this key yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
           <table className="w-full text-sm">
             <thead className="bg-white text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>

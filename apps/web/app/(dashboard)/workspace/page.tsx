@@ -9,6 +9,7 @@ import {
   Users, ChevronDown, ChevronUp, UserPlus, Check, Pencil,
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
+import { focusOnMount } from '@/lib/focus'
 
 const apiBase = API_URL // BFF proxy in the browser (review P-06)
 
@@ -171,7 +172,7 @@ function AssignMembersPanel({
                 </div>
                 <div className="text-xs text-slate-400 truncate">{m.email}</div>
               </div>
-              <select
+              <select aria-label="User ID"
                 value={selectedRole[m.user_id] ?? 'member'}
                 onChange={(e) => setSelectedRole((prev) => ({ ...prev, [m.user_id]: e.target.value as WsRole }))}
                 className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500"
@@ -292,9 +293,9 @@ function WorkspaceMembers({
                   {m.role.replace('workspace_', '')}
                 </span>
                 {canManage && (
-                  <button onClick={() => handleRemove(m.user_id, m.email)}
+                  <button aria-label="Remove" onClick={() => handleRemove(m.user_id, m.email)}
                     className="p-0.5 text-slate-300 hover:text-red-500 transition-colors">
-                    <X className="h-3 w-3" />
+                    <X aria-hidden="true" className="h-3 w-3" />
                   </button>
                 )}
               </div>
@@ -459,7 +460,7 @@ export default function WorkspacePage() {
     <div className="space-y-6">
       {/* Hero */}
       <div className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-violet-100 p-2 ring-1 ring-violet-200 dark:bg-violet-500/20 dark:ring-violet-500/30">
               <LayoutGrid className="h-5 w-5 text-violet-600 dark:text-violet-400" />
@@ -499,18 +500,18 @@ export default function WorkspacePage() {
         <div className="mt-4 flex items-center gap-3">
           <div className="relative flex-1 max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
+            <input aria-label="Search workspaces"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search workspaces…"
               className={`${inputCls} pl-8 w-full`}
             />
             {search && (
-              <button
+              <button aria-label="Clear"
                 onClick={() => setSearch('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
-                <X className="h-3.5 w-3.5" />
+                <X aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -525,15 +526,15 @@ export default function WorkspacePage() {
           </h2>
           <form onSubmit={handleCreate} className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+              <label htmlFor="workspace-workspace-name" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Workspace name
               </label>
-              <input
+              <input id="workspace-workspace-name"
                 className={`${inputCls} w-full`}
                 value={newWsName}
                 onChange={(e) => setNewWsName(e.target.value)}
                 placeholder="e.g. Production, Staging, Research…"
-                autoFocus
+                ref={focusOnMount}
                 required
               />
             </div>
@@ -612,7 +613,8 @@ export default function WorkspacePage() {
                             value={renameValue}
                             onChange={(e) => setRenameValue(e.target.value)}
                             className={`${inputCls} h-8`}
-                            autoFocus
+                            aria-label={`New name for ${ws.name}`}
+                            ref={focusOnMount}
                           />
                           <button type="submit" disabled={renamingWorkspaceId === ws.id} className="text-xs text-violet-600 hover:underline disabled:opacity-50">
                             {renamingWorkspaceId === ws.id ? 'Saving…' : 'Save'}

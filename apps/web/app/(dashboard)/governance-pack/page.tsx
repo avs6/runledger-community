@@ -245,7 +245,7 @@ export default function GovernancePackPage() {
             {pack.model_usage.length === 0 ? (
               <p className="text-sm text-slate-400">No model usage data.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -280,7 +280,7 @@ export default function GovernancePackPage() {
             {pack.policy_enforcements.length === 0 ? (
               <p className="text-sm text-slate-400">No policy enforcement data.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -315,7 +315,7 @@ export default function GovernancePackPage() {
             {pack.approvals.length === 0 ? (
               <p className="text-sm text-slate-400">No approval records.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -352,7 +352,7 @@ export default function GovernancePackPage() {
             {pack.data_capture_policies.length === 0 ? (
               <p className="text-sm text-slate-400">No data capture policies.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700">
@@ -385,7 +385,7 @@ export default function GovernancePackPage() {
             {pack.budget_alerts.length === 0 ? (
               <p className="text-sm text-slate-400">No budget alerts fired.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700">
