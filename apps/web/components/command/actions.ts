@@ -3,7 +3,8 @@ import type { StaticRoute } from '@/lib/routes'
 
 export interface NavTarget {
   label: string
-  href: StaticRoute
+  /** A page, optionally with a query that selects a tab (e.g. `/runs?tab=sessions`). */
+  href: StaticRoute | `${StaticRoute}?${string}`
   /** Second key after `g` (e.g. `g r` → Runs). */
   key?: string
   keywords?: string
