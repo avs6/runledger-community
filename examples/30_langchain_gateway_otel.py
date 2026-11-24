@@ -443,7 +443,7 @@ if __name__ == "__main__":
     print("\n" + "═" * 60)
     print("Done! Check your RunLedger dashboard:")
     print(f"  Runs:     {RUNLEDGER_BASE_URL.replace(':8000', ':3000')}/runs")
-    print(f"  Sessions: {RUNLEDGER_BASE_URL.replace(':8000', ':3000')}/sessions")
+    print(f"  Sessions: {RUNLEDGER_BASE_URL.replace(':8000', ':3000')}/runs?tab=sessions")
     print(f"  Gateway:  {RUNLEDGER_BASE_URL.replace(':8000', ':3000')}/settings  (Model Gateway tab)")
     print(f"  API docs: {RUNLEDGER_BASE_URL}/reference")
     print("═" * 60)

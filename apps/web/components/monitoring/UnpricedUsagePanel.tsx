@@ -44,7 +44,7 @@ export default function UnpricedUsagePanel({
     const warn = (data?.unpriced_calls ?? 0) > 0
     return (
       <Link
-        href="/provider-profiles"
+        href="/gateway?tab=providers"
         title="Model calls with no price — add pricing to count their cost"
         className={`block rounded-xl border px-3 py-2 ${warn ? 'border-amber-300 bg-amber-50/80 dark:border-amber-700 dark:bg-amber-950/30' : 'border-slate-200 bg-white/90 dark:border-slate-700 dark:bg-slate-900'}`}
       >

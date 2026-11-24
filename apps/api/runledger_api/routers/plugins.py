@@ -240,7 +240,7 @@ DEFAULT_PREINTEGRATED_PLUGINS = [
     },
     {
         "name": "Cost Attribution Header Injector",
-        "description": "Injects Project ID, Access Group ID, and Workspace Metadata headers into upstream model provider calls for FinOps tracking.",
+        "description": "Injects workflow (feature_tag), access group and workspace metadata headers into upstream model provider calls for FinOps tracking.",
         "plugin_type": "enricher",
         "hooks": ["pre_gateway"],
         "priority": 15,

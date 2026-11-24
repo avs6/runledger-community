@@ -134,19 +134,19 @@ export default async function ApiKeyDetailPage({
             Workflows
           </Link>
           <Link
-            href={`/evaluations?api_key_id=${encodeURIComponent(params.key_id)}`}
+            href={`/evaluation?tab=scores&api_key_id=${encodeURIComponent(params.key_id)}`}
             className="rounded-xl border border-emerald-300 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-200 dark:hover:bg-slate-800"
           >
             Evaluations
           </Link>
           <Link
-            href={`/experiments?api_key_id=${encodeURIComponent(params.key_id)}`}
+            href={`/evaluation?tab=experiments&api_key_id=${encodeURIComponent(params.key_id)}`}
             className="rounded-xl border border-emerald-300 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-200 dark:hover:bg-slate-800"
           >
             Experiments
           </Link>
           <Link
-            href={`/replay?api_key_id=${encodeURIComponent(params.key_id)}`}
+            href={`/evaluation?tab=experiments&mode=replay&api_key_id=${encodeURIComponent(params.key_id)}`}
             className="rounded-xl border border-emerald-300 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-200 dark:hover:bg-slate-800"
           >
             Replay
@@ -158,7 +158,7 @@ export default async function ApiKeyDetailPage({
             Optimization
           </Link>
           <Link
-            href={`/model-scorecards?api_key_id=${encodeURIComponent(params.key_id)}`}
+            href={`/model-usage?tab=scorecards&api_key_id=${encodeURIComponent(params.key_id)}`}
             className="rounded-xl border border-emerald-300 px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-200 dark:hover:bg-slate-800"
           >
             Scorecards

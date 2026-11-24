@@ -150,4 +150,4 @@ else:
     # Replays need captured conversations; enable payload capture to use them.
     print(f"   {replay_ds.status_code}: {replay_ds.json().get('detail')}")
 
-print("\nOpen /experiments in the dashboard to browse results, items and the recorded runs.")
+print("\nOpen Evaluation > Experiments (/evaluation?tab=experiments) in the dashboard to browse results, items and the recorded runs.")

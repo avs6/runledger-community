@@ -545,7 +545,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                <Link href="/provider-profiles" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
+                <Link href="/gateway?tab=providers" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-violet-300 hover:bg-violet-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Radio className="h-4 w-4 text-violet-600" />Provider Profiles</div>
                   <p className="mt-1 text-xs text-slate-500">Provider configuration and model routing setup.</p>
                 </Link>
@@ -754,7 +754,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Cpu className="h-4 w-4 text-indigo-600" />Tool Registry</div>
                   <p className="mt-1 text-xs text-slate-500">MCP servers, search tools, and tool inventory.</p>
                 </Link>
-                <Link href="/tool-policies" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
+                <Link href="/tool-registry?tab=policies" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Shield className="h-4 w-4 text-indigo-600" />Tool Policies</div>
                   <p className="mt-1 text-xs text-slate-500">Governance rules for tool access and usage.</p>
                 </Link>
@@ -813,7 +813,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Network className="h-4 w-4 text-indigo-600" />MCP Registry</div>
               <p className="mt-1 text-xs text-slate-500">Registered MCP servers and tool integrations.</p>
             </Link>
-            <Link href="/ai-hub" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
+            <Link href="/gateway?tab=catalog" className="rounded-xl border border-slate-200 px-4 py-3 transition hover:border-indigo-300 hover:bg-indigo-50/50 dark:border-slate-800 dark:hover:bg-slate-800/70">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Cpu className="h-4 w-4 text-indigo-600" />AI Hub</div>
               <p className="mt-1 text-xs text-slate-500">Central AI operations hub and model management.</p>
             </Link>

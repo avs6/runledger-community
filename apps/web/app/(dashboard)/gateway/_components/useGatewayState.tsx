@@ -13,7 +13,7 @@ import { parseCsvTags, RouteEditState, RoutingGroupEditState, RoutingPolicyEditS
 
 /** Gateway page state and actions, shared with the tab components through context (review Wave 0.2). */
 
-export const TABS = ['overview', 'routes', 'policies', 'cache', 'rate-limits', 'advanced'] as const
+export const TABS = ['overview', 'routes', 'policies', 'cache', 'rate-limits', 'providers', 'catalog', 'advanced'] as const
 export type Tab = (typeof TABS)[number]
 
 export function useGatewayState() {

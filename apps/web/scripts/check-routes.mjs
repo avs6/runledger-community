@@ -52,9 +52,24 @@ for (const dir of ['app', 'components', 'lib']) {
     }
   }
 }
+// Orphan check (W2-A): every page must be reachable from the nav model in lib/nav.ts, either as
+// an item href or under an item's `match` prefixes, or be one of its PUBLIC_ROUTES.
+const navSrc = readFileSync(join(root, 'lib', 'nav.ts'), 'utf8')
+const navHrefs = new Set([...navSrc.matchAll(/[{\s]href: '([^']+)'/g)].map((m) => m[1]))
+const navPrefixes = [...navSrc.matchAll(/[{\s]match: \[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]))
+const pubStart = navSrc.indexOf('export const PUBLIC_ROUTES = [')
+const publicRoutes = new Set(pubStart < 0 ? [] : [...navSrc.slice(pubStart, navSrc.indexOf(']', pubStart)).matchAll(/'([^']+)'/g)].map((m) => m[1]))
+const orphans = [...STATIC, ...list('DYNAMIC_ROUTES')].filter(
+  (r) => !navHrefs.has(r) && !publicRoutes.has(r) && !navPrefixes.some((p) => r.startsWith(p)),
+)
+
 if (problems.length) {
   console.error(`Links to pages that don't exist (${problems.length}):`)
   for (const p of problems) console.error('  ' + p)
-  process.exit(1)
 }
-console.log('check-routes: every internal link matches a page')
+if (orphans.length) {
+  console.error(`Pages not reachable from the nav in lib/nav.ts (${orphans.length}):`)
+  for (const o of orphans) console.error('  ' + o)
+}
+if (problems.length || orphans.length) process.exit(1)
+console.log('check-routes: every internal link matches a page, and every page is in the nav')

@@ -188,7 +188,7 @@ export default function PlaygroundClient({
         <div className="flex gap-1.5">
           {[
             { label: 'Gateway', href: '/gateway' },
-            { label: 'Scorecards', href: '/model-scorecards' },
+            { label: 'Scorecards', href: '/model-usage?tab=scorecards' },
             { label: 'Eval Studio', href: '/evaluation' },
             { label: 'Model Usage', href: '/model-usage' },
           ].map(({ label, href }) => (

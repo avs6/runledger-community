@@ -35,7 +35,7 @@ export function OverviewTab() {
       {/* Quick nav links */}
       <div className="flex flex-wrap gap-1.5">
         {[
-          { label: 'Org Settings', href: '/org-settings' },
+          { label: 'Org Settings', href: '/organization' },
           { label: 'Onboarding', href: '/onboarding' },
           { label: 'Users', href: '/users' },
           { label: 'Workspaces', href: '/workspace' },

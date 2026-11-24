@@ -136,7 +136,7 @@ export default async function RequestFlowPage({ searchParams }: PageProps) {
             Analytics <ArrowRight className="h-3 w-3" />
           </Link>
           <Link
-            href={accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer'}
+            href={accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests'}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
           >
             Explorer <Search className="h-3 w-3" />
@@ -211,11 +211,11 @@ export default async function RequestFlowPage({ searchParams }: PageProps) {
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Analysis Flow</p>
               <p className="mt-1 text-sm font-semibold text-slate-950 dark:text-white">Start broad, drill into evidence</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                <Link href={`/analytics?scope=${scope}&view=overview${accessGroupId ? `&access_group_id=${encodeURIComponent(accessGroupId)}` : ''}`} className="font-medium text-blue-600 hover:underline dark:text-blue-400">Overview</Link> for scope health, <Link href="/request-flow" className="font-medium text-blue-600 hover:underline dark:text-blue-400">Flow</Link> for routing causality, <Link href={accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer'} className="font-medium text-blue-600 hover:underline dark:text-blue-400">Explorer</Link> for exact runs.
+                <Link href={`/analytics?scope=${scope}&view=overview${accessGroupId ? `&access_group_id=${encodeURIComponent(accessGroupId)}` : ''}`} className="font-medium text-blue-600 hover:underline dark:text-blue-400">Overview</Link> for scope health, <Link href="/request-flow" className="font-medium text-blue-600 hover:underline dark:text-blue-400">Flow</Link> for routing causality, <Link href={accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests'} className="font-medium text-blue-600 hover:underline dark:text-blue-400">Explorer</Link> for exact runs.
               </p>
             </div>
             <Link
-              href={accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer'}
+              href={accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests'}
               className="rounded-xl border border-slate-200 bg-white/80 px-4 py-3 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/70 dark:border-slate-800 dark:bg-slate-950/45 dark:hover:border-blue-400 dark:hover:bg-slate-900"
             >
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">Drill-in</p>

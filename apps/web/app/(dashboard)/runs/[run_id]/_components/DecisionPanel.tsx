@@ -42,7 +42,7 @@ export default function DecisionPanel({ data }: { data: GatewayRunDecision | nul
         <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           {data.workflow && <span>Workflow <span className="font-semibold text-slate-800 dark:text-slate-200">{data.workflow}</span></span>}
           {data.gateway_overhead_ms != null && <span>Gateway overhead <span className="font-semibold text-slate-800 dark:text-slate-200">{data.gateway_overhead_ms} ms</span></span>}
-          <Link href="/request-explorer" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Request explorer</Link>
+          <Link href="/runs?tab=requests" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Request explorer</Link>
         </div>
       </div>
 

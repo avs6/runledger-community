@@ -148,7 +148,6 @@ export default function SystemStatusPage() {
         title="System status"
         icon={Activity}
         description="Workers, queues, beat, migrations, backups and the build each component runs. Refreshes every 30 seconds."
-        breadcrumbs={[{ label: 'Platform' }, { label: 'System status' }]}
         actions={
           <button
             type="button"

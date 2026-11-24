@@ -2,22 +2,45 @@ import { getServerSession } from 'next-auth'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { authOptions } from '@/lib/auth'
-import { getAccessGroupDashboard, getRuns, getRunStats, listSessions } from '@/lib/api'
+import { getAccessGroupDashboard, getRuns, getRunStats } from '@/lib/api'
 import type { RunFilterParams } from '@/lib/api/observe'
 import SavedViewsMenu from '@/components/observe/SavedViewsMenu'
 import RunFilters from '@/components/runs/RunFilters'
 import RunsExportButton from '@/components/runs/RunsExportButton'
-import RunsTabs from './RunsTabs'
-import RunsPaginated from './RunsPaginated'
-import SessionsEmbed from './SessionsEmbed'
+import RunsTable from '@/components/runs/RunsTable'
+import SessionsView from './_components/SessionsView'
+import RequestsView from './_components/RequestsView'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { modelColor } from '@/lib/modelColors'
 import type { RunListItem, RunStatsResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 
+/**
+ * Runs, Sessions and Request Explorer were three lists over the same runs (review ui-fixes #7,
+ * W2-A). They are tabs of this page now; only the open tab's data is fetched. /sessions and
+ * /request-explorer redirect here with the tab and their query string.
+ */
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'runs', label: 'Runs' },
+  { id: 'sessions', label: 'Sessions' },
+  { id: 'requests', label: 'Requests' },
+] as const
+type Tab = (typeof TABS)[number]['id']
+
+/** Filters each tab understands; switching tabs keeps the ones the target shares. */
+const RUN_FILTER_KEYS = ['status', 'feature_tag', 'end_user_id', 'search', 'from', 'to', 'preset', 'model', 'min_cost', 'max_cost', 'access_group_id', 'tag', 'tool_name', 'security_event_only', 'api_key_id']
+const TAB_KEYS: Record<Tab, string[]> = {
+  overview: RUN_FILTER_KEYS,
+  runs: RUN_FILTER_KEYS,
+  sessions: ['q', 'end_user_id', 'api_key_id', 'time', 'min_turns', 'min_cost', 'max_cost'],
+  requests: ['q', 'status', 'intent', 'feature_tag', 'end_user_id', 'model', 'provider', 'optimization', 'access_group_id', 'api_key_id', 'tag', 'tool_name', 'security_event_only'],
+}
+
 interface PageProps {
   searchParams: {
+    tab?: string
     status?: string
     feature_tag?: string
     end_user_id?: string
@@ -34,6 +57,15 @@ interface PageProps {
     tool_name?: string
     security_event_only?: string
     api_key_id?: string
+    // Sessions and Requests tabs.
+    q?: string
+    time?: string
+    min_turns?: string
+    intent?: string
+    provider?: string
+    optimization?: string
+    run_id?: string
+    page?: string
   }
 }
 
@@ -129,7 +161,7 @@ function HeroChart({ items, stats }: { items: RunListItem[]; stats: RunStatsResp
   )
 }
 
-async function RunsContent({ searchParams }: PageProps) {
+async function RunsContent({ searchParams, tab }: PageProps & { tab: 'overview' | 'runs' }) {
   const session = await getServerSession(authOptions)
   if (!session) return null
 
@@ -157,10 +189,9 @@ async function RunsContent({ searchParams }: PageProps) {
     api_key_id: searchParams.api_key_id,
   }
   const [data, stats] = await Promise.all([
-    getRuns(session.apiKey, { ...filters, limit: 50, cursor: searchParams.cursor }),
+    getRuns(session.apiKey, { ...filters, limit: tab === 'runs' ? 100 : 50, cursor: searchParams.cursor }),
     getRunStats(session.apiKey, filters).catch(() => null),
   ])
-  const sessionsData = await listSessions(session.apiKey, { page: 1, page_size: 50 }).catch(() => ({ items: [], total: 0, page: 1, page_size: 50 }))
 
 
   const nextHref = data.next_cursor
@@ -168,6 +199,7 @@ async function RunsContent({ searchParams }: PageProps) {
         ...Object.fromEntries(
           Object.entries(searchParams).filter(([, v]) => v !== undefined) as [string, string][],
         ),
+        tab: 'runs',
         cursor: data.next_cursor,
       }).toString()}`
     : null
@@ -179,65 +211,100 @@ async function RunsContent({ searchParams }: PageProps) {
           Runs are filtered to the <span className="font-semibold">{accessGroup.name}</span> access group.
         </div>
       )}
-      <RunsTabs
-        overview={
-          <div className="space-y-4">
-            <HeroChart items={data.items} stats={stats} />
-          </div>
-        }
-        runs={
-          <RunsPaginated items={data.items} total={data.total ?? data.items.length} nextCursorHref={nextHref} />
-        }
-        sessions={
-          <SessionsEmbed
-            items={sessionsData.items}
-            total={sessionsData.total}
-            page={sessionsData.page}
-            pageCount={Math.max(1, Math.ceil(sessionsData.total / sessionsData.page_size))}
-          />
-        }
-      />
+      {tab === 'overview' ? (
+        <HeroChart items={data.items} stats={stats} />
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {data.items.length.toLocaleString()} loaded{data.total != null ? ` of ${data.total.toLocaleString()} matching` : ''}. Sort, search and export work on the loaded runs; load more for older ones.
+          </p>
+          <RunsTable items={data.items} />
+          {nextHref && (
+            <div className="flex justify-center pt-1">
+              <Link
+                href={nextHref}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              >
+                Load more from server
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
     </>
   )
 }
 
+function tabHref(tab: Tab, searchParams: PageProps['searchParams']) {
+  const params = new URLSearchParams()
+  if (tab !== 'overview') params.set('tab', tab)
+  for (const key of TAB_KEYS[tab]) {
+    const value = (searchParams as Record<string, string | undefined>)[key]
+    if (value) params.set(key, value)
+  }
+  const qs = params.toString()
+  return `/runs${qs ? `?${qs}` : ''}`
+}
+
 export default function RunsPage({ searchParams }: PageProps) {
+  const tab: Tab = TABS.some((t) => t.id === searchParams.tab) ? (searchParams.tab as Tab) : 'overview'
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-semibold tracking-[-0.05em] text-slate-950 dark:text-slate-50">Runs</h1>
-          <p className="mt-1 text-sm text-slate-500">Dense request ledger with model, cost, token, and latency telemetry.</p>
+          <p className="mt-1 text-sm text-slate-500">Every run, session and model request, with cost, token and latency telemetry.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link href={searchParams.access_group_id ? `/request-explorer?access_group_id=${encodeURIComponent(searchParams.access_group_id)}` : '/request-explorer'}>Request Explorer</Link>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/runs/compare">Compare runs</Link>
-          </Button>
-          <Suspense fallback={null}>
-            <SavedViewsMenu page="runs" />
-          </Suspense>
-          <Suspense fallback={null}>
-            <RunsExportButton />
-          </Suspense>
-        </div>
-      </div>
-      <Suspense fallback={null}>
-        <RunFilters />
-      </Suspense>
-      <Suspense
-        fallback={
-          <div className="space-y-2">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
+        {(tab === 'overview' || tab === 'runs') && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/runs/compare">Compare runs</Link>
+            </Button>
+            <Suspense fallback={null}>
+              <SavedViewsMenu page="runs" />
+            </Suspense>
+            <Suspense fallback={null}>
+              <RunsExportButton />
+            </Suspense>
           </div>
-        }
-      >
-        <RunsContent searchParams={searchParams} />
-      </Suspense>
+        )}
+      </div>
+      <nav aria-label="Runs views" className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={tabHref(t.id, searchParams)}
+            aria-current={tab === t.id ? 'page' : undefined}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              tab === t.id
+                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/20'
+                : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+      {tab === 'sessions' && <SessionsView searchParams={searchParams} />}
+      {tab === 'requests' && <RequestsView searchParams={searchParams} />}
+      {(tab === 'overview' || tab === 'runs') && (
+        <>
+          <Suspense fallback={null}>
+            <RunFilters />
+          </Suspense>
+          <Suspense
+            fallback={
+              <div className="space-y-2">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            }
+          >
+            <RunsContent searchParams={searchParams} tab={tab} />
+          </Suspense>
+        </>
+      )}
     </div>
   )
 }

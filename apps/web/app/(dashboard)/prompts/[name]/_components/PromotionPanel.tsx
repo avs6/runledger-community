@@ -163,7 +163,7 @@ export function PromotionPanel({
               {score.source === null ? (
                 <>
                   {' · '}
-                  <Link href="/experiments?new=1" className="text-indigo-600 hover:underline">
+                  <Link href="/evaluation?tab=experiments&new=1" className="text-indigo-600 hover:underline">
                     run an experiment
                   </Link>
                 </>
