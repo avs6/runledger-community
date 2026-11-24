@@ -17,7 +17,7 @@ Sessions, Outcomes and Analytics report for it:
   7. Flow: savings are recorded savings only (zero here); the outcome comes from outcomes.
   8. Summary: success_rate comes from the API.
   9. Payloads: the read-only key gets no captured prompts; span metadata never repeats them.
- 10. Compare two runs, saved views CRUD, the live SSE stream, and a monitoring feed.
+ 10. Compare two runs, saved views CRUD (preferences API), the live SSE stream, and a monitoring feed.
 
 Everything created is removed at the end (pass --keep to inspect it in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
@@ -356,32 +356,37 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
         query = f"feature_tag={feature}&status=failed"
         created = api.call(
             "POST",
-            "/runs/saved-views",
+            "/preferences",
             sk,
-            {"page": "runs", "name": f"failed {suffix}", "query": query},
+            {
+                "kind": "saved_view",
+                "scope": "runs",
+                "name": f"failed {suffix}",
+                "value": {"query": query},
+            },
         )
         check(created.status_code == 201, "saved view created", created.text)
         view_id = created.json().get("id") if created.status_code == 201 else None
         listed = (
-            api.call("GET", "/runs/saved-views", sk, params={"page": "runs"})
+            api.call("GET", "/preferences", sk, params={"kind": "saved_view", "scope": "runs"})
             .json()
             .get("items", [])
         )
         check(
-            any(v["id"] == view_id and v["query"] == query for v in listed),
+            any(v["id"] == view_id and v["value"]["query"] == query for v in listed),
             "saved view listed with its query",
         )
         renamed = api.call(
-            "PUT",
-            f"/runs/saved-views/{view_id}",
+            "PATCH",
+            f"/preferences/{view_id}",
             sk,
-            {"page": "runs", "name": f"errors {suffix}", "query": query},
+            {"name": f"errors {suffix}"},
         )
         check(
             renamed.status_code == 200 and renamed.json()["name"] == f"errors {suffix}",
             "saved view renamed",
         )
-        wrong = api.call("GET", "/runs/saved-views", key, params={"page": "runs"})
+        wrong = api.call("GET", "/preferences", key, params={"kind": "saved_view"})
         check(
             wrong.status_code in (401, 403), "saved views need a dashboard user", wrong.status_code
         )
@@ -410,7 +415,7 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
     finally:
         if not args.keep:
             if view_id:
-                api.call("DELETE", f"/runs/saved-views/{view_id}", sk)
+                api.call("DELETE", f"/preferences/{view_id}", sk)
             for item in (
                 api.call("GET", "/outcomes", sk, params={"outcome_type": f"resolved-{suffix}"})
                 .json()

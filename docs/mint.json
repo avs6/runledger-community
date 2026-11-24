@@ -94,6 +94,7 @@
       "pages": [
         "observability/ai-ops-dashboards",
         "observability/runs",
+        "observability/power-user",
         "observability/sessions",
         "observability/analytics",
         "observability/engineering",

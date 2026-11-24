@@ -78,6 +78,7 @@ python scripts/run_demo.py verify-gateway-runtime --bench  # in-process gateway 
 python scripts/run_demo.py verify-gateway-admin  # role matrix, route/policy invariants, tiers, audit
 python scripts/run_demo.py verify-workflows   # workflow attribution, page data, agent envelope, archive
 python scripts/run_demo.py verify-observe     # runs, explorer, flow, sessions, outcomes, live stream
+python scripts/run_demo.py verify-power-user  # ⌘K search + workspace isolation, preferences, bulk archive/undo
 python scripts/run_demo.py full-simulate      # full cluster simulation
 python scripts/run_demo.py all                # cleanup → seed-demo
 python scripts/run_demo.py all --full         # cleanup → full-simulate
