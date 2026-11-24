@@ -40,6 +40,8 @@ interface BaseProps<T> {
   csvFileName?: string
   emptyTitle?: string
   emptyDescription?: string
+  /** Rendered instead of the default empty state when there are no rows and no search (e.g. <EntityEmptyState kind="budgets" />). */
+  empty?: ReactNode
   onRowClick?: (row: T) => void
   /** Accessible name for the table. */
   label: string
@@ -261,7 +263,8 @@ function DataTableInner<T>(props: DataTableProps<T>) {
               ))}
             </tbody>
           </table>
-          {!loading && !view.items.length && (
+          {!loading && !view.items.length && !q && props.empty}
+          {!loading && !view.items.length && !(props.empty && !q) && (
             <EmptyState title={props.emptyTitle ?? (q ? `Nothing matches “${q}”` : 'Nothing here yet')} description={props.emptyDescription} compact />
           )}
         </div>

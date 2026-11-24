@@ -7,7 +7,8 @@ import { PageHeader } from '@/components/ui/page-header'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { AsyncCard, SectionError } from '@/components/ui/async-card'
-import { EmptyState } from '@/components/ui/empty-state'
+import { EmptyState, EntityEmptyState } from '@/components/ui/empty-state'
+import { InlineHelp } from '@/components/help/InlineHelp'
 import { TimeRangePicker, rangeToWindow, type TimeRange } from '@/components/ui/time-range-picker'
 import { CHART_SERIES } from '@/lib/tokens'
 
@@ -125,6 +126,18 @@ export default function DesignSystemPage() {
           <SectionError message="Couldn’t load recent requests." onRetry={() => toast('Retrying…')} />
           <EmptyState title="No routes yet" description="Add a route to send traffic through the gateway." compact />
         </div>
+      </AsyncCard>
+
+      <AsyncCard title="EntityEmptyState" description="Shared copy, CTA, copy-paste snippet and docs link for the core lists (lib/empty-states.ts).">
+        <EntityEmptyState kind="budgets" compact />
+      </AsyncCard>
+
+      <AsyncCard title="InlineHelp" description="A “what is this” popover next to a heading or field; topics share copy and link to the docs.">
+        <p className="flex items-center gap-1 text-sm text-slate-700 dark:text-slate-200">
+          Budget <InlineHelp topic="budget" />
+          <span className="ml-4">Custom</span>
+          <InlineHelp title="Custom help" docsPath="concepts.mdx">Any text, with an optional docs link.</InlineHelp>
+        </p>
       </AsyncCard>
 
       <AsyncCard title="DataTable" description="Client mode here; pass fetchPage for server paging via X-Total-Count. Page, sort and search live in the URL.">

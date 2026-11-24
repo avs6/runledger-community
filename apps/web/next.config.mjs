@@ -44,6 +44,8 @@ const SECURITY_HEADERS = [
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https:",
       "connect-src 'self' http: https: ws: wss:",
+      // Redoc (vendored for /api-docs) runs its search index in a blob: worker.
+      "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

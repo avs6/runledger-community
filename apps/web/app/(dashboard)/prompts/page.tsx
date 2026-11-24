@@ -1,5 +1,6 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -209,10 +210,7 @@ export default function PromptsPage() {
               ) : prompts.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-12 text-center">
-                    <BookText className="mx-auto h-8 w-8 text-gray-300 dark:text-gray-600 mb-2" />
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      No prompts yet. Create your first prompt above.
-                    </p>
+                    <EntityEmptyState kind="prompts" icon={BookText} canCreate={false} compact />
                   </td>
                 </tr>
               ) : (

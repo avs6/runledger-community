@@ -1,9 +1,11 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { API_URL } from '@/lib/api'
 import { useRef, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
+import { useSearchParams } from 'next/navigation'
 import { XCircle } from 'lucide-react'
 import type { RunListItem } from '@/types/api'
 import RunStatusBadge from './RunStatusBadge'
@@ -22,6 +24,8 @@ const apiBase = API_URL // BFF proxy in the browser (review P-06)
 export default function RunsTable({ items }: { items: RunListItem[] }) {
   const { data: session } = useSession()
   const apiKey = (session as Record<string, unknown> | null)?.apiKey as string | undefined
+  const searchParams = useSearchParams()
+  const filtered = Array.from(searchParams.keys()).some((k) => !['tab', 'cursor', 'page'].includes(k))
 
   const [widths, setWidths] = useState<number[]>(DEFAULT_WIDTHS)
   const dragging = useRef<{ col: number; startX: number; startW: number } | null>(null)
@@ -77,7 +81,7 @@ export default function RunsTable({ items }: { items: RunListItem[] }) {
   if (items.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white/70 py-16 text-center text-sm text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-400">
-        No runs found.
+        {filtered ? 'No runs match these filters.' : <EntityEmptyState kind="runs" />}
       </div>
     )
   }

@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { useRole } from '@/components/rbac/useRole'
 import { apiRequest } from '@/lib/api'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 
 interface Workspace {
   id: string
@@ -240,6 +241,9 @@ export default function TopBar() {
 
       {/* Right: controls */}
       <div className="flex items-center gap-2">
+        {/* Notification centre (W2-D) */}
+        <NotificationBell />
+
         {/* Theme toggle */}
         <button
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}

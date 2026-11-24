@@ -1,5 +1,6 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useState, useEffect, useCallback, useMemo } from 'react'
@@ -379,7 +380,7 @@ export default function ApiKeysPage() {
             {filteredApiKeys.length === 0 ? (
               <tr>
                 <td colSpan={10} className="px-4 py-6 text-center text-gray-400 dark:text-gray-500">
-                  {apiKeys.length === 0 ? 'No active API keys.' : 'No keys match your filters.'}
+                  {apiKeys.length === 0 ? <EntityEmptyState kind="api_keys" canCreate={false} compact /> : 'No keys match your filters.'}
                 </td>
               </tr>
             ) : (

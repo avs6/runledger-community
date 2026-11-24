@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/vendor-redoc.mjs",
     "dev": "next dev --turbo",
+    "prebuild": "node scripts/vendor-redoc.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -49,6 +51,7 @@
     "eslint": "^8.57.0",
     "eslint-config-next": "14.2.18",
     "postcss": "^8.5.1",
+    "redoc": "2.5.4",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.0"
   }

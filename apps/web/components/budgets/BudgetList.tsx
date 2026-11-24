@@ -1,5 +1,6 @@
 'use client'
 
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -165,6 +166,7 @@ export default function BudgetList({ items, apiKey, onDeleted, emptyMessage }: P
         csvFileName="budgets.csv"
         emptyTitle="No budgets"
         emptyDescription={emptyMessage ?? 'Create one to start enforcing spend limits.'}
+        empty={emptyMessage ? undefined : <EntityEmptyState kind="budgets" canCreate={false} compact />}
       />
       {dialog}
     </>
