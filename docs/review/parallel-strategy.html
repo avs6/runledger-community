@@ -101,7 +101,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="flow">
 <div class="card"><span class="tag w0">Wave 0 · serial</span> <span class="sb ok">done</span><h3>Land and de-conflict</h3>Commit current work. Split the three hot files. Delete posture sprawl. Build shared UI primitives. <b>1–2 agents.</b></div>
 <div class="card"><span class="tag w1">Wave 1 · parallel</span> <span class="sb ok">done · 54 of 63 items, 9 partial</span><h3>Nine domain streams</h3>Each fixes every finding in its area, back end to UI, and adopts the new primitives on its own pages. <b>9 agents.</b></div>
-<div class="card"><span class="tag w2">Wave 2 · parallel</span> <span class="sb pt">next</span><h3>UX enhancements</h3>Navigation redesign, merging duplicate pages, a11y, and the good-to-have features. <b>3–4 agents.</b></div>
+<div class="card"><span class="tag w2">Wave 2 · parallel</span> <span class="sb pt">in progress</span><h3>UX enhancements</h3>Navigation redesign, merging duplicate pages, a11y, and the good-to-have features. <b>3–4 agents.</b></div>
 <div class="card"><span class="tag w3">Wave 3 · serial</span><h3>Integrate and close out</h3>Merge, run E2E on Docker, consolidate docs and examples, tag the review. <b>1 agent.</b></div>
 </div>
 
@@ -219,7 +219,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <li class="done"><span class="enh">ENH</span> In-app system status page (workers, queues, backups, versions) for platform admins.</li>
 </ul></details>
 
-<h2 id="w2"><span class="tag w2">Wave 2</span> UX &amp; usability (next: Wave 1 is merged)</h2>
+<h2 id="w2"><span class="tag w2">Wave 2</span> UX &amp; usability <span class="sb pt">phase 1 started 2026-11-24</span></h2>
 <div class="grid">
 <div class="card"><h3>W2-A · Information architecture</h3>Six areas (Workflows · Runs · Gateway · Governance · FinOps · Admin) with tabs; nav entries for orphaned pages; merge duplicates (Runs/Sessions/Explorer, Model Usage/Scorecards/Engineering, MCP/MCP Registry, dataset views, Breakdown/Overview, AI Hub/Profiles/Routes); retire legacy surfaces and their hot-path residue (<span class="ids">fc-legacy, ui-nav, ui-fixes #7 #11 #12, tr-gui IA</span>). Breadcrumbs and redirects that keep the tab.</div>
 <div class="card"><h3>W2-B · Accessibility &amp; responsiveness</h3>jsx-a11y becomes an error; aria labels everywhere; focus order, keyboard reachability and contrast tokens; mobile layouts for tables; dark-mode parity; a WCAG 2.1 AA checklist and a VPAT draft (<span class="ids">tr-gui a11y, ui-matrix</span>).</div>
@@ -227,6 +227,17 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card"><h3>W2-D · First-run &amp; guidance <span class="enh">ENH</span></h3>Onboarding checklist (connect a provider, send the first request, set a budget, add a policy); helpful empty states with CTAs and snippets; inline "what is this" help linking to docs; real API Explorer (Redoc) and Design System hidden from customer builds (<span class="ids">ui-fixes #9 #10</span>); in-app notification centre for alerts and approvals.</div>
 </div>
 <p>Wave 2 backend needs (a user-preferences API for saved views, density and pins, and a search endpoint) are owned by W2-C.</p>
+<div class="card"><h3>W2-E · Wave 1 carry-over <span class="ids">added 2026-11-24</span></h3>The backend and infra partials from the <a href="#carry">carry-over table</a>: G-02 tier spend cap per key and real TPM; O-16 Trends, Engineering and scoped top-models from rollups; S-02 audit in the same transaction in the remaining routers; P-06 short-lived API-side session tokens; cd:gw-perf cost-cap Redis counters and batched guardrail-event inserts; Helm values for the Wave 1 secret settings; streamed-response handling for approval holds (hold before streaming when a held tool is offered); run the gateway end-to-end checks. UI-only carry-over (DataTable on Runs/Explorer/Sessions, the routes list, secret "Replace" buttons) goes to W2-A or W2-B with the pages they own.</div>
+
+<h3 style="margin-top:20px">Wave 2 sequencing and ownership</h3>
+<p><b>Phase 1 (parallel):</b> W2-A, W2-C, W2-D, W2-E, each in its own worktree cut from <code>master</code>. <b>Phase 2:</b> W2-B, cut after phase 1 merges, because an accessibility and responsiveness sweep touches every page and would collide with the IA merges. Merge order: E → A → C → D, then B.</p>
+<div class="wrap"><table><thead><tr><th>Stream</th><th>Owns</th><th>Must not touch</th></tr></thead><tbody>
+<tr><td>W2-A IA</td><td><code>components/layout/Sidebar.tsx</code>, breadcrumbs, page merges and deletions under <code>app/(dashboard)</code>, redirects (<code>next.config</code> / <code>middleware.ts</code> redirect list only), <code>lib/routes.ts</code> (regenerate), DataTable on the merged Runs/Sessions/Explorer and the Gateway routes list, legacy team/project surfaces</td><td><code>TopBar.tsx</code> (W2-C), onboarding/help/notifications (W2-D), backend beyond deleting dead endpoints for retired pages</td></tr>
+<tr><td>W2-C Power user</td><td><code>components/layout/TopBar.tsx</code>, new <code>components/command/</code>, keyboard shortcuts, user-preferences API + model + migration (<code>w2c_&lt;slug&gt;</code>), <code>GET /search</code>, density/time toggles, copy-ID, undo toasts in <code>components/ui</code>; generalise W1-E saved views onto the preferences API</td><td><code>Sidebar.tsx</code> (W2-A); page bodies beyond adding copy-ID/bulk-action hooks</td></tr>
+<tr><td>W2-D First run</td><td><code>app/(dashboard)/onboarding</code>, <code>help</code>, <code>api-docs</code>, <code>design-system</code> gating, <code>components/ui/empty-state.tsx</code> content, a notification-centre component and its API (reuse alerts and approvals; migration <code>w2d_&lt;slug&gt;</code> only if needed), inline help component</td><td><code>Sidebar.tsx</code>; <code>TopBar.tsx</code> except one small additive slot for the bell (cross-stream edit, coordinate with W2-C)</td></tr>
+<tr><td>W2-E Carry-over</td><td><code>gateway_controls.py</code>, <code>routers/analytics/</code>, the routers whose audit still commits separately, <code>core/deps.py</code>/<code>auth.py</code>/<code>lib/auth.ts</code> for short-lived tokens, <code>services/guardrails.py</code>, <code>gateway_runtime.py</code> hold path, <code>infra/helm/</code>; migration <code>w2e_&lt;slug&gt;</code> if needed</td><td>Page layout and navigation</td></tr>
+<tr><td>W2-B A11y (phase 2)</td><td>Every page's markup for a11y and responsiveness, <code>.eslintrc.a11y.json</code> → errors, contrast tokens, WCAG checklist and VPAT draft in <code>docs/</code>, secret "Replace" buttons on remaining pages</td><td>Behaviour and APIs</td></tr>
+</tbody></table></div>
 
 <h2 id="w3"><span class="tag w3">Wave 3</span> Integration &amp; close-out (one agent)</h2>
 <ul>
