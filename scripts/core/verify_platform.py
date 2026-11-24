@@ -66,22 +66,14 @@ def run(args: argparse.Namespace) -> int:
 
     print("\n[1] Health, readiness and liveness")
     health = call("GET", "/health")
-    body = (
-        health.json()
-        if health.headers.get("content-type", "").startswith("application/json")
-        else {}
-    )
+    body = health.json() if health.headers.get("content-type", "").startswith("application/json") else {}
     check(health.status_code in (200, 503), "/health answers 200 or 503", health.status_code)
     check(
         (health.status_code == 503) == (body.get("status") == "degraded"),
         "/health is 503 exactly when degraded",
         body,
     )
-    check(
-        {"db", "redis", "migrations", "beat"} <= set(body),
-        "/health reports db, redis, migrations, beat",
-        body,
-    )
+    check({"db", "redis", "migrations", "beat"} <= set(body), "/health reports db, redis, migrations, beat", body)
     if body.get("beat") not in ("ok", "starting"):
         print(f"    note: beat is {body.get('beat')!r} — is runledger-beat running?")
     ready = call("GET", "/health/ready")
@@ -92,11 +84,7 @@ def run(args: argparse.Namespace) -> int:
     status = call("GET", "/auth/bootstrap-status")
     check(status.status_code == 200, "/auth/bootstrap-status is public", status.status_code)
     env = status.json().get("environment", "?") if status.status_code == 200 else "?"
-    check(
-        status.json().get("needs_bootstrap") is False,
-        "an admin exists, so no bootstrap is needed",
-        status.text,
-    )
+    check(status.json().get("needs_bootstrap") is False, "an admin exists, so no bootstrap is needed", status.text)
     if args.admin_secret:
         again = call(
             "POST",
@@ -110,42 +98,28 @@ def run(args: argparse.Namespace) -> int:
 
     print(f"\n[3] Demo account outside development (ENVIRONMENT={env})")
     if env != "development":
-        demo = call(
-            "POST", "/auth/login", json={"email": DEV_SEED_EMAIL, "password": DEV_SEED_PASSWORD}
-        )
+        demo = call("POST", "/auth/login", json={"email": DEV_SEED_EMAIL, "password": DEV_SEED_PASSWORD})
         check(demo.status_code in (401, 403), "the dev demo admin can't sign in", demo.status_code)
     else:
         print("    development stack: the demo admin is expected here")
 
     print("\n[4] System status page")
-    login = call(
-        "POST", "/auth/login", json={"email": args.admin_email, "password": args.admin_password}
-    )
+    login = call("POST", "/auth/login", json={"email": args.admin_email, "password": args.admin_password})
     if login.status_code != 200:
         check(False, "platform admin signs in", f"{login.status_code} {login.text[:200]}")
         return _report(check)
     key = login.json()["api_key"]
     check(call("GET", "/system/status").status_code == 401, "anonymous /system/status is 401")
     sys_status = call("GET", "/system/status", key)
-    check(
-        sys_status.status_code == 200, "platform admin reads /system/status", sys_status.status_code
-    )
+    check(sys_status.status_code == 200, "platform admin reads /system/status", sys_status.status_code)
     if sys_status.status_code == 200:
         data = sys_status.json()
         queues = {q["queue"] for q in data.get("queues", [])}
-        check(
-            queues == {"celery", "ingest", "maintenance"},
-            "the three Celery queues are listed",
-            queues,
-        )
+        check(queues == {"celery", "ingest", "maintenance"}, "the three Celery queues are listed", queues)
         check(isinstance(data.get("versions", {}).get("skew"), bool), "version skew is reported")
         check("status" in data.get("beat", {}), "beat heartbeat is reported")
         check(isinstance(data.get("workers"), list), "workers are listed", data.get("workers"))
-        check(
-            data.get("migrations", {}).get("status") == "ok",
-            "schema is at this build's head",
-            data.get("migrations"),
-        )
+        check(data.get("migrations", {}).get("status") == "ok", "schema is at this build's head", data.get("migrations"))
         if data.get("versions", {}).get("skew"):
             print(f"    note: version skew {data['versions']['components']}")
 
@@ -158,9 +132,7 @@ def run(args: argparse.Namespace) -> int:
     )
 
     print("\n[6] Sign-out revokes the session key")
-    second = call(
-        "POST", "/auth/login", json={"email": args.admin_email, "password": args.admin_password}
-    )
+    second = call("POST", "/auth/login", json={"email": args.admin_email, "password": args.admin_password})
     key2 = second.json().get("api_key") if second.status_code == 200 else None
     if key2:
         check(call("GET", "/auth/me", key2).status_code == 200, "a fresh session works")
@@ -177,11 +149,7 @@ def run(args: argparse.Namespace) -> int:
     ops = call("GET", "/settings/ops/status", key)
     if ops.status_code == 200 and not ops.json().get("backup_enabled"):
         drill = call("POST", "/settings/backups/restore-drill", key)
-        check(
-            drill.status_code == 400,
-            "restore drill refused while BACKUP_ENABLED=false",
-            drill.status_code,
-        )
+        check(drill.status_code == 400, "restore drill refused while BACKUP_ENABLED=false", drill.status_code)
     else:
         print("    skipped (backups enabled on this stack)")
 
@@ -218,13 +186,9 @@ def _report(check: Check) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--web-url", default=os.getenv("RUNLEDGER_WEB_URL", "http://localhost:3201")
-    )
+    parser.add_argument("--web-url", default=os.getenv("RUNLEDGER_WEB_URL", "http://localhost:3201"))
     parser.add_argument("--admin-email", default=os.getenv("RUNLEDGER_ADMIN_EMAIL", DEV_SEED_EMAIL))
-    parser.add_argument(
-        "--admin-password", default=os.getenv("RUNLEDGER_ADMIN_PASSWORD", DEV_SEED_PASSWORD)
-    )
+    parser.add_argument("--admin-password", default=os.getenv("RUNLEDGER_ADMIN_PASSWORD", DEV_SEED_PASSWORD))
     parser.add_argument("--admin-secret", default=os.getenv("ADMIN_SECRET", ""))
     return run(parser.parse_args())
 
