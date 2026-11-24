@@ -9,6 +9,17 @@ Preflight (:func:`govern_request_tools`)
     header. Once the approval is approved the client resubmits the same request with
     ``metadata["runledger.approval_id"] = <id>`` and it goes through.
 
+Streamed requests
+    Finalize only sees a streamed response after it has reached the client, so a
+    tool call there can be recorded but not withheld. Preflight therefore also asks,
+    for a streamed request, whether a *call* to an offered tool could need approval
+    (a rule conditioned on the call's arguments, :func:`engine.evaluate_offered`),
+    and holds the request before streaming starts. Resubmitting with the approval id
+    lets the stream through, and the same approval covers its tool calls at finalize.
+    Still not holdable on streams: a call blocked only by its arguments (recorded as
+    a security event and the run marked blocked, but the stream was already sent),
+    and post-call guardrail blocks on streamed text.
+
 Finalize (:func:`govern_response_tool_calls`)
     Each ``tool_call`` the model returned is evaluated too. A blocked tool call fails
     the response (451, the run is still recorded); a call that needs approval holds
@@ -85,8 +96,11 @@ async def govern_request_tools(
     end_user_id: str | None,
     feature_tag: str | None,
     metadata: dict[str, Any] | None,
+    stream: bool = False,
 ) -> list[dict[str, Any]] | None:
-    """Return ``tools[]`` with blocked tools removed; raise a 202 hold when needed."""
+    """Return ``tools[]`` with blocked tools removed; raise a 202 hold when needed.
+
+    With ``stream`` a tool whose *call* could need approval holds the request too."""
     names = engine.tool_names_from_request(tools)
     if not names:
         return tools
@@ -122,6 +136,28 @@ async def govern_request_tools(
         except governance.ToolCallHeld as exc:
             await db.commit()
             raise hold_response(name, exc.approval_id, exc.decision.reason) from exc
+        if (
+            stream
+            and name.lower() not in stripped
+            and engine.evaluate_offered(rules, ctx).action == "require_approval"
+        ):
+            try:
+                await governance.govern_tool_call(
+                    db,
+                    workspace_id,
+                    ctx,
+                    source="gateway_preflight_stream",
+                    approval_id=approval_id,
+                    hold_type=governance.GATEWAY_HOLD_TYPE,
+                    requested_by=str(principal_user_id) if principal_user_id else None,
+                    run_hooks=False,
+                    offered_only=True,
+                )
+            except governance.ToolCallBlocked:
+                pass  # only reachable for a definite block, already stripped above
+            except governance.ToolCallHeld as exc:
+                await db.commit()
+                raise hold_response(name, exc.approval_id, exc.decision.reason) from exc
     await db.commit()
     if not stripped:
         return tools

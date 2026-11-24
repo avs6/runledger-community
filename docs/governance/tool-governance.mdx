@@ -53,6 +53,23 @@ Approve it on the **Approvals** page (or `POST /approvals/{id}/approve`), then r
 `metadata: {"runledger.approval_id": "6f1c…"}`. The approval is bound to the tool and the API key that was held.
 Held MCP calls resume with `POST /mcp-registry/tool-calls/{id}/resume`.
 
+### Streamed requests
+
+A streamed response (`"stream": true`) reaches the client while it is generated, so the gateway can't
+hold it once the model has started a tool call. For streamed requests preflight therefore also asks
+whether a *call* to an offered tool could need approval. A `require_approval` rule with an argument
+condition (`argument_contains`) can't be decided before the call exists, so it counts as matching.
+If one could, the request is held (`202`, same body and resume flow as above) **before** anything
+streams. The reason says the hold is for a streamed request. Without `stream`, the same request goes
+through, and finalize decides on the real arguments.
+
+What still can't be held on a stream:
+
+- a tool call that is **blocked** only because of its arguments. Finalize records it (security event, run
+  marked blocked), but the stream was already delivered. Use a non-streamed request, or a rule without an
+  argument condition (which strips the tool from `tools[]` up front), for tools that must never run.
+- post-call guardrail blocks on streamed text, for the same reason.
+
 ## Tool registry
 
 The registry is a catalog (name, description). Its **policy** is stored as the managed policy

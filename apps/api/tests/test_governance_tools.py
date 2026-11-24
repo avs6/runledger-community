@@ -424,3 +424,64 @@ async def test_gateway_finalize_blocks_disallowed_tool_call() -> None:
 def test_approval_id_read_from_metadata() -> None:
     assert tool_holds.approval_id_from({"runledger.approval_id": "abc"}) == "abc"
     assert tool_holds.approval_id_from({}) is None
+
+
+# ── Streamed requests: hold before streaming (stream W2-E) ───────────────────
+
+
+def _arg_rule(action: str) -> engine.PolicyRule:
+    return rule(
+        "wire",
+        action,
+        condition_type="argument_contains",
+        condition_config={"key": "amount", "value": "1000"},
+    )
+
+
+def test_evaluate_offered_counts_call_time_approvals() -> None:
+    ctx = engine.ToolCallContext(tool_name="wire")
+    # With no call yet the argument condition can't match, so evaluate() allows…
+    assert engine.evaluate([_arg_rule("require_approval")], ctx).action == "allow"
+    # …but a call could need approval, so the offered view says hold.
+    offered = engine.evaluate_offered([_arg_rule("require_approval")], ctx)
+    assert offered.action == "require_approval"
+    # Undecidable non-approval rules are skipped, not applied.
+    assert engine.evaluate_offered([_arg_rule("block")], ctx).action == "allow"
+    # A definite rule earlier in priority still decides first.
+    rules = [rule("wire", "allow", priority=1), _arg_rule("require_approval")]
+    assert engine.evaluate_offered(rules, ctx).action == "allow"
+
+
+async def _govern(tools: list[dict[str, Any]], rules: list[Any], *, stream: bool) -> Any:
+    with patch.object(engine, "load_rules", new=AsyncMock(return_value=rules)):
+        return await tool_holds.govern_request_tools(
+            _gw_db(),
+            uuid.uuid4(),
+            tools,
+            api_key_id=None,
+            principal_user_id=None,
+            end_user_id=None,
+            feature_tag=None,
+            metadata={},
+            stream=stream,
+        )
+
+
+@pytest.mark.asyncio
+async def test_streamed_request_is_held_when_a_call_could_need_approval() -> None:
+    tools = [{"type": "function", "function": {"name": "wire"}}]
+    rules = [_arg_rule("require_approval")]
+    # Non-streamed: finalize sees the real call, so preflight lets it through.
+    assert await _govern(tools, rules, stream=False) == tools
+    # Streamed: the response can't be withheld later, so hold now.
+    with pytest.raises(HTTPException) as exc:
+        await _govern(tools, rules, stream=True)
+    assert exc.value.status_code == 202
+    assert exc.value.detail["tool_name"] == "wire"
+    assert "streamed" in exc.value.detail["reason"]
+
+
+@pytest.mark.asyncio
+async def test_streamed_request_without_risky_tools_is_not_held() -> None:
+    tools = [{"type": "function", "function": {"name": "search"}}]
+    assert await _govern(tools, [_arg_rule("require_approval")], stream=True) == tools

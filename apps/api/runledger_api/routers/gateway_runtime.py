@@ -684,6 +684,8 @@ async def _preflight(
         end_user_id=body.end_user_id,
         feature_tag=_feature_tag_from(metadata, request_tags),
         metadata=metadata,
+        # Streams can't be withheld after the fact: hold before streaming starts.
+        stream=bool(body.body.stream),
     )
 
     seed_routes = await select_routes(

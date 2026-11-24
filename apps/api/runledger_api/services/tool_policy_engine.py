@@ -230,6 +230,45 @@ def evaluate(rules: list[PolicyRule], ctx: ToolCallContext) -> PolicyDecision:
     return decision
 
 
+# Conditions that depend on the call itself (the model's arguments), so they can't be
+# decided when a tool is only offered in tools[].
+CALL_TIME_CONDITIONS = frozenset({"argument_contains"})
+
+
+def evaluate_offered(rules: list[PolicyRule], ctx: ToolCallContext) -> PolicyDecision:
+    """What a call to an *offered* tool could be decided as, before any call exists.
+
+    Like :func:`evaluate`, except that a rule whose condition depends on the call's
+    arguments counts as matching when it would require approval: such a call might
+    need approval, so a streamed request offering the tool is held up front (the
+    stream can't be withheld afterwards). Any other undecidable rule is skipped.
+    """
+    decision = PolicyDecision(tool_name=ctx.tool_name)
+    for rule in sort_rules(rules):
+        if not tool_name_matches(rule.tool_name, ctx.tool_name):
+            continue
+        if not scope_applies(rule, ctx):
+            continue
+        decision.evaluated += 1
+        action = rule.action if rule.action in ACTIONS else "block"
+        if (rule.condition_type or "all") in CALL_TIME_CONDITIONS:
+            if action != "require_approval":
+                continue
+            _, why = condition_holds(rule, ctx)
+            why = f"a call may match {why}; streamed responses can't be held after the fact"
+        else:
+            holds, why = condition_holds(rule, ctx)
+            if not holds:
+                continue
+        decision.action = action
+        decision.policy_id = rule.id
+        decision.policy_name = rule.name
+        decision.scope_type = rule.scope_type
+        decision.reason = f"policy '{rule.name}' ({why})"
+        return decision
+    return decision
+
+
 def validate_policy_fields(
     *,
     action: str | None,
