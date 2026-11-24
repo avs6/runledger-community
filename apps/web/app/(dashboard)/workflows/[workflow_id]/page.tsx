@@ -128,7 +128,6 @@ function WorkflowDetail() {
             {wf.description && <> · {wf.description}</>}
           </>
         ) : undefined}
-        breadcrumbs={[{ label: 'Workflows', href: '/workflows' }, { label: wf?.name ?? '…' }]}
         actions={
           <>
             <label className="flex items-center gap-1.5 text-xs text-slate-500">

@@ -155,7 +155,6 @@ export default function ExperimentDetailPage() {
             ? `${exp.mode === 'replay' ? 'Replay of recorded runs' : 'Dataset evaluation'}${exp.prompt_name ? ` · prompt ${exp.prompt_name}${exp.prompt_version ? ` v${exp.prompt_version}` : ''}` : ''} · ${exp.status}`
             : undefined
         }
-        breadcrumbs={[{ label: 'Experiments', href: '/evaluation?tab=experiments' }, { label: exp?.name ?? '…' }]}
         actions={
           <div className="flex gap-2">
             <button

@@ -33,7 +33,6 @@ export default async function CompareRunsPage({ searchParams }: { searchParams: 
       <PageHeader
         title="Compare runs"
         description="Two runs side by side: cost, tokens, latency, models and tools, with the difference."
-        breadcrumbs={[{ label: 'Runs', href: '/runs' }, { label: 'Compare' }]}
       />
       <form className="flex flex-wrap items-end gap-2" method="get">
         <label className="flex flex-col text-xs font-medium text-slate-600 dark:text-slate-300">

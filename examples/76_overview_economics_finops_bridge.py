@@ -76,7 +76,7 @@ def main() -> None:
     print("  /billing               — Billing periods and attribution")
     print("  /chargeback            — Chargeback attribution rules")
     print("  /budgets?scope_type=model — Model budgets (scope_type=model)")
-    print("  /ledger                — Full ledger snapshots")
+    print("  /settings?tab=compliance — Ledger snapshots (platform admin)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,67 @@
+---
+title: "Dashboard navigation"
+description: "The six areas of the dashboard, the pages in each, and where old URLs go now."
+---
+
+The dashboard is organised around the workflow loop: define a workflow, send its traffic
+through the gateway, govern it, look at its runs and cost, then improve it. The sidebar has six
+areas. The area of the page you are on stays open, and its pages also show as tabs across the
+top of the page, under a breadcrumb trail (Area › Page › tab or record).
+
+The list lives in one file, `apps/web/lib/nav.ts`. The sidebar, the area tabs and the breadcrumbs
+all read it, and `npm run check:routes` fails when a page is not in it.
+
+## Areas and pages
+
+| Area | Pages (path) |
+|---|---|
+| **Workflows** | Workflows (`/workflows`) · Agents (`/agents`) · Prompts (`/prompts`) · Playground (`/playground`) · Evaluation (`/evaluation`: Scores, Experiments, Datasets, Prompts, Evaluators tabs) · Optimization (`/optimization-opportunities`: Opportunities, Simulator) · Pipeline Designer (`/pipeline`) · Vector Stores (`/vector-stores`) |
+| **Runs** | Overview (`/analytics`) · Runs (`/runs`: Overview, Runs, Sessions, Requests tabs) · Request Flow (`/request-flow`, Live and Focus views) · Model Usage (`/model-usage`: Usage, Scorecards, Engineering) · Monitoring (`/monitoring`, Telemetry) · Outcomes & ROI (`/outcomes`) · End Users (`/analytics/users`) · Runbooks (`/runbooks`) |
+| **Gateway** | Model Gateway (`/gateway`: Overview, Routes, Policies, Cache, Rate Limits, Providers & Pricing, Model Catalog, Advanced) · Guardrails (`/guardrails`, Violations) · API Keys (`/api-keys`) |
+| **Governance** | Tool Governance (`/tool-registry`) · MCP Registry (`/mcp-registry`) · Data Capture · Security · Approvals · Audit Log (`/audit`) · Audit Pack (`/governance-pack`) · Alert Rules · Tags |
+| **FinOps** | Cost & Savings (`/cost-savings`) · Budgets · Billing · Chargeback · Economics (`/analytics/economics`) |
+| **Admin** | Organization · Users · Workspaces (`/workspace`) · Access Groups · Onboarding · All Organizations, System Status, Platform Settings and Design System (platform admins) · API Explorer (`/api-docs`) · Help · Account |
+
+Pages are shown by role, as before: Gateway and most of Governance need a workspace admin,
+Organization, Users, Workspaces and Access Groups need an org admin or manager, and billing
+admins and auditors see the FinOps and audit pages their role reads.
+
+## Old URLs
+
+Every old URL redirects (HTTP 308) to the page that holds it now. The query string is kept, so
+filters survive; where the target is a tab, the redirect opens that tab.
+
+| Old URL | Now |
+|---|---|
+| `/sessions` | `/runs?tab=sessions` |
+| `/request-explorer` | `/runs?tab=requests` |
+| `/model-scorecards`, `/scorecards` | `/model-usage?tab=scorecards` |
+| `/engineering`, `/analytics/engineering` | `/model-usage?tab=engineering` |
+| `/analytics/breakdown` | `/analytics` |
+| `/dashboard`, `/organization/dashboard`, `/global-dashboard` | `/analytics` with `scope=workspace`, `org` or `platform` |
+| `/provider-profiles`, `/providers`, `/team-models` | `/gateway?tab=providers` |
+| `/ai-hub` | `/gateway?tab=catalog` |
+| `/rate-limits` | `/gateway?tab=rate-limits` |
+| `/response-cache`, `/cache-config` | `/gateway?tab=cache` |
+| `/budget-tiers` | `/gateway?tab=advanced` |
+| `/routes` | `/gateway?tab=routes` |
+| `/mcp` | `/mcp-registry?tab=setup` |
+| `/search-tools`, `/tool-policies`, `/policy-dry-run` | `/tool-registry?tab=search`, `policies`, `dry-run` |
+| `/datasets` | `/evaluation?tab=datasets` |
+| `/experiments` | `/evaluation?tab=experiments` (detail pages stay at `/experiments/{id}`) |
+| `/evaluations` | `/evaluation?tab=scores` |
+| `/replay`, `/replay/{id}` | `/evaluation?tab=experiments&mode=replay`, `/experiments/{id}` |
+| `/optimization-simulator` | `/optimization-opportunities?tab=simulator` |
+| `/pipeline-studio` | `/pipeline` |
+| `/workflows/{id}/runs/{run_id}` | `/runs/{run_id}` |
+| `/billing-summary` | `/billing?tab=summary&months=6` |
+| `/budget-overrides`, `/model-budgets` | `/budgets?tab=overrides`, `/budgets?scope_type=model` |
+| `/ledger` | `/settings?tab=compliance` (platform admins) |
+| `/projects` | `/workspace` |
+| `/org-settings` | `/organization` |
+| `/plugins`, `/integrations` | `/onboarding?section=connections` |
+| `/otlp`, `/telemetry` | `/monitoring/telemetry` |
+
+Projects and team models are retired: their pages redirect as above, and their tables
+(`projects`, `project_keys`, `team_models`) are dropped by the `w2a_drop_legacy_projects`
+migration. Use workflows (`feature_tag`), workspaces and gateway routes instead.

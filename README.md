@@ -116,7 +116,8 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 - [Analytics](docs/observability/analytics.mdx)
 - [Runs](docs/observability/runs.mdx) / [Sessions](docs/observability/sessions.mdx)
 - [Request flow](docs/observability/request-flow.mdx) / [Request explorer](docs/observability/request-explorer.mdx)
-- [Engineering dashboard](docs/observability/engineering.mdx)
+- [Dashboard navigation](docs/reference/navigation.mdx): the six areas and where old URLs go
+- [Engineering (a Model Usage tab)](docs/observability/engineering.mdx)
 - [Model usage](docs/observability/model-usage.mdx) / [Model scorecards](docs/observability/model-scorecards.mdx)
 - [Optimization simulator](docs/observability/optimization-simulator.mdx)
 - [Runbooks](docs/observability/runbooks.mdx) / [Replay lab](docs/observability/replay-lab.mdx)
@@ -138,7 +139,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 
 ### Administration
 - [MCP registry](docs/administration/mcp-registry.mdx)
-- [AI Hub model catalog](docs/administration/ai-hub.mdx)
+- [Model catalog (Gateway tab, formerly AI Hub)](docs/administration/ai-hub.mdx)
 - [Backup and restore](docs/backup-restore.md)
 - [Email delivery](docs/administration/email-delivery.md)
 - Tags, search tools, tool policies, access groups, security settings
@@ -421,11 +422,11 @@ Every pull request runs these checks (`.github/workflows/ci.yml`); run them loca
 | API lint, types, tests | `uv run ruff check apps/api && uv run mypy apps/api/runledger_api && uv run pytest apps/api/tests` |
 | Migrations: one Alembic head, upgrade and downgrade on Postgres | `cd apps/api && uv run alembic heads && uv run alembic upgrade head` |
 | Web types, lint and build | `cd apps/web && npm run typecheck && npm run lint && npm run build` |
-| Dead links: every internal link matches a page | `cd apps/web && npm run check:routes` (`npm run gen:routes` after adding a page) |
+| Dead links and orphans: every internal link matches a page, every page is in the nav (`lib/nav.ts`) | `cd apps/web && npm run check:routes` (`npm run gen:routes` after adding a page) |
 | Accessibility lint (report only for now) | `cd apps/web && npm run lint:a11y` |
 | Gateway (Rust) | `cd apps/gateway-rs && cargo fmt --check && cargo clippy --all-targets && cargo test` |
 | Helm chart | `helm lint infra/helm/runledger` |
-| E2E smoke: sign in and open every sidebar page | `docker compose up -d`, then `cd apps/web && npm run e2e` |
+| E2E smoke: sign in, open every page in the six sidebar areas, check old-URL redirects | `docker compose up -d`, then `cd apps/web && npm run e2e` |
 
 New UI should use the shared kit in `apps/web/components/ui` (see its README).
 

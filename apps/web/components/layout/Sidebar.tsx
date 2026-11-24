@@ -103,7 +103,7 @@ export default function Sidebar() {
                 <div
                   id={panelId}
                   hidden={!expanded}
-                  className="ml-3 mt-0.5 flex flex-col gap-0.5 border-l border-slate-200 pl-1.5 dark:border-slate-700"
+                  className={`ml-3 mt-0.5 flex-col gap-0.5 border-l border-slate-200 pl-1.5 dark:border-slate-700 ${expanded ? 'flex' : 'hidden'}`}
                 >
                   {items.map((item) => (
                     <NavLink key={item.href} item={item} />

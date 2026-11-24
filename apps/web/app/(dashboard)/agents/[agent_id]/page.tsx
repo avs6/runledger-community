@@ -91,7 +91,6 @@ function AgentDetail() {
         icon={BrainCircuit}
         title={<span className="flex items-center gap-2">{agent?.name ?? 'Agent'} {agent && <StatusBadge status={agent.status} />}</span>}
         description={agent?.description ?? (agent ? `${agent.agent_type}${agent.owner ? ` · owner ${agent.owner}` : ''}` : undefined)}
-        breadcrumbs={[{ label: 'Agents', href: '/agents' }, { label: agent?.name ?? '…' }]}
         actions={
           <>
             <Link href={routes.agentsAgentIdMemory(id)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium dark:border-slate-700">

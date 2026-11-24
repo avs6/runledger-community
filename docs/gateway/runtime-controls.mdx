@@ -46,7 +46,7 @@ logs `gateway_per_user_rpm_redis_error`.
 ## Per-key budget tiers
 
 A budget tier is a reusable set of per-key limits (**Model Gateway → Advanced → API Key Quota Tiers**, or
-`/budget-tiers`). A key gets the tier assigned to it, or the workspace's default tier when it has none. The
+`/gateway?tab=advanced`; the old `/budget-tiers` URL redirects there). A key gets the tier assigned to it, or the workspace's default tier when it has none. The
 gateway checks the tier before choosing a route:
 
 | Limit | Breach | Notes |

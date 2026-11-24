@@ -74,7 +74,6 @@ export default function NewWorkflowWizard() {
         icon={Sparkles}
         title="Set up a workflow"
         description="Three steps: name the work, send its traffic, watch the first run land."
-        breadcrumbs={[{ label: 'Workflows', href: '/workflows' }, { label: 'New' }]}
       />
 
       <ol aria-label="Setup progress" className="flex gap-2">

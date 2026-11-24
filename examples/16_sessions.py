@@ -26,7 +26,7 @@ Notes
 * Sessions are created automatically when you pass session_id= to rl.context().
   Example 02 (02_openai_multi_turn.py) shows how to generate them.
 * To see captured payloads, first set the capture policy to SAMPLED or FULL
-  via PUT /privacy/capture-policy (see example 11 or the /ledger page).
+  via PUT /privacy/capture-policy (see example 11, or Platform Settings › Compliance for ledger snapshots).
 """
 
 from __future__ import annotations
