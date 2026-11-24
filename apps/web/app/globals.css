@@ -588,3 +588,14 @@
 
   @page { margin: 1.5cm 1.5cm 1.5cm 1.5cm; }
 }
+
+/* Compact density (user preference, review W2-C): set on <html data-density> by
+   components/command/preferences-store.ts. Tightens table rows across every list. */
+:root[data-density='compact'] main td,
+:root[data-density='compact'] main th {
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+}
+:root[data-density='compact'] main td {
+  font-size: 0.8125rem;
+}

@@ -1,6 +1,6 @@
 /** Runs, sessions, analytics, outcomes and related context. */
 import type { AnalyticsSummary, Annotation, AnnotationList, AnomalyList, CohortList, RegressionList, RunDetailResponse, RunEconomics, RunGraphResponse, RunListItem, RunListResponse, ScoreSummary, SessionDetail, SessionList, TurnCostResponse, SpendByFeature, SpendByModel, SpendByUser, SpendOverTime, UserSpendDetail, VersionCompareResult, WorkflowTopList, OtlpStats, OtlpBatchList, OtlpBatchDetail, OtlpInsights, ScopedSummary, SavingsResponse, OptimizationOpportunitiesResponse, TrendsResponse, RequestExplorerResponse, EngineeringMetrics, SimulationRequest, SimulationResult, RunbookList, RunbookResponse, ModelScorecardList, ModelScoreTrendList } from '@/types/api'
-import type { RunCompareResponse, RunFacetsResponse, RunStatsResponse, SavedView, SavedViewPage } from '@/types/api'
+import type { RunCompareResponse, RunFacetsResponse, RunStatsResponse } from '@/types/api'
 import { apiFetch, apiFetchPage, TimeWindow, _analyticsQs, ContextEntity } from './client'
 
 /** The one run filter list: list, export, stats and the live stream all take it (O-11). */
@@ -71,22 +71,7 @@ export async function compareRuns(apiKey: string, a: string, b: string): Promise
   return apiFetch<RunCompareResponse>(`/runs/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`, apiKey)
 }
 
-export async function listSavedViews(apiKey: string, page: SavedViewPage): Promise<SavedView[]> {
-  const res = await apiFetch<{ items: SavedView[] }>(`/runs/saved-views?page=${page}`, apiKey)
-  return res.items
-}
-
-export async function saveView(apiKey: string, body: { page: SavedViewPage; name: string; query: string }): Promise<SavedView> {
-  return apiFetch<SavedView>('/runs/saved-views', apiKey, { method: 'POST', body: JSON.stringify(body) })
-}
-
-export async function updateSavedView(apiKey: string, id: string, body: { page: SavedViewPage; name: string; query: string }): Promise<SavedView> {
-  return apiFetch<SavedView>(`/runs/saved-views/${id}`, apiKey, { method: 'PUT', body: JSON.stringify(body) })
-}
-
-export async function deleteSavedView(apiKey: string, id: string): Promise<void> {
-  return apiFetch<void>(`/runs/saved-views/${id}`, apiKey, { method: 'DELETE' })
-}
+// Saved views moved to ./preferences (the W2-C user-preferences API).
 
 // ── Monitoring feeds with server-side ranges (O-18) ─────────────────────────
 

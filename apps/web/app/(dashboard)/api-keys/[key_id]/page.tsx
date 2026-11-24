@@ -11,6 +11,7 @@ import {
   getChargebackReport,
 } from '@/lib/api'
 import { RelatedPanel } from '@/components/context/RelatedPanel'
+import { CopyId } from '@/components/ui/copy-id'
 
 function money(value: string | null | undefined) {
   if (!value) return '$0.00'
@@ -81,6 +82,7 @@ export default async function ApiKeyDetailPage({
             <div className="mt-2"><RelatedPanel entity="api_key" id={params.key_id} /></div>
           <p className="mt-1 font-mono text-xs text-slate-500 dark:text-slate-400">
             {apiKeyDetail.key_prefix}… · {apiKeyDetail.id}
+            <CopyId value={apiKeyDetail.id} iconOnly ariaLabel="Copy API key id" className="ml-1 align-middle" />
           </p>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             {apiKeyDetail.workspace_name ?? 'Workspace'} · {apiKeyDetail.ownership_type}

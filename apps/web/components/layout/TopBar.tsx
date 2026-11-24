@@ -1,7 +1,7 @@
 'use client'
 
 import { useSession, signOut } from 'next-auth/react'
-import { Moon, Sun, LogOut, User, ChevronDown, Shield, LayoutGrid, Check, Building2 } from 'lucide-react'
+import { Moon, Sun, LogOut, User, ChevronDown, Shield, LayoutGrid, Check, Building2, Search, Keyboard, Clock, Rows3 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
@@ -10,6 +10,8 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { useRole } from '@/components/rbac/useRole'
 import { apiRequest } from '@/lib/api'
+import { CommandCenter, openCommandPalette, openShortcutsHelp } from '@/components/command/CommandCenter'
+import { setPreferenceSettings, usePreferenceSettings } from '@/components/command/preferences-store'
 
 interface Workspace {
   id: string
@@ -39,6 +41,13 @@ export default function TopBar() {
   const wsButtonRef = useRef<HTMLButtonElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const { isPlatformAdmin, isOrgAdmin, tenantRole, workspaceRole } = useRole()
+  const prefs = usePreferenceSettings()
+  const [isMac, setIsMac] = useState(false)
+  useEffect(() => { setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)) }, [])
+
+  function savePref(patch: Parameters<typeof setPreferenceSettings>[0]) {
+    setPreferenceSettings(patch).catch(() => toast.error('Could not save the setting'))
+  }
 
   const s = session as Record<string, unknown> | null
   const displayName = (s?.fullName as string) || (s?.email as string) || 'User'
@@ -238,8 +247,33 @@ export default function TopBar() {
       {/* Workspace dropdown portal */}
       {wsDropdown}
 
+      {/* Power-user layer: ⌘K palette, shortcuts, recent items, display settings (W2-C) */}
+      <CommandCenter />
+
       {/* Right: controls */}
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          aria-label="Search and commands"
+          aria-keyshortcuts="Meta+K Control+K"
+          className="hidden items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-500 transition-colors hover:border-slate-300 hover:text-slate-700 sm:flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+        >
+          <Search className="h-3.5 w-3.5" aria-hidden />
+          <span className="w-40 text-left lg:w-56">Search runs, workflows, keys…</span>
+          <kbd className="rounded border border-slate-200 px-1 font-mono text-[10px] dark:border-slate-700">{isMac ? '⌘' : 'Ctrl'} K</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          aria-label="Search and commands"
+          className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 sm:hidden dark:hover:bg-slate-800/50"
+        >
+          <Search className="h-4 w-4" />
+        </button>
+
+        {/* Notification bell slot (W2-D): render the bell component here, nothing else. */}
+
         {/* Theme toggle */}
         <button
           onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
@@ -278,6 +312,37 @@ export default function TopBar() {
                     </span>
                   )}
                 </div>
+                <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Display</p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={prefs.time_format === 'absolute'}
+                    onClick={() => savePref({ time_format: prefs.time_format === 'relative' ? 'absolute' : 'relative' })}
+                    className="mt-1 flex w-full items-center justify-between gap-2 rounded-md py-1 text-sm text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  >
+                    <span className="flex items-center gap-2"><Clock className="h-4 w-4" aria-hidden /> Times</span>
+                    <span className="text-xs text-slate-500">{prefs.time_format === 'relative' ? 'Relative' : 'Absolute'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={prefs.density === 'compact'}
+                    onClick={() => savePref({ density: prefs.density === 'compact' ? 'comfortable' : 'compact' })}
+                    className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-sm text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  >
+                    <span className="flex items-center gap-2"><Rows3 className="h-4 w-4" aria-hidden /> Density</span>
+                    <span className="text-xs text-slate-500">{prefs.density === 'compact' ? 'Compact' : 'Comfortable'}</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setUserMenuOpen(false); openShortcutsHelp() }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60 transition-colors"
+                >
+                  <Keyboard className="h-4 w-4" />
+                  Keyboard shortcuts
+                </button>
                 <Link
                   href="/account"
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60 transition-colors"
