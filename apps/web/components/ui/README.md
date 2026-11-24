@@ -11,6 +11,13 @@ Use these instead of hand-rolled equivalents. Live examples: `/design-system`.
 | `PageHeader` (`page-header.tsx`) | Title, description, breadcrumbs and actions. |
 | `TimeRangePicker`, `rangeToWindow` (`time-range-picker.tsx`) | Preset time windows and the `from`/`to` the list endpoints take. |
 | `RelatedPanel` (`components/context/RelatedPanel.tsx`) | On-demand related context for an entity (`GET /context`). |
+| `CopyId` (`copy-id.tsx`) | Copy-to-clipboard for any id: `<CopyId value={run.id} />` (short id + icon) or `iconOnly`. |
+| `Time` (`time.tsx`) | Every timestamp: `<Time iso={row.created_at} />` follows the user's relative/absolute setting. |
+| `withUndo` (`undo-toast.ts`) | Reversible actions only (archive, delete-and-recreate): run now, toast with Undo calling the real inverse API. Irreversible actions keep `useConfirm`. |
+| `useSelection`, `SelectBox`, `BulkActionBar` (`bulk-actions.tsx`) | Row selection + bulk bar, only for lists with a bulk endpoint (e.g. `POST /workflows/bulk`). |
+
+Power-user layer (`components/command/`, mounted by TopBar): ⌘K palette (`openCommandPalette()`), shortcuts
+cheat sheet (`openShortcutsHelp()`), recent items, and `usePreferenceSettings()` for density / time format.
 
 Routes: link with `lib/routes.ts` (`routes.apiKeysKeyId(id)`, `STATIC_ROUTES`), not string literals;
 `npm run check:routes` fails on hrefs that match no page. Regenerate after adding a page with

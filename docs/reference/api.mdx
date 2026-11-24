@@ -75,12 +75,20 @@ Create workspace API keys from **Control Plane -> API Keys** in the dashboard. O
 | Quality | `/evaluations` · `/scores` · `/prompts` · `/approvals` |
 | Agentic | `/agents` · `/workflows` · `/vector-stores` · `/playground` |
 | Admin | `/auth` · `/org` · `/users` · `/settings` · `/retention` |
+| Dashboard | `/search` · `/preferences` · `/context` |
 
 ## Related context
 
 `GET /context?entity=&id=` returns counts and links for one entity (`workspace` needs no id;
 `workflow` takes a feature tag; `api_key`, `route`, `budget` and `prompt` take a UUID). It replaced
 the per-page `/analytics/*-posture` endpoints, which were removed.
+
+## Search and preferences
+
+`GET /search?q=&types=&limit=&offset=` searches runs, workflows, API keys (admins only) and
+gateway routes in the current workspace. `/preferences` stores each user's saved views,
+pinned filters, recent items and display settings. See
+[Search, shortcuts and preferences](/observability/power-user).
 
 ## Related
 

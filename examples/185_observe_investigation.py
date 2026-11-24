@@ -15,8 +15,8 @@ Run it
     pip install httpx python-dotenv
     RUNLEDGER_API_KEY=... python examples/185_observe_investigation.py --workflow support-chat
 
-Saved views (`/runs/saved-views`) need a dashboard session, so they are not shown here;
-use the "Views" menu on Runs, Request Explorer or Sessions.
+Saved views live in the preferences API (`/preferences`), which needs a dashboard session;
+see examples/186_command_palette_search.py, or use the "Views" menu on Runs.
 """
 
 from __future__ import annotations

@@ -8,7 +8,8 @@ import { Archive, Pencil, Plug, RotateCcw, Route } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { AsyncCard } from '@/components/ui/async-card'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
-import { useConfirm } from '@/components/ui/confirm-dialog'
+import { CopyId } from '@/components/ui/copy-id'
+import { withUndo } from '@/components/ui/undo-toast'
 import { RelatedPanel } from '@/components/context/RelatedPanel'
 import { useRole } from '@/components/rbac/useRole'
 import { archiveWorkflow, getWorkflowCost, getWorkflowOverview, getWorkflowRunsPage, updateWorkflow } from '@/lib/api'
@@ -58,7 +59,6 @@ function WorkflowDetail() {
   const params = useSearchParams()
   const days = Number(params.get('days') ?? 30) || 30
   const runStatus = params.get('run_status') ?? ''
-  const { confirm, dialog } = useConfirm()
   const [editOpen, setEditOpen] = useState(false)
   const [showConnect, setShowConnect] = useState(false)
 
@@ -79,16 +79,16 @@ function WorkflowDetail() {
     [apiKey, id, runStatus],
   )
 
+  // Archive is reversible, so it runs at once and offers Undo (review W2-C).
   const onArchive = async () => {
     if (!apiKey || !wf) return
-    if (!(await confirm({ title: `Archive ${wf.name}?`, description: 'New traffic stops matching it; runs and history are kept. You can restore it.', confirmLabel: 'Archive', destructive: true }))) return
-    try {
-      await archiveWorkflow(apiKey, wf.id)
-      toast.success('Workflow archived')
-      overview.retry()
-    } catch (e) {
-      toast.error(apiErrorMessage(e))
-    }
+    await withUndo({
+      run: () => archiveWorkflow(apiKey, wf.id),
+      undo: () => updateWorkflow(apiKey, wf.id, { status: 'active' }),
+      message: 'Workflow archived',
+      undoneMessage: 'Workflow restored',
+      onChange: () => overview.retry(),
+    })
   }
 
   const onRestore = async () => {
@@ -116,10 +116,9 @@ function WorkflowDetail() {
   const ov = overview.data
   return (
     <div className="space-y-4">
-      {dialog}
       <PageHeader
         icon={Route}
-        title={<span className="flex items-center gap-2">{wf?.name ?? 'Workflow'} {wf && <StatusBadge status={wf.status} />}</span>}
+        title={<span className="flex items-center gap-2">{wf?.name ?? 'Workflow'} {wf && <StatusBadge status={wf.status} />} {wf && <CopyId value={wf.id} />}</span>}
         description={wf ? (
           <>
             {wf.feature_tag ? <>Tag <code>{wf.feature_tag}</code></> : 'No feature tag linked'}

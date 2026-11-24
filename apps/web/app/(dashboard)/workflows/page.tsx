@@ -8,12 +8,15 @@ import { Archive, Pencil, Plus, RotateCcw, Route, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useConfirm } from '@/components/ui/confirm-dialog'
+import { BulkActionBar, SelectBox, useSelection } from '@/components/ui/bulk-actions'
+import { CopyId } from '@/components/ui/copy-id'
+import { Time } from '@/components/ui/time'
+import { withUndo } from '@/components/ui/undo-toast'
 import { useRole } from '@/components/rbac/useRole'
-import { archiveWorkflow, getWorkflowsPage, updateWorkflow } from '@/lib/api'
+import { archiveWorkflow, bulkWorkflows, getWorkflowsPage, updateWorkflow, type WorkflowBulkResult } from '@/lib/api'
 import { routes } from '@/lib/routes'
 import type { WorkflowDefinitionResponse } from '@/types/api'
-import { StatusBadge, WorkflowSheet, apiErrorMessage, money, ms, pct, relTime, useApiKey } from './_components/shared'
+import { StatusBadge, WorkflowSheet, apiErrorMessage, money, ms, pct, useApiKey } from './_components/shared'
 
 const WINDOWS = [7, 30, 90]
 
@@ -25,7 +28,8 @@ function WorkflowsInner() {
   const params = useSearchParams()
   const status = params.get('status') ?? 'active'
   const days = Number(params.get('days') ?? 30) || 30
-  const { confirm, dialog } = useConfirm()
+  const selection = useSelection()
+  const [pageIds, setPageIds] = useState<string[]>([])
   const [editing, setEditing] = useState<WorkflowDefinitionResponse | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [version, setVersion] = useState(0)
@@ -51,27 +55,43 @@ function WorkflowsInner() {
         offset: q.offset,
       })
       setEmpty(page.total === 0 && !q.q && status === 'active')
+      setPageIds(page.items.map((w) => w.id))
       return page
     },
     [apiKey, status, days],
   )
 
+  // Archive is reversible (restore), so it runs at once and offers Undo (review W2-C).
   const onArchive = async (wf: WorkflowDefinitionResponse) => {
     if (!apiKey) return
-    const ok = await confirm({
-      title: `Archive ${wf.name}?`,
-      description: 'New traffic stops matching this workflow. Its runs and history are kept, and you can restore it later.',
-      confirmLabel: 'Archive',
-      destructive: true,
+    await withUndo({
+      run: () => archiveWorkflow(apiKey, wf.id),
+      undo: () => updateWorkflow(apiKey, wf.id, { status: 'active' }),
+      message: `${wf.name} archived`,
+      undoneMessage: `${wf.name} restored`,
+      onChange: () => setVersion((v) => v + 1),
     })
-    if (!ok) return
-    try {
-      await archiveWorkflow(apiKey, wf.id)
-      toast.success(`${wf.name} archived`)
-      setVersion((v) => v + 1)
-    } catch (e) {
-      toast.error(apiErrorMessage(e))
-    }
+  }
+
+  const reportBulk = (r: WorkflowBulkResult) => {
+    if (r.failed.length) toast.error(`${r.failed.length} could not be ${r.action === 'archive' ? 'archived' : 'restored'}`, { description: r.failed.map((f) => f.detail).join('; ') })
+  }
+
+  const onBulk = async (action: 'archive' | 'restore') => {
+    if (!apiKey || selection.ids.length === 0) return
+    const ids = selection.ids
+    let done: string[] = []
+    const ok = await withUndo({
+      run: async () => {
+        const r = await bulkWorkflows(apiKey, ids, action)
+        done = r.updated
+        reportBulk(r)
+      },
+      undo: async () => reportBulk(await bulkWorkflows(apiKey, done, action === 'archive' ? 'restore' : 'archive')),
+      message: `${ids.length} workflow${ids.length === 1 ? '' : 's'} ${action === 'archive' ? 'archived' : 'restored'}`,
+      onChange: () => setVersion((v) => v + 1),
+    })
+    if (ok) selection.clear()
   }
 
   const onRestore = async (wf: WorkflowDefinitionResponse) => {
@@ -85,7 +105,18 @@ function WorkflowsInner() {
     }
   }
 
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selection.selected.has(id))
   const columns: DataTableColumn<WorkflowDefinitionResponse>[] = [
+    ...(canWrite
+      ? [{
+          key: 'select',
+          header: 'Select',
+          value: () => '',
+          render: (wf: WorkflowDefinitionResponse) => (
+            <SelectBox checked={selection.selected.has(wf.id)} onChange={() => selection.toggle(wf.id)} label={`Select ${wf.name}`} />
+          ),
+        }]
+      : []),
     {
       key: 'name',
       header: 'Workflow',
@@ -94,6 +125,7 @@ function WorkflowsInner() {
         <div className="min-w-0">
           <Link href={routes.workflowsWorkflowId(wf.id)} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{wf.name}</Link>
           {wf.description && <p className="truncate text-[11px] text-slate-500">{wf.description}</p>}
+          <CopyId value={wf.id} className="-ml-1.5" />
         </div>
       ),
     },
@@ -104,10 +136,10 @@ function WorkflowsInner() {
     { key: 'cost_per_success', header: 'Cost / success', value: (wf) => Number(wf.stats?.cost_per_success ?? 0), render: (wf) => money(wf.stats?.cost_per_success) },
     { key: 'cost', header: 'Spend', value: (wf) => Number(wf.stats?.total_cost_usd ?? 0), render: (wf) => money(wf.stats?.total_cost_usd) },
     { key: 'p95', header: 'p95 latency', value: (wf) => wf.stats?.p95_latency_ms ?? null, render: (wf) => ms(wf.stats?.p95_latency_ms) },
-    { key: 'last_run', header: 'Last run', value: (wf) => wf.stats?.last_run_at ?? '', render: (wf) => relTime(wf.stats?.last_run_at) },
+    { key: 'last_run', header: 'Last run', value: (wf) => wf.stats?.last_run_at ?? '', render: (wf) => <Time iso={wf.stats?.last_run_at} /> },
     { key: 'owner', header: 'Owner', defaultHidden: true },
     { key: 'status', header: 'Status', render: (wf) => <StatusBadge status={wf.status} /> },
-    { key: 'created_at', header: 'Created', sortable: true, defaultHidden: true, value: (wf) => wf.created_at, render: (wf) => new Date(wf.created_at).toLocaleDateString() },
+    { key: 'created_at', header: 'Created', sortable: true, defaultHidden: true, value: (wf) => wf.created_at, render: (wf) => <Time iso={wf.created_at} /> },
     {
       key: 'actions',
       header: 'Actions',
@@ -134,7 +166,6 @@ function WorkflowsInner() {
 
   return (
     <div className="space-y-4">
-      {dialog}
       <PageHeader
         icon={Route}
         title="Workflows"
@@ -180,6 +211,20 @@ function WorkflowsInner() {
           />
         </div>
       ) : null}
+      {canWrite && !empty && pageIds.length > 0 && (
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <SelectBox checked={allOnPage} onChange={() => selection.setMany(pageIds, !allOnPage)} label="Select all workflows on this page" />
+          <span>Select all on this page</span>
+        </div>
+      )}
+      <BulkActionBar count={selection.ids.length} onClear={selection.clear}>
+        <button type="button" onClick={() => void onBulk('archive')} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+          <Archive className="h-3.5 w-3.5" aria-hidden /> Archive
+        </button>
+        <button type="button" onClick={() => void onBulk('restore')} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Restore
+        </button>
+      </BulkActionBar>
       <div className={empty ? 'hidden' : undefined}>
         <DataTable
           key={`${status}-${days}-${version}`}

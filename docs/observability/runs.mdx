@@ -22,8 +22,9 @@ and see exactly where the time and money went.
   `include_total=false` skips the `COUNT(*)` (the total is also sent as `X-Total-Count`).
 - **Server aggregates** — the hero tiles come from `GET /runs/stats` (total, success rate,
   cost, tokens, average and p95 duration) over every matching run, not the loaded page.
-- **Saved views** — name the current filters and reapply them later (`/runs/saved-views`,
-  per user; also on Request Explorer and Sessions).
+- **Saved views and pinned filters** — name the current filters, reapply them later, and pin
+  favourites as one-click chips (per user, stored by the
+  [preferences API](/observability/power-user#preferences-api); also on Request Explorer and Sessions).
 - **DAG viewer and trace waterfall** — the run's `AgentRun → Span → ProviderCall / ToolCall`
   tree, plus a waterfall on a shared time axis with copyable run and span ids.
 - **Compare two runs** — `/runs/compare?a=&b=` (or “Compare with…” on a run) shows cost,

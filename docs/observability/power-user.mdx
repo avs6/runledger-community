@@ -1,0 +1,125 @@
+---
+title: "Search, shortcuts and preferences"
+description: "The ⌘K command palette, keyboard shortcuts, saved views and pinned filters, recent items, display settings and bulk actions."
+---
+
+RunLedger's dashboard has a keyboard-first layer for people who live in it: one search box
+for every runs/workflows/keys/routes lookup, shortcuts for moving around, and per-user
+preferences that follow you between sessions. None of it changes what the API enforces;
+it changes how fast you get to the workflow you need.
+
+## Command palette (⌘K)
+
+Press <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd> (or <kbd>/</kbd>, or the search box in the
+top bar). The palette shows:
+
+- **Recent** — the runs, workflows, API keys and pages you opened last (empty query only).
+- **Search hits** from `GET /search`, grouped by type, as you type.
+- **Go to** — the main pages, with their `g` shortcut.
+- **Actions** — toggle relative/absolute times, compact density, theme; keyboard shortcuts;
+  new workflow; clear recent items.
+
+<kbd>↑</kbd>/<kbd>↓</kbd> move, <kbd>Enter</kbd> opens, <kbd>Esc</kbd> closes.
+
+## Global search API
+
+```
+GET /search?q=<text>&types=run,workflow,api_key,route&limit=20&offset=0
+```
+
+| Type | Matches | Links to |
+|---|---|---|
+| `run` | run id prefix, feature tag, session id, end user id (newest first) | `/runs/{id}` |
+| `workflow` | name, feature tag, gateway alias, exact id | `/workflows/{id}` |
+| `api_key` | name, key prefix, exact id (live workload keys only) | `/api-keys/{id}` |
+| `route` | gateway alias, target model, provider, exact id | `/gateway?tab=routes` |
+
+- **Workspace-scoped**: only the caller's current workspace is searched, for every type.
+- **Access-checked**: API keys are returned only to workspace admins, org admins and
+  platform admins (the `GET /settings/api-keys` rule); for anyone else, including workload
+  keys, `api_key` is listed in `skipped_types`. Key hashes are never returned.
+  `access_group_id` narrows runs to that group's dashboard filters, as on the run list.
+- **Paged**: hits are merged in type order (runs, workflows, keys, routes) and paged with
+  `limit` (max 50) / `offset`. `total` and per-type `counts` are full match counts, also in
+  `X-Total-Count` / `X-Has-More`.
+- `%` and `_` in `q` are matched literally.
+
+Workload keys need the `read` scope.
+
+## Keyboard shortcuts
+
+Press <kbd>?</kbd> anywhere for the cheat sheet. Single-key shortcuts are off while you type
+in a field or a dialog is open.
+
+| Keys | Action |
+|---|---|
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> <kbd>K</kbd>, <kbd>/</kbd> | Command palette |
+| <kbd>?</kbd> | Shortcut cheat sheet |
+| <kbd>t</kbd> | Toggle relative / absolute times |
+| <kbd>Shift</kbd> <kbd>D</kbd> | Toggle compact / comfortable density |
+| <kbd>g</kbd> then <kbd>d</kbd> <kbd>w</kbd> <kbd>r</kbd> <kbd>s</kbd> <kbd>e</kbd> <kbd>y</kbd> <kbd>k</kbd> <kbd>b</kbd> <kbd>a</kbd> <kbd>p</kbd> <kbd>,</kbd> | Dashboard, Workflows, Runs, Sessions, Request explorer, Gateway, API keys, Budgets, Analytics, Approvals, Settings |
+
+## Preferences API
+
+Preferences are private to the signed-in user in the current workspace (a dashboard
+session is required; workload keys get 401/403). Another user's preference id answers 404.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/preferences?kind=&scope=` | List (paged; recent items newest first) |
+| `POST` | `/preferences` | Create; saved views, pins and recent items upsert on `scope`+`name` (201 new, 200 updated) |
+| `GET` | `/preferences/{id}` | Get one |
+| `PATCH` | `/preferences/{id}` | Rename, change `value`, reorder (`position`) |
+| `DELETE` | `/preferences/{id}` | Delete one |
+| `DELETE` | `/preferences?kind=recent_item` | Clear one kind |
+| `GET` / `PUT` | `/preferences/settings` | `{density, time_format}` with defaults |
+
+| kind | scope | name | value |
+|---|---|---|---|
+| `saved_view` | list page: `runs`, `explorer`, `sessions`, `workflows`, `api_keys`, `routes` | view name (≤120) | `{"query": "<url query>"}` |
+| `pinned_filter` | list page | chip label | `{"query": "<url query>"}` |
+| `recent_item` | `run`, `workflow`, `api_key`, `route`, `page` | entity id | `{"label", "href"}`; `href` must be an app path (`/…`) |
+| `setting` | `global` | `density` / `time_format` | `{"value": "compact" \| "comfortable" \| "relative" \| "absolute"}` |
+
+Limits: 100 saved views and 20 pinned filters per page, 20 recent items (oldest trimmed).
+Preference writes are not audited: they are UI conveniences and change no enforcement.
+
+<Note>
+`/runs/saved-views` (Wave 1) was replaced by this API. Its rows were migrated to
+`kind=saved_view` with the same ids (migration `w2c_user_preferences`).
+</Note>
+
+## Saved views and pinned filters
+
+On Runs, Request Explorer and Sessions, **Views** saves the current filters under a name.
+Pin a view to show it as a chip next to the menu; clicking a chip applies (or clears) it.
+Deleting a view takes effect at once with **Undo** in the toast.
+
+## Display settings
+
+From the user menu (**Display**), the palette, or <kbd>t</kbd> / <kbd>Shift</kbd>+<kbd>D</kbd>:
+
+- **Times**: relative ("5m ago") or absolute; the other form is always in the tooltip.
+  Lists use the shared `<Time>` component (`components/ui/time.tsx`).
+- **Density**: compact tightens table rows on every page.
+
+## Bulk actions and undo
+
+Lists get bulk actions only where the API has a bulk endpoint. Workflows has
+`POST /workflows/bulk` (`{"ids": [...≤100], "action": "archive" | "restore"}`), which returns
+per-item `updated` and `failed`; restore re-checks the feature-tag link exactly like
+`PUT /workflows/{id}`.
+
+Reversible actions (archiving a workflow, deleting a saved view) run immediately and offer
+**Undo**, which calls the real inverse endpoint. Irreversible ones (revoking a key, deleting a
+route) still ask for confirmation.
+
+## Verify
+
+```bash
+python scripts/run_demo.py verify-power-user
+```
+
+asserts search results and paging, workspace isolation of search, preference CRUD and
+validation, and bulk archive/undo against a running stack. See also
+`examples/186_command_palette_search.py`.

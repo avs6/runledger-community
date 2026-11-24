@@ -3,10 +3,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Bookmark, Check, Trash2 } from 'lucide-react'
+import { Bookmark, Check, Pin, PinOff, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useConfirm } from '@/components/ui/confirm-dialog'
-import { deleteSavedView, listSavedViews, saveView } from '@/lib/api/observe'
+import { withUndo } from '@/components/ui/undo-toast'
+import { deleteSavedView, listSavedViews, saveView } from '@/lib/api/preferences'
 import type { SavedView, SavedViewPage } from '@/types/api'
 
 /** Query keys that are paging state, not part of a saved view. */
@@ -22,8 +22,10 @@ export function viewQuery(params: URLSearchParams): string {
 }
 
 /**
- * Per-user saved views for an Observe list page: a name plus the page's filter query
- * string, stored by `/runs/saved-views` (minimal until the W2-C preferences API).
+ * Per-user saved views and pinned filters for an Observe list page: a name plus the
+ * page's filter query string, stored by the preferences API (`/preferences`,
+ * kind `saved_view` / `pinned_filter`, scope = page). Pinned filters show as chips next
+ * to the menu for one-click filtering. Deleting a view offers Undo (it is saved again).
  */
 function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
   const { data: session } = useSession()
@@ -31,9 +33,9 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
-  const { confirm, dialog } = useConfirm()
   const [open, setOpen] = useState(false)
   const [views, setViews] = useState<SavedView[]>([])
+  const [pins, setPins] = useState<SavedView[]>([])
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const ref = useRef<HTMLDivElement>(null)
@@ -43,13 +45,19 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
   const load = useCallback(async () => {
     if (!apiKey) return
     try {
-      setViews(await listSavedViews(apiKey, page))
+      const [v, p] = await Promise.all([
+        listSavedViews(apiKey, page),
+        listSavedViews(apiKey, page, 'pinned_filter'),
+      ])
+      setViews(v)
+      setPins(p)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load saved views')
     }
   }, [apiKey, page])
 
+  useEffect(() => { void load() }, [load])
   useEffect(() => { if (open) void load() }, [open, load])
 
   useEffect(() => {
@@ -74,24 +82,53 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
 
   async function onDelete(view: SavedView) {
     if (!apiKey) return
-    const ok = await confirm({
-      title: `Delete saved view "${view.name}"?`,
-      description: 'Only the saved filter set is removed; no data changes.',
-      confirmLabel: 'Delete',
-      destructive: true,
+    const pin = pins.find(p => p.name === view.name)
+    await withUndo({
+      run: async () => {
+        await deleteSavedView(apiKey, view.id)
+        if (pin) await deleteSavedView(apiKey, pin.id)
+      },
+      undo: async () => {
+        await saveView(apiKey, { page, name: view.name, query: view.query })
+        if (pin) await saveView(apiKey, { page, name: pin.name, query: pin.query }, 'pinned_filter')
+      },
+      message: `Deleted saved view "${view.name}"`,
+      undoneMessage: `Restored "${view.name}"`,
+      onChange: () => void load(),
     })
-    if (!ok) return
+  }
+
+  async function onTogglePin(view: SavedView) {
+    if (!apiKey) return
+    const pin = pins.find(p => p.name === view.name)
     try {
-      await deleteSavedView(apiKey, view.id)
-      setViews(v => v.filter(x => x.id !== view.id))
+      if (pin) await deleteSavedView(apiKey, pin.id)
+      else await saveView(apiKey, { page, name: view.name, query: view.query }, 'pinned_filter')
+      await load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete view')
+      toast.error(err instanceof Error ? err.message : 'Could not update the pin')
     }
   }
 
+  const apply = (query: string) => router.push(query ? `${pathname}?${query}` : pathname)
+
   return (
-    <div ref={ref} className="relative">
-      {dialog}
+    <div ref={ref} className="relative flex items-center gap-1.5">
+      {pins.length > 0 && (
+        <div role="group" aria-label="Pinned filters" className="hidden max-w-md flex-wrap gap-1 md:flex">
+          {pins.map(pin => (
+            <button
+              key={pin.id}
+              type="button"
+              aria-pressed={pin.query === current}
+              onClick={() => apply(pin.query === current ? '' : pin.query)}
+              className={`h-7 max-w-[10rem] truncate rounded-full border px-2.5 text-xs font-medium ${pin.query === current ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-background hover:bg-accent'}`}
+            >
+              {pin.name}
+            </button>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -114,10 +151,19 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
                     type="button"
                     role="menuitem"
                     className="flex flex-1 items-center gap-2 truncate rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
-                    onClick={() => { setOpen(false); router.push(view.query ? `${pathname}?${view.query}` : pathname) }}
+                    onClick={() => { setOpen(false); apply(view.query) }}
                   >
                     {view.query === current ? <Check className="h-3.5 w-3.5 text-status-success" aria-label="Active" /> : <span className="w-3.5" />}
                     <span className="truncate">{view.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={pins.some(p => p.name === view.name) ? `Unpin ${view.name}` : `Pin ${view.name} as a filter chip`}
+                    aria-pressed={pins.some(p => p.name === view.name)}
+                    onClick={() => void onTogglePin(view)}
+                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  >
+                    {pins.some(p => p.name === view.name) ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                   </button>
                   <button
                     type="button"
