@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""A tiny OpenAI-compatible provider for gateway end-to-end checks (stdlib only).
+
+Answers ``POST /v1/chat/completions`` (plain and ``"stream": true``) with a fixed reply
+and fixed usage, so a local stack can exercise paths that need a successful provider
+call (real-token TPM, cost caps, finalize) without a model or an API key. Point a local
+provider at it, e.g. for ``ollama`` routes::
+
+    python scripts/core/mock_openai_provider.py --port 11990
+    OLLAMA_BASE_URL=http://127.0.0.1:11990/v1 uvicorn runledger_api.main:app ...
+
+Usage reported on every call: ``prompt_tokens`` = PROMPT_TOKENS, ``completion_tokens`` =
+COMPLETION_TOKENS (see --help). Never use it outside local testing.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PROMPT_TOKENS = 7
+COMPLETION_TOKENS = 3
+REPLY = "pong"
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_args: object) -> None:  # keep test output quiet
+        return
+
+    def _json(self, status: int, body: dict) -> None:
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("content-type", "application/json")
+        self.send_header("content-length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path.rstrip("/").endswith("/models"):
+            self._json(200, {"object": "list", "data": [{"id": "llama3", "object": "model"}]})
+        else:
+            self._json(200, {"status": "ok"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        if not self.path.rstrip("/").endswith("/chat/completions"):
+            self._json(404, {"error": {"message": "not found"}})
+            return
+        length = int(self.headers.get("content-length") or 0)
+        req = json.loads(self.rfile.read(length) or b"{}")
+        model = req.get("model") or "llama3"
+        cid = f"chatcmpl-{uuid.uuid4().hex[:12]}"
+        usage = {
+            "prompt_tokens": PROMPT_TOKENS,
+            "completion_tokens": COMPLETION_TOKENS,
+            "total_tokens": PROMPT_TOKENS + COMPLETION_TOKENS,
+        }
+        if not req.get("stream"):
+            self._json(
+                200,
+                {
+                    "id": cid,
+                    "object": "chat.completion",
+                    "created": int(time.time()),
+                    "model": model,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": REPLY},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": usage,
+                },
+            )
+            return
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.end_headers()
+        chunks = [
+            {"choices": [{"index": 0, "delta": {"role": "assistant", "content": REPLY}}]},
+            {"choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+            {"choices": [], "usage": usage},
+        ]
+        for chunk in chunks:
+            body = {"id": cid, "object": "chat.completion.chunk", "model": model, **chunk}
+            self.wfile.write(f"data: {json.dumps(body)}\n\n".encode())
+        self.wfile.write(b"data: [DONE]\n\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=11990)
+    args = parser.parse_args()
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"mock OpenAI provider on http://{args.host}:{args.port}/v1", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
