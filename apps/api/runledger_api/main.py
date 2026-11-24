@@ -41,6 +41,8 @@ from runledger_api.routers import hub as hub_router
 from runledger_api.routers import integrations as integrations_router
 from runledger_api.routers import intelligence as intelligence_router
 from runledger_api.routers import mcp_registry as mcp_registry_router
+from runledger_api.routers import notifications as notifications_router
+from runledger_api.routers import onboarding as onboarding_router
 from runledger_api.routers import org as org_router
 from runledger_api.routers import otlp as otlp_router
 from runledger_api.routers import outcomes as outcomes_router
@@ -155,6 +157,8 @@ app.include_router(mcp_registry_router.router)
 app.include_router(plugins_router.router)
 app.include_router(hub_router.router)
 app.include_router(context_router.router)
+app.include_router(onboarding_router.router)
+app.include_router(notifications_router.router)
 
 # ── MCP server — mounted at /mcp (streamable-HTTP transport) ─────────────────
 # Connect Claude Desktop / Claude Code:
