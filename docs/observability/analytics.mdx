@@ -47,8 +47,13 @@ Access-group status filters accept either vocabulary (`succeeded`/`failed` or `s
 
 Hourly and daily spend series and spend-by-model read the `usage_hourly` rollup for the hours it
 has covered and raw provider calls only for the newer hours (`source: "rollup+raw"`); minute
-buckets, API-key filters and access groups with status filters stay on raw calls. A chart that
-fails to load shows an error strip with a retry instead of an empty card.
+buckets, API-key filters and access groups with status filters stay on raw calls. **Trends**
+(`/analytics/trends`: cost, calls, tokens, savings and mean latency per hour, day or week, plus the
+period-over-period metrics) and the scoped summary's **top models** use the same split: whole hours
+from the rollup, the partial first hour and anything after the rollup's watermark from raw calls. Run
+counts are distinct, so they always come from raw calls. A parity test checks that the rollup-backed and
+all-raw answers match. A chart that fails to load shows an error strip with a retry instead of an empty
+card.
 
 ## Governance-aware investigation
 
