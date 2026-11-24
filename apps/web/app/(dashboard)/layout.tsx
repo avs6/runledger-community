@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { getSessionApiKey } from '@/lib/server-session'
 import Sidebar from '@/components/layout/Sidebar'
 import TopBar from '@/components/layout/TopBar'
+import AreaNav from '@/components/layout/AreaNav'
+import { Suspense } from 'react'
 import SessionProvider from '@/components/layout/SessionProvider'
 import PasswordChangeGate from '@/components/layout/PasswordChangeGate'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
@@ -54,7 +56,12 @@ export default async function DashboardLayout({
           <div className="flex flex-1 flex-col overflow-hidden">
             <TopBar />
             <main className="flex-1 overflow-auto p-4 text-[15px] sm:p-6">
-              <div className="mx-auto w-full max-w-[1600px]">{children}</div>
+              <div className="mx-auto w-full max-w-[1600px]">
+                <Suspense fallback={null}>
+                  <AreaNav />
+                </Suspense>
+                {children}
+              </div>
             </main>
           </div>
         </div>

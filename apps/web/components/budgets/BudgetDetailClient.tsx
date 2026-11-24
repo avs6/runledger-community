@@ -25,7 +25,7 @@ function formatMoney(value: string | number) {
 
 function getScopeLink(budget: Budget): { href: string; label: string } | null {
   if (budget.scope_type === 'provider_profile') {
-    return { href: '/provider-profiles', label: 'Open provider profiles' }
+    return { href: '/gateway?tab=providers', label: 'Open provider profiles' }
   }
   if (budget.scope_type === 'api_key') {
     return budget.scope_id

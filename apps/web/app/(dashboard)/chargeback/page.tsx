@@ -332,7 +332,7 @@ export default function ChargebackPage() {
                     { label: 'Tool Registry', href: '/tool-registry' },
                     { label: 'Budgets', href: '/budgets' },
                     { label: 'Budget Detail', href: '/budgets?view=detail' },
-                    { label: 'Ledger', href: '/ledger' },
+                    { label: 'Billing', href: '/billing' },
                   ].map(({ label, href }) => (
                     <Link key={label} href={href} className="text-[10px] font-semibold text-rose-600 hover:underline dark:text-rose-400">{label}</Link>
                   ))}

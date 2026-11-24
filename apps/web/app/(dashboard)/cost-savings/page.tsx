@@ -570,7 +570,7 @@ export default async function CostSavingsPage({
           { label: 'Billing Periods', href: '/billing' },
           { label: 'Chargeback', href: '/chargeback' },
           { label: 'Gateway', href: '/gateway' },
-          { label: 'Provider Profiles', href: '/provider-profiles' },
+          { label: 'Provider Profiles', href: '/gateway?tab=providers' },
           { label: 'Request Flow', href: '/request-flow' },
           { label: 'Monitoring', href: '/monitoring' },
         ].map(({ label, href }) => (

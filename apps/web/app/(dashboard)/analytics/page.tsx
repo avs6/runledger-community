@@ -242,7 +242,7 @@ export default async function AnalyticsOverviewPage({
           <div className="mt-3 flex flex-wrap gap-1.5">
             {[
               { href: `/request-flow?scope=${scope}&mode=request-route-provider-outcome&metric=requests${accessGroupId ? `&access_group_id=${encodeURIComponent(accessGroupId)}` : ''}`, label: 'Request Flow' },
-              { href: accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer', label: 'Explorer' },
+              { href: accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests', label: 'Explorer' },
               { href: '/monitoring', label: 'Monitoring' },
               { href: '/cost-savings', label: 'Cost & Savings' },
               { href: '/model-usage', label: 'Models' },

@@ -992,7 +992,7 @@ export default function ToolGovernancePage() {
           { label: 'Security', href: '/security' },
           { label: 'Audit Log', href: '/audit' },
           { label: 'Data Capture', href: '/data-capture' },
-          { label: 'MCP Servers', href: '/mcp' },
+          { label: 'MCP Servers', href: '/mcp-registry?tab=setup' },
           { label: 'Budgets', href: '/budgets' },
           { label: 'Governance Pack', href: '/governance-pack' },
         ].map((link) => (

@@ -8,6 +8,8 @@ import { CacheTab } from './_components/CacheTab'
 import { RoutesTab } from './_components/RoutesTab'
 import { PoliciesTab } from './_components/PoliciesTab'
 import { AdvancedTab } from './_components/AdvancedTab'
+import ProvidersTab from './_components/ProvidersTab'
+import CatalogTab from './_components/CatalogTab'
 import { RouteDiffDialog } from './_components/RouteDiffDialog'
 import { SectionError } from '@/components/ui/async-card'
 import { GatewayContext, useGatewayState, type Tab } from './_components/useGatewayState'
@@ -70,7 +72,6 @@ export default function GatewayPage() {
             <RefreshCw className="h-3 w-3" />Refresh
           </button>
           {[
-            { label: 'Provider Profiles', href: '/provider-profiles' },
             { label: 'Guardrails', href: '/guardrails' },
             { label: 'API Keys', href: '/api-keys' },
             { label: 'Telemetry', href: '/monitoring/telemetry' },
@@ -117,6 +118,8 @@ export default function GatewayPage() {
           ['policies', 'Policies'],
           ['cache', 'Cache'],
           ['rate-limits', 'Rate Limits'],
+          ['providers', 'Providers & Pricing'],
+          ['catalog', 'Model Catalog'],
           ['advanced', 'Advanced'],
         ] as [Tab, string][]).map(([key, label]) => (
           <button
@@ -160,6 +163,10 @@ export default function GatewayPage() {
           TAB: Advanced — benchmark, passthrough, budget tiers, model quotas, flywheel
          ═══════════════════════════════════════════════════ */}
       {activeTab === 'advanced' && <AdvancedTab />}
+
+      {/* Providers & Pricing (was Provider Profiles) and Model Catalog (was AI Hub), W2-A. */}
+      {activeTab === 'providers' && <ProvidersTab />}
+      {activeTab === 'catalog' && <CatalogTab />}
 
     </div>
     </GatewayContext.Provider>

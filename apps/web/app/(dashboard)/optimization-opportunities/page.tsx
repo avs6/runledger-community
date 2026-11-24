@@ -191,7 +191,7 @@ export default function OptimizationPage() {
           {[
             { label: 'Gateway', href: '/gateway' },
             { label: 'Eval Studio', href: '/evaluation' },
-            { label: 'Scorecards', href: '/model-scorecards' },
+            { label: 'Scorecards', href: '/model-usage?tab=scorecards' },
             { label: 'Cost & Savings', href: '/cost-savings' },
           ].map(({ label, href }) => (
             <Link key={label} href={href} className="rounded-full bg-emerald-100 dark:bg-emerald-900/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-800/40 transition-colors">{label}</Link>

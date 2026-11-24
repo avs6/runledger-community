@@ -218,7 +218,7 @@ function GovernanceEvidencePanel({ governance }: { governance: RunGovernanceCont
         </div>
         <div className="flex flex-wrap gap-3 text-xs font-semibold text-cyan-800 dark:text-cyan-100">
           <Link href="/tool-registry" className="hover:underline">Tool Registry</Link>
-          <Link href="/tool-policies" className="hover:underline">Tool Policies</Link>
+          <Link href="/tool-registry?tab=policies" className="hover:underline">Tool Policies</Link>
           <Link href="/approvals" className="hover:underline">Approvals</Link>
           <Link href="/data-capture" className="hover:underline">Data Capture</Link>
           <Link href="/security" className="hover:underline">Security</Link>

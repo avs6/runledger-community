@@ -120,7 +120,7 @@ export default async function RequestFlowFocusPage({ searchParams }: PageProps) 
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
-            href={accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer'}
+            href={accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests'}
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700"
           >
             <Search className="h-4 w-4" /> Request Explorer

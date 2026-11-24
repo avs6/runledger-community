@@ -169,7 +169,7 @@ export default function VectorStoresPage() {
             { label: 'Agents', href: '/agents' },
             { label: 'Workflows', href: '/workflows' },
             { label: 'Eval Studio', href: '/evaluation' },
-            { label: 'MCP Servers', href: '/mcp' },
+            { label: 'MCP Servers', href: '/mcp-registry?tab=setup' },
           ].map(({ label, href }) => (
             <Link key={label} href={href} className="rounded-full bg-cyan-100 dark:bg-cyan-900/30 px-2.5 py-1 text-[10px] font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-200 dark:hover:bg-cyan-800/40 transition-colors">{label}</Link>
           ))}

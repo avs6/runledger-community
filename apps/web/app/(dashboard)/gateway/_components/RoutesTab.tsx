@@ -1,9 +1,9 @@
 'use client'
 
-import { Network, Plus, Trash2, Pencil, ChevronUp } from 'lucide-react'
-import type { GatewayRoutingGroupStrategy } from '@/types/api'
+import { Plus, Trash2, Pencil, ChevronUp } from 'lucide-react'
+import type { GatewayRoute, GatewayRoutingGroupStrategy } from '@/types/api'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { inputCls } from './shared'
-import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import { RouteTestPanel } from './RouteTestPanel'
 import { SectionError } from '@/components/ui/async-card'
 import { useGateway } from './useGatewayState'
@@ -143,23 +143,159 @@ export function RoutesTab() {
     handleToggleRoutingGroup,
     handleDeleteRoutingGroup,
   } = useGateway()
-  // Route search lives in the URL (?routeq=) so a filtered view can be shared.
-  const params = useSearchParams()
-  const pathname = usePathname()
-  const router = useRouter()
-  const routeQuery = params.get('routeq') ?? ''
-  const setRouteQuery = (value: string) => {
-    const next = new URLSearchParams(params.toString())
-    if (value) next.set('routeq', value)
-    else next.delete('routeq')
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false })
-  }
-  const needle = routeQuery.trim().toLowerCase()
-  const visibleRoutes = needle
-    ? gatewayRoutes.filter((r) =>
-        [r.alias, r.provider, r.target_model, r.region ?? '', r.routing_group_name ?? ''].some((v) => v.toLowerCase().includes(needle)),
-      )
-    : gatewayRoutes
+  // Routes list on the shared DataTable (review G-18 carry-over, W2-A): sort, search, column
+  // chooser and CSV, with page/sort/search in the URL (?routeq= keeps old shared links working).
+  const routeColumns: DataTableColumn<GatewayRoute>[] = [
+    {
+      key: 'alias',
+      header: 'Alias',
+      sortable: true,
+      value: (route) => [route.alias, route.routing_group_name, route.region, ...route.required_tags].filter(Boolean).join(' '),
+      render: (route) => (
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-sm font-semibold dark:text-slate-200">{route.alias}</span>
+          <div className="flex flex-wrap gap-1">
+            {route.routing_group_name && (
+              <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+                {route.routing_group_name}
+              </span>
+            )}
+            {route.region && (
+              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                {route.region}
+              </span>
+            )}
+            {route.required_tags.length > 0 && (
+              <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">
+                needs {route.required_tags.join(', ')}
+              </span>
+            )}
+            {route.excluded_tags.length > 0 && (
+              <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-medium text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">
+                avoids {route.excluded_tags.join(', ')}
+              </span>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    { key: 'provider', header: 'Provider', sortable: true, className: 'text-xs capitalize text-slate-600 dark:text-slate-300' },
+    { key: 'target_model', header: 'Model', sortable: true, className: 'font-mono text-xs text-slate-500 dark:text-slate-400' },
+    { key: 'priority', header: 'Priority', sortable: true, value: (route) => route.priority, className: 'text-center text-xs text-slate-500 dark:text-slate-400' },
+    {
+      key: 'deployment_status',
+      header: 'Status',
+      sortable: true,
+      value: (route) => route.deployment_status,
+      render: (route) => {
+        const fallbackAliases = getRouteFallbackAliases(route)
+        return (
+          <div className="flex flex-col items-center gap-1">
+            <button
+              onClick={() => canManage && handleToggleRoute(route)}
+              disabled={!canManage}
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize transition-colors ${getDeploymentStatusTone(route.deployment_status)} ${canManage ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
+              title={route.disabled_reason ?? undefined}
+            >
+              {route.deployment_status}
+            </button>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {route.is_active ? 'Route enabled' : 'Route disabled'}
+            </span>
+            {route.health_summary && (
+              <span className="max-w-[160px] text-[11px] text-center text-slate-400 dark:text-slate-500" title={route.health_summary}>
+                {route.health_summary}
+              </span>
+            )}
+            {route.disabled_reason && (
+              <span className="text-xs text-red-500 dark:text-red-400 max-w-[120px] truncate" title={route.disabled_reason}>
+                {route.disabled_reason}
+              </span>
+            )}
+            {fallbackAliases.length > 0 && (
+              <span
+                className="rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 px-1.5 py-0.5 text-[10px] font-medium"
+                title={`Fallback chain: ${fallbackAliases.join(', ')}`}
+              >
+                Fallback {fallbackAliases.length}
+              </span>
+            )}
+            {fallbackRules(route.fallback_config).length > 0 && (
+              <span
+                className="rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[10px] font-medium"
+                title={`Error-triggered fallbacks: ${fallbackRules(route.fallback_config)
+                  .map((r) => `${Array.isArray(r.on) ? r.on.join('/') : '?'} → ${String(r.alias)}`)
+                  .join(', ')}`}
+              >
+                On error {fallbackRules(route.fallback_config).length}
+              </span>
+            )}
+            {getMirror(route.mirror_config).alias && (
+              <span
+                className="rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 text-[10px] font-medium"
+                title={`Shadow traffic to ${getMirror(route.mirror_config).alias}`}
+              >
+                Mirror {getMirror(route.mirror_config).pct || 0}%
+              </span>
+            )}
+            {route.pii_redaction_enabled && (
+              <span className="rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-medium">PII</span>
+            )}
+            {canManage ? (
+              <button
+                onClick={() => handleToggleSemanticCache(route)}
+                title={route.semantic_cache_enabled ? 'Semantic cache ON — click to turn off' : 'Semantic cache OFF — click to turn on'}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.semantic_cache_enabled ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
+              >
+                Cache {route.semantic_cache_enabled ? 'ON' : 'OFF'}
+              </button>
+            ) : route.semantic_cache_enabled && (
+              <span className="rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 text-[10px] font-medium">Cache</span>
+            )}
+            {canManage ? (
+              <button
+                onClick={() => handleToggleContextCompiler(route)}
+                title={route.context_compiler_enabled ? 'Context compiler ON — click to turn off' : 'Context compiler OFF — click to turn on'}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.context_compiler_enabled ? 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
+              >
+                Compiler {route.context_compiler_enabled ? 'ON' : 'OFF'}
+              </button>
+            ) : route.context_compiler_enabled && (
+              <span className="rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[10px] font-medium">Compiler</span>
+            )}
+            {canManage ? (
+              <button
+                onClick={() => handleToggleIntelligentRouting(route)}
+                title={route.intelligent_routing_enabled ? 'Intelligent routing ON — click to turn off' : 'Intelligent routing OFF — click to turn on'}
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.intelligent_routing_enabled ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
+              >
+                Routing {route.intelligent_routing_enabled ? 'ON' : 'OFF'}
+              </button>
+            ) : route.intelligent_routing_enabled && (
+              <span className="rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 text-[10px] font-medium">Routing</span>
+            )}
+          </div>
+        )
+      },
+    },
+    ...(canManage
+      ? [{
+          key: 'actions',
+          header: 'Actions',
+          value: () => '',
+          render: (route: GatewayRoute) => (
+            <div className="flex items-center justify-end gap-1">
+              <button aria-label="Edit" onClick={() => beginRouteEdit(route)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+              <button aria-label="Delete" onClick={() => handleDeleteRoute(route.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ),
+        }]
+      : []),
+  ]
   return (
   <div className="space-y-3">
   {sectionErrors.comparison && <SectionError message={sectionErrors.comparison} onRetry={() => void loadTabData('routes', true)} />}
@@ -651,247 +787,80 @@ export function RoutesTab() {
       </div>
     )}
 
-    <div className="flex items-center gap-2">
-      <input
-        type="search"
-        aria-label="Search routes by alias, provider, model, region or group"
-        placeholder="Search routes…"
-        value={routeQuery}
-        onChange={(e) => setRouteQuery(e.target.value)}
-        className={`${inputCls} max-w-xs`}
-      />
-      <span className="text-xs text-slate-500">{visibleRoutes.length} of {gatewayRoutes.length}</span>
-    </div>
-    <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-      {visibleRoutes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 gap-2">
-          <Network className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">{gatewayRoutes.length === 0 ? 'No routes configured yet.' : 'No routes match this search.'}</p>
+    {routeEditState && (
+      <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 px-4 py-4 dark:border-indigo-900/50 dark:bg-indigo-900/10">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="sm:col-span-2 lg:col-span-3">
+            <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit route configuration</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Adjust provider target, routing group assignment, runtime caps, fallback aliases, and JSON config in place.</p>
+          </div>
+          <input value={routeEditState.alias} onChange={(e) => setRouteEditState({ ...routeEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
+          <input value={routeEditState.targetModel} onChange={(e) => setRouteEditState({ ...routeEditState, targetModel: e.target.value })} className={inputCls} placeholder="Target model" />
+          <select value={routeEditState.routingGroupId} onChange={(e) => setRouteEditState({ ...routeEditState, routingGroupId: e.target.value })} className={inputCls}>
+            <option value="">No routing group</option>
+            {routingGroups
+              .filter((group) => group.alias === routeEditState.alias.trim() || routeEditState.alias.trim().length === 0)
+              .map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.alias} / {group.name}
+                </option>
+              ))}
+          </select>
+          <input value={routeEditState.baseUrl} onChange={(e) => setRouteEditState({ ...routeEditState, baseUrl: e.target.value })} className={inputCls} placeholder="Base URL" />
+          <input value={routeEditState.apiKeyEnvVar} onChange={(e) => setRouteEditState({ ...routeEditState, apiKeyEnvVar: e.target.value })} className={inputCls} placeholder="API key env var" />
+          <input value={routeEditState.priority} onChange={(e) => setRouteEditState({ ...routeEditState, priority: e.target.value })} className={inputCls} placeholder="Priority" />
+          <input value={routeEditState.region} onChange={(e) => setRouteEditState({ ...routeEditState, region: e.target.value })} className={inputCls} placeholder="Region" />
+          <input value={routeEditState.requiredTags} onChange={(e) => setRouteEditState({ ...routeEditState, requiredTags: e.target.value })} className={inputCls} placeholder="Required tags (csv)" />
+          <input value={routeEditState.excludedTags} onChange={(e) => setRouteEditState({ ...routeEditState, excludedTags: e.target.value })} className={inputCls} placeholder="Excluded tags (csv)" />
+          <input value={routeEditState.dailyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, dailyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Daily cap USD" />
+          <input value={routeEditState.monthlyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, monthlyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Monthly cap USD" />
+          <input value={routeEditState.perUserRpmLimit} onChange={(e) => setRouteEditState({ ...routeEditState, perUserRpmLimit: e.target.value })} className={inputCls} placeholder="Per-user RPM" />
+          <input value={routeEditState.fallbackAliases} onChange={(e) => setRouteEditState({ ...routeEditState, fallbackAliases: e.target.value })} className={inputCls} placeholder="Fallback aliases (csv)" />
+          <input value={routeEditState.contextWindowFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contextWindowFallback: e.target.value })} className={inputCls} placeholder="On context-length error → alias" />
+          <input value={routeEditState.contentPolicyFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contentPolicyFallback: e.target.value })} className={inputCls} placeholder="On content-policy error → alias" />
+          <input value={routeEditState.mirrorAlias} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorAlias: e.target.value })} className={inputCls} placeholder="Mirror (shadow) alias" />
+          <input type="number" min="0" max="100" step="0.1" value={routeEditState.mirrorSamplePct} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorSamplePct: e.target.value })} className={inputCls} placeholder="Mirror sample %" />
+          <textarea value={routeEditState.routeConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routeConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Provider config JSON" />
+          <textarea value={routeEditState.routingConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routingConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[120px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Routing config JSON" />
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={routeEditState.piiRedactionEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, piiRedactionEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            PII redaction
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={routeEditState.semanticCacheEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, semanticCacheEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            Semantic cache
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={routeEditState.contextCompilerEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, contextCompilerEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            Context compiler
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={routeEditState.intelligentRoutingEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, intelligentRoutingEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            Intelligent routing
+          </label>
+          {routeEditError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{routeEditError}</p>}
+          <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
+            <button onClick={() => void handleSaveRouteEdit()} disabled={savingRouteEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+              {savingRouteEdit ? 'Saving...' : 'Save changes'}
+            </button>
+            <button onClick={() => setRouteEditState(null)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
+              Cancel
+            </button>
+          </div>
         </div>
-      ) : (
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
-            <tr>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Alias</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Provider</th>
-              <th className="px-4 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Model</th>
-              <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Priority</th>
-              <th className="px-4 py-2.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-              {canManage && <th className="px-4 py-2.5" />}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-            {visibleRoutes.map((route) => (
-              <>
-              <tr key={route.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                {(() => {
-                  const fallbackAliases = getRouteFallbackAliases(route)
-                  return (
-                    <>
-                <td className="px-4 py-2.5">
-                  <div className="flex flex-col gap-1">
-                    <span className="font-mono text-sm font-semibold dark:text-slate-200">{route.alias}</span>
-                    <div className="flex flex-wrap gap-1">
-                      {route.routing_group_name && (
-                        <span className="rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
-                          {route.routing_group_name}
-                        </span>
-                      )}
-                      {route.region && (
-                        <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                          {route.region}
-                        </span>
-                      )}
-                      {route.required_tags.length > 0 && (
-                        <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">
-                          needs {route.required_tags.join(', ')}
-                        </span>
-                      )}
-                      {route.excluded_tags.length > 0 && (
-                        <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-medium text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">
-                          avoids {route.excluded_tags.join(', ')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 text-xs capitalize text-slate-600 dark:text-slate-300">{route.provider}</td>
-                <td className="px-4 py-2.5 font-mono text-xs text-slate-500 dark:text-slate-400">{route.target_model}</td>
-                <td className="px-4 py-2.5 text-center text-xs text-slate-500 dark:text-slate-400">{route.priority}</td>
-                <td className="px-4 py-2.5 text-center">
-                  <div className="flex flex-col items-center gap-1">
-                    <button
-                      onClick={() => canManage && handleToggleRoute(route)}
-                      disabled={!canManage}
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize transition-colors ${getDeploymentStatusTone(route.deployment_status)} ${canManage ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
-                      title={route.disabled_reason ?? undefined}
-                    >
-                      {route.deployment_status}
-                    </button>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {route.is_active ? 'Route enabled' : 'Route disabled'}
-                    </span>
-                    {route.health_summary && (
-                      <span className="max-w-[160px] text-[11px] text-center text-slate-400 dark:text-slate-500" title={route.health_summary}>
-                        {route.health_summary}
-                      </span>
-                    )}
-                    {route.disabled_reason && (
-                      <span className="text-xs text-red-500 dark:text-red-400 max-w-[120px] truncate" title={route.disabled_reason}>
-                        {route.disabled_reason}
-                      </span>
-                    )}
-                    {fallbackAliases.length > 0 && (
-                      <span
-                        className="rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 px-1.5 py-0.5 text-[10px] font-medium"
-                        title={`Fallback chain: ${fallbackAliases.join(', ')}`}
-                      >
-                        Fallback {fallbackAliases.length}
-                      </span>
-                    )}
-                    {fallbackRules(route.fallback_config).length > 0 && (
-                      <span
-                        className="rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[10px] font-medium"
-                        title={`Error-triggered fallbacks: ${fallbackRules(route.fallback_config)
-                          .map((r) => `${Array.isArray(r.on) ? r.on.join('/') : '?'} → ${String(r.alias)}`)
-                          .join(', ')}`}
-                      >
-                        On error {fallbackRules(route.fallback_config).length}
-                      </span>
-                    )}
-                    {getMirror(route.mirror_config).alias && (
-                      <span
-                        className="rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 text-[10px] font-medium"
-                        title={`Shadow traffic to ${getMirror(route.mirror_config).alias}`}
-                      >
-                        Mirror {getMirror(route.mirror_config).pct || 0}%
-                      </span>
-                    )}
-                    {route.pii_redaction_enabled && (
-                      <span className="rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-medium">PII</span>
-                    )}
-                    {canManage ? (
-                      <button
-                        onClick={() => handleToggleSemanticCache(route)}
-                        title={route.semantic_cache_enabled ? 'Semantic cache ON — click to turn off' : 'Semantic cache OFF — click to turn on'}
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.semantic_cache_enabled ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
-                      >
-                        Cache {route.semantic_cache_enabled ? 'ON' : 'OFF'}
-                      </button>
-                    ) : route.semantic_cache_enabled && (
-                      <span className="rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 text-[10px] font-medium">Cache</span>
-                    )}
-                    {canManage ? (
-                      <button
-                        onClick={() => handleToggleContextCompiler(route)}
-                        title={route.context_compiler_enabled ? 'Context compiler ON — click to turn off' : 'Context compiler OFF — click to turn on'}
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.context_compiler_enabled ? 'bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
-                      >
-                        Compiler {route.context_compiler_enabled ? 'ON' : 'OFF'}
-                      </button>
-                    ) : route.context_compiler_enabled && (
-                      <span className="rounded-full bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[10px] font-medium">Compiler</span>
-                    )}
-                    {canManage ? (
-                      <button
-                        onClick={() => handleToggleIntelligentRouting(route)}
-                        title={route.intelligent_routing_enabled ? 'Intelligent routing ON — click to turn off' : 'Intelligent routing OFF — click to turn on'}
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer hover:opacity-80 ${route.intelligent_routing_enabled ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}`}
-                      >
-                        Routing {route.intelligent_routing_enabled ? 'ON' : 'OFF'}
-                      </button>
-                    ) : route.intelligent_routing_enabled && (
-                      <span className="rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 text-[10px] font-medium">Routing</span>
-                    )}
-                  </div>
-                </td>
-                {canManage && (
-                  <td className="px-4 py-2.5 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button aria-label="Edit" onClick={() => beginRouteEdit(route)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button aria-label="Delete" onClick={() => handleDeleteRoute(route.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                )}
-                    </>
-                  )
-                })()}
-              </tr>
-              {routeEditState?.id === route.id && (
-                <tr>
-                  <td colSpan={canManage ? 6 : 5} className="bg-indigo-50/40 dark:bg-indigo-900/10 px-4 py-4">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                      <div className="sm:col-span-2 lg:col-span-3">
-                        <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit route configuration</p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Adjust provider target, routing group assignment, runtime caps, fallback aliases, and JSON config in place.</p>
-                      </div>
-                      <input value={routeEditState.alias} onChange={(e) => setRouteEditState({ ...routeEditState, alias: e.target.value })} className={inputCls} placeholder="Alias" />
-                      <input value={routeEditState.targetModel} onChange={(e) => setRouteEditState({ ...routeEditState, targetModel: e.target.value })} className={inputCls} placeholder="Target model" />
-                      <select value={routeEditState.routingGroupId} onChange={(e) => setRouteEditState({ ...routeEditState, routingGroupId: e.target.value })} className={inputCls}>
-                        <option value="">No routing group</option>
-                        {routingGroups
-                          .filter((group) => group.alias === routeEditState.alias.trim() || routeEditState.alias.trim().length === 0)
-                          .map((group) => (
-                            <option key={group.id} value={group.id}>
-                              {group.alias} / {group.name}
-                            </option>
-                          ))}
-                      </select>
-                      <input value={routeEditState.baseUrl} onChange={(e) => setRouteEditState({ ...routeEditState, baseUrl: e.target.value })} className={inputCls} placeholder="Base URL" />
-                      <input value={routeEditState.apiKeyEnvVar} onChange={(e) => setRouteEditState({ ...routeEditState, apiKeyEnvVar: e.target.value })} className={inputCls} placeholder="API key env var" />
-                      <input value={routeEditState.priority} onChange={(e) => setRouteEditState({ ...routeEditState, priority: e.target.value })} className={inputCls} placeholder="Priority" />
-                      <input value={routeEditState.region} onChange={(e) => setRouteEditState({ ...routeEditState, region: e.target.value })} className={inputCls} placeholder="Region" />
-                      <input value={routeEditState.requiredTags} onChange={(e) => setRouteEditState({ ...routeEditState, requiredTags: e.target.value })} className={inputCls} placeholder="Required tags (csv)" />
-                      <input value={routeEditState.excludedTags} onChange={(e) => setRouteEditState({ ...routeEditState, excludedTags: e.target.value })} className={inputCls} placeholder="Excluded tags (csv)" />
-                      <input value={routeEditState.dailyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, dailyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Daily cap USD" />
-                      <input value={routeEditState.monthlyCostLimitUsd} onChange={(e) => setRouteEditState({ ...routeEditState, monthlyCostLimitUsd: e.target.value })} className={inputCls} placeholder="Monthly cap USD" />
-                      <input value={routeEditState.perUserRpmLimit} onChange={(e) => setRouteEditState({ ...routeEditState, perUserRpmLimit: e.target.value })} className={inputCls} placeholder="Per-user RPM" />
-                      <input value={routeEditState.fallbackAliases} onChange={(e) => setRouteEditState({ ...routeEditState, fallbackAliases: e.target.value })} className={inputCls} placeholder="Fallback aliases (csv)" />
-                      <input value={routeEditState.contextWindowFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contextWindowFallback: e.target.value })} className={inputCls} placeholder="On context-length error → alias" />
-                      <input value={routeEditState.contentPolicyFallback} onChange={(e) => setRouteEditState({ ...routeEditState, contentPolicyFallback: e.target.value })} className={inputCls} placeholder="On content-policy error → alias" />
-                      <input value={routeEditState.mirrorAlias} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorAlias: e.target.value })} className={inputCls} placeholder="Mirror (shadow) alias" />
-                      <input type="number" min="0" max="100" step="0.1" value={routeEditState.mirrorSamplePct} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorSamplePct: e.target.value })} className={inputCls} placeholder="Mirror sample %" />
-                      <textarea value={routeEditState.routeConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routeConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Provider config JSON" />
-                      <textarea value={routeEditState.routingConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routingConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[120px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Routing config JSON" />
-                      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <input type="checkbox" checked={routeEditState.piiRedactionEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, piiRedactionEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                        PII redaction
-                      </label>
-                      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <input type="checkbox" checked={routeEditState.semanticCacheEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, semanticCacheEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                        Semantic cache
-                      </label>
-                      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <input type="checkbox" checked={routeEditState.contextCompilerEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, contextCompilerEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                        Context compiler
-                      </label>
-                      <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                        <input type="checkbox" checked={routeEditState.intelligentRoutingEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, intelligentRoutingEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-                        Intelligent routing
-                      </label>
-                      {routeEditError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{routeEditError}</p>}
-                      <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
-                        <button onClick={() => void handleSaveRouteEdit()} disabled={savingRouteEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-                          {savingRouteEdit ? 'Saving...' : 'Save changes'}
-                        </button>
-                        <button onClick={() => setRouteEditState(null)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              )}
-              </>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+      </div>
+    )}
+    <DataTable
+      label="Gateway routes"
+      rows={gatewayRoutes}
+      rowKey={(r) => r.id}
+      urlPrefix="route"
+      columns={routeColumns}
+      searchPlaceholder="Search routes by alias, provider, model, region or group"
+      csvFileName="gateway-routes.csv"
+      emptyTitle="No routes configured yet"
+      emptyDescription="Add a route above to send an alias to a provider model."
+    />
   </section>
 
   </div>

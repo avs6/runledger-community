@@ -224,15 +224,15 @@ export default function ApiKeysPage() {
           <div className="flex flex-wrap gap-2 mt-2">
             <Link href="/runs" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Runs</Link>
             <Link href="/analytics" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Analytics</Link>
-            <Link href="/sessions" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Sessions</Link>
+            <Link href="/runs?tab=sessions" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Sessions</Link>
             <Link href="/analytics?tab=model-usage" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Model Usage</Link>
             <Link href="/analytics?tab=savings" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Cost & Savings</Link>
             <Link href="/monitoring" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Monitoring</Link>
-            <Link href="/ai-hub" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">AI Hub</Link>
+            <Link href="/gateway?tab=catalog" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">AI Hub</Link>
             <Link href="/gateway" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Gateway</Link>
-            <Link href="/provider-profiles" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Provider Profiles</Link>
+            <Link href="/gateway?tab=providers" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Provider Profiles</Link>
             <Link href="/guardrails" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Guardrails</Link>
-            <Link href="/rate-limits" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Rate Limits</Link>
+            <Link href="/gateway?tab=rate-limits" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Rate Limits</Link>
             <Link href="/organizations" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">All Organizations</Link>
             <Link href="/settings" className="text-xs text-cyan-600 hover:underline dark:text-cyan-400">Platform Settings</Link>
           </div>
@@ -262,7 +262,7 @@ export default function ApiKeysPage() {
             <button onClick={handleCopy} className="rounded bg-amber-600 px-3 py-1.5 text-xs text-white hover:bg-amber-700">
               {copied ? 'Copied!' : 'Copy'}
             </button>
-            <a href="/mcp" className="rounded bg-violet-600 px-3 py-1.5 text-xs text-white hover:bg-violet-700">
+            <a href="/mcp-registry?tab=setup" className="rounded bg-violet-600 px-3 py-1.5 text-xs text-white hover:bg-violet-700">
               Set up MCP →
             </a>
             <button onClick={() => setNewRawKey(null)} className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">

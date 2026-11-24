@@ -579,7 +579,7 @@ function requestExplorerHref(
   if (workspace && scope !== 'workspace') params.set('workspace_id', workspace)
   if (accessGroupId) params.set('access_group_id', accessGroupId)
   if (!params.toString() && matchingRuns[0]) params.set('run_id', matchingRuns[0].run.id)
-  return `/request-explorer${params.toString() ? `?${params.toString()}` : ''}`
+  return `/runs?tab=requests${params.toString() ? `&${params.toString()}` : ''}`
 }
 
 type FlowViewOptions = {
@@ -949,7 +949,7 @@ export default function RequestFlowSankey({
                 {scope} scope / {flow?.workspace_count ?? 1} workspace{(flow?.workspace_count ?? 1) === 1 ? '' : 's'}
               </span>
               <Link
-                href={accessGroupId ? `/request-explorer?access_group_id=${encodeURIComponent(accessGroupId)}` : '/request-explorer'}
+                href={accessGroupId ? `/runs?tab=requests&access_group_id=${encodeURIComponent(accessGroupId)}` : '/runs?tab=requests'}
                 className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
               >
                 Request Explorer <ArrowRight className="h-3.5 w-3.5" />

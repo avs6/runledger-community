@@ -6,33 +6,18 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
-  FlaskConical, Database, BookText, Plus, Trash2, Play,
-  CheckCircle, Clock, XCircle, Loader2, Star, Beaker,
-  Network, ChevronDown, ChevronRight, Sparkles, Pencil,
+  FlaskConical, Database, BookText, Plus, Trash2, Play, CheckCircle, Loader2, Star, Sparkles, Pencil,
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
-import { listEvalDatasets, createEvalDataset, listEvalExperiments, createEvalExperiment, runEvalExperiment, listPrompts, createPrompt, deletePrompt, listEvaluators, createEvaluator, deleteEvaluator, runEvaluator, getCostQuality, getBestValueModels } from '@/lib/api'
-import type { EvalDataset, EvalExperiment, DatasetItem, PromptResponse, EvaluatorResponse, CostQualityPoint, BestValueModel } from '@/types/api'
+import { listEvalDatasets, listEvalExperiments, listPrompts, createPrompt, deletePrompt, listEvaluators, createEvaluator, deleteEvaluator, runEvaluator, getCostQuality, getBestValueModels } from '@/lib/api'
+import type { EvalDataset, EvalExperiment, PromptResponse, EvaluatorResponse, CostQualityPoint, BestValueModel } from '@/types/api'
 import QualityScoresTab from '@/components/evaluation/QualityScoresTab'
 import { EvaluatorEditDialog } from './_components/EvaluatorEditDialog'
-import { num } from '@/lib/utils'
+import ExperimentsView from './_components/ExperimentsView'
+import DatasetsView from './_components/DatasetsView'
 
 type Tab = 'scores' | 'experiments' | 'datasets' | 'prompts' | 'evaluators'
-
-const STATUS_STYLES: Record<string, string> = {
-  pending: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-  running: 'bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 animate-pulse',
-  completed: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300',
-  failed: 'bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300',
-}
-
-const STATUS_ICON: Record<string, React.ReactNode> = {
-  pending: <Clock className="h-3 w-3" />,
-  running: <Loader2 className="h-3 w-3 animate-spin" />,
-  completed: <CheckCircle className="h-3 w-3" />,
-  failed: <XCircle className="h-3 w-3" />,
-}
 
 function SkeletonRows({ cols, rows = 3 }: { cols: number; rows?: number }) {
   return (
@@ -67,292 +52,6 @@ function Pagination({ page, totalPages, total, onPageChange }: { page: number; t
       <div className="flex gap-1">
         <button onClick={() => onPageChange(page - 1)} disabled={page === 0} className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">Prev</button>
         <button onClick={() => onPageChange(page + 1)} disabled={page >= totalPages - 1} className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">Next</button>
-      </div>
-    </div>
-  )
-}
-
-// ── Experiments tab ───────────────────────────────────────────────────────────
-
-function ExperimentsTab({
-  experiments, datasets, prompts, loading,
-  onCreate, onRun, canWrite,
-}: {
-  experiments: EvalExperiment[]
-  datasets: EvalDataset[]
-  prompts: PromptResponse[]
-  loading: boolean
-  onCreate: (data: { name: string; description?: string; dataset_id?: string; prompt_name?: string; prompt_version?: number; models: Array<{ model: string; provider: string; label: null }> }) => Promise<void>
-  onRun: (id: string) => Promise<void>
-  canWrite: boolean
-}) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [datasetId, setDatasetId] = useState('')
-  const [promptName, setPromptName] = useState('')
-  const [promptVersion, setPromptVersion] = useState('')
-  const [modelStr, setModelStr] = useState('gpt-4o')
-  const [provider, setProvider] = useState('openai')
-  const [creating, setCreating] = useState(false)
-  const [showForm, setShowForm] = useState(false)
-  const [page, setPage] = useState(0)
-
-  const totalPages = Math.ceil(experiments.length / PAGE_SIZE)
-  const paged = experiments.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!name.trim()) return
-    setCreating(true)
-    await onCreate({
-      name: name.trim(),
-      description: description.trim() || undefined,
-      dataset_id: datasetId || undefined,
-      prompt_name: promptName || undefined,
-      prompt_version: promptVersion ? parseInt(promptVersion) : undefined,
-      models: modelStr ? [{ model: modelStr, provider, label: null }] : [],
-    })
-    setName(''); setDescription(''); setDatasetId(''); setPromptName(''); setPromptVersion(''); setModelStr('gpt-4o')
-    setShowForm(false)
-    setCreating(false)
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Run prompts against datasets and evaluate model performance.</p>
-        {canWrite && (
-          <button onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-700">
-            <Plus className="h-3.5 w-3.5" /> New Experiment
-          </button>
-        )}
-      </div>
-
-      {showForm && canWrite && (
-        <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div><label className={labelCls}>Name *</label><input value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. GPT-4o vs Claude" className={inputCls} /></div>
-              <div><label className={labelCls}>Description</label><input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
-              <div>
-                <label className={labelCls}>Dataset</label>
-                <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)} className={inputCls}>
-                  <option value="">— None —</option>
-                  {datasets.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.item_count})</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={labelCls}>Prompt</label>
-                <select value={promptName} onChange={(e) => { setPromptName(e.target.value); setPromptVersion('') }} className={inputCls}>
-                  <option value="">— None —</option>
-                  {prompts.map((p) => <option key={p.id} value={p.name}>{p.name}</option>)}
-                </select>
-              </div>
-              {promptName && (
-                <div><label className={labelCls}>Version (blank = latest)</label><input value={promptVersion} onChange={(e) => setPromptVersion(e.target.value)} type="number" min="1" placeholder="e.g. 3" className={inputCls} /></div>
-              )}
-              <div><label className={labelCls}>Model</label><input value={modelStr} onChange={(e) => setModelStr(e.target.value)} placeholder="gpt-4o" className={inputCls} /></div>
-              <div>
-                <label className={labelCls}>Provider</label>
-                <select value={provider} onChange={(e) => setProvider(e.target.value)} className={inputCls}>
-                  <option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google</option><option value="mistral">Mistral</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <button type="submit" disabled={creating || !name} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50">{creating ? 'Creating…' : 'Create'}</button>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Cancel</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Prompt / Models</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Status</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {loading ? <SkeletonRows cols={4} /> :
-             paged.length === 0 ? (
-              <tr><td colSpan={4} className="px-3 py-8 text-center text-xs text-slate-400">No experiments yet.</td></tr>
-            ) : paged.map((exp) => (
-              <tr key={exp.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                <td className="px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200">{exp.name}</td>
-                <td className="px-3 py-1.5">
-                  <div className="flex flex-wrap gap-1">
-                    {exp.prompt_name && <span className="rounded-full bg-violet-100 dark:bg-violet-900/50 px-1.5 py-0.5 text-[10px] text-violet-700 dark:text-violet-300">{exp.prompt_name}{exp.prompt_version ? ` v${exp.prompt_version}` : ''}</span>}
-                    {exp.models.map((m, i) => <span key={i} className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-slate-600 dark:text-slate-300">{m.model}</span>)}
-                  </div>
-                </td>
-                <td className="px-3 py-1.5">
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_STYLES[exp.status] ?? STATUS_STYLES.pending}`}>{STATUS_ICON[exp.status]}{exp.status}</span>
-                </td>
-                {canWrite && (
-                  <td className="px-3 py-1.5">
-                    <button onClick={() => onRun(exp.id)} disabled={exp.status === 'running'}
-                      className="flex items-center gap-1 rounded bg-violet-600 px-2 py-0.5 text-[10px] font-medium text-white hover:bg-violet-700 disabled:opacity-40">
-                      <Play className="h-3 w-3" /> Run
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Pagination page={page} totalPages={totalPages} total={experiments.length} onPageChange={setPage} />
-      </div>
-    </div>
-  )
-}
-
-// ── Datasets tab ──────────────────────────────────────────────────────────────
-
-function DatasetsTab({
-  datasets, loading, onCreate, canWrite,
-}: {
-  datasets: EvalDataset[]
-  loading: boolean
-  onCreate: (data: { name: string; description?: string; items: DatasetItem[] }) => Promise<void>
-  canWrite: boolean
-}) {
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [itemsText, setItemsText] = useState('')
-  const [inputMode, setInputMode] = useState<'paste' | 'upload' | 'url'>('paste')
-  const [urlInput, setUrlInput] = useState('')
-  const [creating, setCreating] = useState(false)
-  const [fetching, setFetching] = useState(false)
-  const [showForm, setShowForm] = useState(false)
-  const [page, setPage] = useState(0)
-
-  const totalPages = Math.ceil(datasets.length / PAGE_SIZE)
-  const paged = datasets.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-
-  function parseItems(text: string): DatasetItem[] {
-    const trimmed = text.trim()
-    if (trimmed.startsWith('[')) return JSON.parse(trimmed) as DatasetItem[]
-    return trimmed.split('\n').filter(Boolean).map(line => {
-      const parts = line.split(',')
-      return { input: parts[0]?.trim() ?? '', expected_output: parts[1]?.trim() || null, metadata: {} }
-    })
-  }
-
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setItemsText(await file.text())
-    setInputMode('paste')
-  }
-
-  async function handleFetchUrl() {
-    if (!urlInput.trim()) return
-    setFetching(true)
-    try {
-      const res = await fetch(urlInput.trim())
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setItemsText(await res.text())
-      setInputMode('paste')
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Fetch failed')
-    } finally { setFetching(false) }
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    setCreating(true)
-    try {
-      const items = itemsText.trim() ? parseItems(itemsText) : []
-      await onCreate({ name: name.trim(), description: description.trim() || undefined, items })
-      setName(''); setDescription(''); setItemsText(''); setUrlInput('')
-      setShowForm(false)
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Parse failed — check CSV/JSON format')
-    } finally { setCreating(false) }
-  }
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Test case collections (input / expected output pairs) shared with Experiments.</p>
-        {canWrite && (
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-700">
-            <Plus className="h-3.5 w-3.5" /> New Dataset
-          </button>
-        )}
-      </div>
-
-      {showForm && canWrite && (
-        <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div><label className={labelCls}>Name *</label><input value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. Customer Q&A" className={inputCls} /></div>
-              <div><label className={labelCls}>Description</label><input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
-            </div>
-            <div>
-              <div className="flex gap-1 mb-2">
-                {(['paste', 'upload', 'url'] as const).map(mode => (
-                  <button key={mode} type="button" onClick={() => setInputMode(mode)}
-                    className={`rounded px-2 py-0.5 text-[10px] font-medium capitalize ${inputMode === mode ? 'bg-violet-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
-                    {mode === 'paste' ? 'Paste' : mode === 'upload' ? 'Upload' : 'URL'}
-                  </button>
-                ))}
-              </div>
-              {inputMode === 'paste' && (
-                <div><label className={labelCls}>Items (CSV or JSON array)</label><textarea value={itemsText} onChange={(e) => setItemsText(e.target.value)} rows={4} className={`${inputCls} font-mono`} placeholder={'What is 2+2?,4\nCapital of France?,Paris'} /></div>
-              )}
-              {inputMode === 'upload' && (
-                <div>
-                  <label className={labelCls}>Upload CSV or JSON</label>
-                  <input type="file" accept=".csv,.json,.txt" onChange={handleFileUpload} className="block w-full text-xs text-slate-500 file:mr-3 file:rounded file:border-0 file:bg-violet-50 file:px-2.5 file:py-1 file:text-[10px] file:font-medium file:text-violet-700 dark:file:bg-violet-900/30 dark:file:text-violet-400" />
-                </div>
-              )}
-              {inputMode === 'url' && (
-                <div className="flex gap-2">
-                  <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} className={inputCls} placeholder="https://raw.githubusercontent.com/..." />
-                  <button type="button" onClick={handleFetchUrl} disabled={fetching} className="shrink-0 rounded-lg bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 disabled:opacity-50">{fetching ? 'Fetching…' : 'Fetch'}</button>
-                </div>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <button type="submit" disabled={creating || !name} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50">{creating ? 'Creating…' : 'Create'}</button>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Cancel</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Description</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Items</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Created</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {loading ? <SkeletonRows cols={4} /> :
-             paged.length === 0 ? (
-              <tr><td colSpan={4} className="px-3 py-8 text-center text-xs text-slate-400">No datasets yet.</td></tr>
-            ) : paged.map((d) => (
-              <tr key={d.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                <td className="px-3 py-1.5 font-medium text-slate-800 dark:text-slate-200">{d.name}</td>
-                <td className="px-3 py-1.5 max-w-xs truncate text-slate-500 dark:text-slate-400">{d.description ?? '—'}</td>
-                <td className="px-3 py-1.5 tabular-nums text-slate-600 dark:text-slate-300">{d.item_count}</td>
-                <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400">{new Date(d.created_at).toLocaleDateString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Pagination page={page} totalPages={totalPages} total={datasets.length} onPageChange={setPage} />
       </div>
     </div>
   )
@@ -738,22 +437,6 @@ export default function EvaluationPage() {
     router.replace(`/evaluation?tab=${next}`)
   }
 
-  async function handleCreateExperiment(data: { name: string; description?: string; dataset_id?: string; prompt_name?: string; prompt_version?: number; models: Array<{ model: string; provider: string; label: null }> }) {
-    try { await createEvalExperiment(apiKey, data); toast.success('Experiment created'); await refresh() } catch { toast.error('Failed to create experiment') }
-  }
-
-  async function handleRunExperiment(id: string) {
-    try {
-      const updated = await runEvalExperiment(apiKey, id)
-      setExperiments((prev) => prev.map((e) => (e.id === id ? updated : e)))
-      toast.success('Experiment started: every item runs through the gateway. Open it under Experiments for results.')
-    } catch (err) { toast.error(err instanceof Error ? err.message : 'Failed to run experiment') }
-  }
-
-  async function handleCreateDataset(data: { name: string; description?: string; items: DatasetItem[] }) {
-    try { await createEvalDataset(apiKey, data); toast.success('Dataset created'); await refresh() } catch { toast.error('Failed to create dataset') }
-  }
-
   async function handleCreateEvaluator(data: { name: string; description: string; type: string; config: Record<string, unknown> }) {
     try { await createEvaluator(apiKey, data); toast.success('Evaluator created'); await refresh() } catch (err) { toast.error(err instanceof Error ? err.message : 'Failed to create evaluator') }
   }
@@ -792,7 +475,7 @@ export default function EvaluationPage() {
             { label: 'Playground', href: '/playground' },
             { label: 'Agents', href: '/agents' },
             { label: 'Workflows', href: '/workflows' },
-            { label: 'Scorecards', href: '/model-scorecards' },
+            { label: 'Scorecards', href: '/model-usage?tab=scorecards' },
           ].map(({ label, href }) => (
             <Link key={label} href={href} className="rounded-full bg-violet-100 dark:bg-violet-900/30 px-2.5 py-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-200 dark:hover:bg-violet-800/40 transition-colors">{label}</Link>
           ))}
@@ -843,12 +526,8 @@ export default function EvaluationPage() {
 
       {/* ── Tab content ────────────────────────────────────── */}
       {tab === 'scores' && <QualityScoresTab apiKey={apiKey} />}
-      {tab === 'experiments' && (
-        <ExperimentsTab experiments={experiments} datasets={datasets} prompts={prompts} loading={loading} onCreate={handleCreateExperiment} onRun={handleRunExperiment} canWrite={canWrite} />
-      )}
-      {tab === 'datasets' && (
-        <DatasetsTab datasets={datasets} loading={loading} onCreate={handleCreateDataset} canWrite={canWrite} />
-      )}
+      {tab === 'experiments' && <ExperimentsView />}
+      {tab === 'datasets' && <DatasetsView />}
       {tab === 'prompts' && (
         <PromptsTab prompts={prompts} loading={loading} onRefresh={refresh} canWrite={canWrite} />
       )}

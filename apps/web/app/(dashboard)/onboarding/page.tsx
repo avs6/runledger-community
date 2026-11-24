@@ -49,9 +49,9 @@ const GATEWAY_STEPS: Step[] = [
 ]
 
 const SAFETY_STEPS: Step[] = [
-  { key: 'has_mcp_server', label: 'Register MCP Server', description: 'Add an MCP server to the workspace registry', href: '/mcp' },
+  { key: 'has_mcp_server', label: 'Register MCP Server', description: 'Add an MCP server to the workspace registry', href: '/mcp-registry?tab=setup' },
   { key: 'has_search_tool', label: 'Add Search Tool', description: 'Register a search tool for agent retrieval workflows', href: '/tool-registry' },
-  { key: 'has_tool_policy', label: 'Create Tool Policy', description: 'Define allow/deny rules for tool usage', href: '/tool-policies' },
+  { key: 'has_tool_policy', label: 'Create Tool Policy', description: 'Define allow/deny rules for tool usage', href: '/tool-registry?tab=policies' },
   { key: 'has_approval_config', label: 'Set Up Approvals', description: 'Create an approval workflow for sensitive actions', href: '/approvals' },
   { key: 'has_data_capture', label: 'Configure Data Capture', description: 'Set the privacy mode and sampling for payload capture', href: '/data-capture' },
   { key: 'has_security_config', label: 'Review Security Settings', description: 'Configure metadata requirements, IP ACLs, and OIDC', href: '/security' },
@@ -578,7 +578,7 @@ export default function OnboardingPage() {
               {[
                 { label: 'Validate in Telemetry', href: '/monitoring/telemetry' },
                 { label: 'Check Runs', href: '/runs' },
-                { label: 'Request Explorer', href: '/request-explorer' },
+                { label: 'Request Explorer', href: '/runs?tab=requests' },
               ].map(link => (
                 <Link key={link.href} href={link.href} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:border-blue-700 dark:hover:text-blue-300">
                   {link.label}

@@ -133,7 +133,7 @@ export default async function UserSpendPage({ params, searchParams }: PageProps)
           </p>
         </div>
         <Link
-          href={`/request-explorer?end_user_id=${encodeURIComponent(userId)}`}
+          href={`/runs?tab=requests&end_user_id=${encodeURIComponent(userId)}`}
           className="rounded-2xl border border-slate-200 bg-white/90 p-5 shadow-sm transition hover:border-blue-300 hover:bg-blue-50/60 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-blue-400 dark:hover:bg-slate-800"
         >
           <div className="flex items-center justify-between gap-3">
