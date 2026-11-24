@@ -52,8 +52,7 @@ async def seeded() -> AsyncGenerator[dict[str, Any]]:
             text("INSERT INTO workspaces (id, tenant_id, name) VALUES (:id, :t, 'parity')"),
             {"id": ws_id, "t": tenant_id},
         )
-        n = 0
-        for minute in range(0, 7 * 60, 7):
+        for n, minute in enumerate(range(0, 7 * 60, 7)):
             run_id = uuid.uuid4()
             created = now - timedelta(minutes=minute, seconds=13)
             await db.execute(
@@ -88,7 +87,6 @@ async def seeded() -> AsyncGenerator[dict[str, Any]]:
                         "eu": f"user-{n % 4}" if n % 3 else None,
                     },
                 )
-            n += 1
         await db.commit()
 
     from runledger_api.workers import metering

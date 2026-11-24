@@ -79,7 +79,9 @@ async def test_key_tier_breach_uses_key_spend_against_key_tier(monkeypatch):
         "resolve_key_tier",
         AsyncMock(return_value=_tier(name="small", max_spend_usd=Decimal("1.00"))),
     )
-    monkeypatch.setattr(gateway_controls, "key_period_spend", AsyncMock(return_value=Decimal("1.5")))
+    monkeypatch.setattr(
+        gateway_controls, "key_period_spend", AsyncMock(return_value=Decimal("1.5"))
+    )
     assert (
         await gateway_controls.key_tier_breach(AsyncMock(), redis, uuid.uuid4(), uuid.uuid4())
         == "budget_tier:small"
