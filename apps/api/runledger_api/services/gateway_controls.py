@@ -1,7 +1,9 @@
 """
 Gateway runtime control checks.
 
-  check_cost_cap        — daily/monthly USD spend vs route limits (429 on breach)
+  check_cost_cap        — daily/monthly USD spend vs route limits (429 on breach); token
+                          totals come from Redis counters seeded from Postgres
+  note_route_usage      — adds a recorded request's tokens to those counters
   key_tier_breach       — the API key's budget tier spend limit (checked in preflight
                           through services.budgets.check_request_budgets)
   enforce_runaway_hold  — 429 for a run or session the runaway detector holds
@@ -14,6 +16,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import structlog
@@ -109,14 +112,144 @@ def _next_month(month_start: Any) -> Any:
     return month_start.replace(month=month_start.month + 1)
 
 
+# ── Route cost-cap counters (review cd:gw-perf) ───────────────────────────────
+#
+# A route's daily and monthly token totals live in two Redis hashes ({in, out}). The
+# first check after a miss seeds a hash from Postgres (the durable record: the
+# gateway_requests rows); every recorded request then adds its tokens, but only to a
+# hash that is already seeded, so a counter never starts from zero. Seeds expire after
+# an hour, which bounds any drift (a request recorded between the seed query and the
+# seed write, a lost increment) to one hour before Postgres re-anchors the counter.
+
+COST_CAP_SEED_TTL_S = 3600
+
+# KEYS = hashes to bump; ARGV = {input_tokens, output_tokens}. Unseeded keys are skipped.
+_INCR_IF_SEEDED = """
+for i = 1, #KEYS do
+  if redis.call('EXISTS', KEYS[i]) == 1 then
+    redis.call('HINCRBY', KEYS[i], 'in', ARGV[1])
+    redis.call('HINCRBY', KEYS[i], 'out', ARGV[2])
+  end
+end
+return 1
+"""
+
+# KEYS[1] = hash; ARGV = {in, out, ttl}. Seeds only when absent; returns the stored totals.
+_SEED_IF_ABSENT = """
+if redis.call('EXISTS', KEYS[1]) == 0 then
+  redis.call('HSET', KEYS[1], 'in', ARGV[1], 'out', ARGV[2])
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3]))
+end
+return redis.call('HMGET', KEYS[1], 'in', 'out')
+"""
+
+
+def cost_cap_counter_keys(
+    workspace_id: uuid.UUID | str, route_id: uuid.UUID | str, when: datetime
+) -> tuple[str, str]:
+    """(daily, monthly) Redis hash keys for a route's token totals at ``when`` (UTC)."""
+    base = f"rl:costcap:{workspace_id}:{route_id}"
+    return f"{base}:d:{when:%Y%m%d}", f"{base}:m:{when:%Y%m}"
+
+
+async def note_route_usage(
+    workspace_id: uuid.UUID | str,
+    route_id: uuid.UUID | str | None,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    *,
+    status: str | None = None,
+    when: datetime | None = None,
+    redis: Any = None,
+) -> None:
+    """Add one recorded request's tokens to its route's cost-cap counters.
+
+    Called wherever a gateway_requests row gains tokens. Cache hits don't count (the
+    cap query never counted them). Redis errors are logged and ignored: the next seed
+    from Postgres corrects the counter."""
+    if route_id is None or status == "cache_hit":
+        return
+    tokens_in, tokens_out = int(input_tokens or 0), int(output_tokens or 0)
+    if tokens_in == 0 and tokens_out == 0:
+        return
+    try:
+        if redis is None:
+            from runledger_api.core.redis import get_redis  # noqa: PLC0415
+
+            redis = await get_redis()
+        day_key, month_key = cost_cap_counter_keys(
+            workspace_id, route_id, when or datetime.now(UTC)
+        )
+        await redis.eval(_INCR_IF_SEEDED, 2, day_key, month_key, tokens_in, tokens_out)
+    except Exception:  # noqa: BLE001
+        log.warning("gateway_cost_cap_counter_incr_failed", route_id=str(route_id))
+
+
+async def _route_token_totals(
+    db: AsyncSession,
+    redis: Any,
+    *,
+    route_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    since: datetime,
+    key: str,
+) -> Any:
+    """``total_input`` / ``total_output`` for a route since ``since``: from the Redis
+    hash when seeded, else from Postgres (then seeding the hash)."""
+    if redis is not None:
+        try:
+            cached = await redis.hmget(key, "in", "out")
+            if cached and cached[0] is not None and cached[1] is not None:
+                return SimpleNamespace(total_input=int(cached[0]), total_output=int(cached[1]))
+        except Exception:  # noqa: BLE001
+            log.warning("gateway_cost_cap_counter_read_failed", route_id=str(route_id))
+            redis = None
+    row = (
+        await db.execute(
+            select(
+                func.sum(GatewayRequest.input_tokens).label("total_input"),
+                func.sum(GatewayRequest.output_tokens).label("total_output"),
+            ).where(
+                GatewayRequest.route_id == route_id,
+                GatewayRequest.workspace_id == workspace_id,
+                GatewayRequest.created_at >= since,
+                GatewayRequest.status != "cache_hit",
+            )
+        )
+    ).one()
+    totals = SimpleNamespace(
+        total_input=int(row.total_input or 0), total_output=int(row.total_output or 0)
+    )
+    if redis is not None:
+        try:
+            stored = await redis.eval(
+                _SEED_IF_ABSENT,
+                1,
+                key,
+                totals.total_input,
+                totals.total_output,
+                COST_CAP_SEED_TTL_S,
+            )
+            # Another request may have seeded first; its totals are the shared truth.
+            if stored and stored[0] is not None and stored[1] is not None:
+                totals = SimpleNamespace(total_input=int(stored[0]), total_output=int(stored[1]))
+        except Exception:  # noqa: BLE001
+            log.warning("gateway_cost_cap_counter_seed_failed", route_id=str(route_id))
+    return totals
+
+
 async def check_cost_cap(
     db: AsyncSession,
     route: GatewayRoute,
     workspace_id: uuid.UUID,
+    redis: Any = None,
 ) -> None:
     """
     Raise HTTP 429 with X-Cost-Cap-Reason if the route's daily or monthly
     cost limit has been exceeded.  Skips if no limits are configured.
+
+    With ``redis`` the token totals come from the route's Redis counters (seeded from
+    Postgres on a miss); without it they are summed in Postgres.
     """
     has_daily = route.daily_cost_limit_usd is not None
     has_monthly = route.monthly_cost_limit_usd is not None
@@ -144,33 +277,15 @@ async def check_cost_cap(
     now = datetime.now(UTC)
     today_start = datetime(now.year, now.month, now.day, tzinfo=UTC)
     month_start = datetime(now.year, now.month, 1, tzinfo=UTC)
+    day_key, month_key = cost_cap_counter_keys(workspace_id, route.id, now)
 
-    # Single query covering both windows
-    stmt = select(
-        func.sum(GatewayRequest.input_tokens).label("total_input"),
-        func.sum(GatewayRequest.output_tokens).label("total_output"),
-        func.min(GatewayRequest.created_at).label("oldest"),
-    ).where(
-        GatewayRequest.route_id == route.id,
-        GatewayRequest.workspace_id == workspace_id,
-        GatewayRequest.created_at >= month_start,
-        GatewayRequest.status != "cache_hit",
+    # Redis counters first (review cd:gw-perf); Postgres seeds them and stays the record.
+    monthly_row = await _route_token_totals(
+        db, redis, route_id=route.id, workspace_id=workspace_id, since=month_start, key=month_key
     )
-    result = await db.execute(stmt)
-    monthly_row = result.one()
-
-    # Daily subset
-    day_stmt = select(
-        func.sum(GatewayRequest.input_tokens).label("total_input"),
-        func.sum(GatewayRequest.output_tokens).label("total_output"),
-    ).where(
-        GatewayRequest.route_id == route.id,
-        GatewayRequest.workspace_id == workspace_id,
-        GatewayRequest.created_at >= today_start,
-        GatewayRequest.status != "cache_hit",
+    daily_row = await _route_token_totals(
+        db, redis, route_id=route.id, workspace_id=workspace_id, since=today_start, key=day_key
     )
-    day_result = await db.execute(day_stmt)
-    daily_row = day_result.one()
 
     if has_daily:
         daily_cost = await _route_cost(
@@ -220,27 +335,19 @@ _TIER_CACHE_TTL = 30  # seconds
 
 async def resolve_key_tier(db: AsyncSession, workspace_id: uuid.UUID, api_key_id: uuid.UUID) -> Any:
     """The tier that governs a key: its assigned tier when active, else the
-    workspace default tier; None when neither exists."""
-    from runledger_api.models.budget_tiers import BudgetTier  # noqa: PLC0415
+    workspace default tier; None when neither exists.
+
+    One resolver for every tier limit (review G-02): the spend cap here and the
+    allowed_models / RPM / TPM limits in ``services.budget_tier_enforcement`` both go
+    through ``budget_tier_enforcement.resolve_key_tier``."""
     from runledger_api.models.tenant import ApiKey  # noqa: PLC0415
+    from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
+        resolve_key_tier as _resolve_tier,
+    )
 
     key = await db.get(ApiKey, api_key_id)
     tier_id = getattr(key, "budget_tier_id", None) if key is not None else None
-    if tier_id is not None:
-        tier = await db.get(BudgetTier, tier_id)
-        if tier is not None and tier.is_active and tier.workspace_id == workspace_id:
-            return tier
-    return (
-        await db.execute(
-            select(BudgetTier)
-            .where(
-                BudgetTier.workspace_id == workspace_id,
-                BudgetTier.is_active.is_(True),
-                BudgetTier.is_default.is_(True),
-            )
-            .limit(1)
-        )
-    ).scalar_one_or_none()
+    return await _resolve_tier(db, workspace_id, tier_id)
 
 
 async def key_period_spend(

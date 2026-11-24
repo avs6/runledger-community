@@ -276,13 +276,17 @@ async def govern_tool_call(
     requested_by: str | None = None,
     hold_extra: dict[str, Any] | None = None,
     run_hooks: bool = True,
+    offered_only: bool = False,
 ) -> engine.PolicyDecision:
     """Decide and apply effects for one tool call. Flushes; the caller commits.
+
+    ``offered_only`` decides a tool that is only offered (no call yet) with
+    :func:`engine.evaluate_offered`, used to hold streamed requests up front.
 
     Raises :class:`ToolCallBlocked` or :class:`ToolCallHeld`.
     """
     rules = await engine.load_rules(db, workspace_id)
-    decision = engine.evaluate(rules, ctx)
+    decision = engine.evaluate_offered(rules, ctx) if offered_only else engine.evaluate(rules, ctx)
     payload = _json_safe(
         {"tool_name": ctx.tool_name, "arguments": ctx.arguments, "source": source}
         | {"decision": decision.as_dict()}

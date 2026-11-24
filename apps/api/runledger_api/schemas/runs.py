@@ -281,6 +281,22 @@ class LoginResponse(BaseModel):
     # True when the account is using an admin-issued temporary password; the
     # dashboard sends the user to change it before anything else.
     must_change_password: bool = False
+    # Refreshable sessions (review P-06): ``api_key`` is short-lived; the dashboard
+    # BFF keeps ``refresh_token`` in its encrypted cookie and calls POST /auth/refresh
+    # before ``access_expires_at``. Never send the refresh token to a browser.
+    refresh_token: str | None = None
+    access_expires_at: datetime | None = None
+    refresh_expires_at: datetime | None = None
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class RefreshResponse(BaseModel):
+    api_key: str
+    access_expires_at: datetime
+    refresh_expires_at: datetime
 
 
 class RunStatsResponse(BaseModel):

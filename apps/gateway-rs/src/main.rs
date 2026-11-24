@@ -50,6 +50,8 @@ struct RuntimePreflightRequest {
     client_ip: Option<String>,
 }
 
+// Mirrors the API's preflight payload; not every field is read here.
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct RuntimeExecutionStep {
     route_id: String,
@@ -79,6 +81,8 @@ struct RuntimeExecutionStep {
     mirror_sample_pct: f64,
 }
 
+// Mirrors the API's preflight payload; not every field is read here.
+#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 struct RuntimePreflightResponse {
     api_key_id: Option<String>,
@@ -1517,12 +1521,14 @@ fn classify_error_triggers(status_code: Option<u16>, body: &str) -> Vec<String> 
 
 /// Control-plane response headers that tell a client why it was refused and when to
 /// retry; forwarded with the status and body (review G-13).
-const FORWARDED_REFUSAL_HEADERS: [&str; 5] = [
+const FORWARDED_REFUSAL_HEADERS: [&str; 6] = [
     "retry-after",
     "x-cost-cap-reason",
     "x-budget-id",
     "x-agent-policy-reason",
     "x-runledger-approval-id",
+    // Budget-tier refusals (allowed_models, tier_rpm, tier_tpm; review G-02).
+    "x-runledger-limit-reason",
 ];
 
 async fn response_from_upstream(resp: reqwest::Response) -> Response {

@@ -326,6 +326,18 @@ async def ingest_gateway_runtime_events(
                     created_at=created_at,
                 )
                 db.add(request_row)
+                from runledger_api.services.gateway_controls import (  # noqa: PLC0415
+                    note_route_usage,
+                )
+
+                await note_route_usage(
+                    workspace_id,
+                    request_row.route_id,
+                    request_row.input_tokens,
+                    request_row.output_tokens,
+                    status=request_row.status,
+                    when=created_at if isinstance(created_at, datetime) else None,
+                )
             await kafka_export.publish_event(
                 db,
                 workspace_id=workspace_id,

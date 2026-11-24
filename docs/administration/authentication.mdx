@@ -7,9 +7,15 @@ This page covers how people sign in to the RunLedger dashboard and how their acc
 
 ## Dashboard Sessions
 
-Signing in (password, OIDC, OAuth2, or LDAP) issues a **session key**. This is a workspace-scoped key owned by the signed-in user.
+Signing in (password, OIDC, OAuth2, or LDAP) starts a **session** and returns two credentials:
+
+- a **session key** (`api_key`): a workspace-scoped key owned by the signed-in user. It is short-lived: **15 minutes** by default (`SESSION_ACCESS_TTL_MINUTES`), reported as `access_expires_at`.
+- a **refresh token** (`refresh_token`, `rl_refresh_…`): valid for the whole session, **7 days** (`SESSION_TTL_DAYS`, reported as `refresh_expires_at`). It is not a bearer key. It is only accepted by `POST /auth/refresh`, which returns a new session key for the same session.
+
+Each refresh mints a new short-lived key. Earlier keys of the session keep working until their own expiry, so parallel refreshes don't sign each other out. A leaked session key value is useful for 15 minutes at most.
 
 - Sessions last **7 days** (`SESSION_TTL_DAYS`). The browser session uses the same lifetime.
+- `POST /auth/refresh` returns `401` once the session is revoked or expired, or when the user no longer has access to the workspace. The dashboard then signs the user out.
 - Access is **re-checked on every request** against current memberships. Suspending a member, removing them from the org or workspace, or deactivating the account takes effect immediately. The old key gets `401 Session is no longer valid`.
 - Session keys are also revoked eagerly on these events:
   - sign-out
@@ -19,7 +25,7 @@ Signing in (password, OIDC, OAuth2, or LDAP) issues a **session key**. This is a
   - member removal or suspension
   - account deactivation
 - Users can list their sessions and revoke any of them from **Account → Sessions** (`/account`). Org admins can sign a user out everywhere from **Users**.
-- Revoked and expired session keys are purged daily (`auth.purge_session_keys`, after a 7-day grace period).
+- Revoked and expired sessions are purged daily (`auth.purge_session_keys`, after a 7-day grace period); expired refreshed keys go after an hour.
 
 ### The key never reaches the browser
 
@@ -33,10 +39,17 @@ The dashboard is a backend-for-frontend (BFF). The session key is stored only in
   the dashboard's own origin (`403`, on top of the cookie's `SameSite=Lax`), and never proxies
   `/admin/*` or `/internal/*`. Responses stream through, so CSV exports and SSE work.
 - Switching workspace runs server-side: the new key goes straight into the cookie.
-- **Sign-out revokes the key on the server** (`POST /auth/logout` from the NextAuth sign-out event),
-  so a copied cookie stops working immediately.
+- The cookie also holds the refresh token. The Next.js middleware renews the session key about a
+  minute before it expires (and the NextAuth `jwt` callback does the same for `/api/auth/session`).
+  The new cookie is sent to the browser and to the request's own handlers, so the BFF proxy and
+  server components always use a live key. `apiFetch` needs no changes.
+- **Sign-out revokes the session on the server** (`POST /auth/logout` from the NextAuth sign-out
+  event). That covers the refresh token and every key minted from it, so a copied cookie stops
+  working immediately. Revoking a session from **Account → Sessions** does the same.
 
 Scripts and SDKs keep calling the API directly with an API key; the BFF is only for the dashboard.
+A script that signs in with `/auth/login` gets a 15-minute key: call `POST /auth/refresh` with the
+`refresh_token` for longer runs, or use a workload API key.
 
 ### First-run setup
 
@@ -144,7 +157,8 @@ LDAP sign-ins reject empty usernames and passwords, because an empty password tr
 |---|---|---|
 | `POST` | `/auth/login` | Email + password sign-in (rate-limited) |
 | `POST` | `/auth/switch-workspace` | Switch workspace; revokes the current session key |
-| `POST` | `/auth/logout` | Revoke the current session key |
+| `POST` | `/auth/refresh` | Public. Trade `refresh_token` for a new short-lived session key (`401` when the session is over) |
+| `POST` | `/auth/logout` | Revoke the current session: its refresh token and every key it minted |
 | `GET` | `/auth/bootstrap-status` | Public: `{ needs_bootstrap, environment }` for the first-run check |
 | `GET` | `/auth/me` | Current user, workspace, org role, `must_change_password` |
 | `GET` | `/auth/sessions` | Your live sessions |

@@ -194,6 +194,19 @@ class ApiKey(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         PGUUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=True
     )
+    # Refreshable dashboard sessions (review P-06): the session's first key carries the
+    # refresh token's HMAC and lifetime; each refresh mints a short-lived child key
+    # (``session_parent_id`` = that first key). See services.sessions.
+    refresh_hash: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    refresh_expires_at: Mapped[datetime | None] = mapped_column(
+        sa.TIMESTAMP(timezone=True), nullable=True
+    )
+    session_parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        sa.ForeignKey("api_keys.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
 
     workspace: Mapped["Workspace"] = relationship(back_populates="api_keys")
 

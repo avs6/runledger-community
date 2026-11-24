@@ -237,8 +237,6 @@ async def create_api_key(workspace_id: uuid.UUID, body: ApiKeyCreate, db: DbDep)
     )
     db.add(api_key)
     await db.flush()
-    await db.commit()
-    await db.refresh(api_key)
     await emit_audit_event(
         db,
         workspace_id,
@@ -248,6 +246,7 @@ async def create_api_key(workspace_id: uuid.UUID, body: ApiKeyCreate, db: DbDep)
         after={"name": api_key.name, "key_prefix": api_key.key_prefix},
     )
     await db.commit()
+    await db.refresh(api_key)
     return {
         "id": api_key.id,
         "workspace_id": api_key.workspace_id,

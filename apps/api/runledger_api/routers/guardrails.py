@@ -163,8 +163,6 @@ async def create_guardrail(
     )
     db.add(rule)
     await db.flush()
-    await db.commit()
-    await db.refresh(rule)
 
     log.info(
         "guardrail_created",
@@ -180,7 +178,8 @@ async def create_guardrail(
         target_id=str(rule.id),
         after={"name": body.name, "rule_type": body.rule_type, "mode": body.mode},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
+    await db.refresh(rule)
     return GuardrailRuleResponse.model_validate(rule)
 
 
@@ -301,7 +300,7 @@ async def activate_content_filters(
             )
             db.add(rule)
 
-    await db.commit()
+    await db.flush()
     log.info("content_filters_updated", workspace_id=str(workspace.id))
     await emit_audit_event(
         db,
@@ -311,7 +310,7 @@ async def activate_content_filters(
         target_id="bulk",
         after={"filters": [f.model_dump() for f in body.filters]},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
     return await list_content_filters(auth, db)
 
 
@@ -886,8 +885,6 @@ async def create_partner_guardrail(
     )
     db.add(pg)
     await db.flush()
-    await db.commit()
-    await db.refresh(pg)
 
     log.info("partner_guardrail_created", provider=body.provider, name=body.name)
     await emit_audit_event(
@@ -898,7 +895,8 @@ async def create_partner_guardrail(
         target_id=str(pg.id),
         after={"provider": body.provider, "name": body.name},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
+    await db.refresh(pg)
     return PartnerGuardrailResponse.model_validate(pg)
 
 
@@ -1030,7 +1028,7 @@ async def delete_partner_guardrail(
         )
 
     await db.delete(pg)
-    await db.commit()
+    await db.flush()
     log.info("partner_guardrail_deleted", partner_id=str(partner_id))
     await emit_audit_event(
         db,
@@ -1040,7 +1038,7 @@ async def delete_partner_guardrail(
         target_id=str(partner_id),
         after={"provider": pg.provider, "name": pg.name},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
 
 
 @router.post(
@@ -1103,8 +1101,7 @@ async def submit_event_feedback(
 
     event.is_false_positive = body.is_false_positive
     event.feedback_reason = body.reason
-    await db.commit()
-    await db.refresh(event)
+    await db.flush()
 
     log.info(
         "guardrail_feedback",
@@ -1119,7 +1116,8 @@ async def submit_event_feedback(
         target_id=str(event_id),
         after={"is_false_positive": body.is_false_positive, "reason": body.reason},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
+    await db.refresh(event)
     return GuardrailEventResponse.model_validate(event)
 
 
@@ -1254,8 +1252,7 @@ async def update_guardrail(
         setattr(rule, field, value)
     rule.updated_at = datetime.now(UTC)
 
-    await db.commit()
-    await db.refresh(rule)
+    await db.flush()
     log.info("guardrail_updated", guardrail_id=str(guardrail_id))
     await emit_audit_event(
         db,
@@ -1265,7 +1262,8 @@ async def update_guardrail(
         target_id=str(guardrail_id),
         after=update_data,
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()
+    await db.refresh(rule)
     return GuardrailRuleResponse.model_validate(rule)
 
 
@@ -1290,7 +1288,7 @@ async def delete_guardrail(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guardrail not found")
 
     await db.delete(rule)
-    await db.commit()
+    await db.flush()
     log.info("guardrail_deleted", guardrail_id=str(guardrail_id))
     await emit_audit_event(
         db,
@@ -1300,4 +1298,4 @@ async def delete_guardrail(
         target_id=str(guardrail_id),
         after={"name": rule.name},
     )
-    await db.commit()  # persist the audit event (get_db never commits)
+    await db.commit()

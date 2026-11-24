@@ -198,7 +198,7 @@ async def _check_cost_cap_cached(db: AsyncSession, route: GatewayRoute, workspac
             raise HTTPException(code, detail, headers=dict(headers or {}))
         return
     try:
-        await check_cost_cap(db, route, workspace_id)
+        await check_cost_cap(db, route, workspace_id, await get_redis())
     except HTTPException as exc:
         ttl_cache.put(key, (exc.status_code, exc.detail, dict(exc.headers or {})))
         raise
@@ -606,6 +606,7 @@ async def _preflight(
         model=body.body.model,
         messages=messages,
         max_tokens=body.body.max_tokens,
+        request_id=request_id,
     )
     request_tags = (
         [str(tag).strip() for tag in metadata.get("tags", [])]
@@ -683,6 +684,8 @@ async def _preflight(
         end_user_id=body.end_user_id,
         feature_tag=_feature_tag_from(metadata, request_tags),
         metadata=metadata,
+        # Streams can't be withheld after the fact: hold before streaming starts.
+        stream=bool(body.body.stream),
     )
 
     seed_routes = await select_routes(
@@ -1297,6 +1300,12 @@ async def gateway_runtime_finalize(
     usage = body.response_json.get("usage") or {}
     input_tokens = _optional_int(usage.get("prompt_tokens"))
     output_tokens = _optional_int(usage.get("completion_tokens"))
+    # Tier TPM counts real tokens: settle preflight's estimate (review G-02).
+    from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
+        settle_tier_tokens,
+    )
+
+    await settle_tier_tokens(await get_redis(), body.request_id, input_tokens, output_tokens)
     if body.cache and blocked_reason is None:
         # The key preflight looked up with (falls back for older gateways).
         cache_key = body.cache_key or make_cache_key(body.model_requested, body.prepared_messages)

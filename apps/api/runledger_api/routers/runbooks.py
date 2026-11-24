@@ -115,7 +115,6 @@ async def delete_runbook(runbook_id: uuid.UUID, workspace: WorkspaceDep, db: DbD
     entry = await _get_or_404(db, runbook_id, workspace)
     run_id = str(entry.run_id)
     await db.delete(entry)
-    await db.commit()
     await emit_audit_event(
         db,
         workspace.id,
@@ -124,3 +123,4 @@ async def delete_runbook(runbook_id: uuid.UUID, workspace: WorkspaceDep, db: DbD
         target_id=str(runbook_id),
         before={"run_id": run_id},
     )
+    await db.commit()

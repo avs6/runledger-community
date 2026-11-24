@@ -17,6 +17,14 @@ Replays what a gateway admin does and asserts every step:
      Optional (--gateway-url): a request for a model outside allowed_models gets 403.
   6. Pricing sync: dry run returns the catalog summary (platform admins; skipped otherwise).
   7. Audit: the route, policy-free and tier changes above appear in /audit/events.
+  8. Optional (--gateway-url + --live-calls, needs an ``ollama`` provider that answers,
+     e.g. scripts/core/mock_openai_provider.py behind OLLAMA_BASE_URL): real calls through
+     gateway-rs show that
+     - the tier's tokens-per-minute limit counts the provider's real tokens after each call
+       (two 700-token reservations fit a 1000 TPM tier because each call used ~10 tokens),
+       and still refuses a request whose reservation would overflow it (429 tier_tpm);
+     - a route's daily cost cap is enforced from its Redis counters once spend reaches it
+       (429, X-Cost-Cap-Reason: daily_limit_exceeded).
 
 Everything created is deleted at the end (pass --keep to inspect it in the UI).
 
@@ -31,6 +39,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import time
 import uuid
 from typing import Any
 
@@ -66,6 +75,103 @@ class Api:
         return self.http.request(method, path, headers=headers, json=body)
 
 
+def _live_calls(
+    api: Api,
+    check: Check,
+    args: argparse.Namespace,
+    session: str,
+    suffix: str,
+    created: dict[str, list[str]],
+) -> None:
+    """Real calls through gateway-rs: tier TPM on real tokens (G-02), Redis-backed
+    route cost caps (cd:gw-perf). A unique model name keeps the test price off real
+    traffic."""
+    print("\n→ live gateway calls (tier TPM on real tokens, route cost cap)")
+    model = f"verify-model-{suffix}"
+    live_alias = f"verify-live-{suffix}"
+    key_resp = api.call("POST", "/settings/api-keys", session, {"name": f"verify-live-{suffix}"})
+    check(key_resp.status_code in (200, 201), "live-call key created", key_resp.text[:200])
+    if key_resp.status_code not in (200, 201):
+        return
+    live_key_id, live_key = key_resp.json()["id"], key_resp.json()["key"]
+    created["keys"].append(live_key_id)
+    tier = api.call(
+        "POST", "/budget-tiers", session, {"name": f"verify-tpm-{suffix}", "tpm_limit": 1000}
+    )
+    check(tier.status_code == 201, "1000 TPM tier created", tier.text[:200])
+    if tier.status_code != 201:
+        return
+    created["tiers"].append(tier.json()["id"])
+    api.call("PUT", f"/budget-tiers/assign/{live_key_id}?tier_id={tier.json()['id']}", session)
+    # $1000 per 1M tokens in and out: each mock call (7 + 3 tokens) costs $0.01.
+    price = api.call(
+        "POST",
+        "/providers/pricing",
+        session,
+        {"provider": "ollama", "model": model, "input_cost_per_1m": 1000, "output_cost_per_1m": 1000},
+    )
+    check(price.status_code == 201, "test price created", price.text[:200])
+    if price.status_code == 201:
+        created["pricing"].append(price.json()["id"])
+    route = api.call(
+        "POST",
+        "/gateway/routes",
+        session,
+        {
+            "alias": live_alias,
+            "provider": "ollama",
+            "target_model": model,
+            "daily_cost_limit_usd": "0.015",
+        },
+    )
+    check(route.status_code == 201, "route with a $0.015 daily cap created", route.text[:200])
+    if route.status_code != 201:
+        return
+    created["routes"].append(route.json()["id"])
+
+    def chat(max_tokens: int) -> httpx.Response:
+        return httpx.post(
+            f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
+            headers={"Authorization": f"Bearer {live_key}"},
+            json={
+                "model": live_alias,
+                "messages": [{"role": "user", "content": "ping"}],
+                "max_tokens": max_tokens,
+                "cache": False,
+            },
+            timeout=60,
+        )
+
+    first = chat(700)
+    check(first.status_code == 200, "first call (700-token reservation) succeeds", first.text[:200])
+    usage = (first.json().get("usage") or {}) if first.status_code == 200 else {}
+    real = int(usage.get("total_tokens") or 0)
+    check(0 < real < 100, "the provider reported real usage", usage)
+    time.sleep(1)
+    second = chat(700)
+    check(
+        second.status_code == 200,
+        "TPM counts real tokens: a second 700-token reservation fits a 1000 TPM tier",
+        f"{second.status_code} {second.text[:200]}",
+    )
+    time.sleep(1)
+    over = chat(990)
+    check(
+        over.status_code == 429 and over.headers.get("x-runledger-limit-reason") == "tier_tpm",
+        "a reservation that would overflow the tier is refused (429 tier_tpm)",
+        f"{over.status_code} {dict(over.headers).get('x-runledger-limit-reason')} {over.text[:120]}",
+    )
+    # Two calls spent $0.02 >= $0.015. Decisions are reused for up to 5 s, so wait that out.
+    time.sleep(6)
+    capped = chat(10)
+    check(
+        capped.status_code == 429
+        and capped.headers.get("x-cost-cap-reason") == "daily_limit_exceeded",
+        "the route's daily cost cap refuses the next call (429 daily_limit_exceeded)",
+        f"{capped.status_code} {dict(capped.headers).get('x-cost-cap-reason')} {capped.text[:120]}",
+    )
+
+
 def run(args: argparse.Namespace) -> int:
     api = Api(args.base_url)
     check = Check()
@@ -84,7 +190,14 @@ def run(args: argparse.Namespace) -> int:
         return 2
     key_id, raw_key = key_resp.json()["id"], key_resp.json()["key"]
 
-    created: dict[str, list[str]] = {"routes": [], "groups": [], "policies": [], "tiers": []}
+    created: dict[str, list[str]] = {
+        "routes": [],
+        "groups": [],
+        "policies": [],
+        "tiers": [],
+        "pricing": [],
+        "keys": [],
+    }
     try:
         print("\n→ role matrix")
         rm = api.call("GET", "/gateway/role-matrix", session)
@@ -265,7 +378,7 @@ def run(args: argparse.Namespace) -> int:
         )
         if args.gateway_url:
             gw = httpx.post(
-                f"{args.gateway_url.rstrip('/')}/v1/chat/completions",
+                f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
                 headers={"Authorization": f"Bearer {raw_key}"},
                 json={"model": other_alias, "messages": [{"role": "user", "content": "hi"}]},
                 timeout=30,
@@ -295,6 +408,11 @@ def run(args: argparse.Namespace) -> int:
                 sync.text[:200],
             )
 
+        if args.gateway_url and args.live_calls:
+            _live_calls(api, check, args, session, suffix, created)
+        else:
+            print("\n→ live gateway calls skipped (pass --gateway-url and --live-calls)")
+
         print("\n→ audit trail")
         for action in (
             "gateway_route.updated",
@@ -318,6 +436,10 @@ def run(args: argparse.Namespace) -> int:
                 api.call("DELETE", f"/gateway/routing-groups/{gid}", session)
             for tid in created["tiers"]:
                 api.call("DELETE", f"/budget-tiers/{tid}", session)
+            for pid in created["pricing"]:
+                api.call("DELETE", f"/providers/pricing/{pid}", session)
+            for kid in created["keys"]:
+                api.call("DELETE", f"/settings/api-keys/{kid}", session)
             api.call("DELETE", f"/settings/api-keys/{key_id}", session)
 
     print(f"\n{check.passed} passed, {len(check.failures)} failed")
@@ -335,6 +457,11 @@ def main() -> int:
     )
     parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
     parser.add_argument("--keep", action="store_true", help="Keep what was created")
+    parser.add_argument(
+        "--live-calls",
+        action="store_true",
+        help="Make real gateway calls (needs an ollama provider that answers, e.g. the mock)",
+    )
     return run(parser.parse_args())
 
 

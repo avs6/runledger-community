@@ -77,8 +77,6 @@ async def create_retention_policy(
     )
     db.add(policy)
     await db.flush()
-    await db.commit()
-    await db.refresh(policy)
 
     log.info(
         "retention_policy_created",
@@ -100,6 +98,7 @@ async def create_retention_policy(
         },
     )
     await db.commit()
+    await db.refresh(policy)
 
     return RetentionPolicyResponse.model_validate(policy)
 
@@ -192,8 +191,7 @@ async def update_retention_policy(
     if body.scope_value is not None:
         policy.scope_value = body.scope_value
 
-    await db.commit()
-    await db.refresh(policy)
+    await db.flush()
 
     await emit_audit_event(
         db,
@@ -205,6 +203,7 @@ async def update_retention_policy(
         after={"max_age_days": policy.max_age_days, "is_active": policy.is_active},
     )
     await db.commit()
+    await db.refresh(policy)
 
     return RetentionPolicyResponse.model_validate(policy)
 
@@ -319,7 +318,7 @@ async def immediate_purge(
     if policy is not None and not body.dry_run:
         policy.last_run_at = datetime.now(UTC)
         policy.last_purged_count = affected_rows
-        await db.commit()
+        await db.flush()
 
     if not body.dry_run:
         await emit_audit_event(

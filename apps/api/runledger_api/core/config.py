@@ -114,8 +114,12 @@ class Settings(BaseSettings):
     local_tls_enabled: bool = False
 
     # ── Identity & sessions ───────────────────────────────────────────────────
-    # Dashboard session keys expire after this many days (NextAuth maxAge matches).
+    # A dashboard session lasts this many days: the refresh token's lifetime, which the
+    # NextAuth cookie's maxAge matches (review P-06).
     session_ttl_days: int = 7
+    # Each access key the dashboard holds lives this many minutes; the BFF refreshes it
+    # with the session's refresh token, so a leaked key value expires quickly (P-06).
+    session_access_ttl_minutes: int = 15
     # Failed password/LDAP logins allowed per email (and per client IP) inside the
     # window before further attempts are rejected with 429.
     login_max_failures_per_account: int = 10

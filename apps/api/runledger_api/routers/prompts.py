@@ -555,8 +555,7 @@ async def update_prompt(
         if body.promotion_score_name is not None:
             prompt.promotion_score_name = body.promotion_score_name or None
     prompt.updated_at = datetime.now(UTC)
-    await db.commit()
-    await db.refresh(prompt)
+    await db.flush()
     after = {
         "promotion_min_score": prompt.promotion_min_score,
         "promotion_score_name": prompt.promotion_score_name,
@@ -571,6 +570,9 @@ async def update_prompt(
             before=before,
             after=after,
         )
+    # One transaction for the change and its audit event (review S-02).
+    await db.commit()
+    await db.refresh(prompt)
     return PromptResponse.model_validate(prompt)
 
 
@@ -590,9 +592,9 @@ async def delete_prompt(
     """Delete a prompt and all its versions."""
     prompt = await _get_prompt_or_404(name, workspace.id, db)
     await db.delete(prompt)
+    await emit_audit_event(db, workspace.id, "prompt.deleted", target_type="prompt", target_id=name)
     await db.commit()
     log.info("prompt_deleted", workspace_id=str(workspace.id), name=name)
-    await emit_audit_event(db, workspace.id, "prompt.deleted", target_type="prompt", target_id=name)
 
 
 # ── POST /prompts/{name}/versions ──────────────────────────────────────────────
@@ -646,8 +648,6 @@ async def create_version(
     prompt.updated_at = datetime.now(UTC)
 
     await db.flush()
-    await db.commit()
-    await db.refresh(version)
     log.info(
         "prompt_version_created",
         workspace_id=str(workspace.id),
@@ -664,6 +664,8 @@ async def create_version(
             target_id=name,
             after={"version": new_version_num, "approval_id": str(approval.id)},
         )
+    await db.commit()
+    await db.refresh(version)
     return VersionResponse.model_validate(version)
 
 
@@ -844,8 +846,6 @@ async def promote_version(
     prompt.updated_at = datetime.now(UTC)
 
     await db.flush()
-    await db.commit()
-    await db.refresh(promoted)
     log.info(
         "prompt_promoted",
         workspace_id=str(workspace.id),
@@ -868,6 +868,8 @@ async def promote_version(
             "approval_id": str(approval.id) if approval else None,
         },
     )
+    await db.commit()
+    await db.refresh(promoted)
     return VersionResponse.model_validate(promoted)
 
 

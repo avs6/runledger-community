@@ -20,6 +20,8 @@ This page is the reference for the ones you'll actually touch.
 | `SECRETS_KMS_KEY_ID` | empty | AWS KMS key id/ARN. When set, new secrets use envelope encryption (a KMS data key per 5 minutes; only the wrapped key is stored). |
 | `LEDGER_MASTER_KEY` | empty | Legacy. Still used to decrypt ledger keys written before secrets moved to `SECRETS_MASTER_KEY`. |
 | `LOG_REDACTION` | `on` | Masks passwords, tokens, API keys, e-mails, IPs and payload fields in API logs. `off` only for local debugging. |
+| `SESSION_TTL_DAYS` | `7` | Dashboard session length: the refresh token's lifetime (the NextAuth cookie matches it). |
+| `SESSION_ACCESS_TTL_MINUTES` | `15` | Lifetime of each dashboard session key; the dashboard renews it with the refresh token, so a leaked key value expires quickly. |
 | `SQL_ECHO` | off | `1` echoes SQL with bound parameters (local debugging only; leaks data into logs). |
 | `DATABASE_URL` | in-compose Postgres | `postgresql+asyncpg://…` |
 | `REDIS_URL` | in-compose Redis | Queue + budget hot-path. Compose builds it from `REDIS_PASSWORD`. |
@@ -147,6 +149,22 @@ Ollama and vLLM are never bundled — RunLedger points at their base URL:
 ## Kubernetes
 
 On Kubernetes these are set through the Helm chart's values (secrets, `optimization.*`, `stores.*`).
+
+The chart wires the Wave 1 security settings into the API, worker and beat pods:
+
+| Helm value | Variable |
+|---|---|
+| `secrets.secretsMasterKey` | `SECRETS_MASTER_KEY` |
+| `secrets.secretsKmsKeyId` | `SECRETS_KMS_KEY_ID` |
+| `secrets.gatewayInternalToken` | `GATEWAY_INTERNAL_TOKEN` |
+| `secrets.mcpInternalToken` | `MCP_INTERNAL_TOKEN` |
+| `logRedaction` | `LOG_REDACTION` |
+| `auth.sessionTtlDays` / `auth.sessionAccessTtlMinutes` | `SESSION_TTL_DAYS` / `SESSION_ACCESS_TTL_MINUTES` |
+
+With `environment: production` the chart refuses to render unless `secretsMasterKey`, `gatewayInternalToken`
+and `mcpInternalToken` are set. If you use `secrets.existingSecret`, that Secret must hold
+`SECRETS_MASTER_KEY`, `GATEWAY_INTERNAL_TOKEN` and `MCP_INTERNAL_TOKEN`. The chart doesn't deploy gateway-rs or the
+MCP gateway. Give them the same tokens as `RUNLEDGER_GATEWAY_INTERNAL_TOKEN` and `RUNLEDGER_MCP_INTERNAL_TOKEN`.
 See [Helm deployment](/helm) and [Configuration reference in helm.md](/helm#values-reference).
 
 ## Related

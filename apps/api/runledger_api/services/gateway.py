@@ -734,7 +734,9 @@ async def record_gateway_request(
         "workflow": workflow[:255] if workflow else None,
     }
     existing = await db.get(GatewayRequest, request_id) if request_id is not None else None
+    prior_in = prior_out = 0
     if existing is not None and existing.workspace_id == workspace_id:
+        prior_in, prior_out = int(existing.input_tokens or 0), int(existing.output_tokens or 0)
         for field, value in values.items():
             if value is not None or field in {"decision_reason"}:
                 setattr(existing, field, value)
@@ -745,6 +747,16 @@ async def record_gateway_request(
             entry.id = request_id
         db.add(entry)
     await db.flush()
+    # Route cost-cap counters get only the tokens this call added (review cd:gw-perf).
+    from runledger_api.services.gateway_controls import note_route_usage  # noqa: PLC0415
+
+    await note_route_usage(
+        workspace_id,
+        entry.route_id,
+        int(entry.input_tokens or 0) - prior_in,
+        int(entry.output_tokens or 0) - prior_out,
+        status=entry.status,
+    )
     kafka_event_type = (
         "gateway.request.completed"
         if req_status in {"success", "cache_hit"}

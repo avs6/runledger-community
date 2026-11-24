@@ -18,7 +18,8 @@ Replays what a governance owner does against a running API and asserts each step
      replays them against a draft ``block`` and must report them as newly blocked.
   9. Auto-tag rule applied at ingest: the run carries ``metadata.auto_tags``.
  10. Optional (--gateway-url + --alias): a gateway request whose tools[] include an
-     approval-required tool is held with 202 + X-RunLedger-Approval-Id.
+     approval-required tool is held with 202 + X-RunLedger-Approval-Id, and a streamed
+     request offering a tool whose call could need approval is held before streaming.
 
 Everything it creates is removed at the end (pass --keep to inspect it in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
@@ -373,6 +374,42 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 - a linear scenario r
                 gw.status_code == 202 and bool(gw.headers.get("x-runledger-approval-id")),
                 "gateway holds a request with an approval-required tool (202)",
                 f"{gw.status_code} {gw.text[:200]}",
+            )
+            # A streamed response can't be withheld after the fact, so a tool whose *call*
+            # could need approval (argument condition) holds a streamed request up front.
+            paywire = f"stream_{prefix}_paywire"
+            policy(
+                {
+                    "name": f"{prefix} large payments need approval",
+                    "tool_name": paywire,
+                    "action": "require_approval",
+                    "condition_type": "argument_contains",
+                    "condition_config": {"key": "amount", "value": "10000"},
+                    "priority": 5,
+                }
+            )
+            streamed = httpx.post(
+                f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": args.alias,
+                    "stream": True,
+                    "messages": [{"role": "user", "content": "pay the invoice"}],
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {"name": paywire, "parameters": {"type": "object"}},
+                        }
+                    ],
+                },
+                timeout=60,
+            )
+            check(
+                streamed.status_code == 202
+                and bool(streamed.headers.get("x-runledger-approval-id"))
+                and "text/event-stream" not in streamed.headers.get("content-type", ""),
+                "a streamed request is held before streaming when a call could need approval",
+                f"{streamed.status_code} {streamed.text[:200]}",
             )
         else:
             check.skip("gateway hold", "pass --gateway-url and --alias")

@@ -20,7 +20,7 @@ Single entry point for the entire demo lifecycle:
     python scripts/run_demo.py verify-api-health  # every dashboard read endpoint returns without a 5xx
     python scripts/run_demo.py verify-billing     # periods, close/reopen, chargeback rules, shared costs, signing
     python scripts/run_demo.py verify-security    # critical security fixes (guardrail logic sandbox, …)
-    python scripts/run_demo.py verify-platform    # health 503, system status, bootstrap, BFF, logout
+    python scripts/run_demo.py verify-platform    # health 503, system status, bootstrap, BFF, session refresh, logout
     python scripts/run_demo.py verify-gateway-runtime  # in-process: decision trace, attribution, cache profile, pass-through, p50/p99
     python scripts/run_demo.py verify-gateway-admin  # role matrix, route/policy invariants, tiers, audit
     python scripts/run_demo.py verify-workflows   # workflow attribution, page data, envelope, archive
