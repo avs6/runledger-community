@@ -33,6 +33,8 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useRole } from '@/components/rbac/useRole'
 import { routes } from '@/lib/routes'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
@@ -72,6 +74,7 @@ export default function ExperimentsView() {
     models: [] as string[],
   })
   const [creating, setCreating] = useState(false)
+  const fe = useFormErrors({ name: 'exp-name', dataset_id: 'exp-dataset', models: 'exp-models' })
 
   const setMode = (next: string) => {
     const qs = new URLSearchParams(searchParams.toString())
@@ -103,9 +106,11 @@ export default function ExperimentsView() {
   }, [searchParams, apiKey, openCreate])
 
   const create = async () => {
-    if (!form.name.trim()) return toast.error('Name is required')
-    if (!form.datasetId) return toast.error('Pick a dataset')
-    if (!form.models.length) return toast.error('Pick at least one route alias')
+    if (!fe.check({
+      name: !form.name.trim() && 'Enter a name for the experiment',
+      dataset_id: !form.datasetId && 'Choose a dataset',
+      models: !form.models.length && 'Choose at least one route alias',
+    })) return
     setCreating(true)
     try {
       const exp = await createEvalExperiment(apiKey, {
@@ -122,7 +127,7 @@ export default function ExperimentsView() {
       toast.success('Experiment created')
       router.push(routes.experimentsExperimentId(exp.id))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Create failed')
+      fe.fail(err, 'Create failed')
     } finally {
       setCreating(false)
     }
@@ -274,7 +279,8 @@ export default function ExperimentsView() {
             </div>
             <label className="block text-sm">
               Name
-              <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <input id="exp-name" autoComplete="off" {...fe.field('name')} className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <FieldError form={fe} name="name" />
             </label>
             <label className="block text-sm">
               Description
@@ -289,7 +295,7 @@ export default function ExperimentsView() {
             </label>
             <label className="block text-sm">
               Dataset
-              <select className={inputCls} value={form.datasetId} onChange={(e) => setForm({ ...form, datasetId: e.target.value })}>
+              <select id="exp-dataset" {...fe.field('dataset_id')} className={inputCls} value={form.datasetId} onChange={(e) => setForm({ ...form, datasetId: e.target.value })}>
                 <option value="">Select…</option>
                 {datasets
                   .filter((d) => (form.mode === 'replay' ? d.source === 'runs' : true))
@@ -299,6 +305,7 @@ export default function ExperimentsView() {
                     </option>
                   ))}
               </select>
+              <FieldError form={fe} name="dataset_id" />
             </label>
             {form.mode === 'eval' ? (
               <div className="grid grid-cols-2 gap-2">
@@ -319,7 +326,7 @@ export default function ExperimentsView() {
                 </label>
               </div>
             ) : null}
-            <fieldset className="text-sm">
+            <fieldset id="exp-models" {...fe.field('models')} className="text-sm">
               <legend className="mb-1">Route aliases (first = baseline)</legend>
               {aliases.length === 0 ? (
                 <p className="text-xs text-slate-500">No active gateway routes. Add a route under Gateway first.</p>
@@ -334,6 +341,7 @@ export default function ExperimentsView() {
                   ))}
                 </div>
               )}
+              <FieldError form={fe} name="models" />
             </fieldset>
             <fieldset className="text-sm">
               <legend className="mb-1">Evaluators (optional)</legend>

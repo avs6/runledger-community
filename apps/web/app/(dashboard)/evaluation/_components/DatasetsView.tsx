@@ -13,6 +13,8 @@ import { DatasetEditor } from './DatasetEditor'
 import { FromRunsDialog } from './FromRunsDialog'
 import { num } from '@/lib/utils'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -29,6 +31,7 @@ export default function DatasetsView() {
 
   // Form
   const [name, setName] = useState('')
+  const fe = useFormErrors({ name: 'datasetsview-name', items: 'datasetsview-items-csv-input-expected-output-or-json-' })
   const [description, setDescription] = useState('')
   const [itemsText, setItemsText] = useState('')
   const [creating, setCreating] = useState(false)
@@ -100,10 +103,12 @@ export default function DatasetsView() {
   }
 
   async function handleCreate() {
-    if (!name.trim()) { toast.error('Name is required'); return }
+    let items: ReturnType<typeof parseItems> = []
+    let itemsError = ''
+    try { items = itemsText.trim() ? parseItems(itemsText) : [] } catch (e) { itemsError = e instanceof Error ? e.message : 'Items could not be read' }
+    if (!fe.check({ name: !name.trim() && 'Enter a name for the dataset', items: itemsError })) return
     setCreating(true)
     try {
-      const items = itemsText.trim() ? parseItems(itemsText) : []
       const ds = await createEvalDataset(apiKey, {
         name: name.trim(),
         description: description.trim() || undefined,
@@ -114,7 +119,7 @@ export default function DatasetsView() {
       setName(''); setDescription(''); setItemsText(''); setUrlInput(''); setInputMode('paste')
       toast.success('Dataset created')
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Create failed')
+      fe.fail(e, 'Create failed')
     } finally {
       setCreating(false)
     }
@@ -187,7 +192,8 @@ export default function DatasetsView() {
             <div className="space-y-3">
               <div>
                 <label htmlFor="datasetsview-name" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Name *</label>
-                <input id="datasetsview-name" className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Customer Q&A" />
+                <input id="datasetsview-name" autoComplete="off" {...fe.field('name')} className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Customer Q&A" />
+                <FieldError form={fe} name="name" />
               </div>
               <div>
                 <label htmlFor="datasetsview-description" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Description</label>
@@ -207,12 +213,13 @@ export default function DatasetsView() {
                     <label htmlFor="datasetsview-items-csv-input-expected-output-or-json-" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
                       Items (CSV: input,expected_output — or JSON array)
                     </label>
-                    <textarea id="datasetsview-items-csv-input-expected-output-or-json-"
+                    <textarea id="datasetsview-items-csv-input-expected-output-or-json-" {...fe.field('items')}
                       className={`${inputCls} h-32 resize-none font-mono`}
                       value={itemsText}
                       onChange={e => setItemsText(e.target.value)}
                       placeholder={'What is 2+2?,4\nCapital of France?,Paris'}
                     />
+                    <FieldError form={fe} name="items" />
                   </>
                 )}
                 {inputMode === 'upload' && (
