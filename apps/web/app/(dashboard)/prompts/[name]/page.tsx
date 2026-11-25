@@ -302,14 +302,17 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                   Content <span className="text-red-500">*</span>
                   <span className="ml-1 text-gray-400 font-normal">(use {'{{variable}}'} for placeholders)</span>
                 </label>
-                <textarea aria-label="Prompt template"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  rows={6}
-                  required
-                  placeholder="You are a helpful assistant. Hello {{user_name}}, how can I help you with {{topic}} today?"
-                  className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
+                <label className="grid min-w-0 gap-1 w-full">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Prompt template</span>
+                  <textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    rows={6}
+                    required
+                    placeholder="You are a helpful assistant. Hello {{user_name}}, how can I help you with {{topic}} today?"
+                    className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </label>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div>

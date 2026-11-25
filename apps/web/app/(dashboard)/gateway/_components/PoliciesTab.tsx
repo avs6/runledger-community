@@ -70,7 +70,10 @@ export function PoliciesTab() {
     {showPolicyForm && canManage && (
       <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4">
         <form onSubmit={handleCreatePolicy} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <input aria-label="Alias (e.g. local)" type="text" placeholder="Alias (e.g. local)" value={policyAlias} onChange={(e) => setPolicyAlias(e.target.value)} className={inputCls} required />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Alias (e.g. local)</span>
+            <input type="text" placeholder="Alias (e.g. local)" value={policyAlias} onChange={(e) => setPolicyAlias(e.target.value)} className={inputCls} required />
+          </label>
           <select aria-label="Policy type" value={policyType} onChange={(e) => setPolicyType(e.target.value as RoutingPolicyType)} className={inputCls}>
             <option value="manual">manual — priority order</option>
             <option value="cost_optimized">cost_optimized — cheapest above quality floor</option>
@@ -84,13 +87,16 @@ export function PoliciesTab() {
             <option value="outcome_optimized">outcome_optimized — lowest cost-per-success</option>
           </select>
           <div>
-            <input aria-label="Policy config"
-              type="text"
-              placeholder='Config JSON e.g. {"quality_floor": 0.6}'
-              value={policyConfigStr}
-              onChange={(e) => { setPolicyConfigStr(e.target.value); setPolicyConfigError('') }}
-              className={`${inputCls} font-mono text-xs`}
-            />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config</span>
+              <input
+                type="text"
+                placeholder='Config JSON e.g. {"quality_floor": 0.6}'
+                value={policyConfigStr}
+                onChange={(e) => { setPolicyConfigStr(e.target.value); setPolicyConfigError('') }}
+                className={`${inputCls} font-mono text-xs`}
+              />
+            </label>
             {policyConfigError && <p className="mt-1 text-xs text-red-500">{policyConfigError}</p>}
           </div>
           <button type="submit" disabled={creatingPolicy || !policyAlias} className="sm:col-span-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors">

@@ -181,14 +181,16 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
             className="mt-2 flex gap-1 border-t border-border pt-2"
             onSubmit={e => { e.preventDefault(); void onSave() }}
           >
-            <input
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Name the current filters"
-              aria-label="Saved view name"
-              maxLength={120}
-              className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-sm"
-            />
+            <label className="grid min-w-0 gap-1 flex-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Saved view name</span>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Name the current filters"
+                maxLength={120}
+                className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-sm"
+              />
+            </label>
             <button type="submit" disabled={!name.trim()} className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
               Save
             </button>

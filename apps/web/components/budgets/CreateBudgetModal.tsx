@@ -198,14 +198,17 @@ export default function CreateBudgetModal({
               ))}
             </select>
           ) : (
-            <input aria-label="Access group UUID"
-              type="text"
-              value={scopeId}
-              onChange={(e) => setScopeId(e.target.value)}
-              required
-              placeholder="Access group UUID"
-              className={fieldCls}
-            />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Access group UUID</span>
+              <input
+                type="text"
+                value={scopeId}
+                onChange={(e) => setScopeId(e.target.value)}
+                required
+                placeholder="Access group UUID"
+                className={fieldCls}
+              />
+            </label>
           )}
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             This budget will apply to all traffic from members of this access group.
@@ -235,14 +238,17 @@ export default function CreateBudgetModal({
               ))}
             </select>
           ) : (
-            <input aria-label="API key UUID"
-              type="text"
-              value={scopeId}
-              onChange={(e) => setScopeId(e.target.value)}
-              required
-              placeholder="API key UUID"
-              className={fieldCls}
-            />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key UUID</span>
+              <input
+                type="text"
+                value={scopeId}
+                onChange={(e) => setScopeId(e.target.value)}
+                required
+                placeholder="API key UUID"
+                className={fieldCls}
+              />
+            </label>
           )}
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             This budget will apply to all traffic authenticated by this API key.
@@ -262,20 +268,23 @@ export default function CreateBudgetModal({
                 ? 'Application ID'
                 : 'Provider profile ID'}
         </label>
-        <input aria-label="Scope ID"
-          type="text"
-          value={scopeId}
-          onChange={(e) => setScopeId(e.target.value)}
-          required
-          placeholder={
-            scopeType === 'end_user'
-              ? 'u_12345'
-              : scopeType === 'feature_tag'
-                ? 'support-chat'
-                : 'UUID'
-          }
-          className={fieldCls}
-        />
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scope ID</span>
+          <input
+            type="text"
+            value={scopeId}
+            onChange={(e) => setScopeId(e.target.value)}
+            required
+            placeholder={
+              scopeType === 'end_user'
+                ? 'u_12345'
+                : scopeType === 'feature_tag'
+                  ? 'support-chat'
+                  : 'UUID'
+            }
+            className={fieldCls}
+          />
+        </label>
         {scopeType === 'provider_profile' && scopeId && (
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             This budget will be attached to the selected provider profile.
@@ -367,14 +376,17 @@ export default function CreateBudgetModal({
               <label className={labelCls}>
                 {action === 'fallback' ? 'Fallback to model' : 'Downgrade to model'}
               </label>
-              <input aria-label="Model"
-                type="text"
-                value={downgradeModel}
-                onChange={(e) => setDowngradeModel(e.target.value)}
-                required
-                placeholder="gpt-4o-mini"
-                className={fieldCls}
-              />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model</span>
+                <input
+                  type="text"
+                  value={downgradeModel}
+                  onChange={(e) => setDowngradeModel(e.target.value)}
+                  required
+                  placeholder="gpt-4o-mini"
+                  className={fieldCls}
+                />
+              </label>
             </div>
           )}
 

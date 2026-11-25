@@ -582,9 +582,15 @@ export default function GuardrailsPage() {
                   <option value="all">All active guardrails</option>
                   {activeRules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
-                <input aria-label="Model hint" value={playgroundModel} onChange={(e) => setPlaygroundModel(e.target.value)} className={inputCls} placeholder="Model hint" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model hint</span>
+                  <input value={playgroundModel} onChange={(e) => setPlaygroundModel(e.target.value)} className={inputCls} placeholder="Model hint" />
+                </label>
               </div>
-              <textarea aria-label="Paste a prompt or response sample" value={playgroundText} onChange={(e) => setPlaygroundText(e.target.value)} placeholder="Paste a prompt or response sample…" className={`${inputCls} min-h-24`} />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Paste a prompt or response sample</span>
+                <textarea value={playgroundText} onChange={(e) => setPlaygroundText(e.target.value)} placeholder="Paste a prompt or response sample…" className={`${inputCls} min-h-24`} />
+              </label>
               <div className="flex flex-wrap gap-1.5">
                 <button onClick={handleRunPlayground} disabled={runningPlayground || !playgroundText.trim()} className="flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                   <Play className="h-3 w-3" /> {runningPlayground ? 'Running…' : 'Run Test'}
@@ -634,8 +640,14 @@ export default function GuardrailsPage() {
                     <option value="modify">modify</option>
                   </select>
                 </div>
-                <input aria-label="Test case name" value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
-                <textarea aria-label="Input text" value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case name</span>
+                  <input value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input text</span>
+                  <textarea value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
+                </label>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="submit" disabled={savingTestCase || !testCaseRuleId || !testCaseName.trim() || !testCaseInput.trim()} className="rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-white dark:text-slate-900 hover:bg-slate-700 dark:hover:bg-white disabled:opacity-50">{savingTestCase ? 'Saving…' : 'Add test case'}</button>
                   <select aria-label="Selected regression rule ID" value={selectedRegressionRuleId} onChange={(e) => setSelectedRegressionRuleId(e.target.value)} className={`w-auto ${inputCls}`}>
@@ -816,8 +828,14 @@ export default function GuardrailsPage() {
               <button aria-label="Close" onClick={() => setShowRuleModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X aria-hidden="true" className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleSaveRule} className="p-4 space-y-3">
-              <input aria-label="Rule name" required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
-              <textarea aria-label="Description" value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</span>
+                <input required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
+              </label>
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
+                <textarea value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
+              </label>
               <div className="grid gap-2 sm:grid-cols-3">
                 <select aria-label="Rule mode" value={ruleMode} onChange={(e) => setRuleMode(e.target.value)} className={inputCls}>
                   <option value="pre_call">pre_call</option>
@@ -836,11 +854,17 @@ export default function GuardrailsPage() {
                   <option value="strict">strict</option>
                 </select>
               </div>
-              <textarea value={ruleLogic} onChange={(e) => setRuleLogic(e.target.value)} className={`${inputCls} min-h-28 font-mono`} placeholder="Logic (e.g. result = block('Detected secret'))" aria-label="Guardrail logic" />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Guardrail logic</span>
+                <textarea value={ruleLogic} onChange={(e) => setRuleLogic(e.target.value)} className={`${inputCls} min-h-28 font-mono`} placeholder="Logic (e.g. result = block('Detected secret'))" />
+              </label>
               <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 Guardrail language: a safe Python subset (assignments, if/for, comprehensions, f-strings, common str/list/dict methods, re.search/sub/findall). Inputs: texts, tool_calls, model, metadata… Set <code>result</code> to allow(), block(reason) or modify(texts=…). Other constructs are rejected on save.
               </p>
-              <textarea aria-label="Rule config" value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule config</span>
+                <textarea value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
+              </label>
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={ruleSkipSystemMessages} onChange={(e) => setRuleSkipSystemMessages(e.target.checked)} />
                 Skip system messages
@@ -867,7 +891,10 @@ export default function GuardrailsPage() {
                 <select aria-label="Provider" value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
                   {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <input aria-label="Name" value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name</span>
+                  <input value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
+                </label>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <select aria-label="Mode" value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
@@ -876,20 +903,35 @@ export default function GuardrailsPage() {
                   <option value="during_call">during_call</option>
                   <option value="both">both</option>
                 </select>
-                <input aria-label="Timeout (ms)" type="number" min={100} max={30000} value={partnerForm.timeout_ms} onChange={(e) => setPartnerForm((c) => ({ ...c, timeout_ms: Number(e.target.value) || 2000 }))} className={inputCls} placeholder="Timeout (ms)" />
-                <input aria-label="Priority" type="number" min={0} value={partnerForm.priority} onChange={(e) => setPartnerForm((c) => ({ ...c, priority: Number(e.target.value) || 200 }))} className={inputCls} placeholder="Priority" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout (ms)</span>
+                  <input type="number" min={100} max={30000} value={partnerForm.timeout_ms} onChange={(e) => setPartnerForm((c) => ({ ...c, timeout_ms: Number(e.target.value) || 2000 }))} className={inputCls} placeholder="Timeout (ms)" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</span>
+                  <input type="number" min={0} value={partnerForm.priority} onChange={(e) => setPartnerForm((c) => ({ ...c, priority: Number(e.target.value) || 200 }))} className={inputCls} placeholder="Priority" />
+                </label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <input aria-label="Endpoint URL" value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
+                  <input value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                </label>
                 <select aria-label="Fallback action" value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
                   <option value="allow">allow</option>
                   <option value="block">block</option>
                 </select>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <textarea aria-label="Config JSON" value={partnerForm.config_text} onChange={(e) => setPartnerForm((c) => ({ ...c, config_text: e.target.value }))} className={`${inputCls} min-h-24 font-mono`} placeholder="Config JSON" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config JSON</span>
+                  <textarea value={partnerForm.config_text} onChange={(e) => setPartnerForm((c) => ({ ...c, config_text: e.target.value }))} className={`${inputCls} min-h-24 font-mono`} placeholder="Config JSON" />
+                </label>
                 <div className="space-y-1">
-                  <textarea aria-label="Credentials JSON" value={partnerForm.credentials_text} onChange={(e) => setPartnerForm((c) => ({ ...c, credentials_text: e.target.value }))} className={`${inputCls} min-h-24 w-full font-mono`} placeholder="Credentials JSON" />
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Credentials JSON</span>
+                    <textarea value={partnerForm.credentials_text} onChange={(e) => setPartnerForm((c) => ({ ...c, credentials_text: e.target.value }))} className={`${inputCls} min-h-24 w-full font-mono`} placeholder="Credentials JSON" />
+                  </label>
                   {partnerForm.id && (
                     <p className="text-[10px] text-slate-500">
                       Stored: {partnerForm.credential_keys?.length ? partnerForm.credential_keys.join(', ') : 'none'}. Only the fields you type are replaced; the rest are kept.

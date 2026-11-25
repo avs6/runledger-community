@@ -349,12 +349,30 @@ export default function SecurityPage() {
             )}
           </div>
           <form onSubmit={handleSaveOidcProvider} className="grid gap-3">
-            <input value={oidcName} onChange={(e) => setOidcName(e.target.value)} className={inputCls} placeholder="Okta production" required aria-label="Provider name" />
-            <input value={oidcIssuerUrl} onChange={(e) => setOidcIssuerUrl(e.target.value)} className={inputCls} placeholder="https://issuer.example.com" required aria-label="Issuer URL" />
-            <input value={oidcAudience} onChange={(e) => setOidcAudience(e.target.value)} className={inputCls} placeholder="Audience (optional)" aria-label="Audience" />
-            <input value={oidcDiscoveryUrl} onChange={(e) => setOidcDiscoveryUrl(e.target.value)} className={inputCls} placeholder="Discovery URL (optional)" aria-label="Discovery URL" />
-            <input value={oidcJwksUri} onChange={(e) => setOidcJwksUri(e.target.value)} className={inputCls} placeholder="JWKS URI (optional)" aria-label="JWKS URI" />
-            <input value={oidcClientId} onChange={(e) => setOidcClientId(e.target.value)} className={inputCls} placeholder="Client ID (for SSO sign-in)" aria-label="Client ID" />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</span>
+              <input value={oidcName} onChange={(e) => setOidcName(e.target.value)} className={inputCls} placeholder="Okta production" required />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Issuer URL</span>
+              <input value={oidcIssuerUrl} onChange={(e) => setOidcIssuerUrl(e.target.value)} className={inputCls} placeholder="https://issuer.example.com" required />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Audience</span>
+              <input value={oidcAudience} onChange={(e) => setOidcAudience(e.target.value)} className={inputCls} placeholder="Audience (optional)" />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Discovery URL</span>
+              <input value={oidcDiscoveryUrl} onChange={(e) => setOidcDiscoveryUrl(e.target.value)} className={inputCls} placeholder="Discovery URL (optional)" />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">JWKS URI</span>
+              <input value={oidcJwksUri} onChange={(e) => setOidcJwksUri(e.target.value)} className={inputCls} placeholder="JWKS URI (optional)" />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Client ID</span>
+              <input value={oidcClientId} onChange={(e) => setOidcClientId(e.target.value)} className={inputCls} placeholder="Client ID (for SSO sign-in)" />
+            </label>
             <SecretInput
               key={editingOidcId ?? 'new'}
               id="oidc-client-secret"
@@ -426,8 +444,14 @@ export default function SecurityPage() {
               <option value="allow">allow</option>
               <option value="deny">deny</option>
             </select>
-            <input value={cidr} onChange={(e) => setCidr(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="203.0.113.0/24" required aria-label="CIDR" />
-            <input value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="API key ID (optional)" aria-label="API key ID" />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">CIDR</span>
+              <input value={cidr} onChange={(e) => setCidr(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="203.0.113.0/24" required />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key ID</span>
+              <input value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="API key ID (optional)" />
+            </label>
             {(scopeType === 'access_group' || scopeType === 'team') && (
               <select value={accessGroupId} onChange={(e) => setAccessGroupId(e.target.value)} className={`${inputCls} sm:col-span-2`} required aria-label="Access group">
                 <option value="">Select an access group…</option>
@@ -436,8 +460,14 @@ export default function SecurityPage() {
                 ))}
               </select>
             )}
-            <input value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls} placeholder="100" aria-label="Priority" />
-            <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="Description" aria-label="Description" />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</span>
+              <input value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls} placeholder="100" />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
+              <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="Description" />
+            </label>
             <div className="sm:col-span-2">
               <button type="submit" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
                 {editingAclId ? 'Save ACL rule' : 'Add ACL rule'}
@@ -448,7 +478,10 @@ export default function SecurityPage() {
           <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Policy Simulator</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <input value={testIp} onChange={(e) => setTestIp(e.target.value)} className={`${inputCls} min-w-[220px]`} placeholder="198.51.100.10" aria-label="IP address to simulate" />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">IP address to simulate</span>
+                <input value={testIp} onChange={(e) => setTestIp(e.target.value)} className={`${inputCls} min-w-[220px]`} placeholder="198.51.100.10" />
+              </label>
               <button onClick={() => void handleTestIp()} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">
                 Simulate
               </button>

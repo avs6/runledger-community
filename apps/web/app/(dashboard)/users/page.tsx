@@ -349,8 +349,14 @@ export default function UsersPage() {
       {showCreate && (
         <Modal title="New user" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} className="space-y-3">
-            <input aria-label="Email" data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
-            <input aria-label="Full name (optional)" type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</span>
+              <input data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
+            </label>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</span>
+              <input type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+            </label>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-genera" className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
               <input id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />

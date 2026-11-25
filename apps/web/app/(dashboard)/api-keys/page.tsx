@@ -281,14 +281,20 @@ export default function ApiKeysPage() {
           Create new key <span className="text-violet-600 dark:text-violet-400">{isOrgElevated || isPlatformAdmin ? '— pick a workspace in your org' : '— current workspace only'}</span>
         </p>
         <form onSubmit={handleCreateKey} className="flex flex-wrap gap-2">
-          <input aria-label="Key name (optional)" type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Key name (optional)</span>
+            <input type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+          </label>
           <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
             <option value="user">User</option>
             <option value="service_account">Service account</option>
             <option value="agent">Agent</option>
             <option value="org">Org</option>
           </select>
-          <input aria-label="Owner reference (optional)" type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</span>
+            <input type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+          </label>
           <select value={newExpiryDays} onChange={(e) => setNewExpiryDays(e.target.value)} aria-label="Key expiry" className={inputCls}>
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value || 'never'} value={o.value}>{o.label}</option>
@@ -317,12 +323,15 @@ export default function ApiKeysPage() {
           <div className="flex items-center gap-2">
             <span className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</span>
             <div className="relative">
-              <input aria-label="Email"
-                value={keyUserFilter}
-                onChange={(e) => setKeyUserFilter(e.target.value)}
-                placeholder="email…"
-                className={`${inputCls} w-44`}
-              />
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</span>
+                <input
+                  value={keyUserFilter}
+                  onChange={(e) => setKeyUserFilter(e.target.value)}
+                  placeholder="email…"
+                  className={`${inputCls} w-44`}
+                />
+              </label>
               {keyUserFilter && (
                 <button aria-label="Clear user filter" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                   <X aria-hidden="true" className="h-3.5 w-3.5" />
@@ -413,7 +422,10 @@ export default function ApiKeysPage() {
                           <option value="agent">Agent</option>
                           <option value="org">Org</option>
                         </select>
-                        <input aria-label="Owner reference" value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+                        <label className="grid min-w-0 gap-1">
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference</span>
+                          <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+                        </label>
                       </div>
                     ) : (
                       <>
@@ -572,12 +584,15 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
             </option>
           ))}
         </select>
-        <input aria-label="Grace hours"
-          value={graceHours}
-          onChange={(e) => setGraceHours(e.target.value)}
-          className={inputCls + ' w-32'}
-          placeholder="Grace hours"
-        />
+        <label className="grid min-w-0 gap-1 w-32">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Grace hours</span>
+          <input
+            value={graceHours}
+            onChange={(e) => setGraceHours(e.target.value)}
+            className={inputCls + ' w-32'}
+            placeholder="Grace hours"
+          />
+        </label>
         <button
           onClick={() => void handleRotate()}
           disabled={!selectedKeyId || rotating}

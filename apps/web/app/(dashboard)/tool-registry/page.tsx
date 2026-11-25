@@ -508,13 +508,31 @@ export default function ToolGovernancePage() {
             <form onSubmit={handleSaveSearch} className="rounded-xl border border-violet-500/20 bg-violet-500/5 dark:bg-violet-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-violet-700 dark:text-violet-300">{editingSearchId ? 'Edit provider' : 'Create search provider'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
-                <input aria-label="Provider name" value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
-                <input aria-label="Tool type" value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
-                <input aria-label="Endpoint URL" value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
-                <input aria-label="Auth type" value={searchForm.auth_type} onChange={(e) => setSearchForm((p) => ({ ...p, auth_type: e.target.value }))} className={inputCls} placeholder="Auth type" />
-                <input aria-label="Rate limit RPM" value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
-                <input aria-label="Cost per query" value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
-                <div className="md:col-span-2"><input aria-label="Description" value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></div>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</span>
+                  <input value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tool type</span>
+                  <input value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
+                  <input value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
+                  <input value={searchForm.auth_type} onChange={(e) => setSearchForm((p) => ({ ...p, auth_type: e.target.value }))} className={inputCls} placeholder="Auth type" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
+                  <input value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per query</span>
+                  <input value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
+                </label>
+                <div className="md:col-span-2"><label className="grid min-w-0 gap-1"><span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span><input value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></label></div>
               </div>
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={searchForm.is_active} onChange={(e) => setSearchForm((p) => ({ ...p, is_active: e.target.checked }))} /> Active
@@ -629,8 +647,11 @@ export default function ToolGovernancePage() {
                   ) : policyForm.scope_type === 'mcp_server' ? (
                     <select aria-label="Scope ID" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} required><option value="">-- Pick server --</option>{Array.from(new Map(discoveredTools.map((t) => [t.server_id, t.server_name])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
                   ) : policyForm.scope_type === 'workspace' ? (
-                    <input value="" disabled className={inputCls} placeholder="Whole workspace" aria-label="Scope target (whole workspace)" />
-                  ) : <input aria-label="API key id" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} placeholder="API key id" required />}
+                    <label className="grid min-w-0 gap-1">
+                      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scope target (whole workspace)</span>
+                      <input value="" disabled className={inputCls} placeholder="Whole workspace" />
+                    </label>
+                  ) : <label className="grid min-w-0 gap-1"><span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key id</span><input value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} placeholder="API key id" required /></label>}
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-priority" className="text-[10px] font-medium text-slate-500">Priority</label>

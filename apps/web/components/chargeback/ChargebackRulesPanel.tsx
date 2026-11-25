@@ -256,8 +256,14 @@ export default function ChargebackRulesPanel({
           </div>
         </div>
         <div className="mb-3 grid gap-2 md:grid-cols-4">
-          <input aria-label="Name (e.g. Support)" className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
-          <input aria-label="Code (optional)" className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name (e.g. Support)</span>
+            <input className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
+          </label>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Code (optional)</span>
+            <input className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
+          </label>
           <select className={inputCls} value={ccForm.parent_id} onChange={(e) => setCcForm((f) => ({ ...f, parent_id: e.target.value }))} aria-label="Parent cost center">
             <option value="">No parent</option>
             {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
@@ -276,7 +282,10 @@ export default function ChargebackRulesPanel({
               ccEditing?.id === c.id ? (
                 <span key={c.id} className="flex items-center gap-1 rounded-lg border border-rose-300 px-2 py-1">
                   <input className="w-28 bg-transparent text-xs outline-none" value={ccEditing.name} onChange={(e) => setCcEditing({ ...ccEditing, name: e.target.value })} aria-label="Cost center name" />
-                  <input className="w-16 bg-transparent text-xs outline-none" value={ccEditing.code} onChange={(e) => setCcEditing({ ...ccEditing, code: e.target.value })} aria-label="Cost center code" placeholder="code" />
+                  <label className="grid min-w-0 gap-1 w-16">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost center code</span>
+                    <input className="w-16 bg-transparent text-xs outline-none" value={ccEditing.code} onChange={(e) => setCcEditing({ ...ccEditing, code: e.target.value })} placeholder="code" />
+                  </label>
                   <button type="button" className="text-[10px] font-semibold text-rose-600" onClick={() => void saveCenter()}>Save</button>
                   <button type="button" className="text-[10px] text-slate-500" onClick={() => setCcEditing(null)}>Cancel</button>
                 </span>

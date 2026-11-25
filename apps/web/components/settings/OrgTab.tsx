@@ -898,12 +898,15 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         </div>
 
         <form onSubmit={handleCreateWorkspace} className="mt-3 flex gap-2">
-          <input aria-label="New workspace name"
-            className={inputCls + ' flex-1'}
-            value={newWsName}
-            onChange={(e) => setNewWsName(e.target.value)}
-            placeholder="New workspace name…"
-          />
+          <label className="grid min-w-0 gap-1 flex-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New workspace name</span>
+            <input
+              className={inputCls + ' flex-1'}
+              value={newWsName}
+              onChange={(e) => setNewWsName(e.target.value)}
+              placeholder="New workspace name…"
+            />
+          </label>
           <button
             type="submit"
             disabled={creatingWs || !newWsName.trim()}
@@ -1051,28 +1054,36 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Add to organization</span>
             </div>
             <form onSubmit={handleAddMember} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="email"
-                value={memberForm.email}
-                onChange={(e) => setMemberForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="Email address *"
-                className={inputCls + ' w-full'}
-                required ref={focusOnMount} aria-label="Email address"
-              />
-              <input aria-label="Full name (optional)"
-                value={memberForm.full_name}
-                onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
-                placeholder="Full name (optional)"
-                className={inputCls + ' w-full'}
-              />
-              <input
-                type="password"
-                value={memberForm.password}
-                onChange={(e) => setMemberForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Temporary password (new accounts; blank = generate)"
-                aria-label="Temporary password for new accounts"
-                className={inputCls + ' w-full'}
-              />
+              <label className="grid min-w-0 gap-1 w-full">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email address</span>
+                <input
+                  type="email"
+                  value={memberForm.email}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="Email address *"
+                  className={inputCls + ' w-full'}
+                  required ref={focusOnMount}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 w-full">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</span>
+                <input
+                  value={memberForm.full_name}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
+                  placeholder="Full name (optional)"
+                  className={inputCls + ' w-full'}
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 w-full">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password for new accounts</span>
+                <input
+                  type="password"
+                  value={memberForm.password}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Temporary password (new accounts; blank = generate)"
+                  className={inputCls + ' w-full'}
+                />
+              </label>
               <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <input
                   type="checkbox"

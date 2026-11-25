@@ -480,13 +480,16 @@ export default function DataCapturePage() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Test PII Redaction</p>
             </div>
             <p className="mb-2 text-[11px] text-slate-500">Paste sample text to see how RunLedger detects and redacts personally identifiable information.</p>
-            <textarea aria-label="Sample text to test redaction"
-              value={piiText}
-              onChange={(e) => setPiiText(e.target.value)}
-              rows={3}
-              className={`resize-none ${inputCls}`}
-              placeholder="My email is john@example.com and my SSN is 123-45-6789"
-            />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Sample text to test redaction</span>
+              <textarea
+                value={piiText}
+                onChange={(e) => setPiiText(e.target.value)}
+                rows={3}
+                className={`resize-none ${inputCls}`}
+                placeholder="My email is john@example.com and my SSN is 123-45-6789"
+              />
+            </label>
             <button
               onClick={() => void handleTestPii()}
               disabled={testingPii || !piiText.trim()}
