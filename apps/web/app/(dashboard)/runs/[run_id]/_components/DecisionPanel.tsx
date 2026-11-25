@@ -71,8 +71,8 @@ export default function DecisionPanel({ data }: { data: GatewayRunDecision | nul
       )}
 
       {(d.candidates?.length ?? 0) > 0 && (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label="Routing attempts (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
+          <table aria-label="Routing attempts" className="w-full text-xs">
             <caption className="sr-only">Routes prepared for this request, in the order the gateway tries them</caption>
             <thead>
               <tr className="border-b border-slate-100 text-left text-[10px] uppercase tracking-wider text-slate-500 dark:border-slate-800">

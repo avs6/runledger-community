@@ -8,6 +8,8 @@ import { BookOpen, ChevronRight, DollarSign, Pencil, Plus, Tags, Trash2, Wand2, 
 import { useRole } from '@/components/rbac/useRole'
 import { createAutoTagRule, createTag, deleteAutoTagRule, deleteTag, getAutoTagRules, getTagTree, getTags, simulateAutoTagging, updateAutoTagRule, updateTag } from '@/lib/api'
 import type { AutoTaggingRuleResponse, AutoTaggingSimulationResponse, TagResponse, TagTreeNode } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { withUndo } from '@/components/ui/undo-toast'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500'
@@ -44,6 +46,7 @@ function TagNode({ node, depth = 0 }: { node: TagTreeNode; depth?: number }) {
 }
 
 export default function TagsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey ?? ''
   const { canWrite } = useRole()
@@ -158,15 +161,16 @@ export default function TagsPage() {
   }
 
   async function handleDeleteTag(tag: TagResponse) {
-    if (!apiKey || !confirm(`Archive tag ${tag.key}=${tag.value}?`)) return
-    try {
-      await deleteTag(apiKey, tag.id)
-      if (editingTagId === tag.id) resetTagForm()
-      toast.success('Tag archived')
-      await load()
-    } catch {
-      toast.error('Failed to archive tag')
-    }
+    if (!apiKey) return
+    // Archiving is a soft delete (is_active = false), so offer Undo instead of asking first.
+    const ok = await withUndo({
+      run: () => deleteTag(apiKey, tag.id),
+      undo: () => updateTag(apiKey, tag.id, { is_active: true }),
+      message: `Tag ${tag.key}=${tag.value} archived`,
+      undoneMessage: `Tag ${tag.key}=${tag.value} restored`,
+      onChange: () => { void load() },
+    })
+    if (ok && editingTagId === tag.id) resetTagForm()
   }
 
   async function handleSaveRule(e: React.FormEvent) {
@@ -203,7 +207,7 @@ export default function TagsPage() {
   }
 
   async function handleDeleteRule(rule: AutoTaggingRuleResponse) {
-    if (!apiKey || !confirm(`Delete auto-tagging rule ${rule.name}?`)) return
+    if (!apiKey || !(await confirm({ title: `Delete auto-tagging rule ${rule.name}?`, description: 'New runs stop being tagged by it. Existing tags stay.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteAutoTagRule(apiKey, rule.id)
       if (editingRuleId === rule.id) resetRuleForm()
@@ -365,8 +369,8 @@ export default function TagsPage() {
           ) : tags.length === 0 ? (
             <p className="text-xs text-slate-400">No tags created yet.</p>
           ) : (
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div role="region" aria-label="Tags (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Tags" className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="px-3 py-2 font-medium text-slate-500">Tag</th>
@@ -394,10 +398,10 @@ export default function TagsPage() {
                       {canWrite && (
                         <td className="px-3 py-2 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <button aria-label="Edit" onClick={() => startEditTag(tag)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                            <button aria-label={`Edit tag ${tag.key}=${tag.value}`} onClick={() => startEditTag(tag)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                               <Pencil aria-hidden="true" className="h-3 w-3" />
                             </button>
-                            <button aria-label="Delete" onClick={() => void handleDeleteTag(tag)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
+                            <button aria-label={`Archive tag ${tag.key}=${tag.value}`} onClick={() => void handleDeleteTag(tag)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
                               <Trash2 aria-hidden="true" className="h-3 w-3" />
                             </button>
                           </div>
@@ -486,8 +490,8 @@ export default function TagsPage() {
           {rules.length === 0 ? (
             <p className="text-xs text-slate-400">No auto-tagging rules configured.</p>
           ) : (
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div role="region" aria-label="Auto-tagging rules (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Auto-tagging rules" className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="px-3 py-2 font-medium text-slate-500">Rule</th>
@@ -520,10 +524,10 @@ export default function TagsPage() {
                       {canWrite && (
                         <td className="px-3 py-2 text-right">
                           <div className="flex items-center justify-end gap-1">
-                            <button aria-label="Edit" onClick={() => startEditRule(rule)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                            <button aria-label={`Edit auto-tagging rule ${rule.name}`} onClick={() => startEditRule(rule)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                               <Pencil aria-hidden="true" className="h-3 w-3" />
                             </button>
-                            <button aria-label="Delete" onClick={() => void handleDeleteRule(rule)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
+                            <button aria-label={`Delete auto-tagging rule ${rule.name}`} onClick={() => void handleDeleteRule(rule)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
                               <Trash2 aria-hidden="true" className="h-3 w-3" />
                             </button>
                           </div>
@@ -617,6 +621,7 @@ export default function TagsPage() {
           </Link>
         ))}
       </div>
+      {confirmDialog}
     </div>
   )
 }

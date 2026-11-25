@@ -347,8 +347,8 @@ export function PluginsTab() {
           <Puzzle className="h-5 w-5 text-blue-600" /> Installed Plugins ({plugins.length})
         </h3>
 
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Installed plugins (scrollable)" tabIndex={0} className="overflow-x-auto">
+          <table aria-label="Installed plugins" className="w-full text-sm">
             <thead className="bg-slate-50/80 dark:bg-slate-950/50 text-xs uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-3 px-4 text-left">Plugin Name</th>

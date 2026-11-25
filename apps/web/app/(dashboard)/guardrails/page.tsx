@@ -444,7 +444,7 @@ export default function GuardrailsPage() {
             <div className="relative flex-1 min-w-40">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400" />
               <input aria-label="Search rules" type="text" placeholder="Search rules…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`pl-7 ${inputCls}`} />
-              {searchQuery && <button aria-label="Clear" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X aria-hidden="true" className="h-3 w-3" /></button>}
+              {searchQuery && <button aria-label="Clear guardrail search" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X aria-hidden="true" className="h-3 w-3" /></button>}
             </div>
             <div className="flex items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
               {(['all', 'active', 'disabled', 'draft'] as const).map((s) => (
@@ -657,7 +657,7 @@ export default function GuardrailsPage() {
                       <span className="ml-1 text-[9px] text-slate-400">expects: {tc.expected_decision}</span>
                       <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">{tc.input_text}</p>
                     </div>
-                    <button aria-label="Delete" onClick={() => handleDeleteTestCase(tc)} className="text-slate-400 hover:text-rose-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+                    <button aria-label={`Delete test case ${tc.name}`} onClick={() => handleDeleteTestCase(tc)} className="text-slate-400 hover:text-rose-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                   </div>
                 ))}
               </div>

@@ -328,7 +328,7 @@ export default function ProvidersTab() {
             className={`pl-7 ${inputCls}`}
           />
           {pricingSearch && (
-            <button aria-label="Clear" onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <button aria-label="Clear pricing search" onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
               <X aria-hidden="true" className="h-3 w-3" />
             </button>
           )}
@@ -445,15 +445,15 @@ export default function ProvidersTab() {
                                 ) : (
                                   <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                     {p.workspace_id && (
-                                      <button onClick={() => startEdit(p)} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
+                                      <button onClick={() => startEdit(p)} aria-label={`Edit pricing for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
                                         <Pencil className="h-3 w-3" />
                                       </button>
                                     )}
-                                    <button onClick={() => handleReprice(p.provider, p.model)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
+                                    <button onClick={() => handleReprice(p.provider, p.model)} aria-label={`Re-enrich costs for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
                                       <RefreshCw className="h-3 w-3" />
                                     </button>
                                     {p.workspace_id && (
-                                      <button onClick={() => handleDeletePricing(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
+                                      <button onClick={() => handleDeletePricing(p.id)} aria-label={`Delete pricing for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
                                         <Trash2 className="h-3 w-3" />
                                       </button>
                                     )}

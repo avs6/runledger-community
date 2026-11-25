@@ -17,6 +17,7 @@ import {
   updateCostCenter,
 } from '@/lib/api'
 import type { ChargebackRuleDimension, ChargebackRuleResponse, CostCenter } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const RULE_DIMENSIONS: Array<{ value: ChargebackRuleDimension; label: string }> = [
   { value: 'feature_tag', label: 'Workflow tag' },
@@ -79,6 +80,7 @@ export default function ChargebackRulesPanel({
   /** Called after any rule or cost-center change, so the page can refresh its counters. */
   onChange?: () => void
 }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [rules, setRules] = useState<ChargebackRuleResponse[]>([])
   const [centers, setCenters] = useState<CostCenter[]>([])
   const [loading, setLoading] = useState(true)
@@ -195,7 +197,7 @@ export default function ChargebackRulesPanel({
   }
 
   async function removeRule(rule: ChargebackRuleResponse) {
-    if (!window.confirm(`Delete the rule for ${rule.dimension_value}? Its cost becomes unassigned.`)) return
+    if (!(await confirm({ title: `Delete the rule for ${rule.dimension_value}?`, description: 'Its cost becomes unassigned.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteChargebackRule(apiKey, rule.id)
       await load()
@@ -231,7 +233,7 @@ export default function ChargebackRulesPanel({
   }
 
   async function removeCenter(cc: CostCenter) {
-    if (!window.confirm(`Delete cost center ${cc.name}?`)) return
+    if (!(await confirm({ title: `Delete cost center ${cc.name}?`, confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteCostCenter(apiKey, cc.id)
       await load()
@@ -358,8 +360,8 @@ export default function ChargebackRulesPanel({
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label="Chargeback rules (scrollable)" tabIndex={0} className="overflow-x-auto">
+          <table aria-label="Chargeback rules" className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
                 {['Dimension', 'Value', 'Cost center', 'Share', 'Status', 'Created by', ''].map((h) => (
@@ -406,6 +408,7 @@ export default function ChargebackRulesPanel({
           </table>
         </div>
       </div>
+      {confirmDialog}
     </div>
   )
 }

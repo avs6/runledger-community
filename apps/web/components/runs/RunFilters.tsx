@@ -336,7 +336,7 @@ export default function RunFilters() {
               {CHIP_LABELS[key] ?? key}
             </span>
             <span>{display}</span>
-            <button aria-label="Remove"
+            <button aria-label={`Remove filter ${CHIP_LABELS[key] ?? key}: ${display}`}
               onClick={() => removeChip(key)}
               className="ml-0.5 rounded-full opacity-60 hover:opacity-100 transition-opacity"
             >

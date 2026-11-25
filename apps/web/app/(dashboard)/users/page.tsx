@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import {
   createOrgUser,
   listOrgUsers,
@@ -60,6 +61,7 @@ function StatusBadge({ active }: { active: boolean }) {
 }
 
 export default function UsersPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
   const { isOrgElevated } = useRole()
@@ -185,7 +187,7 @@ export default function UsersPage() {
         : next
           ? `Mark ${u.email} as verified without an email confirmation?`
           : `Mark ${u.email} as unverified? They will not be able to sign in until they verify.`
-    if (!confirm(question)) return
+    if (!(await confirm({ title: question, confirmLabel: field === 'is_active' ? (next ? 'Reactivate' : 'Deactivate') : (next ? 'Mark verified' : 'Mark unverified'), destructive: !next }))) return
     try {
       const updated = await updateOrgUser(apiKey, u.id, { [field]: next })
       setUsers((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
@@ -195,7 +197,7 @@ export default function UsersPage() {
   }
 
   async function handleSignOutEverywhere(u: OrgUser) {
-    if (!confirm(`Sign ${u.email} out of every workspace in this organization?`)) return
+    if (!(await confirm({ title: `Sign ${u.email} out of every workspace in this organization?`, confirmLabel: 'Sign out everywhere', destructive: true }))) return
     try {
       const res = await revokeUserSessionsInOrg(apiKey, u.id)
       toast.success(`Signed out ${res.revoked} session(s)`)
@@ -205,7 +207,7 @@ export default function UsersPage() {
   }
 
   async function handleRemove(u: OrgUser) {
-    if (!confirm(`Remove ${u.email} from this organization?`)) return
+    if (!(await confirm({ title: `Remove ${u.email} from this organization?`, confirmLabel: 'Remove', destructive: true }))) return
     try {
       const res = await fetch(`${apiBase}/org/members/${u.id}`, {
         method: 'DELETE',
@@ -264,8 +266,8 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
-        <table className="w-full text-sm">
+      <div role="region" aria-label="Users (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
+        <table aria-label="Users" className="w-full text-sm">
           <thead className="bg-slate-100/80 dark:bg-slate-800/80">
             <tr>
               <th className={TABLE_HEAD}>User</th>
@@ -429,6 +431,7 @@ export default function UsersPage() {
           </form>
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }

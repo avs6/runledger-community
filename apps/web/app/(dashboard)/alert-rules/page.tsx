@@ -10,11 +10,13 @@ import { Building2, Radio, Link2, Layers } from 'lucide-react'
 import { listAlertRules, createAlertRule, updateAlertRule, deleteAlertRule, listAlertHistory, emailAnalyticsReport } from '@/lib/api'
 import type { AlertRule, AlertFiring } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const inputCls =
   'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
 export default function AlertRulesPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey
   const { canManageOrgSettings } = useRole()
@@ -93,7 +95,7 @@ export default function AlertRulesPage() {
   }
 
   async function handleDeleteAlert(ruleId: string) {
-    if (!apiKey || !confirm('Delete this alert rule?')) return
+    if (!apiKey || !(await confirm({ title: 'Delete this alert rule?', description: 'It stops firing at once. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteAlertRule(apiKey, ruleId)
       setAlertRules((prev) => prev.filter((r) => r.id !== ruleId))
@@ -222,8 +224,8 @@ export default function AlertRulesPage() {
       {alertRules.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Alert rules (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
+          <table aria-label="Alert rules" className="w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-600">
               <tr>
                 <th className="px-4 py-2 text-left">Name</th>
@@ -354,6 +356,7 @@ export default function AlertRulesPage() {
           </div>
         </ModalFrame>
       )}
+      {confirmDialog}
     </div>
   )
 }

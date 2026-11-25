@@ -7,6 +7,7 @@ import { Activity, BarChart3, Building2, Check, Cpu, FileCheck, FileSpreadsheet,
 import { getOrgFinance, getOrgRuntime, getOrgObserve, getOrgGovernance } from '@/lib/api'
 import type { OrgFinanceSummary, OrgRuntimeSummary, OrgObserveSummary, OrgGovernanceSummary } from '@/types/api'
 import { focusOnMount } from '@/lib/focus'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 interface OrgProfile {
   id: string
@@ -78,6 +79,7 @@ function statusTone(status: string) {
 }
 
 export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   // ── Profile ──────────────────────────────────────────────────────────────────
   const [profile, setProfile] = useState<OrgProfile | null>(null)
   const [editName, setEditName] = useState('')
@@ -177,7 +179,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   }
 
   async function handleDeleteWorkspace(wsId: string) {
-    if (!confirm('Delete this workspace? All data in it will be lost.')) return
+    if (!(await confirm({ title: 'Delete this workspace?', description: 'All data in it will be lost. This cannot be undone.', confirmLabel: 'Delete workspace', destructive: true }))) return
     try {
       const r = await fetch(`${apiBase}/org/workspaces/${wsId}`, { method: 'DELETE', headers })
       if (!r.ok) {
@@ -290,7 +292,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   }
 
   async function handleRemoveMember(userId: string, email: string) {
-    if (!confirm(`Remove ${email} from this organization?`)) return
+    if (!(await confirm({ title: `Remove ${email} from this organization?`, confirmLabel: 'Remove', destructive: true }))) return
     try {
       const r = await fetch(`${apiBase}/org/members/${userId}`, { method: 'DELETE', headers })
       if (!r.ok) {
@@ -973,7 +975,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           >
                             <Check aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Cancel" onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                          <button aria-label={`Cancel role edit for ${m.email}`} onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
                             <X aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -1009,6 +1011,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           onClick={() => setEditMemberId(editMemberId === m.user_id ? null : m.user_id)}
                           className="p-1 text-gray-400 hover:text-indigo-500"
                           title="Edit role"
+                          aria-label={`Edit role for ${m.email}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -1027,6 +1030,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           onClick={() => handleRemoveMember(m.user_id, m.email)}
                           className="p-1 text-gray-400 hover:text-red-500"
                           title="Remove from organization"
+                          aria-label={`Remove ${m.email} from organization`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1112,6 +1116,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         )}
       </section>
 
+      {confirmDialog}
     </div>
   )
 }

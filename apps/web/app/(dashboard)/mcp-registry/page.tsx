@@ -799,8 +799,8 @@ export default function McpRegistryPage() {
 
       {tab === 'tools' && (
         <div className="space-y-4">
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <table className="w-full text-sm">
+          <div role="region" aria-label="MCP tools (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <table aria-label="MCP tools" className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-950/50">
                 <tr>
                   <th className="px-4 py-3 text-left">Tool name</th>

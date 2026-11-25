@@ -429,8 +429,8 @@ export default function DataCapturePage() {
           ) : scopes.length === 0 ? (
             <p className="text-xs text-slate-400">No scoped overrides. The global policy applies everywhere.</p>
           ) : (
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div role="region" aria-label="Data capture policies (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Data capture policies" className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="px-3 py-2 font-medium text-slate-500">Scope</th>
@@ -454,10 +454,10 @@ export default function DataCapturePage() {
                       <td className="px-3 py-2 text-slate-500">{sampledRatePct(scope.sampled_rate)}</td>
                       <td className="px-3 py-2">
                         <div className="flex justify-end gap-1">
-                          <button aria-label="Edit" onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                          <button aria-label={`Edit capture policy ${scope.scope_type} ${scope.scope_id}`} onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                             <Pencil aria-hidden="true" className="h-3 w-3" />
                           </button>
-                          <button aria-label="Delete" onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
+                          <button aria-label={`Delete capture policy ${scope.scope_type} ${scope.scope_id}`} onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
                             <Trash2 aria-hidden="true" className="h-3 w-3" />
                           </button>
                         </div>

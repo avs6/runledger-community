@@ -248,8 +248,8 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                 No overrides for this budget yet.
               </div>
             ) : (
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-sm">
+              <div role="region" aria-label="Budget overrides (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                <table aria-label="Budget overrides" className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-900/70">
                     <tr>
                       <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-300">Status</th>

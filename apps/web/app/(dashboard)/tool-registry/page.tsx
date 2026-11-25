@@ -560,8 +560,8 @@ export default function ToolGovernancePage() {
                         </td>
                         <td className="px-3 py-1.5">
                           <div className="flex justify-end gap-1">
-                            <button aria-label="Edit" onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
-                            <button aria-label="Delete" onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label={`Edit search provider ${tool.name}`} onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label={`Delete search provider ${tool.name}`} onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                           </div>
                         </td>
                       </tr>
@@ -747,8 +747,8 @@ export default function ToolGovernancePage() {
               <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Active Rules ({policies.length})
               </h3>
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div role="region" aria-label="Active tool policies (scrollable)" tabIndex={0} className="overflow-x-auto">
+                <table aria-label="Active tool policies" className="w-full text-xs">
                   <thead className="bg-slate-50/60 dark:bg-slate-800/40 text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200/60 dark:border-slate-700/60">
                     <tr>
                       <th className="py-1.5 px-2 text-left">Policy</th>
@@ -770,8 +770,8 @@ export default function ToolGovernancePage() {
                         </td>
                         <td className="py-1.5 px-2">
                           <div className="flex justify-end gap-1">
-                            <button aria-label="Edit" onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
-                            <button aria-label="Delete" onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label={`Edit tool policy ${p.name}`} onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+                            <button aria-label={`Delete tool policy ${p.name}`} onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
                           </div>
                         </td>
                       </tr>

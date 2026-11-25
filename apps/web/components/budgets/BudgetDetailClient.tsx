@@ -476,8 +476,8 @@ export default function BudgetDetailClient({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <p className="text-xs uppercase tracking-wide text-slate-500">Spend by End User</p>
         {budget.breakdown && budget.breakdown.length > 0 ? (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm text-slate-600 dark:text-slate-400">
+          <div role="region" aria-label="Spend by end user (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
+            <table aria-label="Spend by end user" className="w-full text-sm text-slate-600 dark:text-slate-400">
               <thead>
                 <tr className="border-b">
                   <th className="text-left p-2">End User ID</th>

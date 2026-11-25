@@ -457,8 +457,8 @@ client.create_collection(
     "description": "Knowledge base for customer support"
   }'`}</pre>
                   </div>
-                  <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto mt-2">
-                    <table className="w-full text-[10px]">
+                  <div role="region" aria-label="Registration fields (scrollable)" tabIndex={0} className="overflow-x-auto mt-2">
+                    <table aria-label="Registration fields" className="w-full text-[10px]">
                       <thead>
                         <tr className="border-b border-slate-200 dark:border-slate-700 text-[9px] font-semibold uppercase tracking-wider text-slate-500">
                           <th className="pb-1 pr-3 text-left">Field</th>

@@ -183,10 +183,10 @@ export function PoliciesTab() {
                     {canManage && (
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button aria-label="Edit" onClick={() => beginPolicyEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                          <button aria-label={`Edit ${p.policy_type} policy for ${p.alias}`} onClick={() => beginPolicyEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                             <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Delete" onClick={() => handleDeletePolicy(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                          <button aria-label={`Delete ${p.policy_type} policy for ${p.alias}`} onClick={() => handleDeletePolicy(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                             <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                         </div>

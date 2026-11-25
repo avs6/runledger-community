@@ -19,12 +19,14 @@ import {
   type PendingInvitation,
   type SessionKey,
 } from '@/lib/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 function fmt(ts: string | null): string {
   return ts ? new Date(ts).toLocaleString() : '—'
 }
 
 export default function AccountPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session, update } = useSession()
   const apiKey = session?.apiKey ?? ''
   const forced = useSearchParams().get('changePassword') === '1' || Boolean(session?.mustChangePassword)
@@ -74,7 +76,7 @@ export default function AccountPage() {
   }
 
   async function revoke(s: SessionKey) {
-    if (!window.confirm(`Sign out the session in ${s.workspace_name ?? 'this workspace'}?`)) return
+    if (!(await confirm({ title: `Sign out the session in ${s.workspace_name ?? 'this workspace'}?`, confirmLabel: 'Sign out', destructive: true }))) return
     try {
       await revokeMySession(apiKey, s.id)
       toast.success('Session signed out')
@@ -154,8 +156,8 @@ export default function AccountPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-slate-900/60">
         <h2 className="flex items-center gap-2 text-base font-semibold"><MonitorSmartphone className="h-4 w-4" /> Active sessions</h2>
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Active sessions (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
+          <table aria-label="Active sessions" className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
                 <th className="py-2 pr-4">Workspace</th>
@@ -187,6 +189,7 @@ export default function AccountPage() {
           </table>
         </div>
       </section>
+      {confirmDialog}
     </div>
   )
 }

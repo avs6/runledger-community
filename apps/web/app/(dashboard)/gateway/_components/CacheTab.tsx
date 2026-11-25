@@ -156,10 +156,10 @@ export function CacheTab() {
                 <button onClick={() => void handleLoadCacheDetails(config.id)} className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                   {isExpanded ? 'Hide details' : 'Details'}
                 </button>
-                <button aria-label="Edit" onClick={() => beginCacheEdit(config)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                <button aria-label={`Edit cache config ${config.name}`} onClick={() => beginCacheEdit(config)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                   <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
-                <button aria-label="Delete" onClick={() => void handleDeleteCacheConfig(config.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <button aria-label={`Delete cache config ${config.name}`} onClick={() => void handleDeleteCacheConfig(config.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               </div>

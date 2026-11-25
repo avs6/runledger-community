@@ -132,7 +132,7 @@ function OutcomeForm({
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-slate-800 dark:text-white">{title}</h2>
         {onCancel && (
-          <button aria-label="Cancel" type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <button aria-label="Cancel editing outcome" type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
             <X aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         )}
@@ -479,8 +479,8 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Workflow ROI by Feature Tag</p>
               </div>
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div role="region" aria-label="Outcomes by feature tag (scrollable)" tabIndex={0} className="overflow-x-auto">
+                <table aria-label="Outcomes by feature tag" className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-1.5 text-left">Feature Tag</th>
@@ -518,8 +518,8 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality Score vs Success Rate</p>
               </div>
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div role="region" aria-label="Outcome types (scrollable)" tabIndex={0} className="overflow-x-auto">
+                <table aria-label="Outcome types" className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-1.5 text-left">Outcome Type</th>
@@ -598,13 +598,13 @@ export default function OutcomesPage() {
                     {item.value_usd && <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">{money(item.value_usd, 2)}</span>}
                   </div>
                   {canWrite && <div className="flex items-center gap-1">
-                    <button aria-label="Edit"
+                    <button aria-label={`Edit outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
                       onClick={() => { setEditingId(item.id); setEditDraft(draftFromOutcome(item)) }}
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
                     >
                       <Pencil aria-hidden="true" className="h-3 w-3" />
                     </button>
-                    <button aria-label="Delete"
+                    <button aria-label={`Delete outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
                       disabled={deletingId === item.id}
                       onClick={() => handleDelete(item.id)}
                       className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 disabled:opacity-50"

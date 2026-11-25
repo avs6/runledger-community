@@ -34,6 +34,7 @@ import {
 } from '@/lib/api'
 import type { HubModelCostPosture, HubModelGovernanceStatus } from '@/types/api'
 import type { HubModelResponse } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
@@ -104,6 +105,7 @@ function badgeCls(tone: 'blue' | 'amber' | 'emerald' | 'slate') {
 
 /** The workspace model catalog (formerly AI Hub), the Model Catalog tab of Model Gateway (W2-A). */
 export default function CatalogTab() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string } | null)?.apiKey
 
@@ -257,7 +259,7 @@ export default function CatalogTab() {
   }
 
   async function handleDelete(id: string) {
-    if (!apiKey || !confirm('Remove this model from the catalog?')) return
+    if (!apiKey || !(await confirm({ title: 'Remove this model from the catalog?', confirmLabel: 'Remove', destructive: true }))) return
     try {
       await deleteHubModel(apiKey, id)
       toast.success('Model removed from catalog')
@@ -440,11 +442,11 @@ export default function CatalogTab() {
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{model.provider}</p>
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
-                      <button onClick={() => openEditForm(model)} title="Edit" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200">
-                        <Pencil className="h-3.5 w-3.5" />
+                      <button onClick={() => openEditForm(model)} title="Edit" aria-label={`Edit catalog model ${model.name}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200">
+                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
-                      <button onClick={() => handleDelete(model.id)} title="Delete" className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400">
-                        <Trash2 className="h-3.5 w-3.5" />
+                      <button onClick={() => handleDelete(model.id)} title="Delete" aria-label={`Remove catalog model ${model.name}`} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400">
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
@@ -710,6 +712,7 @@ export default function CatalogTab() {
             )}
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }

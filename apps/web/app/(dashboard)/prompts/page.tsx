@@ -240,6 +240,7 @@ export default function PromptsPage() {
                           onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }}
                           className="rounded p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400"
                           title="Delete prompt"
+                          aria-label={`Delete prompt ${p.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

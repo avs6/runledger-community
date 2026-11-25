@@ -134,8 +134,8 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
             </p>
           </div>
         ) : (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div role="region" aria-label="Memories (scrollable)" tabIndex={0} className="overflow-x-auto">
+            <table aria-label="Memories" className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-700/40 bg-slate-50/80 dark:bg-slate-800/60">
                   <th className="px-3 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Key</th>
@@ -177,8 +177,8 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
           <div className="border-b border-slate-100 dark:border-slate-700/40 px-3 py-2">
             <h2 className="text-xs font-semibold text-slate-900 dark:text-white">Audit Log (recent {audit.events.length})</h2>
           </div>
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div role="region" aria-label="Memory audit log (scrollable)" tabIndex={0} className="overflow-x-auto">
+            <table aria-label="Memory audit log" className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-700/40 bg-slate-50/80 dark:bg-slate-800/60">
                   <th className="px-3 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Action</th>

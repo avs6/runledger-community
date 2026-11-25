@@ -251,8 +251,8 @@ export default function OrganizationsPage() {
         <span className="text-xs font-medium text-slate-500">{organizations.length} total</span>
       </div>
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-        <table className="w-full text-sm">
+      <div role="region" aria-label="Organizations (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+        <table aria-label="Organizations" className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr>
               <th className={TABLE_HEAD}>Organization</th>
@@ -304,7 +304,7 @@ export default function OrganizationsPage() {
                   <td className="px-4 py-3 text-xs text-slate-500">{new Date(org.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-3">
-                      <button onClick={() => openEdit(org)} title="Edit organization" className="text-slate-400 hover:text-violet-600">
+                      <button onClick={() => openEdit(org)} title="Edit organization" aria-label={`Edit organization ${org.name}`} className="text-slate-400 hover:text-violet-600">
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button

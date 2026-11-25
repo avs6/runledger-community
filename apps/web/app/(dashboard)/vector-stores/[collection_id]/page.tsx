@@ -130,8 +130,8 @@ export default async function VectorStoreDetailPage({ params }: { params: Promis
             <p className="mt-2 text-xs text-slate-400">Run a search test above to record one.</p>
           </div>
         ) : (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900/80">
-            <table className="w-full text-left">
+          <div role="region" aria-label="Recent queries (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900/80">
+            <table aria-label="Recent queries" className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
                   <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-slate-500">Query</th>

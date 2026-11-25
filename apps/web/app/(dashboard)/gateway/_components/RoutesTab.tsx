@@ -285,10 +285,10 @@ export function RoutesTab() {
           value: () => '',
           render: (route: GatewayRoute) => (
             <div className="flex items-center justify-end gap-1">
-              <button aria-label="Edit" onClick={() => beginRouteEdit(route)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+              <button aria-label={`Edit route ${route.alias}`} onClick={() => beginRouteEdit(route)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button aria-label="Delete" onClick={() => handleDeleteRoute(route.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+              <button aria-label={`Delete route ${route.alias}`} onClick={() => handleDeleteRoute(route.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -366,10 +366,10 @@ export function RoutesTab() {
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <button aria-label="Edit" onClick={() => beginGroupEdit(group)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+              <button aria-label={`Edit routing group ${group.name}`} onClick={() => beginGroupEdit(group)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button aria-label="Delete" onClick={() => void handleDeleteRoutingGroup(group.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+              <button aria-label={`Delete routing group ${group.name}`} onClick={() => void handleDeleteRoutingGroup(group.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>

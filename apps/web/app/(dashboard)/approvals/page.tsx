@@ -482,8 +482,8 @@ function Approvals() {
           ) : autoPolicies.length === 0 ? (
             <p className="text-xs text-slate-400">No auto-approval policies configured.</p>
           ) : (
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div role="region" aria-label="Approval rules (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Approval rules" className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="px-3 py-2 font-medium text-slate-500">Request Type</th>

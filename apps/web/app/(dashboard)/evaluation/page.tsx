@@ -135,8 +135,8 @@ function PromptsTab({
         </div>
       )}
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
+      <div role="region" aria-label="Prompts (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+        <table aria-label="Prompts" className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
               <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
@@ -159,7 +159,7 @@ function PromptsTab({
                 <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
                 {canWrite && (
                   <td className="px-3 py-1.5 text-right">
-                    <button aria-label="Delete" onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                    <button aria-label={`Delete prompt ${p.name}`} onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
                   </td>
                 )}
               </tr>
@@ -259,8 +259,8 @@ function EvaluatorsTab({
         </div>
       )}
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
+      <div role="region" aria-label="Evaluators (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+        <table aria-label="Evaluators" className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
               <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>

@@ -59,8 +59,8 @@ function ProviderCallsTable({ calls }: { calls: ProviderCallDetail[] }) {
     <p className="py-4 text-center text-sm text-muted-foreground">No provider calls</p>
   )
   return (
-    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-      <table className="w-full text-xs">
+    <div role="region" aria-label="Provider calls (scrollable)" tabIndex={0} className="overflow-x-auto">
+      <table aria-label="Provider calls" className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">
             {['Provider', 'Model', 'Input', 'Output', 'Cached', 'Cost', 'Latency', 'Status', 'Error'].map(h => (
@@ -117,8 +117,8 @@ function SpansTable({ spans }: { spans: SpanDetail[] }) {
     run: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
   }
   return (
-    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-      <table className="w-full text-xs">
+    <div role="region" aria-label="Spans (scrollable)" tabIndex={0} className="overflow-x-auto">
+      <table aria-label="Spans" className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">
             {['Type', 'Name', 'Status', 'Cost', 'Duration', 'Parent'].map(h => (
@@ -166,8 +166,8 @@ function ToolCallsTable({ calls }: { calls: ToolCallDetail[] }) {
     <p className="py-4 text-center text-sm text-muted-foreground">No tool calls</p>
   )
   return (
-    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-      <table className="w-full text-xs">
+    <div role="region" aria-label="Tool calls (scrollable)" tabIndex={0} className="overflow-x-auto">
+      <table aria-label="Tool calls" className="w-full text-xs">
         <thead>
           <tr className="border-b border-slate-100 dark:border-slate-800">
             {['Tool', 'Type', 'Risk Score', 'Duration', 'Status'].map(h => (

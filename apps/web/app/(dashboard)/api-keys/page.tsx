@@ -21,6 +21,7 @@ import {
 } from '@/lib/api'
 import type { ApiKeyResponse, ApiKeyObserveFootprint, KeyRotationEventResponse } from '@/types/api'
 import ScopePicker, { ScopeBadges } from '@/components/api-keys/ScopePicker'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const EXPIRY_OPTIONS = [
   { value: '30', label: 'Expires in 30 days' },
@@ -44,6 +45,7 @@ const inputCls =
   'rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400'
 
 export default function ApiKeysPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey
   const { isOrgElevated, isPlatformAdmin, isWorkspaceAdmin } = useRole()
@@ -128,7 +130,7 @@ export default function ApiKeysPage() {
 
   async function handleRevoke(keyId: string) {
     if (!apiKey) return
-    if (!confirm('Revoke this API key? This cannot be undone.')) return
+    if (!(await confirm({ title: 'Revoke this API key?', description: 'Requests that use it are rejected at once. This cannot be undone.', confirmLabel: 'Revoke', destructive: true }))) return
     try {
       await revokeApiKey(apiKey, keyId)
       setApiKeys((prev) => prev.filter((k) => k.id !== keyId))
@@ -322,7 +324,7 @@ export default function ApiKeysPage() {
                 className={`${inputCls} w-44`}
               />
               {keyUserFilter && (
-                <button aria-label="Clear" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <button aria-label="Clear user filter" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                   <X aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -349,7 +351,7 @@ export default function ApiKeysPage() {
             className={`${inputCls} w-full pl-8`}
           />
           {keySearch && (
-            <button aria-label="Clear" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <button aria-label="Clear API key search" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
               <X aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           )}
@@ -361,8 +363,8 @@ export default function ApiKeysPage() {
         )}
       </div>
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
-        <table className="w-full text-sm">
+      <div role="region" aria-label="API keys (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+        <table aria-label="API keys" className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
             <tr>
               <th className="px-4 py-2 text-left">Prefix</th>
@@ -500,6 +502,7 @@ export default function ApiKeysPage() {
             ) : <p className="text-sm text-slate-500">No observe data found for this key.</p>}
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -600,8 +603,8 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
       ) : history.length === 0 ? (
         <p className="text-sm text-slate-400">No rotation events recorded for this key yet.</p>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Key rotation history (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+          <table aria-label="Key rotation history" className="w-full text-sm">
             <thead className="bg-white text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-2 text-left">Created</th>
