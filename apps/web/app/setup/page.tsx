@@ -103,11 +103,11 @@ export default function SetupPage() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="full_name">Full name</Label>
-              <Input id="full_name" value={form.full_name} onChange={update('full_name')} />
+              <Input id="full_name" autoComplete="name" value={form.full_name} onChange={update('full_name')} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="org_name">Organization name</Label>
-              <Input id="org_name" placeholder="Default Organization" value={form.org_name} onChange={update('org_name')} />
+              <Input id="org_name" autoComplete="organization" placeholder="Default Organization" value={form.org_name} onChange={update('org_name')} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">Password</Label>
