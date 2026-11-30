@@ -402,7 +402,7 @@ export default function CatalogTab() {
       {/* ── Model Cards Grid ── */}
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p role="status" className="text-sm text-slate-500 dark:text-slate-400">
             {loading ? 'Loading...' : `${filteredModels.length} model${filteredModels.length !== 1 ? 's' : ''}`}
           </p>
           <button onClick={() => load()} className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700">

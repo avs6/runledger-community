@@ -218,11 +218,14 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
             <input id="tier-max-spend" {...tierForm.field('max_spend_usd')} value={form.max_spend_usd} onChange={(e) => setForm({ ...form, max_spend_usd: e.target.value })} className={inputCls} placeholder="Max spend USD" type="number" step="0.01" />
             <FieldError form={tierForm} name="max_spend_usd" />
           </div>
-          <select aria-label="Spend cap period" value={form.period_type} onChange={(e) => setForm({ ...form, period_type: e.target.value })} className={inputCls}>
-            <option value="daily">Daily</option>
-            <option value="monthly">Monthly</option>
-            <option value="total">Total</option>
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Spend cap period</span>
+            <select value={form.period_type} onChange={(e) => setForm({ ...form, period_type: e.target.value })} className={inputCls}>
+              <option value="daily">Daily</option>
+              <option value="monthly">Monthly</option>
+              <option value="total">Total</option>
+            </select>
+          </label>
           <div className="grid min-w-0 gap-1">
             <label htmlFor="tier-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Requests per minute per key (empty for none)</label>
             <input id="tier-rpm" {...tierForm.field('rpm_limit')} value={form.rpm_limit} onChange={(e) => setForm({ ...form, rpm_limit: e.target.value })} className={inputCls} placeholder="RPM limit" type="number" />

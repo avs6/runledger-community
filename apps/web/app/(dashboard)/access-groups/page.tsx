@@ -502,20 +502,23 @@ export default function AccessGroupsPage() {
 
             {/* Add Member Form */}
             <form onSubmit={handleAddMember} className="mt-4 flex gap-2">
-              <select aria-label="Selected user ID"
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                className={`${inputCls} flex-1`}
-              >
-                <option value="">Select a user to add...</option>
-                {allUsers
-                  .filter((u) => !groupMembers.some((m) => m.user_id === u.id))
-                  .map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.full_name || user.email} ({user.email})
-                    </option>
-                  ))}
-              </select>
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Selected user ID</span>
+                <select
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  className={`${inputCls} flex-1`}
+                >
+                  <option value="">Select a user to add...</option>
+                  {allUsers
+                    .filter((u) => !groupMembers.some((m) => m.user_id === u.id))
+                    .map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.full_name || user.email} ({user.email})
+                      </option>
+                    ))}
+                </select>
+              </label>
               <button
                 type="submit"
                 disabled={addingMember || !selectedUserId}

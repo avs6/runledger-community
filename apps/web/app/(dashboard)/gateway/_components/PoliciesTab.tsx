@@ -77,18 +77,21 @@ export function PoliciesTab() {
             <input id="policy-new-alias" autoComplete="off" {...policyForm.field('alias')} type="text" placeholder="Alias (e.g. local)" value={policyAlias} onChange={(e) => setPolicyAlias(e.target.value)} className={inputCls} required />
             <FieldError form={policyForm} name="alias" />
           </div>
-          <select aria-label="Policy type" value={policyType} onChange={(e) => setPolicyType(e.target.value as RoutingPolicyType)} className={inputCls}>
-            <option value="manual">manual — priority order</option>
-            <option value="cost_optimized">cost_optimized — cheapest above quality floor</option>
-            <option value="latency_optimized">latency_optimized — lowest p95</option>
-            <option value="quality_optimized">quality_optimized — highest score</option>
-            <option value="weighted">weighted — random split by weight</option>
-            <option value="canary">canary — % to canary route</option>
-            <option value="ab_test">ab_test — traffic split with winner analysis</option>
-            <option value="budget_aware">budget_aware — fallback when budget % hit</option>
-            <option value="complexity_based">complexity_based — branch on token count</option>
-            <option value="outcome_optimized">outcome_optimized — lowest cost-per-success</option>
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy type</span>
+            <select value={policyType} onChange={(e) => setPolicyType(e.target.value as RoutingPolicyType)} className={inputCls}>
+              <option value="manual">manual — priority order</option>
+              <option value="cost_optimized">cost_optimized — cheapest above quality floor</option>
+              <option value="latency_optimized">latency_optimized — lowest p95</option>
+              <option value="quality_optimized">quality_optimized — highest score</option>
+              <option value="weighted">weighted — random split by weight</option>
+              <option value="canary">canary — % to canary route</option>
+              <option value="ab_test">ab_test — traffic split with winner analysis</option>
+              <option value="budget_aware">budget_aware — fallback when budget % hit</option>
+              <option value="complexity_based">complexity_based — branch on token count</option>
+              <option value="outcome_optimized">outcome_optimized — lowest cost-per-success</option>
+            </select>
+          </label>
           <div>
             <div className="grid min-w-0 gap-1">
               <label htmlFor="policy-new-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config</label>
@@ -223,7 +226,7 @@ export function PoliciesTab() {
                             Policy active
                           </label>
                           <textarea aria-label="Config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
-                          {policyEditError && <p className="text-xs text-red-500 sm:col-span-2">{policyEditError}</p>}
+                          {policyEditError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{policyEditError}</p>}
                           <div className="sm:col-span-2 flex items-center gap-2">
                             <button onClick={() => void handleSavePolicyEdit()} disabled={savingPolicyEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                               {savingPolicyEdit ? 'Saving...' : 'Save changes'}

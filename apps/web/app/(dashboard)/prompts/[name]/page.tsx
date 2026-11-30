@@ -325,10 +325,13 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                 </div>
                 <div>
                   <label htmlFor="name-environment-2" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Environment</label>
-                  <select id="name-environment-2" aria-label="Environment" value={versionEnv} onChange={(e) => setVersionEnv(e.target.value)} className={inputCls}>
-                    <option value="dev">dev</option>
-                    <option value="staging">staging</option>
-                  </select>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Environment</span>
+                    <select id="name-environment-2" value={versionEnv} onChange={(e) => setVersionEnv(e.target.value)} className={inputCls}>
+                      <option value="dev">dev</option>
+                      <option value="staging">staging</option>
+                    </select>
+                  </label>
                   <p className="mt-1 text-xs text-gray-400">Production needs an approved promotion.</p>
                 </div>
                 <div>

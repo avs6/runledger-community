@@ -47,6 +47,7 @@ import {
 } from '@/lib/api'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const inputCls =
   'rounded border border-slate-300 bg-white text-gray-900 px-3 py-1.5 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -746,7 +747,8 @@ export function OrgDestinationsPanel() {
         <div className="mt-5 grid gap-4 xl:grid-cols-2">
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">Recent backup runs</div>
-            <table className="w-full text-sm">
+            <LoadStatus label="Backup runs" loading={loadingBackup} empty={backupRuns.length === 0} count={backupRuns.length} />
+            <table aria-label="Recent backup runs" aria-busy={loadingBackup || undefined} className="w-full text-sm">
               <thead className="bg-white text-xs uppercase tracking-[0.08em] text-slate-500">
                 <tr>
                   <th className="px-3 py-2 text-left">When</th>
@@ -774,7 +776,7 @@ export function OrgDestinationsPanel() {
 
           <div className="overflow-hidden rounded-xl border border-slate-200">
             <div className="border-b border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-900">Recent snapshots</div>
-            <table className="w-full text-sm">
+            <table aria-label="Recent snapshots" aria-busy={loadingBackup || undefined} className="w-full text-sm">
               <thead className="bg-white text-xs uppercase tracking-[0.08em] text-slate-500">
                 <tr>
                   <th className="px-3 py-2 text-left">When</th>

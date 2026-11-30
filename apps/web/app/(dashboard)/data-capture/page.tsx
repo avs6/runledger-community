@@ -300,12 +300,15 @@ export default function DataCapturePage() {
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[200px]">
-                <select aria-label="Privacy mode" value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
-                  <option value="METADATA_ONLY">METADATA_ONLY</option>
-                  <option value="ERRORS_ONLY">ERRORS_ONLY</option>
-                  <option value="SAMPLED">SAMPLED</option>
-                  <option value="FULL">FULL</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Privacy mode</span>
+                  <select value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
+                    <option value="METADATA_ONLY">METADATA_ONLY</option>
+                    <option value="ERRORS_ONLY">ERRORS_ONLY</option>
+                    <option value="SAMPLED">SAMPLED</option>
+                    <option value="FULL">FULL</option>
+                  </select>
+                </label>
               </div>
               {privacyMode === 'SAMPLED' && (
                 <div className="w-24">

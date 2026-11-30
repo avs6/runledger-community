@@ -8,10 +8,10 @@ import { LoadStatus } from './load-status'
 /** Inline error for one section, with a retry, instead of a silent empty state. */
 export function SectionError({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+    <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200">
       <span className="flex items-center gap-2"><AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{message}</span>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="shrink-0 rounded-md border border-rose-300 px-2 py-0.5 font-medium hover:bg-rose-100 dark:border-rose-800 dark:hover:bg-rose-900/40">
+        <button type="button" onClick={onRetry} className="shrink-0 rounded-md border border-rose-300 px-2 py-0.5 font-medium hover:bg-rose-100 dark:border-rose-700 dark:hover:bg-rose-900">
           Retry
         </button>
       )}

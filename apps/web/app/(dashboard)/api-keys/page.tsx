@@ -289,12 +289,15 @@ export default function ApiKeysPage() {
             <input id="api-key-new-name" autoComplete="off" {...keyForm.field('name')} type="text" placeholder="e.g. ci-pipeline" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
             <FieldError form={keyForm} name="name" />
           </div>
-          <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
-            <option value="user">User</option>
-            <option value="service_account">Service account</option>
-            <option value="agent">Agent</option>
-            <option value="org">Org</option>
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New ownership type</span>
+            <select value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
+              <option value="user">User</option>
+              <option value="service_account">Service account</option>
+              <option value="agent">Agent</option>
+              <option value="org">Org</option>
+            </select>
+          </label>
           <div className="grid min-w-0 gap-1">
             <label htmlFor="api-key-new-owner" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</label>
             <input id="api-key-new-owner" autoComplete="off" {...keyForm.field('owner_reference')} type="text" placeholder="user id, service or agent name" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
@@ -305,12 +308,15 @@ export default function ApiKeysPage() {
               <option key={o.value || 'never'} value={o.value}>{o.label}</option>
             ))}
           </select>
-          <select aria-label="Workspace" value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
-            <option value="">Current workspace ({workspaceName ?? 'default'})</option>
-            {orgWorkspaces.map((workspace) => (
-              <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
-            ))}
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Workspace</span>
+            <select value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
+              <option value="">Current workspace ({workspaceName ?? 'default'})</option>
+              {orgWorkspaces.map((workspace) => (
+                <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+              ))}
+            </select>
+          </label>
           <button type="submit" disabled={creatingKey} className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700 disabled:opacity-50">
             {creatingKey ? 'Creating…' : 'Create Key'}
           </button>

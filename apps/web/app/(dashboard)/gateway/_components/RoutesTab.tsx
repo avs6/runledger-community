@@ -334,11 +334,14 @@ export function RoutesTab() {
           <input id="group-new-name" autoComplete="off" {...groupForm.field('name')} value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className={inputCls} placeholder="Group name" required />
           <FieldError form={groupForm} name="name" />
         </div>
-        <select aria-label="New group strategy type" value={newGroupStrategyType} onChange={(e) => setNewGroupStrategyType(e.target.value as GatewayRoutingGroupStrategy)} className={inputCls}>
-          <option value="manual">manual</option>
-          <option value="latency_optimized">latency_optimized</option>
-          <option value="round_robin">round_robin</option>
-        </select>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New group strategy type</span>
+          <select value={newGroupStrategyType} onChange={(e) => setNewGroupStrategyType(e.target.value as GatewayRoutingGroupStrategy)} className={inputCls}>
+            <option value="manual">manual</option>
+            <option value="latency_optimized">latency_optimized</option>
+            <option value="round_robin">round_robin</option>
+          </select>
+        </label>
         <label className="grid min-w-0 gap-1">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Match tags (csv)</span>
           <input value={newGroupMatchTags} onChange={(e) => setNewGroupMatchTags(e.target.value)} className={inputCls} placeholder="Match tags (csv)" />
@@ -436,7 +439,7 @@ export function RoutesTab() {
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Strategy config</span>
                 <textarea value={groupEditState.strategyConfigStr} onChange={(e) => { setGroupEditState({ ...groupEditState, strategyConfigStr: e.target.value }); setGroupEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"notes":"optional"}' />
               </label>
-              {groupEditError && <p className="text-xs text-red-500 sm:col-span-2">{groupEditError}</p>}
+              {groupEditError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{groupEditError}</p>}
               <div className="sm:col-span-2 flex items-center gap-2">
                 <button onClick={() => void handleSaveGroupEdit()} disabled={savingGroupEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                   {savingGroupEdit ? 'Saving...' : 'Save changes'}
@@ -587,16 +590,19 @@ export function RoutesTab() {
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key env var (e.g. OPENAI_API_KEY)</span>
             <input type="text" placeholder="API key env var (e.g. OPENAI_API_KEY)" value={newRouteApiKeyEnvVar} onChange={(e) => setNewRouteApiKeyEnvVar(e.target.value)} className={inputCls} />
           </label>
-          <select aria-label="New route routing group ID" value={newRouteRoutingGroupId} onChange={(e) => setNewRouteRoutingGroupId(e.target.value)} className={inputCls}>
-            <option value="">No routing group</option>
-            {routingGroups
-              .filter((group) => group.alias === newRouteAlias.trim() || newRouteAlias.trim().length === 0)
-              .map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.alias} / {group.name}
-                </option>
-              ))}
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New route routing group ID</span>
+            <select value={newRouteRoutingGroupId} onChange={(e) => setNewRouteRoutingGroupId(e.target.value)} className={inputCls}>
+              <option value="">No routing group</option>
+              {routingGroups
+                .filter((group) => group.alias === newRouteAlias.trim() || newRouteAlias.trim().length === 0)
+                .map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.alias} / {group.name}
+                  </option>
+                ))}
+            </select>
+          </label>
           <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
             <label htmlFor="routestab-provider-config-json-optional-azure-depl" className="text-xs text-slate-500 dark:text-slate-400">
               Provider Config JSON <span className="text-slate-400">(optional — Azure: deployment_name/api_version; Bedrock: region; Vertex: project/location)</span>
@@ -958,7 +964,7 @@ export function RoutesTab() {
             <input type="checkbox" checked={routeEditState.intelligentRoutingEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, intelligentRoutingEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             Intelligent routing
           </label>
-          {routeEditError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{routeEditError}</p>}
+          {routeEditError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2 lg:col-span-3">{routeEditError}</p>}
           <div className="sm:col-span-2 lg:col-span-3 flex items-center gap-2">
             <button onClick={() => void handleSaveRouteEdit()} disabled={savingRouteEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {savingRouteEdit ? 'Saving...' : 'Save changes'}

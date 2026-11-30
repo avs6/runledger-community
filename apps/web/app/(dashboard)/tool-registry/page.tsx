@@ -671,9 +671,15 @@ export default function ToolGovernancePage() {
                   {policyForm.scope_type === 'access_group' ? (
                     <select id="tool-registry-scope-target" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- All --</option>{accessGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
                   ) : policyForm.scope_type === 'search_tool' ? (
-                    <select aria-label="Scope ID" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- Any --</option>{searchToolsList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+                    <label className="grid min-w-0 gap-1">
+                      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scope ID</span>
+                      <select value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls}><option value="">-- Any --</option>{searchToolsList.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+                    </label>
                   ) : policyForm.scope_type === 'mcp_server' ? (
-                    <select aria-label="Scope ID" value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} required><option value="">-- Pick server --</option>{Array.from(new Map(discoveredTools.map((t) => [t.server_id, t.server_name])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                    <label className="grid min-w-0 gap-1">
+                      <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scope ID</span>
+                      <select value={policyForm.scope_id} onChange={(e) => setPolicyForm((p) => ({ ...p, scope_id: e.target.value }))} className={inputCls} required><option value="">-- Pick server --</option>{Array.from(new Map(discoveredTools.map((t) => [t.server_id, t.server_name])).entries()).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
+                    </label>
                   ) : policyForm.scope_type === 'workspace' ? (
                     <label className="grid min-w-0 gap-1">
                       <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scope target (whole workspace)</span>

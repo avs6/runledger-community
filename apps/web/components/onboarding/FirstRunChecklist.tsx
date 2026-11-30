@@ -98,7 +98,7 @@ export function FirstRunChecklist({ compact = false }: { compact?: boolean }) {
                 : 'Start by naming the work: a workflow collects runs, cost, budgets and policies.'}
               <InlineHelp topic="workflow" />
             </span>
-            <Link href={data.workflow.defined ? '/workflows' : data.workflow.wizard_href} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+            <Link href={data.workflow.defined ? '/workflows' : data.workflow.wizard_href} className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-300">
               {data.workflow.defined ? 'View workflows' : 'Set up a workflow'} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

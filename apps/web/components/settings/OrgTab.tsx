@@ -1103,17 +1103,20 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                 New accounts: mark email verified (use when SMTP is not configured)
               </label>
               <div className="flex gap-2">
-                <select aria-label="Role"
-                  value={memberForm.role}
-                  onChange={(e) => setMemberForm((f) => ({ ...f, role: e.target.value as OrgMember['role'] }))}
-                  className={inputCls + ' flex-1'}
-                >
-                  <option value="org_member">Member</option>
-                  <option value="org_admin">Org Admin</option>
-                  <option value="org_manager">Org Manager</option>
-                  <option value="org_billing_admin">Billing Admin</option>
-                  <option value="org_auditor">Auditor</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Role</span>
+                  <select
+                    value={memberForm.role}
+                    onChange={(e) => setMemberForm((f) => ({ ...f, role: e.target.value as OrgMember['role'] }))}
+                    className={inputCls + ' flex-1'}
+                  >
+                    <option value="org_member">Member</option>
+                    <option value="org_admin">Org Admin</option>
+                    <option value="org_manager">Org Manager</option>
+                    <option value="org_billing_admin">Billing Admin</option>
+                    <option value="org_auditor">Auditor</option>
+                  </select>
+                </label>
                 <button
                   type="submit"
                   disabled={submittingMember || !memberForm.email.trim()}

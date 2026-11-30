@@ -646,16 +646,22 @@ export default function GuardrailsPage() {
               </div>
               <form onSubmit={handleCreateTestCase} noValidate className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <select id="gr-test-rule" {...testForm.field('guardrail_rule_id')} aria-label="Test case rule ID" value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
-                    <option value="">Select rule</option>
-                    {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                  </select>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case rule ID</span>
+                    <select id="gr-test-rule" {...testForm.field('guardrail_rule_id')} value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
+                      <option value="">Select rule</option>
+                      {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                    </select>
+                  </label>
                   <FieldError form={testForm} name="guardrail_rule_id" />
-                  <select aria-label="Test case expected decision" value={testCaseExpectedDecision} onChange={(e) => setTestCaseExpectedDecision(e.target.value)} className={inputCls}>
-                    <option value="allow">allow</option>
-                    <option value="block">block</option>
-                    <option value="modify">modify</option>
-                  </select>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case expected decision</span>
+                    <select value={testCaseExpectedDecision} onChange={(e) => setTestCaseExpectedDecision(e.target.value)} className={inputCls}>
+                      <option value="allow">allow</option>
+                      <option value="block">block</option>
+                      <option value="modify">modify</option>
+                    </select>
+                  </label>
                 </div>
                 <div className="grid min-w-0 gap-1">
                   <label htmlFor="gr-test-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case name</label>
@@ -857,22 +863,31 @@ export default function GuardrailsPage() {
                 <textarea value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
               </label>
               <div className="grid gap-2 sm:grid-cols-3">
-                <select aria-label="Rule mode" value={ruleMode} onChange={(e) => setRuleMode(e.target.value)} className={inputCls}>
-                  <option value="pre_call">pre_call</option>
-                  <option value="post_call">post_call</option>
-                  <option value="during_call">during_call</option>
-                  <option value="both">both</option>
-                </select>
-                <select aria-label="Rule type" value={ruleType} onChange={(e) => setRuleType(e.target.value)} disabled={Boolean(editingRule)} className={inputCls}>
-                  <option value="custom">custom</option>
-                  <option value="template">template</option>
-                </select>
-                <select aria-label="Rule severity" value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)} className={inputCls}>
-                  <option value="low">low</option>
-                  <option value="medium">medium</option>
-                  <option value="high">high</option>
-                  <option value="strict">strict</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule mode</span>
+                  <select value={ruleMode} onChange={(e) => setRuleMode(e.target.value)} className={inputCls}>
+                    <option value="pre_call">pre_call</option>
+                    <option value="post_call">post_call</option>
+                    <option value="during_call">during_call</option>
+                    <option value="both">both</option>
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule type</span>
+                  <select value={ruleType} onChange={(e) => setRuleType(e.target.value)} disabled={Boolean(editingRule)} className={inputCls}>
+                    <option value="custom">custom</option>
+                    <option value="template">template</option>
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule severity</span>
+                  <select value={ruleSeverity} onChange={(e) => setRuleSeverity(e.target.value)} className={inputCls}>
+                    <option value="low">low</option>
+                    <option value="medium">medium</option>
+                    <option value="high">high</option>
+                    <option value="strict">strict</option>
+                  </select>
+                </label>
               </div>
               <div className="grid min-w-0 gap-1">
                 <label htmlFor="gr-rule-logic" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Guardrail logic</label>
@@ -910,9 +925,12 @@ export default function GuardrailsPage() {
             </div>
             <form onSubmit={handleSavePartner} noValidate className="p-4 space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
-                <select aria-label="Provider" value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
-                  {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider</span>
+                  <select value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
+                    {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
+                  </select>
+                </label>
                 <div className="grid min-w-0 gap-1">
                   <label htmlFor="gr-partner-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name</label>
                   <input id="gr-partner-name" autoComplete="off" {...partnerErrors.field('name')} value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
@@ -920,12 +938,15 @@ export default function GuardrailsPage() {
                 </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
-                <select aria-label="Mode" value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
-                  <option value="pre_call">pre_call</option>
-                  <option value="post_call">post_call</option>
-                  <option value="during_call">during_call</option>
-                  <option value="both">both</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Mode</span>
+                  <select value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
+                    <option value="pre_call">pre_call</option>
+                    <option value="post_call">post_call</option>
+                    <option value="during_call">during_call</option>
+                    <option value="both">both</option>
+                  </select>
+                </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout (ms)</span>
                   <input type="number" min={100} max={30000} value={partnerForm.timeout_ms} onChange={(e) => setPartnerForm((c) => ({ ...c, timeout_ms: Number(e.target.value) || 2000 }))} className={inputCls} placeholder="Timeout (ms)" />
@@ -941,10 +962,13 @@ export default function GuardrailsPage() {
                   <input id="gr-partner-endpoint" autoComplete="url" {...partnerErrors.field('endpoint_url')} value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
                   <FieldError form={partnerErrors} name="endpoint_url" />
                 </div>
-                <select aria-label="Fallback action" value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
-                  <option value="allow">allow</option>
-                  <option value="block">block</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Fallback action</span>
+                  <select value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
+                    <option value="allow">allow</option>
+                    <option value="block">block</option>
+                  </select>
+                </label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="grid min-w-0 gap-1">

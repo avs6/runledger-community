@@ -273,7 +273,7 @@ export function CacheTab() {
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config</span>
                   <textarea value={cacheEditState.configStr} onChange={(e) => { setCacheEditState({ ...cacheEditState, configStr: e.target.value }); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2`} placeholder='{"mode":"semantic"}' />
                 </label>
-                {cacheConfigError && <p className="text-xs text-red-500 sm:col-span-2">{cacheConfigError}</p>}
+                {cacheConfigError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{cacheConfigError}</p>}
                 <div className="sm:col-span-2 flex items-center gap-2">
                   <button onClick={() => void handleSaveCacheEdit()} disabled={savingCacheEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                     {savingCacheEdit ? 'Saving...' : 'Save changes'}

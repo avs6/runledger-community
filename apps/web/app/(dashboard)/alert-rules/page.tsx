@@ -198,21 +198,27 @@ export default function AlertRulesPage() {
           <input id="alert-new-name" autoComplete="off" {...alertForm.field('name')} className={inputCls} placeholder="e.g. High error rate" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
           <FieldError form={alertForm} name="name" />
         </div>
-        <select aria-label="New alert metric" className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
-          <option value="error_rate">Error Rate</option>
-          <option value="p95_latency">P95 Latency (ms)</option>
-          <option value="avg_score">Avg Score</option>
-          <option value="spend_velocity">Spend Velocity ($)</option>
-          <option value="model_availability">Model Availability (%)</option>
-          <option value="gateway_overhead_p95">Gateway Overhead P95 (ms)</option>
-          <option value="budget_utilization">Budget Utilization (%)</option>
-          <option value="budget_breach_count">Budget Breach Count</option>
-        </select>
-        <div className="flex gap-2">
-          <select aria-label="New alert operator" className={`${inputCls} w-24`} value={newAlertOperator} onChange={(e) => setNewAlertOperator(e.target.value)}>
-            <option value="gt">&gt; (above)</option>
-            <option value="lt">&lt; (below)</option>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New alert metric</span>
+          <select className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
+            <option value="error_rate">Error Rate</option>
+            <option value="p95_latency">P95 Latency (ms)</option>
+            <option value="avg_score">Avg Score</option>
+            <option value="spend_velocity">Spend Velocity ($)</option>
+            <option value="model_availability">Model Availability (%)</option>
+            <option value="gateway_overhead_p95">Gateway Overhead P95 (ms)</option>
+            <option value="budget_utilization">Budget Utilization (%)</option>
+            <option value="budget_breach_count">Budget Breach Count</option>
           </select>
+        </label>
+        <div className="flex gap-2">
+          <label className="grid min-w-0 gap-1 w-24">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New alert operator</span>
+            <select className={`${inputCls} w-24`} value={newAlertOperator} onChange={(e) => setNewAlertOperator(e.target.value)}>
+              <option value="gt">&gt; (above)</option>
+              <option value="lt">&lt; (below)</option>
+            </select>
+          </label>
           <div className="grid min-w-0 gap-1 flex-1">
             <label htmlFor="alert-new-threshold" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Threshold</label>
             <input className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" id="alert-new-threshold" {...alertForm.field('threshold')} value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
@@ -243,9 +249,9 @@ export default function AlertRulesPage() {
       {alertRules.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div>
       ) : (
-        <div role="region" aria-label="Alert rules (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
+        <div role="region" aria-label="Alert rules (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <table aria-label="Alert rules" className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-2 text-left">Name</th>
                 <th className="px-4 py-2 text-left">Metric</th>
@@ -258,7 +264,7 @@ export default function AlertRulesPage() {
             </thead>
             <tbody className="divide-y divide-slate-200">
               {alertRules.map((rule) => (
-                <tr key={rule.id} className="text-slate-800 hover:bg-blue-50/45">
+                <tr key={rule.id} className="text-slate-800 hover:bg-blue-50/45 dark:text-slate-200 dark:hover:bg-slate-800">
                   <td className="px-4 py-2 font-medium text-slate-950">{rule.name}</td>
                   <td className="px-4 py-2 font-mono text-xs text-slate-700">{rule.metric}</td>
                   <td className="px-4 py-2 text-xs text-slate-700">{rule.operator === 'gt' ? '>' : '<'} {rule.threshold}</td>
@@ -269,7 +275,7 @@ export default function AlertRulesPage() {
                     </span>
                   </td>
                   <td className="px-4 py-2">
-                    <button onClick={() => handleToggleAlert(rule)} aria-label={`${rule.is_active ? 'Active' : 'Paused'}: ${rule.name}, select to ${rule.is_active ? 'pause' : 'resume'}`} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
+                    <button onClick={() => handleToggleAlert(rule)} aria-label={`${rule.is_active ? 'Active' : 'Paused'}: ${rule.name}, select to ${rule.is_active ? 'pause' : 'resume'}`} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                       {rule.is_active ? 'Active' : 'Paused'}
                     </button>
                   </td>
@@ -289,9 +295,9 @@ export default function AlertRulesPage() {
       {alertHistory.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-medium text-slate-800">Recent Firings</h3>
-          <div role="region" aria-label="Recent Firings (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm">
+          <div role="region" aria-label="Recent Firings (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 uppercase text-slate-600">
+              <thead className="bg-slate-50 uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 <tr>
                   <th className="px-3 py-2 text-left">Rule</th>
                   <th className="px-3 py-2 text-left">Value</th>
@@ -300,7 +306,7 @@ export default function AlertRulesPage() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {alertHistory.map((f) => (
-                  <tr key={f.id} className="text-slate-800 hover:bg-blue-50/45">
+                  <tr key={f.id} className="text-slate-800 hover:bg-blue-50/45 dark:text-slate-200 dark:hover:bg-slate-800">
                     <td className="px-3 py-2 font-medium text-slate-950">{f.rule_name}</td>
                     <td className="px-3 py-2 font-mono text-slate-700">{parseFloat(f.metric_value).toFixed(4)}</td>
                     <td className="px-3 py-2 text-slate-600">{new Date(f.fired_at).toLocaleString()}</td>
@@ -313,7 +319,7 @@ export default function AlertRulesPage() {
       )}
 
       {/* Email Reports card */}
-      <div className="rounded-xl border border-slate-300 bg-white/90 p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-300 bg-white/90 p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <h3 className="mb-1 text-sm font-semibold text-slate-950">Email Reports</h3>
         <p className="mb-4 text-xs text-slate-600">
           Scheduled analytics reports are managed by Platform Admins in Settings {'->'} Email. Org admins can still send an on-demand
