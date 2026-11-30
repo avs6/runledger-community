@@ -26,6 +26,7 @@ export default function AlertRulesPage() {
   const [alertRules, setAlertRules] = useState<AlertRule[]>([])
   const [alertHistory, setAlertHistory] = useState<AlertFiring[]>([])
   const alertForm = useFormErrors({ name: 'alert-new-name', threshold: 'alert-new-threshold', window_minutes: 'alert-new-window' })
+  const editForm = useFormErrors({ name: 'alert-edit-name', threshold: 'alert-edit-threshold', window_minutes: 'alert-edit-window' })
   const [newAlertName, setNewAlertName] = useState('')
   const [newAlertMetric, setNewAlertMetric] = useState('error_rate')
   const [newAlertOperator, setNewAlertOperator] = useState('gt')
@@ -135,7 +136,13 @@ export default function AlertRulesPage() {
   }
 
   async function handleSaveEdit() {
-    if (!apiKey || !editingRuleId || !editAlertName.trim() || !editAlertThreshold) return
+    if (!apiKey || !editingRuleId) return
+    const windowMin = parseInt(editAlertWindow, 10)
+    if (!editForm.check({
+      name: !editAlertName.trim() && 'Enter a rule name',
+      threshold: (editAlertThreshold === '' || Number.isNaN(Number(editAlertThreshold))) && 'Enter a threshold number',
+      window_minutes: (Number.isNaN(windowMin) || windowMin < 5 || windowMin > 1440) && 'Enter a window between 5 and 1440 minutes',
+    })) return
     setSavingEdit(true)
     try {
       const updated = await updateAlertRule(apiKey, editingRuleId, {
@@ -150,8 +157,7 @@ export default function AlertRulesPage() {
       toast.success('Alert rule updated')
       resetEditing()
     } catch (err) {
-      console.error(err)
-      toast.error('Failed to update rule')
+      editForm.fail(err, 'Failed to update rule')
     } finally {
       setSavingEdit(false)
     }
@@ -343,8 +349,14 @@ export default function AlertRulesPage() {
               </p>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <input aria-label="Edit alert name" className={inputCls} value={editAlertName} onChange={(e) => setEditAlertName(e.target.value)} />
-              <select aria-label="Edit alert metric" className={inputCls} value={editAlertMetric} onChange={(e) => setEditAlertMetric(e.target.value)}>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="alert-edit-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</label>
+                <input id="alert-edit-name" autoComplete="off" {...editForm.field('name')} className={inputCls} value={editAlertName} onChange={(e) => setEditAlertName(e.target.value)} />
+                <FieldError form={editForm} name="name" />
+              </div>
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Metric</span>
+              <select className={inputCls} value={editAlertMetric} onChange={(e) => setEditAlertMetric(e.target.value)}>
                 <option value="error_rate">Error Rate</option>
                 <option value="p95_latency">P95 Latency (ms)</option>
                 <option value="avg_score">Avg Score</option>
@@ -354,16 +366,25 @@ export default function AlertRulesPage() {
                 <option value="budget_utilization">Budget Utilization (%)</option>
                 <option value="budget_breach_count">Budget Breach Count</option>
               </select>
-              <div className="flex gap-2">
-                <select aria-label="Edit alert operator" className={`${inputCls} w-24`} value={editAlertOperator} onChange={(e) => setEditAlertOperator(e.target.value)}>
+              </label>
+              <div className="flex items-start gap-2">
+                <label className="grid gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Condition</span>
+                <select className={`${inputCls} w-24`} value={editAlertOperator} onChange={(e) => setEditAlertOperator(e.target.value)}>
                   <option value="gt">&gt; (above)</option>
                   <option value="lt">&lt; (below)</option>
                 </select>
-                <input aria-label="Edit alert threshold" className={`${inputCls} flex-1`} type="number" step="any" min="0" value={editAlertThreshold} onChange={(e) => setEditAlertThreshold(e.target.value)} />
+                </label>
+                <div className="grid min-w-0 flex-1 gap-1">
+                  <label htmlFor="alert-edit-threshold" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Threshold</label>
+                  <input id="alert-edit-threshold" {...editForm.field('threshold')} className={inputCls} type="number" step="any" min="0" value={editAlertThreshold} onChange={(e) => setEditAlertThreshold(e.target.value)} />
+                  <FieldError form={editForm} name="threshold" />
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <input aria-label="Edit alert window" className={`${inputCls} w-24`} type="number" min="5" max="1440" value={editAlertWindow} onChange={(e) => setEditAlertWindow(e.target.value)} />
-                <span className="text-sm text-slate-600">min window</span>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="alert-edit-window" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Window (minutes)</label>
+                <input id="alert-edit-window" {...editForm.field('window_minutes')} className={`${inputCls} w-24`} type="number" min="5" max="1440" value={editAlertWindow} onChange={(e) => setEditAlertWindow(e.target.value)} />
+                <FieldError form={editForm} name="window_minutes" />
               </div>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" checked={editAlertEmailEnabled} onChange={(e) => setEditAlertEmailEnabled(e.target.checked)} className="rounded border-slate-300" />

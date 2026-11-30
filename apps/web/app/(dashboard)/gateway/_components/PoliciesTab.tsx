@@ -225,7 +225,8 @@ export function PoliciesTab() {
                             <input type="checkbox" checked={policyEditState.isActive} onChange={(e) => setPolicyEditState({ ...policyEditState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                             Policy active
                           </label>
-                          <textarea aria-label="Config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
+                          <label htmlFor="policy-edit-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config (JSON)</label>
+                          <textarea id="policy-edit-config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
                           {policyEditError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{policyEditError}</p>}
                           <div className="sm:col-span-2 flex items-center gap-2">
                             <button onClick={() => void handleSavePolicyEdit()} disabled={savingPolicyEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">

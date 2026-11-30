@@ -863,7 +863,8 @@ export default function McpRegistryPage() {
                   Execute this tool through the RunLedger MCP control plane and record the resulting governance trail.
                 </p>
                 <form onSubmit={handleExecuteToolCall} className="space-y-4">
-                  <textarea aria-label="Tool args JSON"
+                  <label htmlFor="mcp-tool-args" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tool arguments (JSON)</label>
+                  <textarea id="mcp-tool-args"
                     value={toolArgsJson}
                     onChange={e => setToolArgsJson(e.target.value)}
                     rows={8}

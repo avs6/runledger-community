@@ -426,10 +426,10 @@ export default function OrganizationsPage() {
               This removes {deleting.workspace_count} workspaces and {deleting.member_count} memberships for this organization.
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">
+              <label htmlFor="org-delete-confirmation" className="mb-1 block text-xs font-medium text-slate-500">
                 Type {deleting.name} to confirm
               </label>
-              <input aria-label="Delete confirmation" data-autofocus value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="org-delete-confirmation" autoComplete="off" data-autofocus value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} className={`${inputCls} w-full`} />
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setDeleting(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600">Cancel</button>

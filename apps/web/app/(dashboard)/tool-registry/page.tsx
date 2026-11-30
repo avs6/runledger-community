@@ -649,7 +649,7 @@ export default function ToolGovernancePage() {
                       <option value="">-- Pick --</option><option value="*">* (All)</option>
                       {toolOptions.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
-                  ) : <input aria-label="Tool name" {...polErrors.field('tool_name')} id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
+                  ) : <input {...polErrors.field('tool_name')} id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
                   <FieldError form={polErrors} name="tool_name" />
                 </div>
                 <div className="flex flex-col gap-0.5">

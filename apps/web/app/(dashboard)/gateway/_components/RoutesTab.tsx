@@ -773,14 +773,16 @@ export function RoutesTab() {
                     <input id="tool-filter" type="checkbox" checked={newRouteToolFilter} onChange={(e) => setNewRouteToolFilter(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                     <label htmlFor="tool-filter" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer" title="Keep only the tools relevant to the request">Tool filtering</label>
                     {newRouteToolFilter && (
-                      <input aria-label="Tool key" type="number" min="1" value={newRouteToolK} onChange={(e) => setNewRouteToolK(e.target.value)} className={`w-16 ${inputCls}`} title="Keep top-k tools" />
+                      <><label htmlFor="route-new-tool-k" className="text-[11px] text-slate-600 dark:text-slate-300">Tools to keep</label>
+                      <input id="route-new-tool-k" type="number" min="1" value={newRouteToolK} onChange={(e) => setNewRouteToolK(e.target.value)} className={`w-16 ${inputCls}`} title="Keep top-k tools" /></>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <input id="skills" type="checkbox" checked={newRouteSkills} onChange={(e) => setNewRouteSkills(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                     <label htmlFor="skills" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer" title="Inject matched skill bodies from the registry">Skill injection</label>
                     {newRouteSkills && (
-                      <input aria-label="Skill key" type="number" min="1" value={newRouteSkillK} onChange={(e) => setNewRouteSkillK(e.target.value)} className={`w-16 ${inputCls}`} title="Max skills injected" />
+                      <><label htmlFor="route-new-skill-k" className="text-[11px] text-slate-600 dark:text-slate-300">Skills to inject</label>
+                      <input id="route-new-skill-k" type="number" min="1" value={newRouteSkillK} onChange={(e) => setNewRouteSkillK(e.target.value)} className={`w-16 ${inputCls}`} title="Max skills injected" /></>
                     )}
                   </div>
                   <div className="flex items-center gap-2 border-t border-indigo-200 dark:border-indigo-800 pt-2">
