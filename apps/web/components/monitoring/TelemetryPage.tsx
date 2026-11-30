@@ -15,6 +15,8 @@ import {
   YAxis,
 } from 'recharts'
 import { toast } from 'sonner'
+import { ChartFrame, shortLabel } from '@/components/ui/chart-frame'
+import { describeMultiSeries, describeParts, fmtCount } from '@/lib/chart-summary'
 import { useRole } from '@/components/rbac/useRole'
 import DeadLettersPanel from '@/components/monitoring/DeadLettersPanel'
 import SigningSecretPanel from '@/components/monitoring/SigningSecretPanel'
@@ -26,7 +28,9 @@ import type {
   OtlpBatchDetail,
   OtlpBatchList,
   OtlpBatchResponse,
+  OtlpInsightPoint,
   OtlpInsights,
+  OtlpServiceBreakdown,
   OtlpStats,
 } from '@/types/api'
 import { PALETTE } from '@/lib/tokens'
@@ -173,6 +177,27 @@ export default function TelemetryPage() {
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">24h Signal Trend</p>
+          <ChartFrame
+            label="24h signal trend"
+            summary={describeMultiSeries(
+              'Signals received per hour',
+              otlpInsights?.timeseries_24h ?? [],
+              (r) => new Date(r.timestamp).toLocaleTimeString([], { hour: 'numeric' }),
+              [
+                { name: 'Traces', value: (r) => r.traces },
+                { name: 'Metrics', value: (r) => r.metrics },
+                { name: 'Logs', value: (r) => r.logs },
+              ],
+              fmtCount,
+            )}
+            columns={[
+              { key: 'timestamp', header: 'Hour', value: (r: OtlpInsightPoint) => new Date(r.timestamp).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric' }) },
+              { key: 'traces', header: 'Traces', numeric: true, value: (r: OtlpInsightPoint) => fmtCount(r.traces) },
+              { key: 'metrics', header: 'Metrics', numeric: true, value: (r: OtlpInsightPoint) => fmtCount(r.metrics) },
+              { key: 'logs', header: 'Logs', numeric: true, value: (r: OtlpInsightPoint) => fmtCount(r.logs) },
+            ]}
+            rows={otlpInsights?.timeseries_24h ?? []}
+          >
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={otlpInsights?.timeseries_24h ?? []} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -186,21 +211,32 @@ export default function TelemetryPage() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
+          </ChartFrame>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">Top Services</p>
+          <ChartFrame
+            label="Top services"
+            summary={describeParts('Resources by service', (otlpInsights?.top_services ?? []).map((s) => ({ name: s.service_name, value: s.resource_count })), fmtCount)}
+            columns={[
+              { key: 'service_name', header: 'Service', value: (r: OtlpServiceBreakdown) => r.service_name },
+              { key: 'resource_count', header: 'Resources', numeric: true, value: (r: OtlpServiceBreakdown) => fmtCount(r.resource_count) },
+            ]}
+            rows={otlpInsights?.top_services ?? []}
+          >
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={otlpInsights?.top_services ?? []} layout="vertical" margin={{ top: 4, right: 8, left: 16, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
                 <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10 }} />
-                <YAxis type="category" dataKey="service_name" width={100} tick={{ fontSize: 10 }} />
+                <YAxis type="category" dataKey="service_name" width={100} tick={{ fontSize: 10 }} tickFormatter={(v: string) => shortLabel(v, 16)} />
                 <Tooltip />
                 <Bar dataKey="resource_count" fill={PALETTE.blue600} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          </ChartFrame>
         </div>
       </div>
 

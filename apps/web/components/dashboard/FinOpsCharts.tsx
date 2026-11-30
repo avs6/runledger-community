@@ -47,7 +47,7 @@ export function SavingsAttributionCards({ data }: { data: SavingsCategoryPoint[]
                 {pct.toFixed(0)}%
               </span>
             </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100" aria-hidden>
               <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 3)}%`, backgroundColor: item.color }} />
             </div>
             <p className="mt-3 font-display text-2xl font-semibold tracking-[-0.04em] text-slate-950">{money(item.value)}</p>
@@ -77,13 +77,16 @@ export function CostBreakdownBars({ data }: { data: CostBreakdownPoint[] }) {
                 {money(item.spend)} spend / {money(item.saved)} saved
               </span>
             </div>
-            <div className="flex h-3 overflow-hidden rounded-full bg-slate-100">
+            <div className="flex h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden>
               <div className="h-full bg-blue-500" style={{ width: `${Math.max(optimizedWidth, item.spend > 0 ? 2 : 0)}%` }} />
               <div className="h-full bg-emerald-400" style={{ width: `${Math.max(savedWidth, item.saved > 0 ? 2 : 0)}%` }} />
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
               <span>{item.requests.toLocaleString()} requests</span>
-              <span>blue = actual, green = saved</span>
+              <span aria-hidden>
+                <span className="mr-1 inline-block h-2 w-3 rounded-sm bg-blue-500 align-middle" />actual
+                <span className="ml-2 mr-1 inline-block h-2 w-3 rounded-sm bg-emerald-400 align-middle" />saved
+              </span>
             </div>
           </div>
         )
@@ -99,20 +102,21 @@ export function CostHeatmap({ rows, columns }: { rows: HeatmapRow[]; columns: st
   }
 
   return (
-    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
+    <div role="region" aria-label="Cost heatmap (scrollable)" tabIndex={0} className="overflow-x-auto">
       <table className="min-w-full border-separate border-spacing-1 text-xs">
+        <caption className="sr-only">Spend by driver and period. Each cell shows the spend as text; darker cells mean more spend.</caption>
         <thead>
           <tr>
-            <th className="sticky left-0 bg-white px-2 py-1 text-left font-semibold text-slate-500">Driver</th>
+            <th scope="col" className="sticky left-0 bg-white px-2 py-1 text-left font-semibold text-slate-500">Driver</th>
             {columns.map((column) => (
-              <th key={column} className="px-2 py-1 text-center font-semibold text-slate-500">{column}</th>
+              <th key={column} scope="col" className="px-2 py-1 text-center font-semibold text-slate-500">{column}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.name}>
-              <td className="sticky left-0 max-w-40 truncate bg-white px-2 py-1 font-semibold text-slate-800">{row.name}</td>
+              <th scope="row" className="sticky left-0 max-w-40 truncate bg-white px-2 py-1 text-left font-semibold text-slate-800">{row.name}</th>
               {columns.map((column) => {
                 const value = row.values[column] ?? 0
                 const intensity = max > 0 ? value / max : 0
@@ -121,7 +125,7 @@ export function CostHeatmap({ rows, columns }: { rows: HeatmapRow[]; columns: st
                 return (
                   <td key={column} title={`${row.name} ${column}: ${money(value)}`}>
                     <div className={`rounded-lg px-2 py-2 text-center font-mono font-semibold ${color}`} style={{ backgroundColor: bg }}>
-                      {value > 0 ? money(value) : '-'}
+                      {value > 0 ? money(value) : <><span aria-hidden>-</span><span className="sr-only">$0</span></>}
                     </div>
                   </td>
                 )

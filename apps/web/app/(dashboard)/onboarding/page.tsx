@@ -21,6 +21,7 @@ import type { DemoModeStatus, OnboardingStatus } from '@/types/api'
 import { useRole } from '@/components/rbac/useRole'
 import { FirstRunChecklist } from '@/components/onboarding/FirstRunChecklist'
 import { GATEWAY_OPENAI_BASE_URL, MCP_URL, OTLP_TRACES_URL, PUBLIC_API_URL, SDK_INSTALL } from '@/lib/endpoints'
+import { LiveToggle } from '@/components/ui/live'
 
 /* ------------------------------------------------------------------ */
 /*  Steps                                                              */
@@ -267,8 +268,10 @@ export default function OnboardingPage() {
     }).catch(() => {})
   }, [apiKey, isPlatformAdmin])
 
+  // Demo progress polling can be paused (WCAG 2.2.2).
+  const [demoPaused, setDemoPaused] = useState(false)
   useEffect(() => {
-    if (!apiKey || !demoStatus || !['queued', 'running'].includes(demoStatus.status)) return
+    if (demoPaused || !apiKey || !demoStatus || !['queued', 'running'].includes(demoStatus.status)) return
     const interval = window.setInterval(async () => {
       try {
         const next = await getDemoModeStatus(apiKey)
@@ -280,7 +283,7 @@ export default function OnboardingPage() {
       } catch {}
     }, 2500)
     return () => window.clearInterval(interval)
-  }, [apiKey, demoStatus])
+  }, [apiKey, demoStatus, demoPaused])
 
   const handleSeed = async () => {
     setSeeding(true)
@@ -646,7 +649,10 @@ export default function OnboardingPage() {
 
         {demoStatus && (
           <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-            <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+            {['queued', 'running'].includes(demoStatus.status) && (
+              <LiveToggle className="float-right ml-2" paused={demoPaused} onToggle={() => setDemoPaused((p) => !p)} what="demo progress updates" />
+            )}
+            <p role="status" className="text-sm font-medium text-slate-800 dark:text-slate-100">
               {demoStatus.profile ? `${demoStatus.profile.toUpperCase()} ` : ''}
               {demoStatus.action ? `${demoStatus.action.toUpperCase()}: ` : ''}
               {demoStatus.message}

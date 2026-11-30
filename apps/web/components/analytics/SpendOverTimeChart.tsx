@@ -14,6 +14,8 @@ import {
   YAxis,
 } from 'recharts'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame, useCompactChart } from '@/components/ui/chart-frame'
+import { describeSeries, fmtUsd } from '@/lib/chart-summary'
 
 interface Props {
   data: SpendOverTime
@@ -42,6 +44,7 @@ function fmtPeriod(period: string, granularity: string): string {
 export default function SpendOverTimeChart({ data }: Props) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const compact = useCompactChart()
   useEffect(() => { setMounted(true) }, [])
 
   const isDark = mounted && resolvedTheme === 'dark'
@@ -67,7 +70,17 @@ export default function SpendOverTimeChart({ data }: Props) {
     cost: parseFloat(p.cost_usd),
   }))
 
+  type Row = (typeof chartData)[number]
   return (
+    <ChartFrame
+      label="Spend over time"
+      summary={describeSeries('Spend', chartData.map((d) => ({ x: d.period, y: d.cost })))}
+      columns={[
+        { key: 'period', header: 'Period', value: (r: Row) => r.period },
+        { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+      ]}
+      rows={chartData}
+    >
     <ResponsiveContainer width="100%" height={240}>
       <LineChart data={chartData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
@@ -76,13 +89,15 @@ export default function SpendOverTimeChart({ data }: Props) {
           tick={{ fontSize: 11, fill: tickColor }}
           tickLine={false}
           axisLine={false}
+          minTickGap={compact ? 28 : 12}
+          interval="preserveStartEnd"
         />
         <YAxis
           tick={{ fontSize: 11, fill: tickColor }}
           tickLine={false}
           axisLine={false}
           tickFormatter={(v: number) => `$${v.toFixed(3)}`}
-          width={60}
+          width={compact ? 48 : 60}
         />
         <Tooltip
           formatter={(value) => {
@@ -102,5 +117,6 @@ export default function SpendOverTimeChart({ data }: Props) {
         />
       </LineChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }

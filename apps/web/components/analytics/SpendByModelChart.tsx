@@ -15,6 +15,8 @@ import {
   YAxis,
 } from 'recharts'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame, shortLabel, useCompactChart } from '@/components/ui/chart-frame'
+import { describeParts, fmtUsd } from '@/lib/chart-summary'
 
 interface Props {
   items: ModelSpend[]
@@ -35,6 +37,7 @@ function valueToNumber(value: ValueType | undefined): number | null {
 export default function SpendByModelChart({ items }: Props) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const compact = useCompactChart()
   useEffect(() => { setMounted(true) }, [])
 
   const isDark = mounted && resolvedTheme === 'dark'
@@ -61,7 +64,19 @@ export default function SpendByModelChart({ items }: Props) {
     output: parseFloat(m.cost_usd) * (m.output_tokens / (m.input_tokens + m.output_tokens || 1)),
   }))
 
+  type Row = (typeof chartData)[number]
   return (
+    <ChartFrame
+      label="Spend by model"
+      summary={describeParts('Spend by model (top 10)', chartData.map((d) => ({ name: d.model, value: d.input + d.output })))}
+      columns={[
+        { key: 'model', header: 'Model', value: (r: Row) => r.model },
+        { key: 'input', header: 'Input cost', numeric: true, value: (r: Row) => fmtUsd(r.input) },
+        { key: 'output', header: 'Output cost', numeric: true, value: (r: Row) => fmtUsd(r.output) },
+        { key: 'total', header: 'Total', numeric: true, value: (r: Row) => fmtUsd(r.input + r.output) },
+      ]}
+      rows={chartData}
+    >
     <ResponsiveContainer width="100%" height={240}>
       <BarChart
         layout="vertical"
@@ -75,6 +90,7 @@ export default function SpendByModelChart({ items }: Props) {
           tickLine={false}
           axisLine={false}
           tickFormatter={(v: number) => `$${v.toFixed(3)}`}
+          minTickGap={compact ? 24 : 8}
         />
         <YAxis
           type="category"
@@ -82,7 +98,8 @@ export default function SpendByModelChart({ items }: Props) {
           tick={{ fontSize: 11, fill: tickColor }}
           tickLine={false}
           axisLine={false}
-          width={120}
+          width={compact ? 84 : 120}
+          tickFormatter={(v: string) => shortLabel(v, compact ? 11 : 18)}
         />
         <Tooltip
           formatter={(value) => {
@@ -96,5 +113,6 @@ export default function SpendByModelChart({ items }: Props) {
         <Bar dataKey="output" name="Output" stackId="a" fill={PALETTE.indigo300} />
       </BarChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }

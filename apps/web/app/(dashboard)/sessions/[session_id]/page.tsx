@@ -21,6 +21,8 @@ import { getSession, getSessionCostOverTurns } from '@/lib/api'
 import type { SessionDetail, TurnCostResponse } from '@/types/api'
 import { formatCost, formatDuration, num } from '@/lib/utils'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame } from '@/components/ui/chart-frame'
+import { fmtUsd } from '@/lib/chart-summary'
 
 function RunStatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -193,6 +195,16 @@ export default function SessionDetailPage({
           <h2 className="mb-3 text-sm font-medium text-gray-700 dark:text-gray-300">
             Cumulative Cost Over Turns
           </h2>
+          <ChartFrame
+            label="Cumulative cost over turns"
+            summary={`Cost over ${chartData.length} turns: cumulative ${fmtUsd(chartData[chartData.length - 1].cumulative)} after turn ${chartData[chartData.length - 1].turn}; most expensive turn ${(() => { const m = chartData.reduce((a, b) => (b.cost > a.cost ? b : a)); return `${m.turn} at ${fmtUsd(m.cost)}` })()}.`}
+            columns={[
+              { key: 'turn', header: 'Turn', value: (r: ChartPoint) => r.turn },
+              { key: 'cost', header: 'This turn', numeric: true, value: (r: ChartPoint) => fmtUsd(r.cost) },
+              { key: 'cumulative', header: 'Cumulative', numeric: true, value: (r: ChartPoint) => fmtUsd(r.cumulative) },
+            ]}
+            rows={chartData}
+          >
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={chartData} margin={{ top: 4, right: 16, bottom: 4, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke={PALETTE.gray200} />
@@ -235,6 +247,7 @@ export default function SessionDetailPage({
               />
             </LineChart>
           </ResponsiveContainer>
+          </ChartFrame>
         </div>
       )}
 

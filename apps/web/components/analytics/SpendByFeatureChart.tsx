@@ -6,6 +6,8 @@ import type { FeatureSpend } from '@/types/api'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { PALETTE, seriesColor } from '@/lib/tokens'
+import { ChartFrame } from '@/components/ui/chart-frame'
+import { describeParts, fmtUsd } from '@/lib/chart-summary'
 
 interface Props {
   items: FeatureSpend[]
@@ -50,9 +52,21 @@ export default function SpendByFeatureChart({ items }: Props) {
     value: parseFloat(f.cost_usd),
   }))
 
+  const total = chartData.reduce((s, d) => s + d.value, 0)
+  type Row = (typeof chartData)[number]
   return (
+    <ChartFrame
+      label="Spend by feature"
+      summary={describeParts('Spend by feature tag', chartData)}
+      columns={[
+        { key: 'name', header: 'Feature tag', value: (r: Row) => r.name },
+        { key: 'value', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.value) },
+        { key: 'share', header: 'Share', numeric: true, value: (r: Row) => (total > 0 ? `${((r.value / total) * 100).toFixed(1)}%` : '—') },
+      ]}
+      rows={chartData}
+    >
     <ResponsiveContainer width="100%" height={240}>
-      <PieChart>
+      <PieChart accessibilityLayer={false}>
         <Pie
           data={chartData}
           cx="50%"
@@ -76,5 +90,6 @@ export default function SpendByFeatureChart({ items }: Props) {
         <Legend wrapperStyle={{ fontSize: 11, color: legendColor }} />
       </PieChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }

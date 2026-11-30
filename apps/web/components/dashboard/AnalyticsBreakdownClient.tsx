@@ -30,6 +30,8 @@ import { modelColor } from '@/lib/modelColors'
 import { PALETTE, CHART_UI } from '@/lib/tokens'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { ChartFrame, shortLabel, useCompactChart } from '@/components/ui/chart-frame'
+import { describeMultiSeries, describeParts, fmtCount, fmtUsd } from '@/lib/chart-summary'
 
 function fmt$(v: string | number) {
   const n = typeof v === 'string' ? parseFloat(v) : v
@@ -194,6 +196,7 @@ function KpiStrip({ summary, prev }: { summary: AnalyticsSummary; prev?: Analyti
 }
 
 function SpendChart({ data }: { data: SpendOverTime }) {
+  const compact = useCompactChart()
   const formatter = new Intl.DateTimeFormat(
     undefined,
     data.granularity === 'daily'
@@ -208,7 +211,20 @@ function SpendChart({ data }: { data: SpendOverTime }) {
     output: p.output_tokens,
   }))
   if (points.length === 0) return <EmptyState label="No spend data for this period" />
+  type Row = (typeof points)[number]
   return (
+    <ChartFrame
+      label="Spend over time"
+      summary={describeMultiSeries('Spend and LLM calls', points, (r) => r.date, [
+        { name: 'Spend', value: (r) => r.cost },
+      ]) + ` ${fmtCount(points.reduce((s, p) => s + p.calls, 0))} LLM calls in total.`}
+      columns={[
+        { key: 'date', header: 'Period', value: (r: Row) => r.date },
+        { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+        { key: 'calls', header: 'LLM calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+      ]}
+      rows={points}
+    >
     <ResponsiveContainer width="100%" height={260}>
       <AreaChart data={points} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <defs>
@@ -222,9 +238,9 @@ function SpendChart({ data }: { data: SpendOverTime }) {
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis dataKey="date" tick={{ fontSize: 10, fill: CHART_UI.axis }} />
-        <YAxis yAxisId="cost" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => `$${v}`} />
-        <YAxis yAxisId="calls" orientation="right" tick={{ fontSize: 10, fill: CHART_UI.axis }} />
+        <XAxis dataKey="date" tick={{ fontSize: 10, fill: CHART_UI.axis }} minTickGap={compact ? 28 : 12} interval="preserveStartEnd" />
+        <YAxis yAxisId="cost" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => `$${v}`} width={compact ? 44 : 60} />
+        <YAxis yAxisId="calls" orientation="right" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={compact ? 32 : 60} />
         <Tooltip
           contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown, name: unknown) => { const n = Number(v); return [String(name) === 'cost' ? `$${n.toFixed(4)}` : n.toLocaleString(), String(name) === 'cost' ? 'Cost' : 'LLM Calls'] }}
@@ -233,10 +249,12 @@ function SpendChart({ data }: { data: SpendOverTime }) {
         <Area yAxisId="calls" type="monotone" dataKey="calls" stroke={PALETTE.violet600} strokeWidth={1.5} fill="url(#g2)" strokeDasharray="4 2" />
       </AreaChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }
 
 function TokenChart({ data }: { data: SpendOverTime }) {
+  const compact = useCompactChart()
   const formatter = new Intl.DateTimeFormat(
     undefined,
     data.granularity === 'daily'
@@ -249,12 +267,26 @@ function TokenChart({ data }: { data: SpendOverTime }) {
     output: p.output_tokens,
   }))
   if (points.length === 0) return <EmptyState label="No token data" />
+  type Row = (typeof points)[number]
   return (
+    <ChartFrame
+      label="Token volume"
+      summary={describeMultiSeries('Tokens', points, (r) => r.date, [
+        { name: 'Input', value: (r) => r.input },
+        { name: 'Output', value: (r) => r.output },
+      ], fmtCount)}
+      columns={[
+        { key: 'date', header: 'Period', value: (r: Row) => r.date },
+        { key: 'input', header: 'Input tokens', numeric: true, value: (r: Row) => fmtCount(r.input) },
+        { key: 'output', header: 'Output tokens', numeric: true, value: (r: Row) => fmtCount(r.output) },
+      ]}
+      rows={points}
+    >
     <ResponsiveContainer width="100%" height={200}>
       <BarChart data={points} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
-        <XAxis dataKey="date" tick={{ fontSize: 9, fill: CHART_UI.axis }} />
-        <YAxis tick={{ fontSize: 9, fill: CHART_UI.axis }} tickFormatter={v => fmtTokens(v)} />
+        <XAxis dataKey="date" tick={{ fontSize: 9, fill: CHART_UI.axis }} minTickGap={compact ? 28 : 12} interval="preserveStartEnd" />
+        <YAxis tick={{ fontSize: 9, fill: CHART_UI.axis }} tickFormatter={v => fmtTokens(v)} width={compact ? 40 : 60} />
         <Tooltip
           contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown, name: unknown) => [fmtTokens(Number(v)), String(name) === 'input' ? 'Input Tokens' : 'Output Tokens']}
@@ -263,6 +295,7 @@ function TokenChart({ data }: { data: SpendOverTime }) {
         <Bar dataKey="output" stackId="tok" fill={PALETTE.cyan500} radius={[2, 2, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }
 
@@ -278,8 +311,9 @@ function ModelChart({ data }: { data: SpendByModel }) {
   }))
   return (
     <div className="space-y-3">
+      <figure className="m-0" aria-label={describeParts('Spend by model', pie)}>
       <ResponsiveContainer width="100%" height={220}>
-        <PieChart>
+        <PieChart accessibilityLayer={false}>
           <Pie
             data={pie}
             dataKey="value"
@@ -301,7 +335,8 @@ function ModelChart({ data }: { data: SpendByModel }) {
           />
         </PieChart>
       </ResponsiveContainer>
-      <div className="flex flex-wrap gap-1.5">
+      </figure>
+      <div className="flex flex-wrap gap-1.5" aria-hidden>
         {pie.map((entry, i) => (
           <span key={i} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} />
@@ -313,10 +348,10 @@ function ModelChart({ data }: { data: SpendByModel }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-700 dark:text-slate-500">
-              <th className="pb-1.5 text-left font-medium">Model</th>
-              <th className="pb-1.5 text-right font-medium">Cost</th>
-              <th className="pb-1.5 text-right font-medium">Tokens</th>
-              <th className="pb-1.5 text-right font-medium">Calls</th>
+              <th scope="col" className="pb-1.5 text-left font-medium">Model</th>
+              <th scope="col" className="pb-1.5 text-right font-medium">Cost</th>
+              <th scope="col" className="pb-1.5 text-right font-medium">Tokens</th>
+              <th scope="col" className="pb-1.5 text-right font-medium">Calls</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
@@ -339,6 +374,7 @@ function ModelChart({ data }: { data: SpendByModel }) {
 }
 
 function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetric }) {
+  const compact = useCompactChart()
   if (data.items.length === 0) return <EmptyState label="No model data" />
   const bars = data.items.map(m => ({
     name: m.model,
@@ -350,12 +386,24 @@ function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetr
     color: modelColor(m.model),
   }))
   const metricLabel = metric === 'cost' ? 'Cost' : metric === 'tokens' ? 'Tokens' : 'Calls'
+  type Row = (typeof bars)[number]
   return (
+    <ChartFrame
+      label={`Model ranking by ${metricLabel.toLowerCase()}`}
+      summary={describeParts(`${metricLabel} by model`, bars.map((b) => ({ name: b.name, value: b[metric] })), metric === 'cost' ? fmtUsd : fmtCount)}
+      columns={[
+        { key: 'name', header: 'Model', value: (r: Row) => r.name },
+        { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+        { key: 'tokens', header: 'Tokens', numeric: true, value: (r: Row) => fmtCount(r.tokens) },
+        { key: 'calls', header: 'Calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+      ]}
+      rows={bars}
+    >
     <ResponsiveContainer width="100%" height={Math.max(160, bars.length * 32)}>
       <BarChart data={bars} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
         <XAxis type="number" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={120} />
+        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={compact ? 84 : 120} tickFormatter={(v: string) => shortLabel(v, compact ? 12 : 20)} />
         <Tooltip
           contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown) => [metric === 'cost' ? fmt$(Number(v)) : Number(v).toLocaleString(), metricLabel]}
@@ -365,21 +413,35 @@ function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetr
         </Bar>
       </BarChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }
 
 function FeatureChart({ data, metric }: { data: SpendByFeature; metric: FeatureMetric }) {
+  const compact = useCompactChart()
   if (data.items.length === 0) return <EmptyState label="No feature data" />
   const bars = data.items
     .filter(f => f.feature_tag)
     .map(f => ({ name: f.feature_tag!, cost: parseFloat(f.cost_usd), runs: f.run_count, calls: f.call_count }))
   const metricLabel = metric === 'cost' ? 'Cost' : metric === 'runs' ? 'Runs' : 'Calls'
+  type Row = (typeof bars)[number]
   return (
+    <ChartFrame
+      label={`Feature tags by ${metricLabel.toLowerCase()}`}
+      summary={describeParts(`${metricLabel} by feature tag`, bars.map((b) => ({ name: b.name, value: b[metric] })), metric === 'cost' ? fmtUsd : fmtCount)}
+      columns={[
+        { key: 'name', header: 'Feature tag', value: (r: Row) => r.name },
+        { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+        { key: 'runs', header: 'Runs', numeric: true, value: (r: Row) => fmtCount(r.runs) },
+        { key: 'calls', header: 'Calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+      ]}
+      rows={bars}
+    >
     <ResponsiveContainer width="100%" height={Math.max(160, bars.length * 28)}>
       <BarChart data={bars} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
         <XAxis type="number" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => metric === 'cost' ? `$${v}` : fmtTokens(Number(v))} />
-        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={120} />
+        <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={compact ? 84 : 120} tickFormatter={(v: string) => shortLabel(v, compact ? 12 : 20)} />
         <Tooltip
           contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
           formatter={(v: unknown) => [metric === 'cost' ? fmt$(Number(v)) : Number(v).toLocaleString(), metricLabel]}
@@ -387,6 +449,7 @@ function FeatureChart({ data, metric }: { data: SpendByFeature; metric: FeatureM
         <Bar dataKey={metric} fill={PALETTE.violet600} radius={[0, 6, 6, 0]} />
       </BarChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }
 
@@ -402,6 +465,9 @@ function LiveActivityBar({ runs }: { runs: RunListItem[] }) {
 
   return (
     <div>
+      <p className="sr-only">
+        {sorted.length} most recent runs, oldest first. {sorted.filter(r => r.status === 'failed' || r.status === 'cancelled').length} failed or cancelled. Each bar links to its run.
+      </p>
       <div className="flex h-36 items-end gap-[3px] rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-slate-700 dark:bg-slate-950/50">
         {sorted.map(run => {
           const tokenCount = (run.total_input_tokens ?? 0) + (run.total_output_tokens ?? 0)
@@ -412,11 +478,13 @@ function LiveActivityBar({ runs }: { runs: RunListItem[] }) {
               key={run.id}
               href={`/runs/${run.id}`}
               title={`${run.primary_model ?? 'Unknown'} / ${run.feature_tag ?? 'untagged'} / ${run.status}`}
+              aria-label={`Run ${run.status}: ${run.primary_model ?? 'unknown model'}, ${run.feature_tag ?? 'untagged'}, ${fmtTokens(tokenCount)} tokens`}
               className="min-w-[4px] flex-1 rounded-t-sm transition hover:opacity-70"
               style={{
                 height,
+                // Failures are striped as well as red so they don't rely on colour alone (WCAG 1.4.1).
                 background: failed
-                  ? `linear-gradient(180deg, ${PALETTE.red500}, ${PALETTE.red500}99)`
+                  ? `repeating-linear-gradient(135deg, ${PALETTE.red500} 0 3px, ${PALETTE.white} 3px 5px)`
                   : `linear-gradient(180deg, ${modelColor(run.primary_model)}, ${modelColor(run.primary_model)}88)`,
               }}
             />
@@ -431,8 +499,8 @@ function LiveActivityBar({ runs }: { runs: RunListItem[] }) {
           </span>
         ))}
         <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:bg-red-950/30 dark:text-red-400">
-          <span className="h-2 w-2 rounded-full bg-red-500" />
-          Failed
+          <span className="h-2 w-2 rounded-full" style={{ background: `repeating-linear-gradient(135deg, ${PALETTE.red500} 0 2px, ${PALETTE.white} 2px 3px)` }} />
+          Failed (striped)
         </span>
       </div>
     </div>
@@ -457,10 +525,20 @@ function StatusDonut({ runs }: { runs: RunListItem[] }) {
   const successRate = total > 0 ? Math.round((succeeded / total) * 100) : 0
 
   return (
+    <ChartFrame
+      label="Run health"
+      summary={`${total} runs: ${pie.map((s) => `${s.value} ${s.name.toLowerCase()}`).join(', ')}. Success rate ${successRate}%.`}
+      columns={[
+        { key: 'name', header: 'Status', value: (r: (typeof pie)[number]) => r.name },
+        { key: 'value', header: 'Runs', numeric: true, value: (r: (typeof pie)[number]) => fmtCount(r.value) },
+        { key: 'share', header: 'Share', numeric: true, value: (r: (typeof pie)[number]) => `${((r.value / total) * 100).toFixed(1)}%` },
+      ]}
+      rows={pie}
+    >
     <div className="flex flex-col items-center gap-3">
       <div className="relative">
         <ResponsiveContainer width={180} height={180}>
-          <PieChart>
+          <PieChart accessibilityLayer={false}>
             <Pie data={pie} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={75} paddingAngle={2} stroke="none">
               {pie.map((entry, i) => <Cell key={i} fill={entry.color} />)}
             </Pie>
@@ -483,6 +561,7 @@ function StatusDonut({ runs }: { runs: RunListItem[] }) {
         ))}
       </div>
     </div>
+    </ChartFrame>
   )
 }
 
@@ -509,6 +588,15 @@ function LatencyDistribution({ runs }: { runs: RunListItem[] }) {
   const p99 = durations.sort((a, b) => a - b)[Math.floor(durations.length * 0.99)]
 
   return (
+    <ChartFrame
+      label="Response time distribution"
+      summary={`${durations.length} runs with a duration. P50 ${fmtDuration(p50)}, P95 ${fmtDuration(p95)}, P99 ${fmtDuration(p99)}. ${data.map((d) => `${d.name}: ${d.count}`).join(', ')}.`}
+      columns={[
+        { key: 'name', header: 'Duration', value: (r: (typeof data)[number]) => r.name },
+        { key: 'count', header: 'Runs', numeric: true, value: (r: (typeof data)[number]) => fmtCount(r.count) },
+      ]}
+      rows={data}
+    >
     <div className="space-y-3">
       <ResponsiveContainer width="100%" height={160}>
         <BarChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
@@ -527,6 +615,7 @@ function LatencyDistribution({ runs }: { runs: RunListItem[] }) {
         <span className="text-slate-400">P99: <span className="font-bold text-red-600 dark:text-red-400">{fmtDuration(p99)}</span></span>
       </div>
     </div>
+    </ChartFrame>
   )
 }
 
@@ -553,15 +642,32 @@ function ActivityHeatmap({ runs }: { runs: RunListItem[] }) {
     return 'rgba(34,197,94,1)'
   }
 
+  const total = grid.flat().reduce((a, b) => a + b, 0)
+  let busiest = { d: 0, h: 0 }
+  grid.forEach((row, di) => row.forEach((v, h) => { if (v > grid[busiest.d][busiest.h]) busiest = { d: di, h } }))
+  const dayTotals = grid.map(row => row.reduce((a, b) => a + b, 0))
+  const busiestDay = dayTotals.indexOf(Math.max(...dayTotals))
+  const heatRows = days.map((d, di) => ({ day: d, counts: grid[di], total: dayTotals[di] }))
+  const legendStops = [0, 0.25, 0.5, 0.75, 1]
   return (
+    <ChartFrame
+      label="Runs by day of week and hour"
+      summary={`${total} runs by day of week and hour (local time). Busiest slot: ${days[busiest.d]} ${busiest.h}:00 with ${grid[busiest.d][busiest.h]} runs. Busiest day: ${days[busiestDay]} with ${dayTotals[busiestDay]} runs.`}
+      columns={[
+        { key: 'day', header: 'Day', value: (r: (typeof heatRows)[number]) => r.day },
+        ...hours.map(h => ({ key: `h${h}`, header: `${h.toString().padStart(2, '0')}:00`, numeric: true, value: (r: (typeof heatRows)[number]) => r.counts[h] })),
+        { key: 'total', header: 'Total', numeric: true, value: (r: (typeof heatRows)[number]) => r.total },
+      ]}
+      rows={heatRows}
+    >
     <div className="space-y-1.5">
       <div className="flex items-start gap-1">
-        <div className="flex w-8 shrink-0 flex-col gap-[3px] pt-5">
+        <div className="flex w-8 shrink-0 flex-col gap-[3px] pt-5" aria-hidden>
           {days.map(d => <div key={d} className="flex h-[18px] items-center text-[9px] text-slate-400">{d}</div>)}
         </div>
         {/* Focusable so keyboard users can scroll it (axe scrollable-region-focusable). */}
-        <div role="region" aria-label="Spend by day and hour (scrollable)" tabIndex={0} className="flex-1 overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-          <div className="flex gap-[2px]">
+        <div role="region" aria-label="Runs by day and hour heatmap; use View as table for the counts (scrollable)" tabIndex={0} className="flex-1 overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+          <div className="flex gap-[2px]" aria-hidden>
             {hours.map(h => (
               <div key={h} className="flex flex-col items-center gap-[3px]">
                 <span className="text-[8px] text-slate-400">{h.toString().padStart(2, '0')}</span>
@@ -578,14 +684,18 @@ function ActivityHeatmap({ runs }: { runs: RunListItem[] }) {
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-end gap-1.5 text-[9px] text-slate-400">
-        <span>Less</span>
-        {[0, 0.25, 0.5, 0.75, 1].map((t, i) => (
-          <div key={i} className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: cellColor(t * max) }} />
+      {/* Legend with numbers, so intensity can be read without comparing colours (WCAG 1.4.1). */}
+      <div className="flex items-center justify-end gap-1.5 text-[9px] text-slate-500 dark:text-slate-400" aria-hidden>
+        <span>Runs:</span>
+        {legendStops.map((t, i) => (
+          <span key={i} className="inline-flex items-center gap-0.5">
+            <span className="h-3 w-3 rounded-[2px]" style={{ backgroundColor: cellColor(t * max) }} />
+            {i === 0 ? '0' : `≤${Math.ceil(t * max)}`}
+          </span>
         ))}
-        <span>More</span>
       </div>
     </div>
+    </ChartFrame>
   )
 }
 
@@ -620,7 +730,17 @@ function ModelRadar({ data, runs }: { data: SpendByModel; runs: RunListItem[] })
     })) },
   ]
 
+  type Row = (typeof radarData)[number]
   return (
+    <ChartFrame
+      label="Model fingerprint"
+      summary={`Relative scores (0-100, 100 = highest among the top ${top.length} models) for cost, tokens, calls, input, output and speed. ${top.map(m => `${m.model}: cost ${(radarData[0] as Record<string, number | string>)[m.model]}, speed ${(radarData[5] as Record<string, number | string>)[m.model]}`).join('; ')}.`}
+      columns={[
+        { key: 'axis', header: 'Dimension', value: (r: Row) => r.axis },
+        ...top.map(m => ({ key: m.model, header: m.model, numeric: true, value: (r: Row) => String((r as Record<string, number | string>)[m.model] ?? '') })),
+      ]}
+      rows={radarData}
+    >
     <div className="space-y-2">
       <ResponsiveContainer width="100%" height={280}>
         <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
@@ -642,6 +762,7 @@ function ModelRadar({ data, runs }: { data: SpendByModel; runs: RunListItem[] })
         ))}
       </div>
     </div>
+    </ChartFrame>
   )
 }
 
@@ -722,8 +843,20 @@ function SankeyChart({ modelData, featureData, runs }: { modelData: SpendByModel
     return { d: `M${x0},${y0} C${(x0 + x1) / 2},${y0} ${(x0 + x1) / 2},${y1} ${x1},${y1} L${x1},${y1 + rh} C${(x0 + x1) / 2},${y1 + rh} ${(x0 + x1) / 2},${y0 + lh} ${x0},${y0 + lh} Z`, color: modelColor(f.from), value: f.value, from: f.from, to: f.to }
   })
 
+  type FlowRow = (typeof paths)[number]
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: 320 }}>
+    <ChartFrame
+      label="Cost attribution flow from models to feature tags"
+      summary={`${flows.length} model-to-feature flows across ${modelNames.length} models and ${featureNames.length} feature tags. Largest: ${[...flows].sort((a, b) => b.value - a.value).slice(0, 3).map(f => `${f.from} to ${f.to} ${fmt$(f.value)}`).join(', ') || 'none'}.`}
+      columns={[
+        { key: 'from', header: 'Model', value: (r: FlowRow) => r.from },
+        { key: 'to', header: 'Feature tag', value: (r: FlowRow) => r.to },
+        { key: 'value', header: 'Cost', numeric: true, value: (r: FlowRow) => fmt$(r.value) },
+      ]}
+      rows={[...paths].sort((a, b) => b.value - a.value)}
+    >
+    <ScrollRegion label="Cost attribution flow">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" style={{ maxHeight: 320 }} aria-hidden>
       {paths.map((p, i) => (
         <path key={i} d={p.d} fill={p.color} fillOpacity={0.25} stroke={p.color} strokeWidth={0.5} strokeOpacity={0.4}>
           <title>{p.from} → {p.to}: {fmt$(p.value)}</title>
@@ -742,6 +875,8 @@ function SankeyChart({ modelData, featureData, runs }: { modelData: SpendByModel
         </g>
       ))}
     </svg>
+    </ScrollRegion>
+    </ChartFrame>
   )
 }
 
@@ -787,8 +922,22 @@ function ParallelCoordinates({ data, runs }: { data: SpendByModel; runs: RunList
     return fmtTokens(val)
   }
 
+  const pcRows = top.map((m, mi) => ({ model: m.model, values: rawValues[mi] }))
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: 260 }}>
+    <ChartFrame
+      label="Model comparison across cost, tokens, calls and latency"
+      summary={`${top.length} models compared. ${axes.map((a, ai) => {
+        const best = pcRows.reduce((x, y) => (y.values[ai] > x.values[ai] ? y : x))
+        return `Highest ${a.toLowerCase()}: ${best.model} (${formatAxis(ai, best.values[ai])})`
+      }).join('; ')}.`}
+      columns={[
+        { key: 'model', header: 'Model', value: (r: (typeof pcRows)[number]) => r.model },
+        ...axes.map((a, ai) => ({ key: a, header: a, numeric: true, value: (r: (typeof pcRows)[number]) => formatAxis(ai, r.values[ai]) })),
+      ]}
+      rows={pcRows}
+    >
+    <ScrollRegion label="Model comparison">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" style={{ maxHeight: 260 }} aria-hidden>
       {axes.map((label, ai) => {
         const x = padX + ai * axisSpacing
         return (
@@ -822,6 +971,8 @@ function ParallelCoordinates({ data, runs }: { data: SpendByModel; runs: RunList
         }),
       )}
     </svg>
+    </ScrollRegion>
+    </ChartFrame>
   )
 }
 
@@ -860,9 +1011,25 @@ function RidgePlot({ runs }: { runs: RunListItem[] }) {
   const W = 700, rowH = 50, padX = 100, padTop = 10
   const H = padTop + models.length * rowH + 20
 
+  const pct = (d: number[], q: number) => { const s = [...d].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * q))] }
+  const ridgeRows = models.map(([model, d]) => ({ model, runs: d.length, p50: pct(d, 0.5), p95: pct(d, 0.95), max: Math.max(...d) }))
+  type RidgeRow = (typeof ridgeRows)[number]
   return (
+    <ChartFrame
+      label="Latency profile by model"
+      summary={`Latency distribution for ${models.length} models, 0 to ${fmtDuration(globalMax)}. ${ridgeRows.map(r => `${r.model}: median ${fmtDuration(r.p50)}, P95 ${fmtDuration(r.p95)}`).join('; ')}.`}
+      columns={[
+        { key: 'model', header: 'Model', value: (r: RidgeRow) => r.model },
+        { key: 'runs', header: 'Runs', numeric: true, value: (r: RidgeRow) => fmtCount(r.runs) },
+        { key: 'p50', header: 'P50', numeric: true, value: (r: RidgeRow) => fmtDuration(r.p50) },
+        { key: 'p95', header: 'P95', numeric: true, value: (r: RidgeRow) => fmtDuration(r.p95) },
+        { key: 'max', header: 'Max', numeric: true, value: (r: RidgeRow) => fmtDuration(r.max) },
+      ]}
+      rows={ridgeRows}
+    >
     <div className="space-y-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: Math.max(200, H) }}>
+      <ScrollRegion label="Latency profile">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[560px]" style={{ maxHeight: Math.max(200, H) }} aria-hidden>
         {models.map(([model, durations], mi) => {
           const density = buildDensity(durations)
           const baseY = padTop + mi * rowH + rowH
@@ -889,7 +1056,8 @@ function RidgePlot({ runs }: { runs: RunListItem[] }) {
           )
         })}
       </svg>
-      <div className="flex flex-wrap justify-center gap-1.5">
+      </ScrollRegion>
+      <div className="flex flex-wrap justify-center gap-1.5" aria-hidden>
         {models.map(([model]) => (
           <span key={model} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: modelColor(model) }} />
@@ -898,6 +1066,7 @@ function RidgePlot({ runs }: { runs: RunListItem[] }) {
         ))}
       </div>
     </div>
+    </ChartFrame>
   )
 }
 

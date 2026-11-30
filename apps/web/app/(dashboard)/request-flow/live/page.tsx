@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { getRun, getRunGovernanceContext } from '@/lib/api'
 import { useRunStream } from '@/components/observe/useRunStream'
+import { LiveAnnouncer, useNewItemsMessage } from '@/components/ui/live'
 import { num } from '@/lib/utils'
 import type {
   RunListItem, RunDetailResponse, RunGovernanceContextResponse,
@@ -66,15 +67,17 @@ function MiniPipeline({ run }: { run: RunListItem }) {
   const reached = stageForRun(run)
   const failed = run.status === 'failed'
   const running = run.status === 'running'
+  const reachedLabel = stages[Math.max(0, Math.min(reached, stages.length - 1))]?.label ?? ''
   return (
     <div className="flex items-center gap-0.5">
+      <span className="sr-only">Reached {reachedLabel}{failed ? ' (failed there)' : running ? ' (in progress)' : ''}.</span>
       {stages.map((stage, i) => {
         const Icon = stage.icon
         const isActive = i <= reached
         const isFail = failed && i === reached
         const isRunning = running && i === reached
         return (
-          <div key={stage.id} className="flex items-center gap-0.5">
+          <div key={stage.id} className="flex items-center gap-0.5" aria-hidden>
             {i > 0 && (
               <div className={`w-3 h-px ${isActive ? 'bg-slate-500' : 'bg-slate-800'}`} />
             )}
@@ -444,6 +447,7 @@ export default function LivePipelinePage() {
   // Live over SSE: no COUNT polling; the stream closes while the tab is hidden (O-07).
   const { runs, state: streamState, error: streamError, lastEvent: lastUpdated } = useRunStream(apiKey, {}, paused)
   const loading = streamState === 'connecting' && runs.length === 0
+  const newRunsMessage = useNewItemsMessage(runs.map(r => r.id), ['run', 'runs'], paused)
   const streamLabel =
     streamState === 'live' ? 'Live (server-sent events)'
       : streamState === 'paused' ? 'Paused'
@@ -495,9 +499,11 @@ export default function LivePipelinePage() {
                 : 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
               }`}
           >
-            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            {paused ? <Play className="h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
             {paused ? 'Resume' : 'Pause'}
+            <span className="sr-only"> live updates</span>
           </button>
+          <LiveAnnouncer message={newRunsMessage} />
           {streamError && (
             <span role="alert" className="text-xs text-rose-300">Stream error: {streamError}</span>
           )}
@@ -604,6 +610,7 @@ export default function LivePipelinePage() {
                 <div key={run.id}>
                   <button
                     onClick={() => setExpandedId(expanded ? null : run.id)}
+                    aria-expanded={expanded}
                     className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-800/40 transition"
                   >
                     <StatusIcon status={run.status} />

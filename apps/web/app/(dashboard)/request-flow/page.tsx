@@ -20,6 +20,7 @@ interface PageProps {
     scope?: string
     density?: string
     top?: string
+    zoom?: string
     collapse?: string
     access_group_id?: string
     tag?: string
@@ -83,6 +84,8 @@ export default async function RequestFlowPage({ searchParams }: PageProps) {
   const metric = parseMetric(searchParams.metric)
   const density = parseDensity(searchParams.density)
   const topN = parseTopN(searchParams.top)
+  const zoomParsed = Number.parseFloat(searchParams.zoom ?? '')
+  const zoom = Number.isFinite(zoomParsed) ? zoomParsed : 1
   const collapseSmall = searchParams.collapse !== '0'
   const accessGroupId = searchParams.access_group_id
   const govTag = searchParams.tag
@@ -196,6 +199,7 @@ export default async function RequestFlowPage({ searchParams }: PageProps) {
             metric={metric}
             density={density}
             topN={topN}
+            zoom={zoom}
             collapseSmall={collapseSmall}
             accessGroupId={accessGroupId}
           />

@@ -16,6 +16,8 @@ import { getDashboardWindow } from '@/components/dashboard/DashboardScopeBar'
 import type { ModelScorecard, ModelScoreTrend } from '@/types/api'
 import { num } from '@/lib/utils'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame } from '@/components/ui/chart-frame'
+import { describeMultiSeries, fmtPct as fmtPctN } from '@/lib/chart-summary'
 
 type SortKey = keyof ModelScorecard
 type SortDir = 'asc' | 'desc'
@@ -238,6 +240,19 @@ export default function ScorecardsView() {
                               ) : chartData.length === 0 ? (
                                 <p className="py-6 text-xs text-slate-400 text-center">No trend data for this range.</p>
                               ) : (
+                                <ChartFrame
+                                  label={`Score trends for ${row.model}`}
+                                  summary={describeMultiSeries(`Quality and error rate for ${row.model}`, chartData, (r) => r.date, [
+                                    { name: 'Quality', value: (r) => r.quality },
+                                    { name: 'Error rate', value: (r) => r.errorRate },
+                                  ], (v) => v.toFixed(2), 'average')}
+                                  columns={[
+                                    { key: 'date', header: 'Date', value: (r: (typeof chartData)[number]) => r.date },
+                                    { key: 'quality', header: 'Quality', numeric: true, value: (r: (typeof chartData)[number]) => (r.quality != null ? r.quality.toFixed(2) : '—') },
+                                    { key: 'errorRate', header: 'Error rate', numeric: true, value: (r: (typeof chartData)[number]) => fmtPctN(r.errorRate) },
+                                  ]}
+                                  rows={chartData}
+                                >
                                 <div className="h-48 w-full">
                                   <ResponsiveContainer width="100%" height="100%">
                                     <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
@@ -251,6 +266,7 @@ export default function ScorecardsView() {
                                     </LineChart>
                                   </ResponsiveContainer>
                                 </div>
+                                </ChartFrame>
                               )}
                             </div>
                           </td>

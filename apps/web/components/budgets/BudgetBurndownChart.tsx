@@ -15,6 +15,7 @@ import { getBudgetBurndown } from '@/lib/api'
 import type { BudgetBurndown } from '@/types/api'
 import { AsyncCard } from '@/components/ui/async-card'
 import { CHART_SERIES, CHART_UI, STATUS_HEX } from '@/lib/tokens'
+import { ChartFrame } from '@/components/ui/chart-frame'
 
 function fmtMoney(v: number) {
   return `$${v.toFixed(v < 1 ? 4 : 2)}`
@@ -100,7 +101,17 @@ export default function BudgetBurndownChart({ apiKey, budgetId }: { apiKey: stri
               </dd>
             </div>
           </dl>
-          <div className="h-56" role="img" aria-label={`Budget burn-down chart. ${breachText}`}>
+          <ChartFrame
+            label="Budget burn-down"
+            summary={`Cumulative spend ${rows[0]?.label ?? ''} to ${rows[rows.length - 1]?.label ?? ''} against a limit of ${fmtMoney(limit)}; spent ${fmtMoney(Number(data.current_spend_usd))} so far. ${breachText}`}
+            columns={[
+              { key: 'label', header: hourly ? 'Hour' : 'Day', value: (r: (typeof rows)[number]) => r.label },
+              { key: 'actual', header: 'Spent (cumulative)', numeric: true, value: (r: (typeof rows)[number]) => (r.actual != null ? fmtMoney(r.actual) : '—') },
+              { key: 'forecast', header: 'Forecast (cumulative)', numeric: true, value: (r: (typeof rows)[number]) => (r.forecast != null ? fmtMoney(r.forecast) : '—') },
+            ]}
+            rows={rows}
+          >
+          <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={rows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke={CHART_UI.grid} strokeDasharray="3 3" />
@@ -118,6 +129,7 @@ export default function BudgetBurndownChart({ apiKey, budgetId }: { apiKey: stri
               </LineChart>
             </ResponsiveContainer>
           </div>
+          </ChartFrame>
         </div>
       )}
     </AsyncCard>
