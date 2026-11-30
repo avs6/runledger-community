@@ -10,7 +10,7 @@
   5. The daily cost ledger: generate a hash-chained snapshot and verify it.
   6. Reopen and delete the example period (a real close would stay closed).
 
-Docs: docs/finops/billing.mdx, docs/finops/ledger.mdx · Dashboard: /finops/billing
+Docs: docs/finops/billing.mdx, docs/finops/ledger.mdx · Dashboard: FinOps › Billing
 """
 
 from __future__ import annotations

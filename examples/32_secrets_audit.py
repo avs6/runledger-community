@@ -6,10 +6,12 @@
   3. The secret inventory: age, last rotation, which encryption key protects it.
   4. Rotate the secret and read its own audit timeline.
   5. Verify the workspace's audit hash chain (every event links to the previous one),
-     and export the log for an auditor.
+     and export the log.
+  6. The governance audit pack: model usage, policy enforcements, approvals, capture
+     policies and budget alerts for a period, in one document for an auditor.
 
 Docs: docs/governance/security-controls.mdx, docs/governance/audit-log.mdx
-Dashboard: /governance/audit, Admin › Security
+Dashboard: Audit Log (/audit), Audit Pack (/governance-pack), Governance › Security
 """
 
 from __future__ import annotations
@@ -62,6 +64,10 @@ def main() -> None:
     export = s.get("/audit/events/export", params={"format": "csv"})
     expect(export, 200)
     print(f"  export: {len(export.content)} bytes ({export.headers.get('content-type')})")
+
+    step("6. Governance audit pack for an auditor")
+    pack = expect(s.get("/governance/audit-pack"))
+    print(f"  {pack['period_from'][:10]} .. {pack['period_to'][:10]}: {len(pack['policy_enforcements'])} policy enforcement(s), {len(pack['approvals'])} approval(s), {len(pack['data_capture_policies'])} capture polic(ies)")
 
 
 if __name__ == "__main__":

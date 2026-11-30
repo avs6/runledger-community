@@ -11,7 +11,7 @@
   4. Email delivery status (SMTP configured or not; reports and alerts use it).
 
 Docs: docs/administration/system-status.mdx, docs/backup-restore.md,
-      docs/administration/email-delivery.md · Dashboard: Admin › System status
+      docs/administration/email-delivery.md · Dashboard: Admin › System Status
 """
 
 from __future__ import annotations

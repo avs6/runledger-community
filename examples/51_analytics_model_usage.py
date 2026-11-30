@@ -8,7 +8,7 @@
   5. The same views scoped to one API key or access group (?api_key_id=, ?access_group_id=).
 
 Docs: docs/observability/analytics.mdx, docs/observability/model-usage.mdx,
-      docs/observability/users.mdx · Dashboard: /, /model-usage, /users
+      docs/observability/users.mdx · Dashboard: Overview (/analytics), Model Usage (/model-usage), End Users (/analytics/users)
 """
 
 from __future__ import annotations

@@ -13,7 +13,7 @@ Ollama or the mock provider; see RUNLEDGER_EXAMPLE_PROVIDER). Part B calls the p
 named by OPENAI_BASE_URL / OPENAI_API_KEY (any OpenAI-compatible server, including a
 local Ollama at http://localhost:11434/v1). Part B is skipped when OPENAI_API_KEY is unset.
 
-Docs: docs/instrumentation/python-sdk.mdx, docs/gateway/overview.mdx · Dashboard: /runs, /sessions
+Docs: docs/instrumentation/python-sdk.mdx, docs/gateway/overview.mdx · Dashboard: Runs (/runs, Sessions tab)
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ def main() -> None:
     check(session, f"session {session_id} was not recorded")
     turns = session.get("runs") or session.get("items") or []
     print(f"session {session_id} recorded ({len(turns) or 'see dashboard'} run(s); both turns share the context's run)")
-    print(f"open it: {dashboard('/sessions')}")
+    print(f"open it: {dashboard('/runs?tab=sessions')}")
 
 
 if __name__ == "__main__":

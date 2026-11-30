@@ -28,7 +28,7 @@ Docs: docs/optimization.mdx, docs/optimization/intelligent-routing.mdx,
       docs/optimization/context-compiler.mdx, docs/optimization/prompt-compression.mdx,
       docs/optimization/tool-filtering.mdx, docs/optimization/cognitive-layer.mdx,
       docs/optimization/flywheel.mdx, docs/observability/optimization-simulator.mdx
-Dashboard: /optimization
+Dashboard: Optimization (/optimization-opportunities: Opportunities, Simulator), /gateway (routes)
 """
 
 from __future__ import annotations

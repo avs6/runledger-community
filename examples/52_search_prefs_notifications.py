@@ -13,7 +13,7 @@ and the first-run checklist (all per signed-in user).
   6. Bulk actions are reversible: archive two workflows, then undo (restore).
 
 Docs: docs/observability/power-user.mdx, docs/governance/notification-centre.mdx,
-      docs/observability/onboarding.mdx · Dashboard: ⌘K, the bell, /welcome
+      docs/observability/onboarding.mdx · Dashboard: ⌘K search, the notification bell, Admin › Onboarding
 """
 
 from __future__ import annotations

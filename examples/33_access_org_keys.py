@@ -17,7 +17,7 @@
 
 Docs: docs/administration/organizations.mdx, docs/administration/users.mdx,
       docs/administration/authentication.mdx, docs/administration/access-groups.mdx,
-      docs/administration/api-keys.mdx · Dashboard: Admin › Organization, Settings › API Keys
+      docs/administration/api-keys.mdx · Dashboard: Admin › Organization / Users / Access Groups, API Keys (/api-keys)
 """
 
 from __future__ import annotations

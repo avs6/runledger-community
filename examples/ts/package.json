@@ -1,0 +1,21 @@
+{
+  "name": "runledger-examples-ts",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript examples for RunLedger. They import the SDK from ../../packages/ts-sdk/src so they always match this checkout.",
+  "scripts": {
+    "openai": "tsx 01_openai.ts",
+    "streaming": "tsx 02_streaming.ts",
+    "workflow": "tsx 03_workflow.ts"
+  },
+  "dependencies": {
+    "openai": "^4.77.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.19.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

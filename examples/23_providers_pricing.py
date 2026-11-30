@@ -14,7 +14,7 @@ Prices for calls that were already recorded can be recomputed with
 POST /providers/reprice {"provider": ..., "model": ...}.
 
 Docs: docs/finops/pricing.mdx, docs/gateway/providers.mdx, docs/administration/ai-hub.mdx
-Dashboard: /gateway (Providers & Pricing, Models)
+Dashboard: /gateway?tab=providers, /gateway?tab=catalog
 """
 
 from __future__ import annotations

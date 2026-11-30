@@ -16,7 +16,7 @@
   6. Score summary and regressions for the workspace.
 
 Docs: docs/governance/evaluations.mdx, docs/observability/replay-lab.mdx
-Dashboard: /evaluations, /replay
+Dashboard: Evaluation (/evaluation: Scores, Experiments, Datasets, Evaluators)
 """
 
 from __future__ import annotations

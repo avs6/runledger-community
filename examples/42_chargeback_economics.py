@@ -11,7 +11,7 @@
   5. Roll-ups: budget roll-up for the workspace and the organization's finance summary.
 
 Docs: docs/finops/chargeback.mdx, docs/finops/attribution.mdx, docs/observability/economics.mdx
-Dashboard: /finops/chargeback, /finops/economics
+Dashboard: FinOps › Chargeback, Economics (/analytics/economics)
 """
 
 from __future__ import annotations

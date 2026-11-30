@@ -14,7 +14,7 @@
 
 Docs: docs/observability/runs.mdx, docs/observability/request-explorer.mdx,
       docs/observability/sessions.mdx, docs/observability/request-flow.mdx,
-      docs/observability/runbooks.mdx · Dashboard: /runs, /sessions
+      docs/observability/runbooks.mdx · Dashboard: Runs (/runs: Runs, Sessions, Requests), Request Flow (/request-flow), Runbooks (/runbooks)
 """
 
 from __future__ import annotations

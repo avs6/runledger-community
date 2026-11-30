@@ -13,7 +13,7 @@
   5. The audit trail those changes left.
 
 Docs: docs/gateway/administration.mdx, docs/gateway/runtime-controls.mdx,
-      docs/governance/audit-log.mdx · Dashboard: /gateway
+      docs/governance/audit-log.mdx · Dashboard: /gateway (Routes, Advanced), Audit Log (/audit)
 """
 
 from __future__ import annotations

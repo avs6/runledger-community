@@ -16,7 +16,7 @@ Data capture (how much prompt/response payload is stored):
   7. Check what PII redaction would remove from a text.
 
 Docs: docs/governance/security-controls.mdx, docs/governance/data-capture-studio.mdx
-Dashboard: /governance/guardrails, /governance/data-capture
+Dashboard: Guardrails (/guardrails), Governance › Data Capture
 """
 
 from __future__ import annotations

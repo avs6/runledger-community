@@ -17,7 +17,7 @@ The RunLedger MCP server for Claude Desktop / Claude Code (list_runs, check_budg
 is set up with `runledger mcp-bridge`; see docs/integration-options-mcp.md.
 
 Docs: docs/governance/tool-governance.mdx, docs/administration/mcp-registry.mdx,
-      docs/agentic/agents.mdx · Dashboard: /governance/tools, /admin/mcp-registry
+      docs/agentic/agents.mdx · Dashboard: Tool Governance (/tool-registry), MCP Registry (/mcp-registry)
 """
 
 from __future__ import annotations

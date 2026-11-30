@@ -17,7 +17,7 @@
   6. The audit trail for that approval.
 
 Docs: docs/governance/tool-governance.mdx, docs/governance/approvals.mdx,
-      docs/governance/policy-dry-run.mdx · Dashboard: /governance/approvals
+      docs/governance/policy-dry-run.mdx · Dashboard: Tool Governance (/tool-registry), Governance › Approvals
 """
 
 from __future__ import annotations

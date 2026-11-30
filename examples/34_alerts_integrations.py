@@ -15,7 +15,7 @@
 
 Docs: docs/governance/alerts.mdx, docs/governance/notification-centre.mdx,
       docs/administration/plugins.mdx, docs/governance/retention.mdx,
-      docs/integrations/kafka-export.mdx · Dashboard: /governance/alerts, Settings › Integrations
+      docs/integrations/kafka-export.mdx · Dashboard: Governance › Alert Rules, Admin › Onboarding (connections)
 """
 
 from __future__ import annotations

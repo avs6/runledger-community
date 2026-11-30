@@ -13,8 +13,10 @@
      pattern (gpt-4* for one key). Listing filters by scope.
   6. Runaway hold: stop one session immediately, whatever its budgets say, then release
      it. GET /budgets/check is the pre-call check agents and the SDK use.
+  7. Tags: a cost-center tag and an auto-tagging rule that labels every support-*
+     workflow, so spend can be attributed (and charged back) by team.
 
-Docs: docs/finops/budgets.mdx, docs/gateway/runtime-controls.mdx · Dashboard: /finops/budgets
+Docs: docs/finops/budgets.mdx, docs/gateway/runtime-controls.mdx · Dashboard: FinOps › Budgets, Governance › Tags
 """
 
 from __future__ import annotations
@@ -122,6 +124,20 @@ def main() -> None:
     expect(s.post(f"/budgets/runaway-holds/{hold['id']}/release"))
     after = expect(agent.get("/budgets/check", params={"session_id": session_id}))
     print(f"  after release: allowed={after['allowed']}")
+
+    step("7. Tags: a taxonomy for attribution")
+    n = suffix()
+    tag = expect(s.post("/tags", json={"category": "cost_center", "key": "team", "value": f"support-{n}", "description": "Support org"}))
+    on_exit("delete tag", lambda: s.delete(f"/tags/{tag['id']}"))
+    rule = expect(
+        s.post(
+            "/tags/auto-rules",
+            json={"name": f"support workflows {n}", "match_type": "prefix", "match_field": "feature_tag", "match_pattern": "support-", "tag_key": "team", "tag_value": f"support-{n}"},
+        )
+    )
+    on_exit("delete auto-tag rule", lambda: s.delete(f"/tags/auto-rules/{rule['id']}"))
+    sim = expect(s.post("/tags/auto-rules/simulate", json={"fields": {"feature_tag": workflow}}))
+    print(f"  {workflow} would be tagged {sim['applied_tags']}; spend by tag shows up in chargeback (42)")
 
 
 if __name__ == "__main__":

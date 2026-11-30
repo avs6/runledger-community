@@ -14,7 +14,7 @@
   5. The rate-limit overview for the workspace.
 
 Docs: docs/gateway/caching.mdx, docs/optimization/semantic-cache.mdx,
-      docs/gateway/runtime-controls.mdx · Dashboard: /gateway
+      docs/gateway/runtime-controls.mdx · Dashboard: /gateway?tab=cache, /gateway?tab=rate-limits
 """
 
 from __future__ import annotations

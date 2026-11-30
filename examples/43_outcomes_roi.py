@@ -9,7 +9,7 @@
   4. Read the results: outcome summary, ROI per workflow (value vs cost), and how
      quality scores correlate with cost.
 
-Docs: docs/finops/outcomes.mdx · Dashboard: /finops/outcomes
+Docs: docs/finops/outcomes.mdx · Dashboard: Outcomes & ROI (/outcomes)
 """
 
 from __future__ import annotations
