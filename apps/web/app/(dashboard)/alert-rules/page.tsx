@@ -269,14 +269,14 @@ export default function AlertRulesPage() {
                     </span>
                   </td>
                   <td className="px-4 py-2">
-                    <button onClick={() => handleToggleAlert(rule)} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
+                    <button onClick={() => handleToggleAlert(rule)} aria-label={`${rule.is_active ? 'Active' : 'Paused'}: ${rule.name}, select to ${rule.is_active ? 'pause' : 'resume'}`} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
                       {rule.is_active ? 'Active' : 'Paused'}
                     </button>
                   </td>
                   <td className="px-4 py-2">
                     <div className="flex items-center gap-3">
-                      <button onClick={() => startEditing(rule)} className="text-xs text-blue-600 hover:underline">Edit</button>
-                      <button onClick={() => handleDeleteAlert(rule.id)} className="text-xs text-red-500 hover:underline">Delete</button>
+                      <button onClick={() => startEditing(rule)} aria-label={`Edit alert rule ${rule.name}`} className="text-xs text-blue-600 hover:underline">Edit</button>
+                      <button onClick={() => handleDeleteAlert(rule.id)} aria-label={`Delete alert rule ${rule.name}`} className="text-xs text-red-500 hover:underline">Delete</button>
                     </div>
                   </td>
                 </tr>

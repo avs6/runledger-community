@@ -391,7 +391,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="font-mono text-slate-900 dark:text-white">USD {a.amount_usd}</span>
-                    <button onClick={() => handleRemoveApplied(a.id)} className="text-xs text-rose-600 hover:underline">Remove</button>
+                    <button onClick={() => handleRemoveApplied(a.id)} aria-label={`Remove applied cost ${a.label}`} className="text-xs text-rose-600 hover:underline">Remove</button>
                   </span>
                 </div>
               ))}

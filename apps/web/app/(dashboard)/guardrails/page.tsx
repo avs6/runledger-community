@@ -751,7 +751,7 @@ export default function GuardrailsPage() {
                     </button>
                   </div>
                   <div className="mt-2 flex gap-1">
-                    <button onClick={() => openPartnerEdit(p)} className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-2.5 w-2.5" /> Edit</button>
+                    <button onClick={() => openPartnerEdit(p)} aria-label={`Edit partner guardrail ${p.name}`} className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"><Edit2 className="h-2.5 w-2.5" /> Edit</button>
                     <button onClick={() => handleHealthCheckPartner(p)} className="flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-800 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20"><Activity className="h-2.5 w-2.5" /> Health</button>
                     <button onClick={() => handleDeletePartner(p)} className="flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-[10px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/20"><Trash2 className="h-2.5 w-2.5" /> Del</button>
                   </div>

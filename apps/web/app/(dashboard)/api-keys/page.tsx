@@ -466,12 +466,12 @@ export default function ApiKeysPage() {
                         </>
                       ) : (
                         <>
-                          <button onClick={() => startEdit(key)} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
+                          <button onClick={() => startEdit(key)} aria-label={`Edit API key ${key.name ?? key.key_prefix}`} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
                             <Pencil className="h-3.5 w-3.5" />
                             Edit
                           </button>
-                          <button onClick={() => openObserveFootprint(key.id)} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
-                          <button onClick={() => handleRevoke(key.id)} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
+                          <button onClick={() => openObserveFootprint(key.id)} aria-label={`Observe footprint of API key ${key.name ?? key.key_prefix}`} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
+                          <button onClick={() => handleRevoke(key.id)} aria-label={`Revoke API key ${key.name ?? key.key_prefix}`} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
                         </>
                       )}
                     </div>
