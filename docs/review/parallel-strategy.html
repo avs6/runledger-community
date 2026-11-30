@@ -254,7 +254,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <tr><td>W2-B A11y (phase 2)</td><td>Every page's markup for a11y and responsiveness, <code>.eslintrc.a11y.json</code> → errors, contrast tokens, WCAG checklist and VPAT draft in <code>docs/</code>, secret "Replace" buttons on remaining pages</td><td>Behaviour and APIs</td></tr>
 </tbody></table></div>
 
-<h2 id="w3"><span class="tag w3">Wave 3</span> Audit &amp; clean-up <span class="sb pt">after Wave 2 merges</span></h2>
+<h2 id="w3"><span class="tag w3">Wave 3</span> Audit &amp; clean-up <span class="sb pt">audit done · clean-up started 2026-11-30</span></h2>
 <p>Goal: the main repo holds the product, its tests and its reference material, and nothing that exists only to stage a demo. Demo seeding goes away as a product feature, the demo scenarios move to their own repository, and examples and docs are brought in line with what RunLedger actually does after Waves 1 and 2. It starts after Wave 2 is merged, because Wave 2 streams are still adding verify scripts, examples and docs. It runs in two steps: a read-only <b>audit</b> (one agent), then <b>clean-up</b> streams that act on it (four in parallel).</p>
 
 <h3>Step 1 · Audit (one agent, read-only)</h3>
@@ -266,7 +266,19 @@ p.legend{font-size:13px;color:var(--mute)}
 <tr><td><code>docs/</code> (109 pages)</td><td>Check each page against current behaviour and the Wave 2 navigation: accurate, stale, duplicate, or demo-only; check <code>mint.json</code> nav covers every page; check the API reference against OpenAPI</td><td>Demo-only pages: <code>demo-runbook.md</code>, <code>demo-script.md</code>, <code>demo-asset-bundle.md</code>, <code>demo-visual-regression.md</code>; likely-stale: <code>deployment.md</code> vs <code>deployment/</code>, <code>product-data-alignment.md</code>, <code>optimization.mdx</code> vs <code>optimization/</code></td></tr>
 <tr><td>Repo hygiene</td><td>Leftovers from earlier work (moved here from the close-out wave, now Wave 6)</td><td><code>scratch/</code>, root <code>main.py</code>, <code>apps/api;C</code>, version drift, <code>TODO_ITEMS</code> (<span class="ids">tr-delivery, A-23, G-27, top</span>)</td></tr>
 </tbody></table></div>
-<p class="note"><b>Decisions for the owner before step 2</b> (the audit lists them with a recommendation): the name of the new demo repository (proposed <code>runledger-demo</code>) and whether it keeps the scripts' git history; where verification lives once <code>run_demo.py</code> is gone (proposed <code>tests/e2e/</code> run with pytest, so CI and AGENTS.md point at one place); whether the dev bootstrap account stays for local development and the smoke test (proposed: yes, development only, never in production).</p>
+<div class="status"><b>Audit done (2026-11-30): <code>docs/review/cleanup-audit.html</code>.</b> scripts/ 92 files: 18 to tests, 56 to the demo repo, 9 ops tools, 9 deleted; examples: 41 of 88 pass as written, 29 fail, 28 journeys proposed; docs: 50 of 115 pages stale, 7 duplicates, 4 demo-only, 7 missing from <code>mint.json</code>; three demo routes in the product (<code>/settings/demo-seed</code>, <code>demo-status</code>, <code>demo-reset</code>).
+<br><b>Decisions accepted by the owner (2026-11-30):</b>
+<ul style="margin:6px 0 0 18px">
+<li>Demo repository <code>runledger-demo</code>, history kept with <code>git filter-repo</code> (prepared locally; the owner creates and pushes the remote).</li>
+<li>Verification moves to a root <code>tests/e2e/</code> run by pytest (markers <code>live</code>/<code>inproc</code>), via <code>make verify</code> and two CI jobs; <code>run_demo.py</code> is retired.</li>
+<li>The development bootstrap admin stays, development only, renamed from "demo admin" everywhere.</li>
+<li>Examples that call internal sidecars are rewritten through the gateway (sidecar ports documented as internal); examples sign in with email and password for management calls and use the workspace key only for data-plane calls.</li>
+<li>The MCP stdio bridge ships as <code>runledger mcp-bridge</code> in the Python SDK CLI (<code>scripts/ops/mcp/</code> meanwhile).</li>
+<li>One product version for code, chart, appVersion and the status page, SemVer for the SDKs, and a CHANGELOG entry for Waves 0–3. Docker image tags (<code>v1beta1</code>) are left as they are in Wave 3, because existing deployments pull them.</li>
+<li>The Postman step and rule come out of AGENTS.md. <code>runledger-samples</code> doesn't exist, so its mention is dropped.</li>
+<li>The owner archives <code>TODO_ITEMS/</code> and deletes <code>apps/api;C</code> (neither is in git).</li>
+<li>The TypeScript SDK streaming bug is fixed in its own stream, before W3-C writes the streaming example.</li>
+</ul></div>
 
 <h3>Step 2 · Clean-up (four streams in parallel, cut from master after the audit)</h3>
 <div class="grid">
