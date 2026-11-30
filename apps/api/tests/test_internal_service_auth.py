@@ -1,6 +1,6 @@
 """Every optimization microservice refuses calls without the internal service token.
 
-Run with:  uv run --project apps/api pytest apps/test_internal_service_auth.py
+Part of the API suite: uv run pytest apps/api/tests/test_internal_service_auth.py
 
 Services whose heavy runtime dependencies (models, embedded DBs) are not installed
 locally are skipped; the middleware is identical in all of them.
@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-APPS = Path(__file__).parent
+APPS = Path(__file__).resolve().parents[2]  # apps/
 SERVICES = [
     "memory-svc",
     "kg-svc",

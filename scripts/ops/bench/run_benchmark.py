@@ -6,7 +6,7 @@ Drives a workload through the RunLedger gateway, optionally compares it to a dir
 provider endpoint, and prints a compact summary plus a JSON manifest.
 
 Example:
-    python scripts/bench/run_benchmark.py \
+    python scripts/ops/bench/run_benchmark.py \
         --base-url http://localhost:8210 \
         --api-key rl_... \
         --alias chat \

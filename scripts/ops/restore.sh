@@ -13,7 +13,7 @@
 #   DATABASE_URL=postgresql://user:pass@host:5432/runledger \
 #   MEMORY_DB_URL=postgresql://user:pass@host:5432/memory \
 #   QDRANT_URL=http://qdrant:6333 \
-#   ./scripts/restore.sh --control-plane --memory-db --qdrant \
+#   ./scripts/ops/restore.sh --control-plane --memory-db --qdrant \
 #       --kuzu-dir /data --skills-dir /data/skills [--timestamp 20260728T020000Z]
 #
 # With no --timestamp, the latest object under each prefix is used.

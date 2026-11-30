@@ -8,7 +8,7 @@ import sys
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Consume RunLedger events from the local Redpanda demo container."
+        description="Consume RunLedger events from the local Redpanda container (compose profile 'streaming')."
     )
     parser.add_argument("--topic", default="runledger.events")
     parser.add_argument("--container", default="runledger-redpanda")

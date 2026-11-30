@@ -8,6 +8,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **`runledger mcp-bridge`**: stdio ↔ streamable-HTTP bridge for IDEs and desktop agents
+  that only launch local MCP servers (replaces the repo's `scripts/mcp/mcp_stdio_bridge.py`).
+  Forwards notifications without replying, keeps the MCP session and reopens it once if
+  the server lost it, reports failures as JSON-RPC errors, `--host-header` for remote hosts.
 - **`@rl.workflow(name, agent=..., agent_id=...)`** decorator (sync and async): each call
   is one run attributed to the workflow. With `agent_id`, the agent preflight runs first
   (`GET /agents/{id}/preflight`: status, envelope) and `RunLedgerBudgetExceededError` is

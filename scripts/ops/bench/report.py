@@ -6,7 +6,7 @@ Reads the gateway's benchmark comparison endpoint and prints per-alias overhead,
 throughput, and provider-comparison metrics.
 
 Example:
-    python scripts/bench/report.py \
+    python scripts/ops/bench/report.py \
         --base-url http://localhost:8201 \
         --api-key rl_... \
         --days 7

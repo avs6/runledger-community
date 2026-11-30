@@ -6,7 +6,7 @@ dashboard's backup jobs use the same code: network ``pg_dump`` / ``pg_restore`` 
 DATABASE_URL (and MEMORY_DB_URL), never ``docker exec`` (review P-21).
 
     cd apps/api && DATABASE_URL=postgresql://runledger:...@localhost:5432/runledger \
-        uv run python ../../scripts/localai/localai_s3_backup.py backup
+        uv run python ../../scripts/ops/backup.py backup
 """
 
 from __future__ import annotations

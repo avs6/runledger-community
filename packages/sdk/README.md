@@ -210,6 +210,30 @@ from runledger_sdk import published_skill_tool_names
 print(published_skill_tool_names())
 ```
 
+## MCP bridge for stdio-only clients
+
+Some IDEs and desktop agents can only launch local stdio MCP servers. `runledger
+mcp-bridge` is one: it forwards each JSON-RPC message to RunLedger's streamable-HTTP
+endpoint (`<base-url>/mcp/`) with your workspace key and writes the replies to stdout.
+
+```json
+{
+  "mcpServers": {
+    "runledger": {
+      "command": "runledger",
+      "args": ["mcp-bridge"],
+      "env": {
+        "RUNLEDGER_BASE_URL": "http://localhost:8201",
+        "RUNLEDGER_API_KEY": "rl_live_..."
+      }
+    }
+  }
+}
+```
+
+When RunLedger runs on another machine, add `--host-header localhost:8201` (or
+`RUNLEDGER_MCP_HOST_HEADER`): the MCP server accepts only localhost Host headers.
+
 ## Local / offline mode
 
 ```python

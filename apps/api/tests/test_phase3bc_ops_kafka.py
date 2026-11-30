@@ -24,7 +24,7 @@ def _backup_run(**overrides: object) -> SimpleNamespace:
         "status": "queued",
         "backup_scope": "full",
         "target": "localai-s3://runledger-backups",
-        "command": "python scripts/localai/localai_s3_backup.py backup",
+        "command": "python scripts/ops/backup.py backup",
         "triggered_by": "ops@example.com",
         "size_bytes": None,
         "checksum": None,
