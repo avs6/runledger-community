@@ -5,14 +5,14 @@
   ],
   "rules": {
     "no-restricted-globals": [
-      "warn",
+      "error",
       {
         "name": "confirm",
         "message": "Use useConfirm() / <ConfirmDialog> from components/ui/confirm-dialog instead of window.confirm."
       }
     ],
     "no-restricted-properties": [
-      "warn",
+      "error",
       {
         "object": "window",
         "property": "confirm",

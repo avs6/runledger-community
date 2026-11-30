@@ -8,6 +8,8 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { SectionError } from '@/components/ui/async-card'
 import type { ApiKeyResponse, BudgetTier } from '@/types/api'
 import { inputCls, parseCsvTags } from './shared'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canManage: boolean }) {
   const emptyForm = {
@@ -27,6 +29,7 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
   const [editId, setEditId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const tierForm = useFormErrors({ name: 'tier-name', max_spend_usd: 'tier-max-spend', rpm_limit: 'tier-rpm', tpm_limit: 'tier-tpm', allowed_models: 'tier-models' })
   const [assigningKeyId, setAssigningKeyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -63,6 +66,12 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!tierForm.check({
+      name: !form.name.trim() && 'Enter a tier name',
+      max_spend_usd: (form.max_spend_usd !== '' && Number.isNaN(Number(form.max_spend_usd))) && 'Enter an amount in dollars',
+      rpm_limit: (form.rpm_limit !== '' && Number.isNaN(Number(form.rpm_limit))) && 'Enter a whole number of requests',
+      tpm_limit: (form.tpm_limit !== '' && Number.isNaN(Number(form.tpm_limit))) && 'Enter a whole number of tokens',
+    })) return
     setSaving(true)
     try {
       // On edit an emptied field is sent as null, which clears that limit (G-20).
@@ -93,7 +102,7 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
       setEditId(null)
       await load()
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to save budget tier'))
+      tierForm.fail(err, 'Failed to save budget tier')
     } finally {
       setSaving(false)
     }
@@ -198,17 +207,40 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
       </div>
 
       {canManage && (
-        <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          <input aria-label="Tier name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder="Tier name" required />
-          <input value={form.max_spend_usd} onChange={(e) => setForm({ ...form, max_spend_usd: e.target.value })} className={inputCls} aria-label="Max spend in USD (empty for none)" placeholder="Max spend USD" type="number" step="0.01" />
-          <select aria-label="Spend cap period" value={form.period_type} onChange={(e) => setForm({ ...form, period_type: e.target.value })} className={inputCls}>
-            <option value="daily">Daily</option>
-            <option value="monthly">Monthly</option>
-            <option value="total">Total</option>
-          </select>
-          <input value={form.rpm_limit} onChange={(e) => setForm({ ...form, rpm_limit: e.target.value })} className={inputCls} aria-label="Requests per minute per key (empty for none)" placeholder="RPM limit" type="number" />
-          <input value={form.tpm_limit} onChange={(e) => setForm({ ...form, tpm_limit: e.target.value })} className={inputCls} aria-label="Tokens per minute per key (empty for none)" placeholder="TPM limit" type="number" />
-          <input value={form.allowed_models} onChange={(e) => setForm({ ...form, allowed_models: e.target.value })} className={`${inputCls} lg:col-span-2`} aria-label="Allowed model aliases, comma separated (empty for any)" placeholder="Allowed models (csv)" />
+        <form onSubmit={handleSubmit} noValidate className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tier name</label>
+            <input id="tier-name" autoComplete="off" {...tierForm.field('name')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder="Tier name" required />
+            <FieldError form={tierForm} name="name" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-max-spend" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max spend in USD (empty for none)</label>
+            <input id="tier-max-spend" {...tierForm.field('max_spend_usd')} value={form.max_spend_usd} onChange={(e) => setForm({ ...form, max_spend_usd: e.target.value })} className={inputCls} placeholder="Max spend USD" type="number" step="0.01" />
+            <FieldError form={tierForm} name="max_spend_usd" />
+          </div>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Spend cap period</span>
+            <select value={form.period_type} onChange={(e) => setForm({ ...form, period_type: e.target.value })} className={inputCls}>
+              <option value="daily">Daily</option>
+              <option value="monthly">Monthly</option>
+              <option value="total">Total</option>
+            </select>
+          </label>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Requests per minute per key (empty for none)</label>
+            <input id="tier-rpm" {...tierForm.field('rpm_limit')} value={form.rpm_limit} onChange={(e) => setForm({ ...form, rpm_limit: e.target.value })} className={inputCls} placeholder="RPM limit" type="number" />
+            <FieldError form={tierForm} name="rpm_limit" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-tpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tokens per minute per key (empty for none)</label>
+            <input id="tier-tpm" {...tierForm.field('tpm_limit')} value={form.tpm_limit} onChange={(e) => setForm({ ...form, tpm_limit: e.target.value })} className={inputCls} placeholder="TPM limit" type="number" />
+            <FieldError form={tierForm} name="tpm_limit" />
+          </div>
+          <div className="grid min-w-0 gap-1 lg:col-span-2">
+            <label htmlFor="tier-models" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Allowed model aliases, comma separated (empty for any)</label>
+            <input id="tier-models" {...tierForm.field('allowed_models')} value={form.allowed_models} onChange={(e) => setForm({ ...form, allowed_models: e.target.value })} className={`${inputCls} lg:col-span-2`} placeholder="Allowed models (csv)" />
+            <FieldError form={tierForm} name="allowed_models" />
+          </div>
           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={form.is_default} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             Default tier

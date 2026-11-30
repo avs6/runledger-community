@@ -7,6 +7,8 @@ import { createRunawayHold, listRunawayHolds, releaseRunawayHold } from '@/lib/a
 import { AsyncCard } from '@/components/ui/async-card'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const fieldCls =
   'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
@@ -23,6 +25,7 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
   const [subjectId, setSubjectId] = useState('')
   const [minutes, setMinutes] = useState('60')
   const [saving, setSaving] = useState(false)
+  const holdErrors = useFormErrors({ subject_id: 'hold-subject-id', minutes: 'hold-minutes' })
   const { confirm, dialog } = useConfirm()
 
   const load = useCallback(async () => {
@@ -40,6 +43,11 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
+    const mins = Number(minutes)
+    if (!holdErrors.check({
+      subject_id: !subjectId.trim() && (subjectType === 'session' ? 'Enter the session id' : 'Enter the run id'),
+      minutes: !(Number.isInteger(mins) && mins >= 1 && mins <= 10080) && 'Enter 1 to 10080 minutes',
+    })) return
     setSaving(true)
     try {
       await createRunawayHold(apiKey, {
@@ -51,7 +59,7 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
       toast.success('Hold placed: the gateway now refuses this ' + subjectType)
       await load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to place hold')
+      holdErrors.fail(err, 'Failed to place hold')
     } finally {
       setSaving(false)
     }
@@ -129,7 +137,7 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
   return (
     <div className="space-y-4">
       <form
-        onSubmit={handleCreate}
+        onSubmit={handleCreate} noValidate
         className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
       >
         <label className="text-xs text-slate-600 dark:text-slate-300">
@@ -143,18 +151,19 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
             <option value="run">Run</option>
           </select>
         </label>
-        <label className="flex-1 text-xs text-slate-600 dark:text-slate-300">
-          {subjectType === 'session' ? 'Session id (runledger.session_id)' : 'Run id'}
-          <input
+        <div className="flex-1 text-xs text-slate-600 dark:text-slate-300">
+          <label htmlFor="hold-subject-id">{subjectType === 'session' ? 'Session id (runledger.session_id)' : 'Run id'}</label>
+          <input id="hold-subject-id" autoComplete="off" {...holdErrors.field('subject_id')}
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
             required
             className={`mt-1 block w-full ${fieldCls}`}
           />
-        </label>
-        <label className="text-xs text-slate-600 dark:text-slate-300">
-          Minutes
-          <input
+          <FieldError form={holdErrors} name="subject_id" />
+        </div>
+        <div className="text-xs text-slate-600 dark:text-slate-300">
+          <label htmlFor="hold-minutes">Minutes</label>
+          <input id="hold-minutes" {...holdErrors.field('minutes')}
             type="number"
             min={1}
             max={10080}
@@ -162,7 +171,8 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
             onChange={(e) => setMinutes(e.target.value)}
             className={`mt-1 block w-24 ${fieldCls}`}
           />
-        </label>
+          <FieldError form={holdErrors} name="minutes" />
+        </div>
         <button
           type="submit"
           disabled={saving}

@@ -17,6 +17,8 @@ import {
 } from '@/lib/api'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import type { CostAllocation, CostCenter, SharedCostPolicy, SharedCostAllocationResult } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function currentMonth(): string {
   const d = new Date()
@@ -44,6 +46,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
   const [description, setDescription] = useState('')
   const [formulaType, setFormulaType] = useState<'equal_split' | 'proportional' | 'fixed_weight'>('equal_split')
   const [allocationsText, setAllocationsText] = useState(EMPTY_ALLOCATIONS)
+  const policyErrors = useFormErrors({ name: 'shared-policy-name', allocations: 'shared-policy-allocations' })
   const [isActive, setIsActive] = useState(true)
   const [poolUsd, setPoolUsd] = useState(defaultPoolUsd)
   const [preview, setPreview] = useState<SharedCostAllocationResult | null>(null)
@@ -123,9 +126,16 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    let allocations: Array<Record<string, unknown>> = []
+    let allocError = ''
+    try {
+      const parsed = JSON.parse(allocationsText)
+      if (Array.isArray(parsed)) allocations = parsed
+      else allocError = 'Allocations must be a JSON array'
+    } catch { allocError = 'Allocations must be valid JSON' }
+    if (!policyErrors.check({ name: !name.trim() && 'Enter a policy name', allocations: allocError })) return
     setSaving(true)
     try {
-      const allocations = JSON.parse(allocationsText) as Array<Record<string, unknown>>
       const payload = {
         name,
         description: description || null,
@@ -151,7 +161,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
       await loadPolicies()
     } catch (err) {
       console.error(err)
-      toast.error(apiErrorMessage(err, 'Failed to save shared-cost policy'))
+      policyErrors.fail(err, 'Failed to save shared-cost policy')
     } finally {
       setSaving(false)
     }
@@ -193,7 +203,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
   return (
     <>
     <div className="grid gap-6 xl:grid-cols-[1.05fr_1.35fr]">
-      <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Shared Cost Policy</p>
           <h2 className="mt-1 text-xl font-semibold text-slate-950 dark:text-white">
@@ -204,15 +214,16 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
           </p>
         </div>
 
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700 dark:text-slate-300">Name</span>
-          <input
+        <div className="block text-sm">
+          <label htmlFor="shared-policy-name" className="font-medium text-slate-700 dark:text-slate-300">Name</label>
+          <input id="shared-policy-name" autoComplete="off" {...policyErrors.field('name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
-        </label>
+          <FieldError form={policyErrors} name="name" />
+        </div>
 
         <label className="block text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Formula</span>
@@ -237,15 +248,16 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
           />
         </label>
 
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700 dark:text-slate-300">Allocations JSON</span>
-          <textarea
+        <div className="block text-sm">
+          <label htmlFor="shared-policy-allocations" className="font-medium text-slate-700 dark:text-slate-300">Allocations JSON</label>
+          <textarea id="shared-policy-allocations" {...policyErrors.field('allocations')}
             value={allocationsText}
             onChange={(e) => setAllocationsText(e.target.value)}
             rows={10}
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
-        </label>
+          <FieldError form={policyErrors} name="allocations" />
+        </div>
 
         <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
@@ -379,7 +391,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="font-mono text-slate-900 dark:text-white">USD {a.amount_usd}</span>
-                    <button onClick={() => handleRemoveApplied(a.id)} className="text-xs text-rose-600 hover:underline">Remove</button>
+                    <button onClick={() => handleRemoveApplied(a.id)} aria-label={`Remove applied cost ${a.label}`} className="text-xs text-rose-600 hover:underline">Remove</button>
                   </span>
                 </div>
               ))}

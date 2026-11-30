@@ -17,6 +17,9 @@ import {
   updateCostCenter,
 } from '@/lib/api'
 import type { ChargebackRuleDimension, ChargebackRuleResponse, CostCenter } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const RULE_DIMENSIONS: Array<{ value: ChargebackRuleDimension; label: string }> = [
   { value: 'feature_tag', label: 'Workflow tag' },
@@ -79,10 +82,12 @@ export default function ChargebackRulesPanel({
   /** Called after any rule or cost-center change, so the page can refresh its counters. */
   onChange?: () => void
 }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [rules, setRules] = useState<ChargebackRuleResponse[]>([])
   const [centers, setCenters] = useState<CostCenter[]>([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState<RuleForm>(EMPTY_RULE)
+  const ruleErrors = useFormErrors({ dimension_value: 'cb-rule-value', cost_center_id: 'cb-rule-center' })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -149,10 +154,10 @@ export default function ChargebackRulesPanel({
   }
 
   async function saveRule() {
-    if (!form.dimension_value.trim() || !form.cost_center_id) {
-      toast.error('Pick a value and a cost center')
-      return
-    }
+    if (!ruleErrors.check({
+      dimension_value: !form.dimension_value.trim() && 'Enter or pick a value',
+      cost_center_id: !form.cost_center_id && 'Choose a cost center',
+    })) return
     setSaving(true)
     try {
       const weight = form.allocation_type === 'direct' ? '1' : form.weight
@@ -179,7 +184,7 @@ export default function ChargebackRulesPanel({
       setShowForm(false)
       await load()
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to save rule'))
+      ruleErrors.fail(err, 'Failed to save rule')
     } finally {
       setSaving(false)
     }
@@ -195,7 +200,7 @@ export default function ChargebackRulesPanel({
   }
 
   async function removeRule(rule: ChargebackRuleResponse) {
-    if (!window.confirm(`Delete the rule for ${rule.dimension_value}? Its cost becomes unassigned.`)) return
+    if (!(await confirm({ title: `Delete the rule for ${rule.dimension_value}?`, description: 'Its cost becomes unassigned.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteChargebackRule(apiKey, rule.id)
       await load()
@@ -231,7 +236,7 @@ export default function ChargebackRulesPanel({
   }
 
   async function removeCenter(cc: CostCenter) {
-    if (!window.confirm(`Delete cost center ${cc.name}?`)) return
+    if (!(await confirm({ title: `Delete cost center ${cc.name}?`, confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteCostCenter(apiKey, cc.id)
       await load()
@@ -254,8 +259,14 @@ export default function ChargebackRulesPanel({
           </div>
         </div>
         <div className="mb-3 grid gap-2 md:grid-cols-4">
-          <input aria-label="Name (e.g. Support)" className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
-          <input aria-label="Code (optional)" className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name (e.g. Support)</span>
+            <input className={inputCls} placeholder="Name (e.g. Support)" value={ccForm.name} onChange={(e) => setCcForm((f) => ({ ...f, name: e.target.value }))} />
+          </label>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Code (optional)</span>
+            <input className={inputCls} placeholder="Code (optional)" value={ccForm.code} onChange={(e) => setCcForm((f) => ({ ...f, code: e.target.value }))} />
+          </label>
           <select className={inputCls} value={ccForm.parent_id} onChange={(e) => setCcForm((f) => ({ ...f, parent_id: e.target.value }))} aria-label="Parent cost center">
             <option value="">No parent</option>
             {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
@@ -274,7 +285,10 @@ export default function ChargebackRulesPanel({
               ccEditing?.id === c.id ? (
                 <span key={c.id} className="flex items-center gap-1 rounded-lg border border-rose-300 px-2 py-1">
                   <input className="w-28 bg-transparent text-xs outline-none" value={ccEditing.name} onChange={(e) => setCcEditing({ ...ccEditing, name: e.target.value })} aria-label="Cost center name" />
-                  <input className="w-16 bg-transparent text-xs outline-none" value={ccEditing.code} onChange={(e) => setCcEditing({ ...ccEditing, code: e.target.value })} aria-label="Cost center code" placeholder="code" />
+                  <label className="grid min-w-0 gap-1 w-16">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost center code</span>
+                    <input className="w-16 bg-transparent text-xs outline-none" value={ccEditing.code} onChange={(e) => setCcEditing({ ...ccEditing, code: e.target.value })} placeholder="code" />
+                  </label>
                   <button type="button" className="text-[10px] font-semibold text-rose-600" onClick={() => void saveCenter()}>Save</button>
                   <button type="button" className="text-[10px] text-slate-500" onClick={() => setCcEditing(null)}>Cancel</button>
                 </span>
@@ -318,20 +332,22 @@ export default function ChargebackRulesPanel({
                 {RULE_DIMENSIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </label>
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Value</span>
-              <input className={inputCls} list="chargeback-values" value={form.dimension_value} placeholder="Type or pick a value with cost this month" onChange={(e) => setForm((f) => ({ ...f, dimension_value: e.target.value }))} />
+            <div className="block text-xs">
+              <label htmlFor="cb-rule-value" className="mb-1 block font-semibold text-slate-500">Value</label>
+              <input id="cb-rule-value" autoComplete="off" {...ruleErrors.field('dimension_value')} className={inputCls} list="chargeback-values" value={form.dimension_value} placeholder="Type or pick a value with cost this month" onChange={(e) => setForm((f) => ({ ...f, dimension_value: e.target.value }))} />
+              <FieldError form={ruleErrors} name="dimension_value" />
               <datalist id="chargeback-values">
                 {valueOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
               </datalist>
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Cost center</span>
-              <select className={inputCls} value={form.cost_center_id} onChange={(e) => setForm((f) => ({ ...f, cost_center_id: e.target.value }))}>
+            </div>
+            <div className="block text-xs">
+              <label htmlFor="cb-rule-center" className="mb-1 block font-semibold text-slate-500">Cost center</label>
+              <select id="cb-rule-center" {...ruleErrors.field('cost_center_id')} className={inputCls} value={form.cost_center_id} onChange={(e) => setForm((f) => ({ ...f, cost_center_id: e.target.value }))}>
                 <option value="">Select…</option>
                 {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
               </select>
-            </label>
+              <FieldError form={ruleErrors} name="cost_center_id" />
+            </div>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-slate-500">Allocation</span>
               <select className={inputCls} value={form.allocation_type} onChange={(e) => setForm((f) => ({ ...f, allocation_type: e.target.value as RuleForm['allocation_type'] }))}>
@@ -358,8 +374,8 @@ export default function ChargebackRulesPanel({
       )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label="Chargeback rules (scrollable)" tabIndex={0} className="overflow-x-auto">
+          <table aria-label="Chargeback rules" className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
                 {['Dimension', 'Value', 'Cost center', 'Share', 'Status', 'Created by', ''].map((h) => (
@@ -406,6 +422,7 @@ export default function ChargebackRulesPanel({
           </table>
         </div>
       </div>
+      {confirmDialog}
     </div>
   )
 }

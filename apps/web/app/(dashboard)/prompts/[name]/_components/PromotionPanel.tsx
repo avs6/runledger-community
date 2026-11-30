@@ -20,6 +20,8 @@ import {
 import type { PromotionApproval, PromptResponse, PromptVersion, VersionScore } from '@/types/api'
 import { AsyncCard } from '@/components/ui/async-card'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const STATUS_CLS: Record<string, string> = {
   pending: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
@@ -47,6 +49,7 @@ export function PromotionPanel({
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [gate, setGate] = useState(prompt.promotion_min_score?.toString() ?? '')
+  const gateErrors = useFormErrors({ gate: 'promotion-gate' })
   const { confirm, dialog } = useConfirm()
 
   const candidate = versions.find((v) => v.environment === 'staging') ?? null
@@ -110,23 +113,21 @@ export function PromotionPanel({
   }
 
   const saveGate = async () => {
+    const g = Number(gate)
+    if (!gateErrors.check({ gate: gate.trim() !== '' && !(Number.isFinite(g) && g >= 0 && g <= 1) && 'Enter a score between 0 and 1, or leave it blank' })) return
     setBusy(true)
     try {
       if (gate.trim() === '') {
         await updatePrompt(apiKey, prompt.name, { clear_promotion_gate: true })
       } else {
         const value = Number(gate)
-        if (!Number.isFinite(value) || value < 0 || value > 1) {
-          toast.error('Gate must be between 0 and 1')
-          return
-        }
         await updatePrompt(apiKey, prompt.name, { promotion_min_score: value })
       }
       toast.success('Score gate saved')
       await onChanged()
       await load()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed')
+      gateErrors.fail(e, 'Save failed')
     } finally {
       setBusy(false)
     }
@@ -190,6 +191,7 @@ export function PromotionPanel({
           <div className="mt-1 flex gap-2">
             <input
               id="promotion-gate"
+              {...gateErrors.field('gate')}
               inputMode="decimal"
               value={gate}
               onChange={(e) => setGate(e.target.value)}
@@ -202,6 +204,7 @@ export function PromotionPanel({
               </button>
             ) : null}
           </div>
+          <FieldError form={gateErrors} name="gate" />
         </div>
 
         <div>

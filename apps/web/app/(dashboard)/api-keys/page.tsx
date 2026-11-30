@@ -21,6 +21,9 @@ import {
 } from '@/lib/api'
 import type { ApiKeyResponse, ApiKeyObserveFootprint, KeyRotationEventResponse } from '@/types/api'
 import ScopePicker, { ScopeBadges } from '@/components/api-keys/ScopePicker'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const EXPIRY_OPTIONS = [
   { value: '30', label: 'Expires in 30 days' },
@@ -44,6 +47,7 @@ const inputCls =
   'rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:ring-indigo-400'
 
 export default function ApiKeysPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey
   const { isOrgElevated, isPlatformAdmin, isWorkspaceAdmin } = useRole()
@@ -57,6 +61,7 @@ export default function ApiKeysPage() {
   const [keySearch, setKeySearch] = useState('')
   const [keyUserFilter, setKeyUserFilter] = useState('')
   const [newKeyName, setNewKeyName] = useState('')
+  const keyForm = useFormErrors({ name: 'api-key-new-name', owner_reference: 'api-key-new-owner' })
   const [newKeyWs, setNewKeyWs] = useState('')
   const [newOwnershipType, setNewOwnershipType] = useState('user')
   const [newOwnerReference, setNewOwnerReference] = useState('')
@@ -120,7 +125,7 @@ export default function ApiKeysPage() {
       toast.success('API key created — save it now')
     } catch (err) {
       console.error(err)
-      toast.error(apiErrorMessage(err, 'Failed to create API key'))
+      keyForm.fail(err, 'Failed to create API key')
     } finally {
       setCreatingKey(false)
     }
@@ -128,7 +133,7 @@ export default function ApiKeysPage() {
 
   async function handleRevoke(keyId: string) {
     if (!apiKey) return
-    if (!confirm('Revoke this API key? This cannot be undone.')) return
+    if (!(await confirm({ title: 'Revoke this API key?', description: 'Requests that use it are rejected at once. This cannot be undone.', confirmLabel: 'Revoke', destructive: true }))) return
     try {
       await revokeApiKey(apiKey, keyId)
       setApiKeys((prev) => prev.filter((k) => k.id !== keyId))
@@ -279,25 +284,39 @@ export default function ApiKeysPage() {
           Create new key <span className="text-violet-600 dark:text-violet-400">{isOrgElevated || isPlatformAdmin ? '— pick a workspace in your org' : '— current workspace only'}</span>
         </p>
         <form onSubmit={handleCreateKey} className="flex flex-wrap gap-2">
-          <input aria-label="Key name (optional)" type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
-          <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
-            <option value="user">User</option>
-            <option value="service_account">Service account</option>
-            <option value="agent">Agent</option>
-            <option value="org">Org</option>
-          </select>
-          <input aria-label="Owner reference (optional)" type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="api-key-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Key name (optional)</label>
+            <input id="api-key-new-name" autoComplete="off" {...keyForm.field('name')} type="text" placeholder="e.g. ci-pipeline" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+            <FieldError form={keyForm} name="name" />
+          </div>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New ownership type</span>
+            <select value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
+              <option value="user">User</option>
+              <option value="service_account">Service account</option>
+              <option value="agent">Agent</option>
+              <option value="org">Org</option>
+            </select>
+          </label>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="api-key-new-owner" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</label>
+            <input id="api-key-new-owner" autoComplete="off" {...keyForm.field('owner_reference')} type="text" placeholder="user id, service or agent name" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+            <FieldError form={keyForm} name="owner_reference" />
+          </div>
           <select value={newExpiryDays} onChange={(e) => setNewExpiryDays(e.target.value)} aria-label="Key expiry" className={inputCls}>
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value || 'never'} value={o.value}>{o.label}</option>
             ))}
           </select>
-          <select aria-label="Workspace" value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
-            <option value="">Current workspace ({workspaceName ?? 'default'})</option>
-            {orgWorkspaces.map((workspace) => (
-              <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
-            ))}
-          </select>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Workspace</span>
+            <select value={newKeyWs} onChange={(e) => setNewKeyWs(e.target.value)} disabled={!isOrgElevated && !isPlatformAdmin} className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-60`}>
+              <option value="">Current workspace ({workspaceName ?? 'default'})</option>
+              {orgWorkspaces.map((workspace) => (
+                <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+              ))}
+            </select>
+          </label>
           <button type="submit" disabled={creatingKey} className="rounded bg-indigo-600 px-3 py-1.5 text-sm text-white hover:bg-indigo-700 disabled:opacity-50">
             {creatingKey ? 'Creating…' : 'Create Key'}
           </button>
@@ -313,16 +332,19 @@ export default function ApiKeysPage() {
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</span>
+            <label htmlFor="api-keys-created-by" className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</label>
             <div className="relative">
-              <input aria-label="Email"
+              <input
+                id="api-keys-created-by"
+                type="email"
+                autoComplete="email"
                 value={keyUserFilter}
                 onChange={(e) => setKeyUserFilter(e.target.value)}
                 placeholder="email…"
                 className={`${inputCls} w-44`}
               />
               {keyUserFilter && (
-                <button aria-label="Clear" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <button aria-label="Clear user filter" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                   <X aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -349,7 +371,7 @@ export default function ApiKeysPage() {
             className={`${inputCls} w-full pl-8`}
           />
           {keySearch && (
-            <button aria-label="Clear" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <button aria-label="Clear API key search" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
               <X aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           )}
@@ -361,8 +383,8 @@ export default function ApiKeysPage() {
         )}
       </div>
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
-        <table className="w-full text-sm">
+      <div role="region" aria-label="API keys (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+        <table aria-label="API keys" className="w-full text-sm">
           <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
             <tr>
               <th className="px-4 py-2 text-left">Prefix</th>
@@ -411,7 +433,10 @@ export default function ApiKeysPage() {
                           <option value="agent">Agent</option>
                           <option value="org">Org</option>
                         </select>
-                        <input aria-label="Owner reference" value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+                        <label className="grid min-w-0 gap-1">
+                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference</span>
+                          <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+                        </label>
                       </div>
                     ) : (
                       <>
@@ -447,12 +472,12 @@ export default function ApiKeysPage() {
                         </>
                       ) : (
                         <>
-                          <button onClick={() => startEdit(key)} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
+                          <button onClick={() => startEdit(key)} aria-label={`Edit API key ${key.name ?? key.key_prefix}`} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
                             <Pencil className="h-3.5 w-3.5" />
                             Edit
                           </button>
-                          <button onClick={() => openObserveFootprint(key.id)} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
-                          <button onClick={() => handleRevoke(key.id)} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
+                          <button onClick={() => openObserveFootprint(key.id)} aria-label={`Observe footprint of API key ${key.name ?? key.key_prefix}`} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
+                          <button onClick={() => handleRevoke(key.id)} aria-label={`Revoke API key ${key.name ?? key.key_prefix}`} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
                         </>
                       )}
                     </div>
@@ -500,6 +525,7 @@ export default function ApiKeysPage() {
             ) : <p className="text-sm text-slate-500">No observe data found for this key.</p>}
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -569,12 +595,15 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
             </option>
           ))}
         </select>
-        <input aria-label="Grace hours"
-          value={graceHours}
-          onChange={(e) => setGraceHours(e.target.value)}
-          className={inputCls + ' w-32'}
-          placeholder="Grace hours"
-        />
+        <label className="grid min-w-0 gap-1 w-32">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Grace hours</span>
+          <input
+            value={graceHours}
+            onChange={(e) => setGraceHours(e.target.value)}
+            className={inputCls + ' w-32'}
+            placeholder="Grace hours"
+          />
+        </label>
         <button
           onClick={() => void handleRotate()}
           disabled={!selectedKeyId || rotating}
@@ -600,8 +629,8 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
       ) : history.length === 0 ? (
         <p className="text-sm text-slate-400">No rotation events recorded for this key yet.</p>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Key rotation history (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-slate-200 dark:border-slate-700">
+          <table aria-label="Key rotation history" className="w-full text-sm">
             <thead className="bg-white text-xs uppercase text-slate-500 dark:bg-slate-900 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-2 text-left">Created</th>

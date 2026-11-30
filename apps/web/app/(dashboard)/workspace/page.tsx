@@ -10,6 +10,9 @@ import {
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
 import { focusOnMount } from '@/lib/focus'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const apiBase = API_URL // BFF proxy in the browser (review P-06)
 
@@ -227,6 +230,7 @@ function WorkspaceMembers({
   headers: Record<string, string>
   canManage: boolean
 }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [open, setOpen] = useState(false)
   const [members, setMembers] = useState<WorkspaceMember[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -249,7 +253,7 @@ function WorkspaceMembers({
   }
 
   async function handleRemove(userId: string, email: string) {
-    if (!confirm(`Remove ${email} from workspace "${workspace.name}"?`)) return
+    if (!(await confirm({ title: `Remove ${email} from workspace "${workspace.name}"?`, confirmLabel: 'Remove', destructive: true }))) return
     try {
       const res = await fetch(`${apiBase}/org/workspaces/${workspace.id}/members/${userId}`, {
         method: 'DELETE', headers,
@@ -293,7 +297,7 @@ function WorkspaceMembers({
                   {m.role.replace('workspace_', '')}
                 </span>
                 {canManage && (
-                  <button aria-label="Remove" onClick={() => handleRemove(m.user_id, m.email)}
+                  <button aria-label={`Remove ${m.email} from workspace`} onClick={() => handleRemove(m.user_id, m.email)}
                     className="p-0.5 text-slate-300 hover:text-red-500 transition-colors">
                     <X aria-hidden="true" className="h-3 w-3" />
                   </button>
@@ -303,6 +307,7 @@ function WorkspaceMembers({
           )}
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }
@@ -310,6 +315,7 @@ function WorkspaceMembers({
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function WorkspacePage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session, update: updateSession } = useSession()
   const { isOrgElevated, isPlatformAdmin } = useRole()
 
@@ -321,6 +327,7 @@ export default function WorkspacePage() {
   const [refreshing, setRefreshing] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [newWsName, setNewWsName] = useState('')
+  const wsErrors = useFormErrors({ name: 'workspace-workspace-name' })
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const [newlyCreatedWs, setNewlyCreatedWs] = useState<Workspace | null>(null)
@@ -364,7 +371,7 @@ export default function WorkspacePage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!newWsName.trim()) return
+    if (!wsErrors.check({ name: !newWsName.trim() && 'Enter a workspace name' })) return
     setCreating(true)
     try {
       const res = await fetch(`${apiBase}/org/workspaces`, {
@@ -383,14 +390,14 @@ export default function WorkspacePage() {
       setNewlyCreatedWs(ws)
       toast.success(`Workspace "${ws.name}" created`)
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create workspace')
+      wsErrors.fail(err, 'Failed to create workspace')
     } finally {
       setCreating(false)
     }
   }
 
   async function handleDelete(ws: Workspace) {
-    if (!confirm(`Delete workspace "${ws.name}"? All data in it will be lost.`)) return
+    if (!(await confirm({ title: `Delete workspace "${ws.name}"?`, description: 'All data in it will be lost. This cannot be undone.', confirmLabel: 'Delete workspace', destructive: true }))) return
     try {
       const res = await fetch(`${apiBase}/org/workspaces/${ws.id}`, {
         method: 'DELETE',
@@ -507,7 +514,7 @@ export default function WorkspacePage() {
               className={`${inputCls} pl-8 w-full`}
             />
             {search && (
-              <button aria-label="Clear"
+              <button aria-label="Clear workspace search"
                 onClick={() => setSearch('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
@@ -524,12 +531,12 @@ export default function WorkspacePage() {
           <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">
             Create a new workspace
           </h2>
-          <form onSubmit={handleCreate} className="flex items-end gap-3">
+          <form onSubmit={handleCreate} noValidate className="flex items-end gap-3">
             <div className="flex-1">
               <label htmlFor="workspace-workspace-name" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Workspace name
               </label>
-              <input id="workspace-workspace-name"
+              <input autoComplete="organization" {...wsErrors.field('name')} id="workspace-workspace-name"
                 className={`${inputCls} w-full`}
                 value={newWsName}
                 onChange={(e) => setNewWsName(e.target.value)}
@@ -537,6 +544,7 @@ export default function WorkspacePage() {
                 ref={focusOnMount}
                 required
               />
+              <FieldError form={wsErrors} name="name" />
             </div>
             <button
               type="submit"
@@ -698,6 +706,7 @@ export default function WorkspacePage() {
           {workspaces.length !== 1 ? 's' : ''}
         </p>
       )}
+      {confirmDialog}
     </div>
   )
 }

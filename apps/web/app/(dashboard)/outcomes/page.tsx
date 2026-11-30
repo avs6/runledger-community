@@ -38,6 +38,8 @@ import { useRole } from '@/components/rbac/useRole'
 import { PALETTE } from '@/lib/tokens'
 import { ChartFrame } from '@/components/ui/chart-frame'
 import { describeSeries, fmtPct } from '@/lib/chart-summary'
+import { useFormErrors, type FormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const WINDOWS = [7, 14, 30, 90]
 const LEDGER_PAGE_SIZE = 12
@@ -112,6 +114,21 @@ function draftFromOutcome(outcome: OutcomeResponse): DraftOutcome {
 const inputCls = 'w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white'
 const labelCls = 'text-[10px] font-semibold uppercase tracking-widest text-slate-400'
 
+type OutcomeField = 'outcome_type' | 'value_usd' | 'run_id' | 'session_id' | 'end_user_id' | 'labels'
+const outcomeIds = (p: string): Record<OutcomeField, string> => ({
+  outcome_type: `${p}-outcome-type`, value_usd: `${p}-value-usd`, run_id: `${p}-run-id`,
+  session_id: `${p}-session-id`, end_user_id: `${p}-end-user`, labels: `${p}-labels-json`,
+})
+function checkOutcome(errors: FormErrors<OutcomeField>, d: DraftOutcome): boolean {
+  let labelsError = ''
+  try { parseLabels(d.labels) } catch (e) { labelsError = e instanceof SyntaxError ? 'Labels must be valid JSON' : e instanceof Error ? e.message : 'Invalid labels' }
+  return errors.check({
+    outcome_type: !d.outcome_type.trim() && 'Enter an outcome type, like refund_resolved',
+    value_usd: d.value_usd.trim() !== '' && Number.isNaN(Number(d.value_usd)) && 'Enter a dollar amount, like 12.00',
+    labels: labelsError,
+  })
+}
+
 function OutcomeForm({
   title,
   submitLabel,
@@ -120,6 +137,8 @@ function OutcomeForm({
   onSubmit,
   onCancel,
   busy,
+  idPrefix,
+  errors,
 }: {
   title: string
   submitLabel: string
@@ -128,37 +147,45 @@ function OutcomeForm({
   onSubmit: () => void
   onCancel?: () => void
   busy: boolean
+  /** Prefix for field ids, so the create and edit forms can be open together. */
+  idPrefix: string
+  errors: FormErrors<OutcomeField>
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-slate-800 dark:text-white">{title}</h2>
         {onCancel && (
-          <button aria-label="Cancel" type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <button aria-label="Cancel editing outcome" type="button" onClick={onCancel} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
             <X aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
       <div className="mt-2 grid gap-2 md:grid-cols-3">
         <div>
-          <label htmlFor="outcomes-outcome-type" className={labelCls}>Outcome type</label>
-          <input id="outcomes-outcome-type" value={draft.outcome_type} onChange={(e) => setDraft(p => ({ ...p, outcome_type: e.target.value }))} placeholder="refund_resolved" className={inputCls} />
+          <label htmlFor={`${idPrefix}-outcome-type`} className={labelCls}>Outcome type</label>
+          <input id={`${idPrefix}-outcome-type`} autoComplete="off" {...errors.field('outcome_type')} value={draft.outcome_type} onChange={(e) => setDraft(p => ({ ...p, outcome_type: e.target.value }))} placeholder="refund_resolved" className={inputCls} />
+          <FieldError form={errors} name="outcome_type" />
         </div>
         <div>
-          <label htmlFor="outcomes-value-usd" className={labelCls}>Value (USD)</label>
-          <input id="outcomes-value-usd" value={draft.value_usd} onChange={(e) => setDraft(p => ({ ...p, value_usd: e.target.value }))} placeholder="12.00" className={inputCls} />
+          <label htmlFor={`${idPrefix}-value-usd`} className={labelCls}>Value (USD)</label>
+          <input id={`${idPrefix}-value-usd`} autoComplete="off" {...errors.field('value_usd')} value={draft.value_usd} onChange={(e) => setDraft(p => ({ ...p, value_usd: e.target.value }))} placeholder="12.00" className={inputCls} />
+          <FieldError form={errors} name="value_usd" />
         </div>
         <div>
-          <label htmlFor="outcomes-run-id" className={labelCls}>Run ID</label>
-          <input id="outcomes-run-id" value={draft.run_id} onChange={(e) => setDraft(p => ({ ...p, run_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor={`${idPrefix}-run-id`} className={labelCls}>Run ID</label>
+          <input id={`${idPrefix}-run-id`} autoComplete="off" {...errors.field('run_id')} value={draft.run_id} onChange={(e) => setDraft(p => ({ ...p, run_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <FieldError form={errors} name="run_id" />
         </div>
         <div>
-          <label htmlFor="outcomes-session-id" className={labelCls}>Session ID</label>
-          <input id="outcomes-session-id" value={draft.session_id} onChange={(e) => setDraft(p => ({ ...p, session_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor={`${idPrefix}-session-id`} className={labelCls}>Session ID</label>
+          <input id={`${idPrefix}-session-id`} autoComplete="off" {...errors.field('session_id')} value={draft.session_id} onChange={(e) => setDraft(p => ({ ...p, session_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <FieldError form={errors} name="session_id" />
         </div>
         <div>
-          <label htmlFor="outcomes-end-user" className={labelCls}>End user</label>
-          <input id="outcomes-end-user" value={draft.end_user_id} onChange={(e) => setDraft(p => ({ ...p, end_user_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <label htmlFor={`${idPrefix}-end-user`} className={labelCls}>End user</label>
+          <input id={`${idPrefix}-end-user`} autoComplete="off" {...errors.field('end_user_id')} value={draft.end_user_id} onChange={(e) => setDraft(p => ({ ...p, end_user_id: e.target.value }))} placeholder="Optional" className={inputCls} />
+          <FieldError form={errors} name="end_user_id" />
         </div>
         <div className="flex items-end gap-2">
           <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 dark:border-slate-600 dark:text-slate-300">
@@ -177,13 +204,14 @@ function OutcomeForm({
         </div>
       </div>
       <div className="mt-2">
-        <label htmlFor="outcomes-labels-json" className={labelCls}>Labels JSON</label>
-        <textarea id="outcomes-labels-json"
+        <label htmlFor={`${idPrefix}-labels-json`} className={labelCls}>Labels JSON</label>
+        <textarea id={`${idPrefix}-labels-json`} {...errors.field('labels')}
           value={draft.labels}
           onChange={(e) => setDraft(p => ({ ...p, labels: e.target.value }))}
           rows={2}
           className={`${inputCls} font-mono`}
         />
+        <FieldError form={errors} name="labels" />
       </div>
     </div>
   )
@@ -209,6 +237,8 @@ export default function OutcomesPage() {
   const [draft, setDraft] = useState<DraftOutcome>(emptyDraft)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editDraft, setEditDraft] = useState<DraftOutcome>(emptyDraft)
+  const createErrors = useFormErrors(outcomeIds('outcome-new'))
+  const editErrors = useFormErrors(outcomeIds('outcome-edit'))
   const [savingId, setSavingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
@@ -294,7 +324,7 @@ export default function OutcomesPage() {
   const currentPage = Math.floor(ledgerOffset / LEDGER_PAGE_SIZE) + 1
 
   async function handleCreate() {
-    if (!apiKey) return
+    if (!apiKey || !checkOutcome(createErrors, draft)) return
     try {
       setCreating(true)
       await createOutcome(apiKey, {
@@ -312,14 +342,14 @@ export default function OutcomesPage() {
       await Promise.all([loadLedger(), loadAnalytics()])
       toast.success('Outcome recorded')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to create outcome')
+      createErrors.fail(error, 'Failed to create outcome')
     } finally {
       setCreating(false)
     }
   }
 
   async function handleUpdate(id: string) {
-    if (!apiKey) return
+    if (!apiKey || !checkOutcome(editErrors, editDraft)) return
     try {
       setSavingId(id)
       await updateOutcome(apiKey, id, {
@@ -335,7 +365,7 @@ export default function OutcomesPage() {
       await Promise.all([loadLedger(), loadAnalytics()])
       toast.success('Outcome updated')
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update outcome')
+      editErrors.fail(error, 'Failed to update outcome')
     } finally {
       setSavingId(null)
     }
@@ -400,6 +430,8 @@ export default function OutcomesPage() {
           onSubmit={handleCreate}
           onCancel={() => setShowForm(false)}
           busy={creating}
+          idPrefix="outcome-new"
+          errors={createErrors}
         />
       )}
 
@@ -427,7 +459,7 @@ export default function OutcomesPage() {
                       {(parseFloat(item.success_rate) * 100).toFixed(0)}%
                     </span>
                   </div>
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <div>
                       <span className="text-lg font-bold text-slate-950 dark:text-white">{item.count}</span>
                       <span className="ml-1 text-[10px] text-slate-400">outcomes</span>
@@ -492,8 +524,8 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Workflow ROI by Feature Tag</p>
               </div>
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div role="region" aria-label="Outcomes by feature tag (scrollable)" tabIndex={0} className="overflow-x-auto">
+                <table aria-label="Outcomes by feature tag" className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-1.5 text-left">Feature Tag</th>
@@ -531,8 +563,8 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality Score vs Success Rate</p>
               </div>
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
+              <div role="region" aria-label="Outcome types (scrollable)" tabIndex={0} className="overflow-x-auto">
+                <table aria-label="Outcome types" className="w-full text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-1.5 text-left">Outcome Type</th>
@@ -591,6 +623,8 @@ export default function OutcomesPage() {
               onSubmit={() => handleUpdate(editingId)}
               onCancel={() => setEditingId(null)}
               busy={savingId === editingId}
+              idPrefix="outcome-edit"
+              errors={editErrors}
             />
           )}
 
@@ -611,13 +645,13 @@ export default function OutcomesPage() {
                     {item.value_usd && <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">{money(item.value_usd, 2)}</span>}
                   </div>
                   {canWrite && <div className="flex items-center gap-1">
-                    <button aria-label="Edit"
+                    <button aria-label={`Edit outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
                       onClick={() => { setEditingId(item.id); setEditDraft(draftFromOutcome(item)) }}
                       className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
                     >
                       <Pencil aria-hidden="true" className="h-3 w-3" />
                     </button>
-                    <button aria-label="Delete"
+                    <button aria-label={`Delete outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
                       disabled={deletingId === item.id}
                       onClick={() => handleDelete(item.id)}
                       className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 disabled:opacity-50"

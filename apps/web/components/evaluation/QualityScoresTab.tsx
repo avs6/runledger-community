@@ -5,6 +5,8 @@ import { submitScore, listScores, getScoreSummary } from '@/lib/api'
 import type { ScoreEvent, ScoreSummaryItem } from '@/types/api'
 import { Star } from 'lucide-react'
 import { toast } from 'sonner'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function SkeletonRows({ cols, rows = 3 }: { cols: number; rows?: number }) {
   return (
@@ -54,6 +56,7 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
   const [runId, setRunId] = useState('')
   const [scoreName, setScoreName] = useState('')
   const [scoreValue, setScoreValue] = useState('')
+  const scoreErrors = useFormErrors({ run_id: 'qualityscorestab-run-id', name: 'qualityscorestab-score-name', value: 'qualityscorestab-value-0-100', confidence: 'qualityscorestab-confidence' })
   const [label, setLabel] = useState('')
   const [source, setSource] = useState('human')
   const [confidence, setConfidence] = useState('')
@@ -84,10 +87,12 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
     e.preventDefault()
     if (!apiKey) return
     const val = parseFloat(scoreValue)
-    if (Number.isNaN(val) || val < 0 || val > 100) {
-      toast.error('Value must be between 0 and 100')
-      return
-    }
+    const conf = confidence.trim() === '' ? null : Number(confidence)
+    if (!scoreErrors.check({
+      name: !scoreName.trim() && 'Enter a score name, like relevance',
+      value: (Number.isNaN(val) || val < 0 || val > 100) && 'Enter a value between 0 and 100',
+      confidence: conf !== null && !(conf >= 0 && conf <= 1) && 'Enter a confidence between 0 and 1',
+    })) return
 
     setSubmitting(true)
     try {
@@ -108,7 +113,7 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
       await load()
     } catch (err) {
       console.error(err)
-      toast.error(err instanceof Error ? err.message : 'Failed to submit score')
+      scoreErrors.fail(err, 'Failed to submit score')
     } finally {
       setSubmitting(false)
     }
@@ -124,19 +129,22 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
               Attach human, heuristic, or LLM-judge signals to runs so the evaluation suite can track quality over time.
             </p>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label htmlFor="qualityscorestab-run-id" className={labelCls}>Run ID</label>
-              <input id="qualityscorestab-run-id" value={runId} onChange={(e) => setRunId(e.target.value)} placeholder="Optional run UUID" className={inputCls} />
+              <input autoComplete="off" {...scoreErrors.field('run_id')} id="qualityscorestab-run-id" value={runId} onChange={(e) => setRunId(e.target.value)} placeholder="Optional run UUID" className={inputCls} />
+              <FieldError form={scoreErrors} name="run_id" />
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="qualityscorestab-score-name" className={labelCls}>Score name *</label>
-                <input id="qualityscorestab-score-name" value={scoreName} onChange={(e) => setScoreName(e.target.value)} required placeholder="relevance, accuracy, helpfulness" className={inputCls} />
+                <input autoComplete="off" {...scoreErrors.field('name')} id="qualityscorestab-score-name" value={scoreName} onChange={(e) => setScoreName(e.target.value)} required placeholder="relevance, accuracy, helpfulness" className={inputCls} />
+                <FieldError form={scoreErrors} name="name" />
               </div>
               <div>
                 <label htmlFor="qualityscorestab-value-0-100" className={labelCls}>Value (0-100) *</label>
-                <input id="qualityscorestab-value-0-100" value={scoreValue} onChange={(e) => setScoreValue(e.target.value)} type="number" min={0} max={100} step="0.01" required placeholder="92.5" className={inputCls} />
+                <input {...scoreErrors.field('value')} id="qualityscorestab-value-0-100" value={scoreValue} onChange={(e) => setScoreValue(e.target.value)} type="number" min={0} max={100} step="0.01" required placeholder="92.5" className={inputCls} />
+                <FieldError form={scoreErrors} name="value" />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -162,7 +170,8 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
               </div>
               <div>
                 <label htmlFor="qualityscorestab-confidence" className={labelCls}>Confidence</label>
-                <input id="qualityscorestab-confidence" value={confidence} onChange={(e) => setConfidence(e.target.value)} type="number" min={0} max={1} step="0.01" placeholder="Optional 0-1" className={inputCls} />
+                <input {...scoreErrors.field('confidence')} id="qualityscorestab-confidence" value={confidence} onChange={(e) => setConfidence(e.target.value)} type="number" min={0} max={1} step="0.01" placeholder="Optional 0-1" className={inputCls} />
+                <FieldError form={scoreErrors} name="confidence" />
               </div>
             </div>
             <button

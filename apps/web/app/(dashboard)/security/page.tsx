@@ -12,18 +12,12 @@ import { SecretsInventory } from './_components/SecretsInventory'
 import { useRole } from '@/components/rbac/useRole'
 import { createIpAclRule, createOidcProvider, deleteIpAclRule, deleteOidcProvider, getAccessGroups, getSecuritySettings, listIpAclRules, listOidcProviders, testIpAcl, updateIpAclRule, updateOidcProvider, updateSecuritySettings } from '@/lib/api'
 import type { AccessGroupResponse, IpAclRuleResponse, OIDCProviderResponse, WorkspaceSecuritySettings } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'rounded border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:ring-indigo-400'
 
-function parseJsonOrToast(value: string, label: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(value || '{}') as Record<string, unknown>
-  } catch {
-    toast.error(`${label} must be valid JSON`)
-    return null
-  }
-}
 
 export default function SecurityPage() {
   const { data: session } = useSession()
@@ -43,6 +37,7 @@ export default function SecurityPage() {
 
   const [editingOidcId, setEditingOidcId] = useState<string | null>(null)
   const [oidcName, setOidcName] = useState('')
+  const oidcErrors = useFormErrors({ name: 'oidc-name', issuer_url: 'oidc-issuer', discovery_url: 'oidc-discovery', jwks_uri: 'oidc-jwks', claim_mappings: 'oidc-claims' })
   const [oidcIssuerUrl, setOidcIssuerUrl] = useState('')
   const [oidcAudience, setOidcAudience] = useState('')
   const [oidcDiscoveryUrl, setOidcDiscoveryUrl] = useState('')
@@ -56,6 +51,7 @@ export default function SecurityPage() {
   const [editingAclId, setEditingAclId] = useState<string | null>(null)
   const [scopeType, setScopeType] = useState('workspace')
   const [cidr, setCidr] = useState('')
+  const aclErrors = useFormErrors({ cidr: 'acl-cidr', access_group_id: 'acl-group', priority: 'acl-priority' })
   const [aclAction, setAclAction] = useState('allow')
   const [apiKeyId, setApiKeyId] = useState('')
   const [accessGroupId, setAccessGroupId] = useState('')
@@ -137,8 +133,14 @@ export default function SecurityPage() {
   async function handleSaveOidcProvider(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
-    const claimMappings = parseJsonOrToast(oidcClaimMappingsStr, 'OIDC claim mappings')
-    if (!claimMappings) return
+    let claimMappings: Record<string, unknown> = {}
+    let claimsError = ''
+    try { claimMappings = JSON.parse(oidcClaimMappingsStr || '{}') } catch { claimsError = 'Claim mappings must be valid JSON' }
+    if (!oidcErrors.check({
+      name: !oidcName.trim() && 'Enter a provider name',
+      issuer_url: !/^https?:\/\/\S+$/.test(oidcIssuerUrl.trim()) && 'Enter the issuer URL, starting with https://',
+      claim_mappings: claimsError,
+    })) return
     try {
       if (editingOidcId) {
         const updated = await updateOidcProvider(apiKey, editingOidcId, {
@@ -170,8 +172,8 @@ export default function SecurityPage() {
         toast.success('OIDC provider added')
       }
       resetOidcForm()
-    } catch {
-      toast.error(editingOidcId ? 'Failed to update OIDC provider' : 'Failed to add OIDC provider')
+    } catch (err) {
+      oidcErrors.fail(err, editingOidcId ? 'Failed to update OIDC provider' : 'Failed to add OIDC provider')
     }
   }
 
@@ -205,6 +207,11 @@ export default function SecurityPage() {
   async function handleSaveIpAclRule(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
+    if (!aclErrors.check({
+      cidr: !cidr.trim() && 'Enter an IP range in CIDR form, like 203.0.113.0/24',
+      access_group_id: (scopeType === 'access_group' || scopeType === 'team') && !accessGroupId && 'Choose an access group',
+      priority: priority.trim() !== '' && !/^\d+$/.test(priority.trim()) && 'Enter a whole number',
+    })) return
     try {
       if (editingAclId) {
         const updated = await updateIpAclRule(apiKey, editingAclId, {
@@ -232,8 +239,7 @@ export default function SecurityPage() {
       }
       resetAclForm()
     } catch (err) {
-      const detail = err instanceof Error ? err.message : ''
-      toast.error(`${editingAclId ? 'Failed to update IP ACL rule' : 'Failed to create IP ACL rule'}${detail ? `: ${detail}` : ''}`)
+      aclErrors.fail(err, editingAclId ? 'Failed to update IP ACL rule' : 'Failed to create IP ACL rule')
     }
   }
 
@@ -348,13 +354,35 @@ export default function SecurityPage() {
               </button>
             )}
           </div>
-          <form onSubmit={handleSaveOidcProvider} className="grid gap-3">
-            <input value={oidcName} onChange={(e) => setOidcName(e.target.value)} className={inputCls} placeholder="Okta production" required aria-label="Provider name" />
-            <input value={oidcIssuerUrl} onChange={(e) => setOidcIssuerUrl(e.target.value)} className={inputCls} placeholder="https://issuer.example.com" required aria-label="Issuer URL" />
-            <input value={oidcAudience} onChange={(e) => setOidcAudience(e.target.value)} className={inputCls} placeholder="Audience (optional)" aria-label="Audience" />
-            <input value={oidcDiscoveryUrl} onChange={(e) => setOidcDiscoveryUrl(e.target.value)} className={inputCls} placeholder="Discovery URL (optional)" aria-label="Discovery URL" />
-            <input value={oidcJwksUri} onChange={(e) => setOidcJwksUri(e.target.value)} className={inputCls} placeholder="JWKS URI (optional)" aria-label="JWKS URI" />
-            <input value={oidcClientId} onChange={(e) => setOidcClientId(e.target.value)} className={inputCls} placeholder="Client ID (for SSO sign-in)" aria-label="Client ID" />
+          <form onSubmit={handleSaveOidcProvider} noValidate className="grid gap-3">
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</label>
+              <input id="oidc-name" autoComplete="off" {...oidcErrors.field('name')} value={oidcName} onChange={(e) => setOidcName(e.target.value)} className={inputCls} placeholder="Okta production" required />
+              <FieldError form={oidcErrors} name="name" />
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-issuer" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Issuer URL</label>
+              <input id="oidc-issuer" autoComplete="url" {...oidcErrors.field('issuer_url')} value={oidcIssuerUrl} onChange={(e) => setOidcIssuerUrl(e.target.value)} className={inputCls} placeholder="https://issuer.example.com" required />
+              <FieldError form={oidcErrors} name="issuer_url" />
+            </div>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Audience</span>
+              <input value={oidcAudience} onChange={(e) => setOidcAudience(e.target.value)} className={inputCls} placeholder="Audience (optional)" />
+            </label>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-discovery" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Discovery URL</label>
+              <input id="oidc-discovery" autoComplete="url" {...oidcErrors.field('discovery_url')} value={oidcDiscoveryUrl} onChange={(e) => setOidcDiscoveryUrl(e.target.value)} className={inputCls} placeholder="Discovery URL (optional)" />
+              <FieldError form={oidcErrors} name="discovery_url" />
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-jwks" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">JWKS URI</label>
+              <input id="oidc-jwks" autoComplete="url" {...oidcErrors.field('jwks_uri')} value={oidcJwksUri} onChange={(e) => setOidcJwksUri(e.target.value)} className={inputCls} placeholder="JWKS URI (optional)" />
+              <FieldError form={oidcErrors} name="jwks_uri" />
+            </div>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Client ID</span>
+              <input value={oidcClientId} onChange={(e) => setOidcClientId(e.target.value)} className={inputCls} placeholder="Client ID (for SSO sign-in)" />
+            </label>
             <SecretInput
               key={editingOidcId ?? 'new'}
               id="oidc-client-secret"
@@ -363,7 +391,8 @@ export default function SecurityPage() {
               value={oidcClientSecret}
               onChange={setOidcClientSecret}
             />
-            <textarea value={oidcClaimMappingsStr} onChange={(e) => setOidcClaimMappingsStr(e.target.value)} className={`${inputCls} min-h-[100px]`} aria-label="Claim mappings JSON" />
+            <textarea id="oidc-claims" {...oidcErrors.field('claim_mappings')} value={oidcClaimMappingsStr} onChange={(e) => setOidcClaimMappingsStr(e.target.value)} className={`${inputCls} min-h-[100px]`} aria-label="Claim mappings JSON" />
+            <FieldError form={oidcErrors} name="claim_mappings" />
             <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input type="checkbox" checked={oidcIsActive} onChange={(e) => setOidcIsActive(e.target.checked)} />
               Active
@@ -414,7 +443,7 @@ export default function SecurityPage() {
             )}
           </div>
 
-          <form onSubmit={handleSaveIpAclRule} className="grid gap-3 sm:grid-cols-2">
+          <form onSubmit={handleSaveIpAclRule} noValidate className="grid gap-3 sm:grid-cols-2">
             <select value={scopeType} onChange={(e) => setScopeType(e.target.value)} className={inputCls} disabled={Boolean(editingAclId)} aria-label="Rule scope">
               <option value="workspace">workspace</option>
               <option value="api_key">api_key</option>
@@ -426,18 +455,35 @@ export default function SecurityPage() {
               <option value="allow">allow</option>
               <option value="deny">deny</option>
             </select>
-            <input value={cidr} onChange={(e) => setCidr(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="203.0.113.0/24" required aria-label="CIDR" />
-            <input value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="API key ID (optional)" aria-label="API key ID" />
+            <div className="grid min-w-0 gap-1 sm:col-span-2">
+              <label htmlFor="acl-cidr" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">CIDR</label>
+              <input id="acl-cidr" autoComplete="off" {...aclErrors.field('cidr')} value={cidr} onChange={(e) => setCidr(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="203.0.113.0/24" required />
+              <FieldError form={aclErrors} name="cidr" />
+            </div>
+            <label className="grid min-w-0 gap-1 sm:col-span-2">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key ID</span>
+              <input value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="API key ID (optional)" />
+            </label>
             {(scopeType === 'access_group' || scopeType === 'team') && (
-              <select value={accessGroupId} onChange={(e) => setAccessGroupId(e.target.value)} className={`${inputCls} sm:col-span-2`} required aria-label="Access group">
+              <div className="grid gap-1 sm:col-span-2">
+              <select id="acl-group" {...aclErrors.field('access_group_id')} value={accessGroupId} onChange={(e) => setAccessGroupId(e.target.value)} className={`${inputCls} sm:col-span-2`} required aria-label="Access group">
                 <option value="">Select an access group…</option>
                 {accessGroups.map((group) => (
                   <option key={group.id} value={group.id}>{group.name}</option>
                 ))}
               </select>
+              <FieldError form={aclErrors} name="access_group_id" />
+              </div>
             )}
-            <input value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls} placeholder="100" aria-label="Priority" />
-            <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="Description" aria-label="Description" />
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="acl-priority" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</label>
+              <input id="acl-priority" {...aclErrors.field('priority')} value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls} placeholder="100" />
+              <FieldError form={aclErrors} name="priority" />
+            </div>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
+              <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="Description" />
+            </label>
             <div className="sm:col-span-2">
               <button type="submit" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700">
                 {editingAclId ? 'Save ACL rule' : 'Add ACL rule'}
@@ -448,7 +494,10 @@ export default function SecurityPage() {
           <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Policy Simulator</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <input value={testIp} onChange={(e) => setTestIp(e.target.value)} className={`${inputCls} min-w-[220px]`} placeholder="198.51.100.10" aria-label="IP address to simulate" />
+              <label className="grid min-w-0 gap-1 min-w-[220px]">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">IP address to simulate</span>
+                <input value={testIp} onChange={(e) => setTestIp(e.target.value)} className={`${inputCls} min-w-[220px]`} placeholder="198.51.100.10" />
+              </label>
               <button onClick={() => void handleTestIp()} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">
                 Simulate
               </button>

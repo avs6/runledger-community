@@ -16,6 +16,7 @@ import type {
   RetentionActionType,
   RetentionScopeType,
 } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const RESOURCE_TYPES: { value: RetentionResourceType; label: string; desc: string }[] = [
   { value: 'runs', label: 'Agent Runs', desc: 'Cascades to spans, provider calls, and tool calls' },
@@ -35,6 +36,7 @@ const inputCls =
   'rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 dark:focus:ring-violet-400'
 
 export default function RetentionTab({ apiKey }: { apiKey: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [policies, setPolicies] = useState<RetentionPolicy[]>([])
   const [loading, setLoading] = useState(false)
 
@@ -108,7 +110,7 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
   }
 
   async function handleDelete(policy: RetentionPolicy) {
-    if (!confirm(`Delete this ${policy.resource_type} retention policy? This cannot be undone.`)) return
+    if (!(await confirm({ title: `Delete this ${policy.resource_type} retention policy?`, description: 'This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteRetentionPolicy(apiKey, policy.id)
       toast.success('Policy deleted')
@@ -336,6 +338,7 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
                       <button
                         onClick={() => handleDelete(p)}
                         title="Delete policy"
+                        aria-label={`Delete ${p.resource_type} retention policy`}
                         className="rounded p-1 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -348,6 +351,7 @@ export default function RetentionTab({ apiKey }: { apiKey: string }) {
           </table>
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }

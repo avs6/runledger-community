@@ -9,6 +9,9 @@ import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { deleteCapturePolicyScope, getCapturePolicy, getRetentionPreview, listCapturePolicyScopes, testPiiRedaction, upsertCapturePolicy, upsertCapturePolicyScope } from '@/lib/api'
 import type { CapturePolicyResponse, CapturePolicyScope, PiiTestResult, RetentionPreview } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500'
@@ -71,6 +74,7 @@ export default function DataCapturePage() {
   const [capturePolicy, setCapturePolicy] = useState<CapturePolicyResponse | null>(null)
   const [privacyMode, setPrivacyMode] = useState('FULL')
   const [sampledRate, setSampledRate] = useState('')
+  const captureErrors = useFormErrors({ sampled_rate: 'data-capture-sample' })
   const [savingPrivacy, setSavingPrivacy] = useState(false)
   const [retention, setRetention] = useState<RetentionPreview | null>(null)
   const [loadingRetention, setLoadingRetention] = useState(false)
@@ -147,6 +151,8 @@ export default function DataCapturePage() {
   async function handleSavePrivacy(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
+    const pct = Number(sampledRate)
+    if (!captureErrors.check({ sampled_rate: privacyMode === 'SAMPLED' && !(sampledRate.trim() !== '' && pct >= 0 && pct <= 100) && 'Enter a sample rate from 0 to 100 percent' })) return
     setSavingPrivacy(true)
     try {
       const updated = await upsertCapturePolicy(apiKey, {
@@ -155,8 +161,8 @@ export default function DataCapturePage() {
       })
       setCapturePolicy(updated)
       toast.success('Capture policy saved')
-    } catch {
-      toast.error('Failed to save capture policy')
+    } catch (err) {
+      captureErrors.fail(err, 'Failed to save capture policy')
     } finally {
       setSavingPrivacy(false)
     }
@@ -287,24 +293,28 @@ export default function DataCapturePage() {
       {/* Global Policy tab */}
       {tab === 'global' && (
         <div className="space-y-3">
-          <form onSubmit={handleSavePrivacy} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <form onSubmit={handleSavePrivacy} noValidate className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center gap-2 mb-3">
               <Lock className="h-4 w-4 text-emerald-500" />
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Privacy Mode</p>
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex-1 min-w-[200px]">
-                <select aria-label="Privacy mode" value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
-                  <option value="METADATA_ONLY">METADATA_ONLY</option>
-                  <option value="ERRORS_ONLY">ERRORS_ONLY</option>
-                  <option value="SAMPLED">SAMPLED</option>
-                  <option value="FULL">FULL</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Privacy mode</span>
+                  <select value={privacyMode} onChange={(e) => setPrivacyMode(e.target.value)} className={inputCls}>
+                    <option value="METADATA_ONLY">METADATA_ONLY</option>
+                    <option value="ERRORS_ONLY">ERRORS_ONLY</option>
+                    <option value="SAMPLED">SAMPLED</option>
+                    <option value="FULL">FULL</option>
+                  </select>
+                </label>
               </div>
               {privacyMode === 'SAMPLED' && (
                 <div className="w-24">
                   <label htmlFor="data-capture-sample" className="mb-1 block text-[10px] text-slate-500">Sample %</label>
-                  <input id="data-capture-sample" type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
+                  <input {...captureErrors.field('sampled_rate')} id="data-capture-sample" type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
+                  <FieldError form={captureErrors} name="sampled_rate" />
                 </div>
               )}
               <button type="submit" disabled={savingPrivacy} className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50">
@@ -424,13 +434,14 @@ export default function DataCapturePage() {
             </div>
           )}
 
+          <LoadStatus label="Scoped capture policies" loading={loadingScopes} empty={scopes.length === 0} count={scopes.length} />
           {loadingScopes ? (
             <p className="text-xs text-slate-400">Loading...</p>
           ) : scopes.length === 0 ? (
             <p className="text-xs text-slate-400">No scoped overrides. The global policy applies everywhere.</p>
           ) : (
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div role="region" aria-label="Data capture policies (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Data capture policies" className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-700">
                     <th className="px-3 py-2 font-medium text-slate-500">Scope</th>
@@ -454,10 +465,10 @@ export default function DataCapturePage() {
                       <td className="px-3 py-2 text-slate-500">{sampledRatePct(scope.sampled_rate)}</td>
                       <td className="px-3 py-2">
                         <div className="flex justify-end gap-1">
-                          <button aria-label="Edit" onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                          <button aria-label={`Edit capture policy ${scope.scope_type} ${scope.scope_id}`} onClick={() => handleEditScope(scope)} className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                             <Pencil aria-hidden="true" className="h-3 w-3" />
                           </button>
-                          <button aria-label="Delete" onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
+                          <button aria-label={`Delete capture policy ${scope.scope_type} ${scope.scope_id}`} onClick={() => void handleDeleteScope(scope)} className="rounded-md border border-red-200 p-1.5 text-red-500 hover:bg-red-50 dark:border-red-900/40 dark:hover:bg-red-950/30">
                             <Trash2 aria-hidden="true" className="h-3 w-3" />
                           </button>
                         </div>
@@ -480,13 +491,16 @@ export default function DataCapturePage() {
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Test PII Redaction</p>
             </div>
             <p className="mb-2 text-[11px] text-slate-500">Paste sample text to see how RunLedger detects and redacts personally identifiable information.</p>
-            <textarea aria-label="Sample text to test redaction"
-              value={piiText}
-              onChange={(e) => setPiiText(e.target.value)}
-              rows={3}
-              className={`resize-none ${inputCls}`}
-              placeholder="My email is john@example.com and my SSN is 123-45-6789"
-            />
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Sample text to test redaction</span>
+              <textarea
+                value={piiText}
+                onChange={(e) => setPiiText(e.target.value)}
+                rows={3}
+                className={`resize-none ${inputCls}`}
+                placeholder="My email is john@example.com and my SSN is 123-45-6789"
+              />
+            </label>
             <button
               onClick={() => void handleTestPii()}
               disabled={testingPii || !piiText.trim()}

@@ -86,8 +86,8 @@ export default async function UserDetailPage({
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <p className="text-xs uppercase tracking-wide text-slate-500">Budget Exposure</p>
         {finance.budgets.length > 0 ? (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm text-slate-600 dark:text-slate-400">
+          <div role="region" aria-label="Spend limits (scrollable)" tabIndex={0} className="mt-4 overflow-x-auto">
+            <table aria-label="Spend limits" className="w-full text-sm text-slate-600 dark:text-slate-400">
               <thead>
                 <tr className="border-b">
                   <th className="text-left p-2">Period</th>

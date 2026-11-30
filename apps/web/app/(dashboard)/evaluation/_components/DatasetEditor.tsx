@@ -11,6 +11,8 @@ import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { updateEvalDataset } from '@/lib/api'
 import type { DatasetItem, EvalDataset } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const cellCls =
   'w-full rounded border border-slate-200 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-800'
@@ -34,6 +36,7 @@ export function DatasetEditor({
   const [name, setName] = useState(dataset.name)
   const [description, setDescription] = useState(dataset.description ?? '')
   const [items, setItems] = useState<DatasetItem[]>(dataset.items)
+  const fe = useFormErrors<string>(Object.fromEntries(items.map((_, i) => [`item-${i}`, `ds-item-input-${i}`])))
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -51,7 +54,7 @@ export function DatasetEditor({
 
   const save = async () => {
     const bad = items.findIndex((it) => !it.input?.trim() && !it.messages?.length)
-    if (bad >= 0) return toast.error(`Item ${bad + 1} needs an input`)
+    if (!fe.check(bad >= 0 ? { [`item-${bad}`]: `Item ${bad + 1} needs an input` } : {})) return
     setSaving(true)
     try {
       const ds = await updateEvalDataset(apiKey, dataset.id, {
@@ -63,7 +66,7 @@ export function DatasetEditor({
       setDirty(false)
       onSaved(ds)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed')
+      fe.fail(e, 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -101,7 +104,10 @@ export function DatasetEditor({
                       Replay: {messagesPreview(item)}
                     </span>
                   ) : (
-                    <input aria-label={`Input for item ${i + 1}`} className={cellCls} value={item.input ?? ''} disabled={!canWrite} onChange={(e) => update(i, { input: e.target.value })} />
+                    <>
+                      <input id={`ds-item-input-${i}`} {...fe.field(`item-${i}`)} aria-label={`Input for item ${i + 1}`} className={cellCls} value={item.input ?? ''} disabled={!canWrite} onChange={(e) => update(i, { input: e.target.value })} />
+                      <FieldError form={fe} name={`item-${i}`} />
+                    </>
                   )}
                 </td>
                 <td className="py-1.5 pr-2">

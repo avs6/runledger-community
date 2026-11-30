@@ -12,6 +12,8 @@ import type { ProviderPricingResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import UnpricedUsagePanel from '@/components/monitoring/UnpricedUsagePanel'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -37,6 +39,7 @@ export default function ProvidersTab() {
 
   const [showForm, setShowForm] = useState(false)
   const [newProvider, setNewProvider] = useState('')
+  const pricingForm = useFormErrors({ provider: 'pricing-new-provider', model: 'pricing-new-model', input_cost_per_1m: 'pricing-new-input', output_cost_per_1m: 'pricing-new-output' })
   const [newModel, setNewModel] = useState('')
   const [newInputCost, setNewInputCost] = useState('')
   const [newOutputCost, setNewOutputCost] = useState('')
@@ -84,7 +87,13 @@ export default function ProvidersTab() {
 
   async function handleAddPricing(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newProvider.trim() || !newModel.trim()) return
+    if (!apiKey) return
+    if (!pricingForm.check({
+      provider: !newProvider.trim() && 'Enter the provider',
+      model: !newModel.trim() && 'Enter the model',
+      input_cost_per_1m: (newInputCost === '' || Number.isNaN(Number(newInputCost))) && 'Enter the input price per 1M tokens',
+      output_cost_per_1m: (newOutputCost === '' || Number.isNaN(Number(newOutputCost))) && 'Enter the output price per 1M tokens',
+    })) return
     setAddingPricing(true)
     try {
       const created = await createProviderPricing(apiKey, {
@@ -98,8 +107,8 @@ export default function ProvidersTab() {
       setNewProvider(''); setNewModel(''); setNewInputCost(''); setNewOutputCost(''); setNewCachedCost('')
       setShowForm(false)
       toast.success('Provider profile added')
-    } catch {
-      toast.error('Failed to add provider profile')
+    } catch (err) {
+      pricingForm.fail(err, 'Failed to add provider profile')
     } finally {
       setAddingPricing(false)
     }
@@ -304,12 +313,31 @@ export default function ProvidersTab() {
 
       {/* ── Add form ─────────────────────────────── */}
       {showForm && canManage && (
-        <form onSubmit={handleAddPricing} className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
-          <input aria-label="Provider (e.g. openai)" type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
-          <input aria-label="Model (e.g. gpt-4o)" type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
-          <input aria-label="Input $/1M" type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
-          <input aria-label="Output $/1M" type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
-          <input aria-label="Cached $/1M (opt)" type="number" step="0.0001" placeholder="Cached $/1M (opt)" value={newCachedCost} onChange={(e) => setNewCachedCost(e.target.value)} className={inputCls} />
+        <form onSubmit={handleAddPricing} noValidate className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-provider" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider (e.g. openai)</label>
+            <input id="pricing-new-provider" autoComplete="off" {...pricingForm.field('provider')} type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="provider" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-model" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model (e.g. gpt-4o)</label>
+            <input id="pricing-new-model" autoComplete="off" {...pricingForm.field('model')} type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="model" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-input" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input $/1M</label>
+            <input id="pricing-new-input" {...pricingForm.field('input_cost_per_1m')} type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="input_cost_per_1m" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-output" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Output $/1M</label>
+            <input id="pricing-new-output" {...pricingForm.field('output_cost_per_1m')} type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="output_cost_per_1m" />
+          </div>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cached $/1M (opt)</span>
+            <input type="number" step="0.0001" placeholder="Cached $/1M (opt)" value={newCachedCost} onChange={(e) => setNewCachedCost(e.target.value)} className={inputCls} />
+          </label>
           <button type="submit" disabled={addingPricing || !newProvider.trim() || !newModel.trim()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
             {addingPricing ? 'Adding…' : 'Add Profile'}
           </button>
@@ -328,7 +356,7 @@ export default function ProvidersTab() {
             className={`pl-7 ${inputCls}`}
           />
           {pricingSearch && (
-            <button aria-label="Clear" onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <button aria-label="Clear pricing search" onClick={() => setPricingSearch('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
               <X aria-hidden="true" className="h-3 w-3" />
             </button>
           )}
@@ -445,15 +473,15 @@ export default function ProvidersTab() {
                                 ) : (
                                   <div className="flex items-center justify-end gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                     {p.workspace_id && (
-                                      <button onClick={() => startEdit(p)} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
+                                      <button onClick={() => startEdit(p)} aria-label={`Edit pricing for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20" title="Edit">
                                         <Pencil className="h-3 w-3" />
                                       </button>
                                     )}
-                                    <button onClick={() => handleReprice(p.provider, p.model)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
+                                    <button onClick={() => handleReprice(p.provider, p.model)} aria-label={`Re-enrich costs for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20" title="Re-enrich costs">
                                       <RefreshCw className="h-3 w-3" />
                                     </button>
                                     {p.workspace_id && (
-                                      <button onClick={() => handleDeletePricing(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
+                                      <button onClick={() => handleDeletePricing(p.id)} aria-label={`Delete pricing for ${p.provider} ${p.model}`} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" title="Delete">
                                         <Trash2 className="h-3 w-3" />
                                       </button>
                                     )}

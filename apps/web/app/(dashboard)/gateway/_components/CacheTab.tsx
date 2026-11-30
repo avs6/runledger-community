@@ -6,9 +6,11 @@ import { num } from '@/lib/utils'
 import { inputCls } from './shared'
 import { SectionError } from '@/components/ui/async-card'
 import { useGateway } from './useGatewayState'
+import { FieldError } from '@/components/ui/field-error'
 
 export function CacheTab() {
   const {
+    cacheForm,
     sectionErrors,
     loadTabData,
     cacheConfigs,
@@ -101,20 +103,48 @@ export function CacheTab() {
     )}
 
     {showCacheForm && (
-      <form onSubmit={handleCreateCacheConfig} className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <input aria-label="Profile name" value={newCacheName} onChange={(e) => setNewCacheName(e.target.value)} className={inputCls} placeholder="Profile name" required />
-        <input aria-label="TTL seconds" value={newCacheTtlSeconds} onChange={(e) => setNewCacheTtlSeconds(e.target.value)} className={inputCls} placeholder="TTL seconds" type="number" min="1" />
-        <input aria-label="Max entries" value={newCacheMaxEntries} onChange={(e) => setNewCacheMaxEntries(e.target.value)} className={inputCls} placeholder="Max entries" type="number" min="1" />
-        <input aria-label="Eviction policy" value={newCacheEvictionPolicy} onChange={(e) => setNewCacheEvictionPolicy(e.target.value)} className={inputCls} placeholder="Eviction policy" />
-        <input aria-label="Similarity threshold" value={newCacheSimilarityThreshold} onChange={(e) => setNewCacheSimilarityThreshold(e.target.value)} className={inputCls} placeholder="Similarity threshold" type="number" min="0" max="1" step="0.01" />
-        <input aria-label="Embedding model (optional)" value={newCacheEmbeddingModel} onChange={(e) => setNewCacheEmbeddingModel(e.target.value)} className={inputCls} placeholder="Embedding model (optional)" />
-        <input aria-label="Scoped models (csv)" value={newCacheScopeModels} onChange={(e) => setNewCacheScopeModels(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="Scoped models (csv)" />
+      <form onSubmit={handleCreateCacheConfig} noValidate className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Profile name</label>
+          <input id="cache-new-name" autoComplete="off" {...cacheForm.field('name')} value={newCacheName} onChange={(e) => setNewCacheName(e.target.value)} className={inputCls} placeholder="Profile name" required />
+          <FieldError form={cacheForm} name="name" />
+        </div>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-ttl" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">TTL seconds</label>
+          <input id="cache-new-ttl" {...cacheForm.field('ttl_seconds')} value={newCacheTtlSeconds} onChange={(e) => setNewCacheTtlSeconds(e.target.value)} className={inputCls} placeholder="TTL seconds" type="number" min="1" />
+          <FieldError form={cacheForm} name="ttl_seconds" />
+        </div>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-max-entries" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max entries</label>
+          <input id="cache-new-max-entries" {...cacheForm.field('max_entries')} value={newCacheMaxEntries} onChange={(e) => setNewCacheMaxEntries(e.target.value)} className={inputCls} placeholder="Max entries" type="number" min="1" />
+          <FieldError form={cacheForm} name="max_entries" />
+        </div>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Eviction policy</span>
+          <input value={newCacheEvictionPolicy} onChange={(e) => setNewCacheEvictionPolicy(e.target.value)} className={inputCls} placeholder="Eviction policy" />
+        </label>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-similarity" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Similarity threshold</label>
+          <input id="cache-new-similarity" {...cacheForm.field('similarity_threshold')} value={newCacheSimilarityThreshold} onChange={(e) => setNewCacheSimilarityThreshold(e.target.value)} className={inputCls} placeholder="Similarity threshold" type="number" min="0" max="1" step="0.01" />
+          <FieldError form={cacheForm} name="similarity_threshold" />
+        </div>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Embedding model (optional)</span>
+          <input value={newCacheEmbeddingModel} onChange={(e) => setNewCacheEmbeddingModel(e.target.value)} className={inputCls} placeholder="Embedding model (optional)" />
+        </label>
+        <label className="grid min-w-0 gap-1 sm:col-span-2">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scoped models (csv)</span>
+          <input value={newCacheScopeModels} onChange={(e) => setNewCacheScopeModels(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="Scoped models (csv)" />
+        </label>
         <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <input type="checkbox" checked={newCacheEnabled} onChange={(e) => setNewCacheEnabled(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
           Profile enabled
         </label>
-        <textarea aria-label="New cache config" value={newCacheConfigStr} onChange={(e) => { setNewCacheConfigStr(e.target.value); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"mode":"semantic"}' />
-        {cacheConfigError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{cacheConfigError}</p>}
+        <div className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
+          <label htmlFor="cache-new-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New cache config</label>
+          <textarea id="cache-new-config" {...cacheForm.field('config')} value={newCacheConfigStr} onChange={(e) => { setNewCacheConfigStr(e.target.value); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"mode":"semantic"}' />
+          <FieldError form={cacheForm} name="config" />
+        </div>
         <div className="sm:col-span-2 lg:col-span-3">
           <button type="submit" disabled={creatingCacheConfig} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
             {creatingCacheConfig ? 'Creating...' : 'Create cache profile'}
@@ -156,10 +186,10 @@ export function CacheTab() {
                 <button onClick={() => void handleLoadCacheDetails(config.id)} className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                   {isExpanded ? 'Hide details' : 'Details'}
                 </button>
-                <button aria-label="Edit" onClick={() => beginCacheEdit(config)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
+                <button aria-label={`Edit cache config ${config.name}`} onClick={() => beginCacheEdit(config)} className="rounded-lg p-1.5 text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors">
                   <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
-                <button aria-label="Delete" onClick={() => void handleDeleteCacheConfig(config.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
+                <button aria-label={`Delete cache config ${config.name}`} onClick={() => void handleDeleteCacheConfig(config.id)} className="rounded-lg p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                   <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -207,19 +237,43 @@ export function CacheTab() {
                   <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit cache profile</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Update TTL, scope, and JSON config without leaving Gateway.</p>
                 </div>
-                <input aria-label="Profile name" value={cacheEditState.name} onChange={(e) => setCacheEditState({ ...cacheEditState, name: e.target.value })} className={inputCls} placeholder="Profile name" />
-                <input aria-label="TTL seconds" value={cacheEditState.ttlSeconds} onChange={(e) => setCacheEditState({ ...cacheEditState, ttlSeconds: e.target.value })} className={inputCls} placeholder="TTL seconds" type="number" min="1" />
-                <input aria-label="Max entries" value={cacheEditState.maxEntries} onChange={(e) => setCacheEditState({ ...cacheEditState, maxEntries: e.target.value })} className={inputCls} placeholder="Max entries" type="number" min="1" />
-                <input aria-label="Eviction policy" value={cacheEditState.evictionPolicy} onChange={(e) => setCacheEditState({ ...cacheEditState, evictionPolicy: e.target.value })} className={inputCls} placeholder="Eviction policy" />
-                <input aria-label="Similarity threshold" value={cacheEditState.similarityThreshold} onChange={(e) => setCacheEditState({ ...cacheEditState, similarityThreshold: e.target.value })} className={inputCls} placeholder="Similarity threshold" type="number" min="0" max="1" step="0.01" />
-                <input aria-label="Embedding model" value={cacheEditState.embeddingModel} onChange={(e) => setCacheEditState({ ...cacheEditState, embeddingModel: e.target.value })} className={inputCls} placeholder="Embedding model" />
-                <input aria-label="Scoped models (csv)" value={cacheEditState.scopeModels} onChange={(e) => setCacheEditState({ ...cacheEditState, scopeModels: e.target.value })} className={`${inputCls} sm:col-span-2`} placeholder="Scoped models (csv)" />
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Profile name</span>
+                  <input value={cacheEditState.name} onChange={(e) => setCacheEditState({ ...cacheEditState, name: e.target.value })} className={inputCls} placeholder="Profile name" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">TTL seconds</span>
+                  <input value={cacheEditState.ttlSeconds} onChange={(e) => setCacheEditState({ ...cacheEditState, ttlSeconds: e.target.value })} className={inputCls} placeholder="TTL seconds" type="number" min="1" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max entries</span>
+                  <input value={cacheEditState.maxEntries} onChange={(e) => setCacheEditState({ ...cacheEditState, maxEntries: e.target.value })} className={inputCls} placeholder="Max entries" type="number" min="1" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Eviction policy</span>
+                  <input value={cacheEditState.evictionPolicy} onChange={(e) => setCacheEditState({ ...cacheEditState, evictionPolicy: e.target.value })} className={inputCls} placeholder="Eviction policy" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Similarity threshold</span>
+                  <input value={cacheEditState.similarityThreshold} onChange={(e) => setCacheEditState({ ...cacheEditState, similarityThreshold: e.target.value })} className={inputCls} placeholder="Similarity threshold" type="number" min="0" max="1" step="0.01" />
+                </label>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Embedding model</span>
+                  <input value={cacheEditState.embeddingModel} onChange={(e) => setCacheEditState({ ...cacheEditState, embeddingModel: e.target.value })} className={inputCls} placeholder="Embedding model" />
+                </label>
+                <label className="grid min-w-0 gap-1 sm:col-span-2">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Scoped models (csv)</span>
+                  <input value={cacheEditState.scopeModels} onChange={(e) => setCacheEditState({ ...cacheEditState, scopeModels: e.target.value })} className={`${inputCls} sm:col-span-2`} placeholder="Scoped models (csv)" />
+                </label>
                 <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                   <input type="checkbox" checked={cacheEditState.isEnabled} onChange={(e) => setCacheEditState({ ...cacheEditState, isEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                   Profile enabled
                 </label>
-                <textarea aria-label="Config" value={cacheEditState.configStr} onChange={(e) => { setCacheEditState({ ...cacheEditState, configStr: e.target.value }); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2`} placeholder='{"mode":"semantic"}' />
-                {cacheConfigError && <p className="text-xs text-red-500 sm:col-span-2">{cacheConfigError}</p>}
+                <label className="grid min-w-0 gap-1 sm:col-span-2">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config</span>
+                  <textarea value={cacheEditState.configStr} onChange={(e) => { setCacheEditState({ ...cacheEditState, configStr: e.target.value }); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2`} placeholder='{"mode":"semantic"}' />
+                </label>
+                {cacheConfigError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{cacheConfigError}</p>}
                 <div className="sm:col-span-2 flex items-center gap-2">
                   <button onClick={() => void handleSaveCacheEdit()} disabled={savingCacheEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                     {savingCacheEdit ? 'Saving...' : 'Save changes'}

@@ -12,11 +12,11 @@ testing or third-party audit has been done yet.
 | | |
 |---|---|
 | Product | RunLedger dashboard (web UI in `apps/web`), community edition |
-| Version | main branch after review Wave 2 (W2-B, W2-B2), 2026-11-29 |
+| Version | main branch after review Wave 2 (W2-B, W2-B2, W2-B3), 2026-11-29 |
 | Report date | 2026-11-29 |
 | Contact | The maintainers via the project's GitHub issues |
-| Evaluation methods | `eslint-plugin-jsx-a11y` (recommended rules as errors) over all `app/` and `components/` TSX; `@axe-core/playwright` 4.10 with WCAG 2.0/2.1 A and AA rules on every page in the dashboard navigation, in light mode, dark mode and at a 375 × 812 viewport, plus the sign-in page; a horizontal-overflow check at 375 px; Playwright checks of chart table views, run-graph keyboard use, the Request Flow list view and live-view Pause (`e2e/charts.spec.ts`); manual keyboard checks of the sidebar drawer, menus, ⌘K palette, shortcuts sheet, dialogs, tab bars and data tables in Chromium. Test data: the development seed, plus (for the chart, graph and live-view work) a throwaway stack with 400 runs, spans, tool calls and outcomes sent through the public ingest API, so populated charts, the run graph and the Request Flow were checked with data. Gateway request logs were not populated (no gateway in that stack). |
-| Not evaluated | Screen readers (NVDA, JAWS, VoiceOver), browsers other than Chromium, Windows high-contrast mode, 200 % zoom page by page, the vendored Redoc API reference at `/api-docs`, exported CSV/PDF files, notification emails. |
+| Evaluation methods | `eslint-plugin-jsx-a11y` (recommended rules as errors) over all `app/` and `components/` TSX; `@axe-core/playwright` 4.10 with WCAG 2.0/2.1 A and AA rules on every page in the dashboard navigation, in light mode, dark mode and at a 375 × 812 viewport, plus the sign-in page; a horizontal-overflow check at 375 px; an axe pass and overflow check on every nav page at 200 % zoom (640 × 400 CSS viewport); the WCAG 1.4.12 text-spacing overrides on eight key pages with clipping and overlap checks; Playwright accessibility-tree snapshots of sign-in, the shell and nav, a data table, a form with errors and a confirm dialog; manual keyboard checks of the sidebar drawer, menus, ⌘K palette, shortcuts sheet, dialogs, tab bars and data tables in Chromium. Test data: realistic traffic sent through the public APIs before the run (workflows, gateway calls through a mock provider, ~40 ingested runs with model and tool calls, outcomes, budgets, an alert rule, tags, an agent, a prompt). |
+| Not evaluated | Screen readers (NVDA, JAWS, VoiceOver): scripted in [`screen-reader-test-script.md`](./screen-reader-test-script.md), manual check pending (owner). Browsers other than Chromium, Windows high-contrast mode, the vendored Redoc API reference at `/api-docs`, exported CSV/PDF files, notification emails. |
 
 Conformance levels: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applicable**,
 **Not Evaluated** (the template's terms). The per-criterion evidence is in
@@ -52,8 +52,8 @@ Conformance levels: **Supports**, **Partially Supports**, **Does Not Support**, 
 | 3.1.1 Language of Page | Supports | |
 | 3.2.1 On Focus | Supports | |
 | 3.2.2 On Input | Supports | |
-| 3.3.1 Error Identification | Partially Supports | Some older forms report errors only in a toast. |
-| 3.3.2 Labels or Instructions | Supports | |
+| 3.3.1 Error Identification | Supports | Field errors appear next to the field, with `aria-invalid`, an `aria-describedby` message and focus on the first invalid field; API validation errors are mapped onto fields. Toasts only carry errors that don't belong to a field. |
+| 3.3.2 Labels or Instructions | Supports | Every form field has a persistent visible label; search boxes with an icon, table-cell editors (labelled by the column header) and filter selects (showing their value) are the documented exceptions. |
 | 4.1.1 Parsing | Supports | |
 | 4.1.2 Name, Role, Value | Supports | |
 
@@ -64,23 +64,23 @@ Conformance levels: **Supports**, **Partially Supports**, **Does Not Support**, 
 | 1.2.4 Captions (Live) | Not Applicable | |
 | 1.2.5 Audio Description (Prerecorded) | Not Applicable | |
 | 1.3.4 Orientation | Supports | |
-| 1.3.5 Identify Input Purpose | Partially Supports | `autocomplete` on account fields only. |
+| 1.3.5 Identify Input Purpose | Supports | `autocomplete` on every field that collects personal data (sign-in, password, setup, organization profile, user and member invites, new organizations); configuration fields use `autocomplete="off"`. |
 | 1.4.3 Contrast (Minimum) | Supports | Tokens and remaps tuned to ≥ 4.5:1 in both themes; axe passes on every nav page. |
-| 1.4.4 Resize Text | Not Evaluated | |
+| 1.4.4 Resize Text | Supports | Every nav page passes axe with no horizontal scroll at 200 % zoom. |
 | 1.4.5 Images of Text | Supports | |
 | 1.4.10 Reflow | Supports | Drawer navigation, stacked tables and no horizontal page scroll at 375 px on every nav page; dense charts thin ticks and shorten labels on phones, and wide SVG diagrams scroll inside their own region. |
 | 1.4.11 Non-text Contrast | Partially Supports | Focus indicator and form borders meet 3:1; some chart elements do not. |
-| 1.4.12 Text Spacing | Not Evaluated | |
+| 1.4.12 Text Spacing | Supports | With the WCAG text-spacing values applied, no text in the shared components is clipped or overlaps (automated, eight key pages). |
 | 1.4.13 Content on Hover or Focus | Supports | Cartesian chart tooltips can be stepped through from the keyboard and dismissed by moving focus; every tooltip value is also in the chart's table view. |
 | 2.4.5 Multiple Ways | Supports | Nav, tabs, breadcrumbs, search palette. |
-| 2.4.6 Headings and Labels | Partially Supports | Some generic region/button names. |
+| 2.4.6 Headings and Labels | Supports | Scrollable regions and tables have specific names; row and icon actions include the record they act on. |
 | 2.4.7 Focus Visible | Supports | Global focus outline. |
 | 3.1.2 Language of Parts | Not Applicable | |
 | 3.2.3 Consistent Navigation | Supports | |
 | 3.2.4 Consistent Identification | Supports | |
-| 3.3.3 Error Suggestion | Partially Supports | |
+| 3.3.3 Error Suggestion | Supports | Messages say how to correct the value; destructive actions use an accessible confirm dialog or Undo. |
 | 3.3.4 Error Prevention (Legal, Financial, Data) | Supports | Destructive actions confirm or can be undone; secrets are write-only with explicit Replace. |
-| 4.1.3 Status Messages | Partially Supports | Live views announce new items politely without moving focus; not every async section announces completion. |
+| 4.1.3 Status Messages | Supports | Async sections are `aria-busy` while loading and announce once, politely, when a load finishes; errors are alerts; row counts and toasts are status messages. Live views (W2-B2) also announce new items through a polite, visually hidden status region without moving focus. |
 
 ## Table 3: WCAG 2.1 Level AAA
 
@@ -93,8 +93,14 @@ It will be revised after assistive-technology testing. It is not a warranty.
 
 ## Roadmap to close the gaps
 
-1. Done (W2-B2): chart summaries and table views, graph keyboard controls and list views, Pause on live views.
-2. Screen-reader check of the chart summaries and graph list views (are they concise enough?).
-3. Field-level error messages in the older forms; replace the remaining `confirm()` calls with `useConfirm`.
-4. Specific names for the generic table regions and row action buttons.
-5. Screen-reader passes (NVDA + Chrome, VoiceOver + Safari) and a 200 % zoom review; then update this report.
+1. Screen-reader passes (NVDA + Chrome, VoiceOver + Safari) following
+   [`screen-reader-test-script.md`](./screen-reader-test-script.md) (manual check pending, owner), including whether the
+   generated chart summaries and graph list views are concise enough; then update this report.
+
+Done in W2-B2 (2026-11-29): chart summaries and table views, keyboard controls and list views for graphs,
+Pause/Resume and polite announcements on live views.
+
+Done in W2-B3 (2026-11-29): field-level errors in every form, no `window.confirm()` left (lint error),
+specific names for table regions and row actions, visible labels, `autocomplete` on personal data,
+status messages for async sections, 200 % zoom, text-spacing and accessibility-tree checks, and a
+real-data fixture for the automated run.

@@ -244,8 +244,14 @@ function AuditLog() {
       </div>
 
       <form onSubmit={applyFilters} aria-label="Audit filters" className="grid gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700 dark:bg-slate-900">
-        <input aria-label="Action prefix" placeholder="Action (e.g. secret, budget.)" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} className={inputCls} />
-        <input aria-label="Actor" list="audit-actors" placeholder="Actor (email, key prefix or user id)" value={draft.actor} onChange={(e) => setDraft({ ...draft, actor: e.target.value })} className={inputCls} />
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Action prefix</span>
+          <input placeholder="Action (e.g. secret, budget.)" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} className={inputCls} />
+        </label>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Actor</span>
+          <input list="audit-actors" placeholder="Actor (email, key prefix or user id)" value={draft.actor} onChange={(e) => setDraft({ ...draft, actor: e.target.value })} className={inputCls} />
+        </label>
         <datalist id="audit-actors">
           {actors.map((a, i) => (
             <option key={`${a.actor_label}-${a.actor_api_key_prefix}-${i}`} value={a.actor_label ?? a.actor_api_key_prefix ?? a.actor_user_id ?? ''}>
@@ -257,13 +263,22 @@ function AuditLog() {
           <option value="">Any actor type</option>
           {ACTOR_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <input aria-label="API key prefix" placeholder="API key prefix" value={draft.api_key_prefix} onChange={(e) => setDraft({ ...draft, api_key_prefix: e.target.value })} className={inputCls} />
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key prefix</span>
+          <input placeholder="API key prefix" value={draft.api_key_prefix} onChange={(e) => setDraft({ ...draft, api_key_prefix: e.target.value })} className={inputCls} />
+        </label>
         <select aria-label="Access group" value={draft.access_group_id} onChange={(e) => setDraft({ ...draft, access_group_id: e.target.value })} className={inputCls}>
           <option value="">Any access group</option>
           {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
-        <input aria-label="Target type" placeholder="Target type (e.g. secret, approval)" value={draft.target_type} onChange={(e) => setDraft({ ...draft, target_type: e.target.value })} className={inputCls} />
-        <input aria-label="Target id" placeholder="Target id" value={draft.target_id} onChange={(e) => setDraft({ ...draft, target_id: e.target.value })} className={inputCls} />
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Target type</span>
+          <input placeholder="Target type (e.g. secret, approval)" value={draft.target_type} onChange={(e) => setDraft({ ...draft, target_type: e.target.value })} className={inputCls} />
+        </label>
+        <label className="grid min-w-0 gap-1">
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Target id</span>
+          <input placeholder="Target id" value={draft.target_id} onChange={(e) => setDraft({ ...draft, target_id: e.target.value })} className={inputCls} />
+        </label>
         <div className="flex items-center gap-2">
           <button type="submit" className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Apply</button>
           {activeCount > 0 && (

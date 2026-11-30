@@ -16,6 +16,8 @@ import QualityScoresTab from '@/components/evaluation/QualityScoresTab'
 import { EvaluatorEditDialog } from './_components/EvaluatorEditDialog'
 import ExperimentsView from './_components/ExperimentsView'
 import DatasetsView from './_components/DatasetsView'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 type Tab = 'scores' | 'experiments' | 'datasets' | 'prompts' | 'evaluators'
 
@@ -72,6 +74,7 @@ function PromptsTab({
   const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
   const { confirm: confirmDialog, dialog: confirmEl } = useConfirm()
   const [name, setName] = useState('')
+  const promptForm = useFormErrors({ name: 'evaluation-name' })
   const [description, setDescription] = useState('')
   const [defaultEnv, setDefaultEnv] = useState('dev')
   const [creating, setCreating] = useState(false)
@@ -83,6 +86,7 @@ function PromptsTab({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
+    if (!promptForm.check({ name: !name.trim() && 'Enter a prompt name' })) return
     setCreating(true)
     try {
       await createPrompt(apiKey, { name: name.trim(), description: description.trim() || null, default_environment: defaultEnv })
@@ -91,7 +95,8 @@ function PromptsTab({
       onRefresh()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
-      toast.error(msg.includes('409') ? 'A prompt with that name already exists' : `Error: ${msg}`)
+      if (msg.includes('409')) promptForm.check({ name: 'A prompt with that name already exists' })
+      else promptForm.fail(err, 'Could not create the prompt')
     } finally { setCreating(false) }
   }
 
@@ -118,8 +123,8 @@ function PromptsTab({
 
       {showForm && canWrite && (
         <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
-          <form onSubmit={handleCreate} className="grid grid-cols-3 gap-3">
-            <div><label htmlFor="evaluation-name" className={labelCls}>Name *</label><input id="evaluation-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="support-agent" className={inputCls} /></div>
+          <form onSubmit={handleCreate} noValidate className="grid grid-cols-3 gap-3">
+            <div><label htmlFor="evaluation-name" className={labelCls}>Name *</label><input autoComplete="off" {...promptForm.field('name')} id="evaluation-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="support-agent" className={inputCls} /><FieldError form={promptForm} name="name" /></div>
             <div><label htmlFor="evaluation-description" className={labelCls}>Description</label><input id="evaluation-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
             <div>
               <label htmlFor="evaluation-default-env" className={labelCls}>Default Env</label>
@@ -135,8 +140,8 @@ function PromptsTab({
         </div>
       )}
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
+      <div role="region" aria-label="Prompts (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+        <table aria-label="Prompts" className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
               <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
@@ -159,7 +164,7 @@ function PromptsTab({
                 <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
                 {canWrite && (
                   <td className="px-3 py-1.5 text-right">
-                    <button aria-label="Delete" onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
+                    <button aria-label={`Delete prompt ${p.name}`} onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
                   </td>
                 )}
               </tr>
@@ -192,10 +197,10 @@ function EvaluatorsTab({
   const [creating, setCreating] = useState(false)
   const [running, setRunning] = useState<string | null>(null)
   const [name, setName] = useState('')
+  const evForm = useFormErrors({ name: 'evaluation-name-2', config: 'evaluation-config-json' })
   const [description, setDescription] = useState('')
   const [type, setType] = useState<'rule' | 'llm_judge'>('rule')
   const [configText, setConfigText] = useState('{\n  "rules": []\n}')
-  const [configError, setConfigError] = useState('')
   const [editing, setEditing] = useState<EvaluatorResponse | null>(null)
   const { data: evSession } = useSession()
   const evApiKey = (evSession as { apiKey?: string } | null)?.apiKey ?? ''
@@ -204,8 +209,9 @@ function EvaluatorsTab({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     let config: Record<string, unknown> = {}
-    try { config = JSON.parse(configText) } catch { setConfigError('Invalid JSON'); return }
-    setConfigError('')
+    let jsonError = ''
+    try { config = JSON.parse(configText) } catch { jsonError = 'Config must be valid JSON' }
+    if (!evForm.check({ name: !name.trim() && 'Enter an evaluator name', config: jsonError })) return
     setCreating(true)
     try {
       await onCreate({ name, description, type, config })
@@ -231,9 +237,9 @@ function EvaluatorsTab({
 
       {showForm && canWrite && (
         <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} noValidate className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div><label htmlFor="evaluation-name-2" className={labelCls}>Name</label><input id="evaluation-name-2" value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} placeholder="e.g. Quality Judge" /></div>
+              <div><label htmlFor="evaluation-name-2" className={labelCls}>Name</label><input autoComplete="off" {...evForm.field('name')} id="evaluation-name-2" value={name} onChange={(e) => setName(e.target.value)} required className={inputCls} placeholder="e.g. Quality Judge" /><FieldError form={evForm} name="name" /></div>
               <div>
                 <label htmlFor="evaluation-type" className={labelCls}>Type</label>
                 <select id="evaluation-type" value={type} onChange={(e) => { setType(e.target.value as 'rule' | 'llm_judge'); setConfigText(e.target.value === 'llm_judge' ? '{\n  "model": "<gateway route alias>",\n  "criteria": "Rate quality 0-1.",\n  "gateway_api_key": "<RunLedger API key, stored encrypted>"\n}' : '{\n  "rules": []\n}') }} className={inputCls}>
@@ -244,8 +250,8 @@ function EvaluatorsTab({
             <div><label htmlFor="evaluation-description-2" className={labelCls}>Description</label><input id="evaluation-description-2" value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="What does this evaluator check?" /></div>
             <div>
               <label htmlFor="evaluation-config-json" className={labelCls}>Config (JSON)</label>
-              <textarea id="evaluation-config-json" value={configText} onChange={(e) => { setConfigText(e.target.value); setConfigError('') }} rows={4} className={`${inputCls} font-mono`} />
-              {configError && <p className="text-[10px] text-red-500">{configError}</p>}
+              <textarea {...evForm.field('config')} id="evaluation-config-json" value={configText} onChange={(e) => { setConfigText(e.target.value); evForm.clear('config') }} rows={4} className={`${inputCls} font-mono`} />
+              <FieldError form={evForm} name="config" />
               {type === 'llm_judge' && (
                 <p className="mt-1 text-[10px] text-slate-500">
                   Judges run through the gateway: <code>model</code> is a route alias, and <code>gateway_api_key</code> is
@@ -259,8 +265,8 @@ function EvaluatorsTab({
         </div>
       )}
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table className="w-full text-xs">
+      <div role="region" aria-label="Evaluators (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
+        <table aria-label="Evaluators" className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
               <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>

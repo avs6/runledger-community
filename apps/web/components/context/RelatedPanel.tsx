@@ -7,6 +7,7 @@ import { Layers, RefreshCw } from 'lucide-react'
 import { getEntityContext, type ContextEntity } from '@/lib/api'
 import type { EntityContext } from '@/types/api'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { LoadStatus } from '@/components/ui/load-status'
 
 /**
  * "Related" drawer: counts and links about one entity (its runs, spend, budgets and
@@ -60,9 +61,10 @@ export function RelatedPanel({
             {context ? `Last ${context.window_days} days, with links to where you can act.` : 'Runs, spend, budgets and policies for this item.'}
           </SheetDescription>
         </SheetHeader>
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 space-y-2" aria-busy={loading || undefined}>
+          <LoadStatus label="Related items" loading={loading} error={error} />
           {loading && (
-            <p className="flex items-center gap-2 text-sm text-slate-500"><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Loading…</p>
+            <p className="flex items-center gap-2 text-sm text-slate-500"><RefreshCw aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> Loading…</p>
           )}
           {error && (
             <div role="alert" className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">

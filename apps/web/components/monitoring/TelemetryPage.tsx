@@ -338,8 +338,8 @@ export OTEL_RESOURCE_ATTRIBUTES="runledger.feature_tag=support-triage"`}</pre>
             No batches received yet. Send traces, metrics, or logs to get started.
           </div>
         ) : (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-xs">
+          <div role="region" aria-label="Recent ingest batches (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table aria-label="Recent ingest batches" className="w-full text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800">
                 <tr>
                   {['Time', 'Signal', 'Traces', 'Runs', 'Dropped', 'Spans', 'Metrics', 'Logs', 'Status', ''].map(h => (

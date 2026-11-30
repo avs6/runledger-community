@@ -8,6 +8,8 @@ import { toast } from 'sonner'
 import { getPlaygroundModels, listEvaluators, updateEvalExperiment } from '@/lib/api'
 import type { EvalExperiment, EvaluatorResponse, PlaygroundModel } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800'
@@ -30,6 +32,7 @@ export function ExperimentEditDialog({
   const [aliases, setAliases] = useState<PlaygroundModel[]>([])
   const [evaluators, setEvaluators] = useState<EvaluatorResponse[]>([])
   const [saving, setSaving] = useState(false)
+  const fe = useFormErrors({ name: 'exp-edit-name', models: 'exp-edit-models' })
 
   useEffect(() => {
     Promise.all([getPlaygroundModels(apiKey), listEvaluators(apiKey)])
@@ -45,7 +48,7 @@ export function ExperimentEditDialog({
   const aliasNames = Array.from(new Set([...models, ...aliases.map((a) => a.alias)]))
 
   const save = async () => {
-    if (!models.length) return toast.error('Pick at least one route alias')
+    if (!fe.check({ name: !name.trim() && 'Enter a name for the experiment', models: !models.length && 'Choose at least one route alias' })) return
     setSaving(true)
     try {
       const exp = await updateEvalExperiment(apiKey, experiment.id, {
@@ -57,7 +60,7 @@ export function ExperimentEditDialog({
       toast.success('Experiment saved; run it again to refresh results')
       onSaved(exp)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Save failed')
+      fe.fail(e, 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -72,15 +75,16 @@ export function ExperimentEditDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <label className="block text-sm">
-          Name
-          <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
-        </label>
+        <div className="block text-sm">
+          <label htmlFor="exp-edit-name">Name</label>
+          <input id="exp-edit-name" autoComplete="off" {...fe.field('name')} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
+          <FieldError form={fe} name="name" />
+        </div>
         <label className="block text-sm">
           Description
           <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <fieldset className="text-sm">
+        <fieldset id="exp-edit-models" {...fe.field('models')} className="text-sm">
           <legend className="mb-1">Route aliases (first selected = baseline)</legend>
           <div className="flex flex-wrap gap-2">
             {aliasNames.map((a) => (
@@ -90,6 +94,7 @@ export function ExperimentEditDialog({
               </label>
             ))}
           </div>
+          <FieldError form={fe} name="models" />
         </fieldset>
         <fieldset className="text-sm">
           <legend className="mb-1">Evaluators</legend>

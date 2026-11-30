@@ -22,8 +22,8 @@ export default function BreachHistoryTable({ items }: Props) {
   }
 
   return (
-    <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-800">
-      <table className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
+    <div role="region" aria-label="Breach history (scrollable)" tabIndex={0} className="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-800">
+      <table aria-label="Breach history" className="min-w-full divide-y divide-gray-200 text-sm dark:divide-slate-800">
         <thead className="bg-gray-50 dark:bg-slate-900">
           <tr>
             <th className="px-4 py-3 text-left font-medium text-gray-600 dark:text-slate-300">Occurred at</th>

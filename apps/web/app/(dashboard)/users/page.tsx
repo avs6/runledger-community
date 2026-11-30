@@ -20,6 +20,10 @@ import {
   X,
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 import {
   createOrgUser,
   listOrgUsers,
@@ -60,6 +64,7 @@ function StatusBadge({ active }: { active: boolean }) {
 }
 
 export default function UsersPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
   const { isOrgElevated } = useRole()
@@ -71,6 +76,7 @@ export default function UsersPage() {
 
   const [showCreate, setShowCreate] = useState(false)
   const [cEmail, setCEmail] = useState('')
+  const createErrors = useFormErrors({ email: 'user-new-email', full_name: 'user-new-name', password: 'users-temporary-password-leave-blank-to-genera' })
   const [cName, setCName] = useState('')
   const [cPassword, setCPassword] = useState('')
   const [cSkipVerify, setCSkipVerify] = useState(false)
@@ -81,6 +87,7 @@ export default function UsersPage() {
 
   const [editing, setEditing] = useState<OrgUser | null>(null)
   const [eName, setEName] = useState('')
+  const editErrors = useFormErrors({ full_name: 'users-full-name', password: 'users-temporary-password-leave-blank-to-keep-t' })
   const [ePassword, setEPassword] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -116,7 +123,7 @@ export default function UsersPage() {
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
-    if (!cEmail.trim()) return
+    if (!createErrors.check({ email: !/^\S+@\S+\.\S+$/.test(cEmail.trim()) && 'Enter an email address, like name@example.com' })) return
     setCreating(true)
     try {
       const u = await createOrgUser(apiKey, {
@@ -144,7 +151,7 @@ export default function UsersPage() {
         `User ${u.email} created${cSelectedGroupIds.length > 0 ? ` and added to ${cSelectedGroupIds.length} Access Group(s)` : ''}.`
       )
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to create user'))
+      createErrors.fail(err, 'Failed to create user')
     } finally {
       setCreating(false)
     }
@@ -169,7 +176,7 @@ export default function UsersPage() {
       setEditing(null)
       toast.success('User updated')
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to update user'))
+      editErrors.fail(err, 'Failed to update user')
     } finally {
       setSaving(false)
     }
@@ -185,7 +192,7 @@ export default function UsersPage() {
         : next
           ? `Mark ${u.email} as verified without an email confirmation?`
           : `Mark ${u.email} as unverified? They will not be able to sign in until they verify.`
-    if (!confirm(question)) return
+    if (!(await confirm({ title: question, confirmLabel: field === 'is_active' ? (next ? 'Reactivate' : 'Deactivate') : (next ? 'Mark verified' : 'Mark unverified'), destructive: !next }))) return
     try {
       const updated = await updateOrgUser(apiKey, u.id, { [field]: next })
       setUsers((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
@@ -195,7 +202,7 @@ export default function UsersPage() {
   }
 
   async function handleSignOutEverywhere(u: OrgUser) {
-    if (!confirm(`Sign ${u.email} out of every workspace in this organization?`)) return
+    if (!(await confirm({ title: `Sign ${u.email} out of every workspace in this organization?`, confirmLabel: 'Sign out everywhere', destructive: true }))) return
     try {
       const res = await revokeUserSessionsInOrg(apiKey, u.id)
       toast.success(`Signed out ${res.revoked} session(s)`)
@@ -205,7 +212,7 @@ export default function UsersPage() {
   }
 
   async function handleRemove(u: OrgUser) {
-    if (!confirm(`Remove ${u.email} from this organization?`)) return
+    if (!(await confirm({ title: `Remove ${u.email} from this organization?`, confirmLabel: 'Remove', destructive: true }))) return
     try {
       const res = await fetch(`${apiBase}/org/members/${u.id}`, {
         method: 'DELETE',
@@ -264,8 +271,9 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
-        <table className="w-full text-sm">
+      <LoadStatus label="Users" loading={loading} empty={filtered.length === 0} count={filtered.length} />
+      <div role="region" aria-label="Users (scrollable)" aria-busy={loading || undefined} tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
+        <table aria-label="Users" className="w-full text-sm">
           <thead className="bg-slate-100/80 dark:bg-slate-800/80">
             <tr>
               <th className={TABLE_HEAD}>User</th>
@@ -346,12 +354,21 @@ export default function UsersPage() {
 
       {showCreate && (
         <Modal title="New user" onClose={() => setShowCreate(false)}>
-          <form onSubmit={handleCreate} className="space-y-3">
-            <input aria-label="Email" data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
-            <input aria-label="Full name (optional)" type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+          <form onSubmit={handleCreate} noValidate className="space-y-3">
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="user-new-email" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</label>
+              <input id="user-new-email" autoComplete="email" {...createErrors.field('email')} data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="email" />
+            </div>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="user-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</label>
+              <input id="user-new-name" autoComplete="name" {...createErrors.field('full_name')} type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="full_name" />
+            </div>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-genera" className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
-              <input id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
+              <input autoComplete="new-password" {...createErrors.field('password')} id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="password" />
               <p className="mt-1 text-xs text-slate-500">The user must change it at first sign-in.</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -413,14 +430,16 @@ export default function UsersPage() {
 
       {editing && (
         <Modal title={`Edit ${editing.email}`} onClose={() => setEditing(null)}>
-          <form onSubmit={handleSaveEdit} className="space-y-3">
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-3">
             <div>
               <label htmlFor="users-full-name" className="text-xs text-slate-500">Full name</label>
-              <input id="users-full-name" type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
+              <input autoComplete="name" {...editErrors.field('full_name')} id="users-full-name" type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={editErrors} name="full_name" />
             </div>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-keep-t" className="flex items-center gap-1 text-xs text-slate-500"><KeyRound className="h-3 w-3" /> Temporary password (leave blank to keep). The user is signed out and must change it.</label>
-              <input id="users-temporary-password-leave-blank-to-keep-t" type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <input autoComplete="new-password" {...editErrors.field('password')} id="users-temporary-password-leave-blank-to-keep-t" type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={editErrors} name="password" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">Cancel</button>
@@ -429,6 +448,7 @@ export default function UsersPage() {
           </form>
         </Modal>
       )}
+      {confirmDialog}
     </div>
   )
 }

@@ -11,6 +11,7 @@ import {
   replayIngestDeadLetter,
 } from '@/lib/api'
 import type { IngestDeadLetter } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 const PAGE = 20
 
@@ -19,6 +20,7 @@ const PAGE = 20
  * Workspace admins replay them through the normal, idempotent pipeline or discard them.
  */
 export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [items, setItems] = useState<IngestDeadLetter[]>([])
   const [total, setTotal] = useState(0)
   const [offset, setOffset] = useState(0)
@@ -70,7 +72,7 @@ export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
   }
 
   async function discard(id: string) {
-    if (!confirm('Discard this event? It will not be ingested.')) return
+    if (!(await confirm({ title: 'Discard this event?', description: 'It will not be ingested.', confirmLabel: 'Discard', destructive: true }))) return
     setBusy(id)
     try {
       await discardIngestDeadLetter(apiKey, id)
@@ -109,8 +111,8 @@ export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
           No failed events. Everything sent was applied.
         </div>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label="Dead letters (scrollable)" tabIndex={0} className="overflow-x-auto">
+          <table aria-label="Dead letters" className="w-full text-xs">
             <thead>
               <tr>
                 {['When', 'Event', 'Run', 'Error', 'Attempts', ''].map((h) => (
@@ -167,6 +169,7 @@ export default function DeadLettersPanel({ apiKey }: { apiKey: string }) {
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }

@@ -289,9 +289,12 @@ export default function PlaygroundClient({
         </div>
 
         {showSystemPrompt && (
-          <textarea aria-label="System prompt" value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)}
-            placeholder="You are a helpful assistant..." rows={2}
-            className={`${inputCls} resize-none`} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">System prompt</span>
+            <textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)}
+              placeholder="You are a helpful assistant..." rows={2}
+              className={`${inputCls} resize-none`} />
+          </label>
         )}
 
         {showParams && (
@@ -308,10 +311,13 @@ export default function PlaygroundClient({
         )}
 
         <div className="relative">
-          <textarea aria-label="Prompt" value={userPrompt} onChange={(e) => setUserPrompt(e.target.value)}
-            placeholder="Enter your prompt..." rows={3}
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleSend() } }}
-            className={`${inputCls} resize-none pb-10`} />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Prompt</span>
+            <textarea value={userPrompt} onChange={(e) => setUserPrompt(e.target.value)}
+              placeholder="Enter your prompt..." rows={3}
+              onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleSend() } }}
+              className={`${inputCls} resize-none pb-10`} />
+          </label>
           <div className="absolute bottom-2 right-2 flex items-center gap-2">
             <span className="text-[9px] text-slate-400">{typeof navigator !== 'undefined' && navigator.platform?.includes('Mac') ? '⌘' : 'Ctrl'}+Enter</span>
             <button onClick={handleSend} disabled={sending || !userPrompt.trim() || !apiKey || models.length === 0}

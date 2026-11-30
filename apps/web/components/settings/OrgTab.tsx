@@ -7,6 +7,9 @@ import { Activity, BarChart3, Building2, Check, Cpu, FileCheck, FileSpreadsheet,
 import { getOrgFinance, getOrgRuntime, getOrgObserve, getOrgGovernance } from '@/lib/api'
 import type { OrgFinanceSummary, OrgRuntimeSummary, OrgObserveSummary, OrgGovernanceSummary } from '@/types/api'
 import { focusOnMount } from '@/lib/focus'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface OrgProfile {
   id: string
@@ -78,9 +81,11 @@ function statusTone(status: string) {
 }
 
 export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   // ── Profile ──────────────────────────────────────────────────────────────────
   const [profile, setProfile] = useState<OrgProfile | null>(null)
   const [editName, setEditName] = useState('')
+  const profileErrors = useFormErrors({ name: 'orgtab-organization-name' })
   const [savingProfile, setSavingProfile] = useState(false)
   const [finance, setFinance] = useState<OrgFinanceSummary | null>(null)
   const [runtime, setRuntime] = useState<OrgRuntimeSummary | null>(null)
@@ -90,12 +95,14 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   // ── Workspaces ───────────────────────────────────────────────────────────────
   const [workspaces, setWorkspaces] = useState<OrgWorkspace[]>([])
   const [newWsName, setNewWsName] = useState('')
+  const wsErrors = useFormErrors({ name: 'org-new-workspace-name' })
   const [creatingWs, setCreatingWs] = useState(false)
 
   // ── Members ───────────────────────────────────────────────────────────────────
   const [members, setMembers] = useState<OrgMember[]>([])
   const [showMemberForm, setShowMemberForm] = useState(false)
   const [memberForm, setMemberForm] = useState({ email: '', full_name: '', password: '', role: 'org_member' as OrgMember['role'], skipVerification: false })
+  const memberErrors = useFormErrors({ email: 'org-member-email', full_name: 'org-member-name', password: 'org-member-password' })
   const [submittingMember, setSubmittingMember] = useState(false)
   const [editMemberId, setEditMemberId] = useState<string | null>(null)
   const [savingMemberRole, setSavingMemberRole] = useState(false)
@@ -136,7 +143,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   // ── Profile save ─────────────────────────────────────────────────────────────
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault()
-    if (!editName.trim()) return
+    if (!profileErrors.check({ name: !editName.trim() && 'Enter the organization name' })) return
     setSavingProfile(true)
     try {
       const r = await fetch(`${apiBase}/org/profile`, {
@@ -147,8 +154,8 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
       const updated = await r.json()
       setProfile(updated)
       toast.success('Organization name updated')
-    } catch {
-      toast.error('Failed to update organization name')
+    } catch (err) {
+      profileErrors.fail(err, 'Failed to update organization name')
     } finally {
       setSavingProfile(false)
     }
@@ -157,7 +164,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   // ── Workspace handlers ────────────────────────────────────────────────────────
   async function handleCreateWorkspace(e: React.FormEvent) {
     e.preventDefault()
-    if (!newWsName.trim()) return
+    if (!wsErrors.check({ name: !newWsName.trim() && 'Enter a workspace name' })) return
     setCreatingWs(true)
     try {
       const r = await fetch(`${apiBase}/org/workspaces`, {
@@ -169,15 +176,15 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
       setWorkspaces((prev) => [...prev, ws])
       setNewWsName('')
       toast.success('Workspace created')
-    } catch {
-      toast.error('Failed to create workspace')
+    } catch (err) {
+      wsErrors.fail(err, 'Failed to create workspace')
     } finally {
       setCreatingWs(false)
     }
   }
 
   async function handleDeleteWorkspace(wsId: string) {
-    if (!confirm('Delete this workspace? All data in it will be lost.')) return
+    if (!(await confirm({ title: 'Delete this workspace?', description: 'All data in it will be lost. This cannot be undone.', confirmLabel: 'Delete workspace', destructive: true }))) return
     try {
       const r = await fetch(`${apiBase}/org/workspaces/${wsId}`, { method: 'DELETE', headers })
       if (!r.ok) {
@@ -194,7 +201,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   // ── Member handlers ───────────────────────────────────────────────────────────
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault()
-    if (!memberForm.email.trim()) return
+    if (!memberErrors.check({ email: !/^\S+@\S+\.\S+$/.test(memberForm.email.trim()) && 'Enter an email address, like name@example.com' })) return
     setSubmittingMember(true)
     try {
       const r = await fetch(`${apiBase}/org/members/invite`, {
@@ -226,7 +233,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         toast.success(`${member.email} added to organization`)
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to add member')
+      memberErrors.fail(err, 'Failed to add member')
     } finally {
       setSubmittingMember(false)
     }
@@ -290,7 +297,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
   }
 
   async function handleRemoveMember(userId: string, email: string) {
-    if (!confirm(`Remove ${email} from this organization?`)) return
+    if (!(await confirm({ title: `Remove ${email} from this organization?`, confirmLabel: 'Remove', destructive: true }))) return
     try {
       const r = await fetch(`${apiBase}/org/members/${userId}`, { method: 'DELETE', headers })
       if (!r.ok) {
@@ -343,16 +350,17 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
             </div>
           </div>
 
-          <form onSubmit={handleSaveProfile} className="flex items-end gap-3">
+          <form onSubmit={handleSaveProfile} noValidate className="flex items-end gap-3">
             <div className="flex-1">
               <label htmlFor="orgtab-organization-name" className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Organization Name</label>
-              <input id="orgtab-organization-name"
+              <input autoComplete="organization" {...profileErrors.field('name')} id="orgtab-organization-name"
                 className={inputCls + ' w-full'}
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 placeholder="My Organization"
                 required
               />
+              <FieldError form={profileErrors} name="name" />
             </div>
             <button
               type="submit"
@@ -895,13 +903,17 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
           )}
         </div>
 
-        <form onSubmit={handleCreateWorkspace} className="mt-3 flex gap-2">
-          <input aria-label="New workspace name"
-            className={inputCls + ' flex-1'}
-            value={newWsName}
-            onChange={(e) => setNewWsName(e.target.value)}
-            placeholder="New workspace name…"
-          />
+        <form onSubmit={handleCreateWorkspace} noValidate className="mt-3 flex gap-2">
+          <div className="grid min-w-0 gap-1 flex-1">
+            <label htmlFor="org-new-workspace-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New workspace name</label>
+            <input id="org-new-workspace-name" autoComplete="off" {...wsErrors.field('name')}
+              className={inputCls + ' flex-1'}
+              value={newWsName}
+              onChange={(e) => setNewWsName(e.target.value)}
+              placeholder="New workspace name…"
+            />
+            <FieldError form={wsErrors} name="name" />
+          </div>
           <button
             type="submit"
             disabled={creatingWs || !newWsName.trim()}
@@ -973,7 +985,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           >
                             <Check aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Cancel" onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
+                          <button aria-label={`Cancel role edit for ${m.email}`} onClick={() => setEditMemberId(null)} className="p-1 rounded text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700">
                             <X aria-hidden="true" className="h-3.5 w-3.5" />
                           </button>
                         </div>
@@ -1009,6 +1021,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           onClick={() => setEditMemberId(editMemberId === m.user_id ? null : m.user_id)}
                           className="p-1 text-gray-400 hover:text-indigo-500"
                           title="Edit role"
+                          aria-label={`Edit role for ${m.email}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -1027,6 +1040,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                           onClick={() => handleRemoveMember(m.user_id, m.email)}
                           className="p-1 text-gray-400 hover:text-red-500"
                           title="Remove from organization"
+                          aria-label={`Remove ${m.email} from organization`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -1046,29 +1060,40 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               <UserPlus className="h-4 w-4 text-indigo-500" />
               <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Add to organization</span>
             </div>
-            <form onSubmit={handleAddMember} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="email"
-                value={memberForm.email}
-                onChange={(e) => setMemberForm((f) => ({ ...f, email: e.target.value }))}
-                placeholder="Email address *"
-                className={inputCls + ' w-full'}
-                required ref={focusOnMount} aria-label="Email address"
-              />
-              <input aria-label="Full name (optional)"
-                value={memberForm.full_name}
-                onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
-                placeholder="Full name (optional)"
-                className={inputCls + ' w-full'}
-              />
-              <input
-                type="password"
-                value={memberForm.password}
-                onChange={(e) => setMemberForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Temporary password (new accounts; blank = generate)"
-                aria-label="Temporary password for new accounts"
-                className={inputCls + ' w-full'}
-              />
+            <form onSubmit={handleAddMember} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-email" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email address</label>
+                <input id="org-member-email" autoComplete="email" {...memberErrors.field('email')}
+                  type="email"
+                  value={memberForm.email}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, email: e.target.value }))}
+                  placeholder="Email address *"
+                  className={inputCls + ' w-full'}
+                  required ref={focusOnMount}
+                />
+                <FieldError form={memberErrors} name="email" />
+              </div>
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</label>
+                <input id="org-member-name" autoComplete="name" {...memberErrors.field('full_name')}
+                  value={memberForm.full_name}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
+                  placeholder="Full name (optional)"
+                  className={inputCls + ' w-full'}
+                />
+                <FieldError form={memberErrors} name="full_name" />
+              </div>
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-password" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password for new accounts</label>
+                <input id="org-member-password" autoComplete="new-password" {...memberErrors.field('password')}
+                  type="password"
+                  value={memberForm.password}
+                  onChange={(e) => setMemberForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Temporary password (new accounts; blank = generate)"
+                  className={inputCls + ' w-full'}
+                />
+                <FieldError form={memberErrors} name="password" />
+              </div>
               <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <input
                   type="checkbox"
@@ -1078,17 +1103,20 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                 New accounts: mark email verified (use when SMTP is not configured)
               </label>
               <div className="flex gap-2">
-                <select aria-label="Role"
-                  value={memberForm.role}
-                  onChange={(e) => setMemberForm((f) => ({ ...f, role: e.target.value as OrgMember['role'] }))}
-                  className={inputCls + ' flex-1'}
-                >
-                  <option value="org_member">Member</option>
-                  <option value="org_admin">Org Admin</option>
-                  <option value="org_manager">Org Manager</option>
-                  <option value="org_billing_admin">Billing Admin</option>
-                  <option value="org_auditor">Auditor</option>
-                </select>
+                <label className="grid min-w-0 gap-1">
+                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Role</span>
+                  <select
+                    value={memberForm.role}
+                    onChange={(e) => setMemberForm((f) => ({ ...f, role: e.target.value as OrgMember['role'] }))}
+                    className={inputCls + ' flex-1'}
+                  >
+                    <option value="org_member">Member</option>
+                    <option value="org_admin">Org Admin</option>
+                    <option value="org_manager">Org Manager</option>
+                    <option value="org_billing_admin">Billing Admin</option>
+                    <option value="org_auditor">Auditor</option>
+                  </select>
+                </label>
                 <button
                   type="submit"
                   disabled={submittingMember || !memberForm.email.trim()}
@@ -1112,6 +1140,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         )}
       </section>
 
+      {confirmDialog}
     </div>
   )
 }

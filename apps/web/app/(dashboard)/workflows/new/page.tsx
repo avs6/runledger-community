@@ -12,11 +12,14 @@ import { LiveToggle } from '@/components/ui/live'
 import {
   ConnectSnippets,
   WorkflowFields,
+  WORKFLOW_FIELD_IDS,
+  checkWorkflow,
   apiErrorMessage,
   isValidWorkflowInput,
   money,
   useApiKey,
 } from '../_components/shared'
+import { useFormErrors } from '@/lib/form-errors'
 
 const STEPS = ['Name it', 'Send traffic', 'See it arrive'] as const
 
@@ -31,6 +34,7 @@ export default function NewWorkflowWizard() {
   const [value, setValue] = useState<WorkflowInput>({ name: '', feature_tag: null })
   const [workflow, setWorkflow] = useState<WorkflowDefinitionResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const fe = useFormErrors(WORKFLOW_FIELD_IDS)
   const [saving, setSaving] = useState(false)
   const [firstRuns, setFirstRuns] = useState<{ runs: number; cost: string | number } | null>(null)
   // The first-run check can be paused (WCAG 2.2.2).
@@ -57,16 +61,17 @@ export default function NewWorkflowWizard() {
   }, [step, workflow, apiKey, waitPaused])
 
   const create = async () => {
-    if (!apiKey || !isValidWorkflowInput(value)) return
-    setSaving(true)
+    if (!apiKey) return
     setError(null)
+    if (!checkWorkflow(fe, value)) return
+    setSaving(true)
     try {
       const wf = await createWorkflow(apiKey, { ...value, name: value.name!.trim() })
       setWorkflow(wf)
       if (wf.linked_runs) setFirstRuns({ runs: wf.linked_runs, cost: 0 })
       setStep(1)
     } catch (e) {
-      setError(apiErrorMessage(e))
+      setError(fe.apply(e))
     } finally {
       setSaving(false)
     }
@@ -94,15 +99,15 @@ export default function NewWorkflowWizard() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         {step === 0 && (
-          <form onSubmit={(e) => { e.preventDefault(); void create() }} className="space-y-4">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); void create() }} className="space-y-4">
             <p className="text-sm text-slate-600 dark:text-slate-300">
               A workflow is one piece of AI work, like a support bot or a nightly summarizer. Its feature tag is how traffic finds it,
               and how budgets, chargeback and analytics group it.
             </p>
-            <WorkflowFields value={value} onChange={setValue} autoTag />
+            <WorkflowFields value={value} onChange={setValue} autoTag errors={fe} />
             {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
             <div className="flex justify-end">
-              <button type="submit" disabled={saving || !isValidWorkflowInput(value)} className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+              <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                 {saving ? 'Creating…' : 'Create workflow'}
               </button>
             </div>

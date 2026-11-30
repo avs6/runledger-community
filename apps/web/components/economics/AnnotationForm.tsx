@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { createAnnotation } from '@/lib/api'
 import { useRole } from '@/components/rbac/useRole'
 import type { Annotation } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'h-9 rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500'
@@ -15,6 +17,7 @@ interface Props {
 
 export default function AnnotationForm({ apiKey, onCreated }: Props) {
   const [note, setNote] = useState('')
+  const noteErrors = useFormErrors({ annotation_date: 'annotationform-date', note: 'annotationform-note' })
   const [annotationDate, setAnnotationDate] = useState(
     new Date().toISOString().slice(0, 10)
   )
@@ -25,9 +28,9 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!note.trim()) return
-    setLoading(true)
     setError(null)
+    if (!noteErrors.check({ note: !note.trim() && 'Enter a note' })) return
+    setLoading(true)
     try {
       const annotation = await createAnnotation(apiKey, {
         note: note.trim(),
@@ -38,7 +41,7 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
       setNote('')
       setVersion('')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save annotation')
+      setError(noteErrors.apply(err, 'Failed to save annotation'))
     } finally {
       setLoading(false)
     }
@@ -47,17 +50,18 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
   if (!canWrite) return null
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <div>
           <label htmlFor="annotationform-date" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Date</label>
-          <input id="annotationform-date"
+          <input {...noteErrors.field('annotation_date')} id="annotationform-date"
             type="date"
             value={annotationDate}
             onChange={(e) => setAnnotationDate(e.target.value)}
             required
             className={inputCls}
           />
+          <FieldError form={noteErrors} name="annotation_date" />
         </div>
         <div>
           <label htmlFor="annotationform-version-optional" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
@@ -74,7 +78,7 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
       </div>
       <div>
         <label htmlFor="annotationform-note" className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">Note</label>
-        <textarea id="annotationform-note"
+        <textarea {...noteErrors.field('note')} id="annotationform-note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
           required
@@ -82,6 +86,7 @@ export default function AnnotationForm({ apiKey, onCreated }: Props) {
           placeholder="e.g. switched gpt-4o → gpt-4o-mini"
           className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-500"
         />
+        <FieldError form={noteErrors} name="note" />
       </div>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
       <button

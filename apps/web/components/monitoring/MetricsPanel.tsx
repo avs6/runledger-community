@@ -120,8 +120,8 @@ export default function MetricsPanel({ apiKey }: { apiKey: string }) {
           No metrics in this window. Send OTLP metrics to /v1/metrics with an ingest key.
         </div>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label="Reported metrics (scrollable)" tabIndex={0} className="overflow-x-auto">
+          <table aria-label="Reported metrics" className="w-full text-xs">
             <thead>
               <tr>
                 {['Metric', 'Service', 'Attributes', 'Kind', 'Points', 'Total', 'Last', 'Unit'].map((h) => (

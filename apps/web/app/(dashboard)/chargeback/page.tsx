@@ -356,8 +356,8 @@ export default function ChargebackPage() {
           <p className="text-xs text-slate-500">Loading allocation report…</p>
         ) : report ? (
           <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-            <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table className="w-full text-xs">
+            <div role="region" aria-label="Chargeback allocation (scrollable)" tabIndex={0} className="overflow-x-auto">
+              <table aria-label="Chargeback allocation" className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
                     {['Value', 'Allocation', 'Cost', '% of Total', 'Runs', 'Calls', 'Budget', 'Variance'].map((h) => (

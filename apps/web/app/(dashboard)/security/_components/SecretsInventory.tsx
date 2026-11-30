@@ -22,6 +22,8 @@ import {
   type SecretRecord,
 } from '@/lib/api'
 import type { StaticRoute } from '@/lib/routes'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const AUDIT_ROUTE: StaticRoute = '/audit'
 
@@ -316,10 +318,12 @@ function RotateDialog({
   const [saving, setSaving] = useState(false)
   useEffect(() => { setValues({}) }, [record])
   const fields = record?.fields.length ? record.fields : ['value']
+  const fe = useFormErrors<string>(Object.fromEntries(fields.map((f) => [f, `rotate-secret-${f}`])))
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!record) return
+    if (!fe.check(Object.fromEntries(fields.map((f) => [f, !(values[f] ?? '').trim() && (f === 'value' ? 'Paste the new value' : `Paste the new ${f}`)])))) return
     setSaving(true)
     try {
       const body = record.fields.length ? { values } : { value: values.value }
@@ -327,7 +331,7 @@ function RotateDialog({
       toast.success('Secret rotated')
       onRotated()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Rotation failed')
+      fe.fail(err, 'Rotation failed')
     } finally {
       setSaving(false)
     }
@@ -344,11 +348,13 @@ function RotateDialog({
           <DialogPrimitive.Description className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Paste the new value from the provider. The old value stops being used immediately; the change is audited.
           </DialogPrimitive.Description>
-          <form onSubmit={submit} className="mt-4 space-y-3">
+          <form onSubmit={submit} noValidate className="mt-4 space-y-3">
             {fields.map((field) => (
-              <label key={field} className="block text-xs text-slate-500 dark:text-slate-400">
-                {field === 'value' ? 'New value' : `New ${field}`}
+              <div key={field} className="block text-xs text-slate-500 dark:text-slate-400">
+                <label htmlFor={`rotate-secret-${field}`}>{field === 'value' ? 'New value' : `New ${field}`}</label>
                 <input
+                  id={`rotate-secret-${field}`}
+                  {...fe.field(field)}
                   type="password"
                   autoComplete="new-password"
                   required
@@ -356,7 +362,8 @@ function RotateDialog({
                   onChange={(e) => setValues((prev) => ({ ...prev, [field]: e.target.value }))}
                   className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
-              </label>
+                <FieldError form={fe} name={field} />
+              </div>
             ))}
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">

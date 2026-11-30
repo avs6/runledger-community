@@ -155,13 +155,15 @@ function MonitoringInner() {
       <div className="flex flex-wrap items-center gap-2">
         <TimeRangePicker value={range} onChange={r => setParam({ range: r })} />
         {tab === 'events' && (
-          <input
-            aria-label="Event type"
-            placeholder="Event type (exact)"
-            defaultValue={kind}
-            onKeyDown={e => { if (e.key === 'Enter') setParam({ kind: (e.target as HTMLInputElement).value.trim() || null }) }}
-            className={selectCls}
-          />
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Event type</span>
+            <input
+              placeholder="Event type (exact)"
+              defaultValue={kind}
+              onKeyDown={e => { if (e.key === 'Enter') setParam({ kind: (e.target as HTMLInputElement).value.trim() || null }) }}
+              className={selectCls}
+            />
+          </label>
         )}
         {tab === 'alerts' && (
           <select aria-label="Alert state" value={kind} onChange={e => setParam({ kind: e.target.value || null })} className={selectCls}>

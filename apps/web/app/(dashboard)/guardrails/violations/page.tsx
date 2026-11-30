@@ -205,8 +205,8 @@ export default function GuardrailViolationsPage() {
         ) : items.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-400">No events matched the current filters.</div>
         ) : (
-          <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-            <table className="w-full text-xs">
+          <div role="region" aria-label="Guardrail violations (scrollable)" tabIndex={0} className="overflow-x-auto">
+            <table aria-label="Guardrail violations" className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-slate-700/40 bg-slate-50/80 dark:bg-slate-800/60">
                   <th className="px-3 py-1.5 text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Guardrail</th>

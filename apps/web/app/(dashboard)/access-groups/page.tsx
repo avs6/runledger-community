@@ -39,11 +39,15 @@ import type {
 import { useRole } from '@/components/rbac/useRole'
 import { num } from '@/lib/utils'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
 
 export default function AccessGroupsPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as any)?.apiKey
   const { isWorkspaceAdmin } = useRole()
@@ -57,6 +61,7 @@ export default function AccessGroupsPage() {
   const [editingGroup, setEditingGroup] = useState<AccessGroupDashboardItem | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const fe = useFormErrors({ name: 'access-groups-group-name', description: 'access-groups-description' })
   const [guardrailProfile, setGuardrailProfile] = useState('default')
   const [saving, setSaving] = useState(false)
 
@@ -112,7 +117,8 @@ export default function AccessGroupsPage() {
 
   async function handleSaveGroup(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !name.trim() || !canManage) return
+    if (!apiKey || !canManage) return
+    if (!fe.check({ name: !name.trim() && 'Enter a group name' })) return
     setSaving(true)
     try {
       const payload = {
@@ -132,15 +138,14 @@ export default function AccessGroupsPage() {
       resetForm()
       loadData()
     } catch (err) {
-      console.error(err)
-      toast.error('Failed to save access group')
+      fe.fail(err, 'Failed to save access group')
     } finally {
       setSaving(false)
     }
   }
 
   async function handleDeleteGroup(group: AccessGroupDashboardItem) {
-    if (!apiKey || !canManage || !confirm(`Deactivate access group "${group.name}"?`)) return
+    if (!apiKey || !canManage || !(await confirm({ title: `Deactivate access group "${group.name}"?`, description: 'Members lose the access this group grants.', confirmLabel: 'Deactivate', destructive: true }))) return
     try {
       await deleteAccessGroup(apiKey, group.id)
       toast.success('Access group deactivated')
@@ -296,6 +301,7 @@ export default function AccessGroupsPage() {
                       onClick={() => openEdit(group)}
                       disabled={!canManage}
                       title="Edit group"
+                      aria-label={`Edit access group ${group.name}`}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                     >
                       <Edit2 className="h-4 w-4" />
@@ -390,19 +396,22 @@ export default function AccessGroupsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveGroup} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveGroup} noValidate className="mt-4 space-y-4">
               <div>
                 <label htmlFor="access-groups-group-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Group Name *
                 </label>
                 <input id="access-groups-group-name"
+                  {...fe.field('name')}
                   type="text"
+                  autoComplete="off"
                   required
                   placeholder="e.g. Finance Analytics Team"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={inputCls}
                 />
+                <FieldError form={fe} name="name" />
               </div>
 
               <div>
@@ -493,20 +502,23 @@ export default function AccessGroupsPage() {
 
             {/* Add Member Form */}
             <form onSubmit={handleAddMember} className="mt-4 flex gap-2">
-              <select aria-label="Selected user ID"
-                value={selectedUserId}
-                onChange={(e) => setSelectedUserId(e.target.value)}
-                className={`${inputCls} flex-1`}
-              >
-                <option value="">Select a user to add...</option>
-                {allUsers
-                  .filter((u) => !groupMembers.some((m) => m.user_id === u.id))
-                  .map((user) => (
-                    <option key={user.id} value={user.id}>
-                      {user.full_name || user.email} ({user.email})
-                    </option>
-                  ))}
-              </select>
+              <label className="grid min-w-0 gap-1">
+                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Selected user ID</span>
+                <select
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  className={`${inputCls} flex-1`}
+                >
+                  <option value="">Select a user to add...</option>
+                  {allUsers
+                    .filter((u) => !groupMembers.some((m) => m.user_id === u.id))
+                    .map((user) => (
+                      <option key={user.id} value={user.id}>
+                        {user.full_name || user.email} ({user.email})
+                      </option>
+                    ))}
+                </select>
+              </label>
               <button
                 type="submit"
                 disabled={addingMember || !selectedUserId}
@@ -551,6 +563,7 @@ export default function AccessGroupsPage() {
                               <button
                                 onClick={() => handleRemoveMember(m.user_id)}
                                 title="Remove member"
+                                aria-label={`Remove ${matchedUser ? matchedUser.email : m.user_id} from group`}
                                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                               >
                                 <UserMinus className="h-3.5 w-3.5" />
@@ -578,6 +591,7 @@ export default function AccessGroupsPage() {
           </div>
         </ModalFrame>
       )}
+      {confirmDialog}
     </div>
   )
 }

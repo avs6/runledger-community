@@ -369,8 +369,8 @@ function TableCard({
       {rows.length === 0 ? (
         <p className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">{empty}</p>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-          <table className="w-full text-xs">
+        <div role="region" aria-label={`${title} (scrollable)`} tabIndex={0} className="overflow-x-auto">
+          <table aria-label={title} className="w-full text-xs">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-900/50">
                 {headers.map((header) => (

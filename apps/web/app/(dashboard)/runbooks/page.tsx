@@ -15,6 +15,8 @@ import { routes } from '@/lib/routes'
 import { listRunbooks, generateRunbook, exportRunbook, deleteRunbook } from '@/lib/api'
 import type { RunbookResponse } from '@/types/api'
 import { num } from '@/lib/utils'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const PAGE_SIZE = 20
 
@@ -51,6 +53,7 @@ export default function RunbooksPage() {
 
   const [showGenerate, setShowGenerate] = useState(false)
   const [generateRunId, setGenerateRunId] = useState('')
+  const genErrors = useFormErrors({ run_id: 'run-id-input' })
   const [generating, setGenerating] = useState(false)
 
   useEffect(() => {
@@ -80,7 +83,7 @@ export default function RunbooksPage() {
   }, [runbooks])
 
   async function handleGenerate() {
-    if (!generateRunId.trim()) { toast.error('Enter a run ID'); return }
+    if (!genErrors.check({ run_id: !generateRunId.trim() && 'Paste a run ID' })) return
     setGenerating(true)
     try {
       const newRb = await generateRunbook(apiKey, generateRunId.trim())
@@ -90,7 +93,7 @@ export default function RunbooksPage() {
       setShowGenerate(false)
       toast.success('Runbook generated')
     } catch (err: unknown) {
-      toast.error((err as Error).message ?? 'Failed to generate runbook')
+      genErrors.fail(err, 'Failed to generate runbook')
     } finally { setGenerating(false) }
   }
 
@@ -170,7 +173,7 @@ export default function RunbooksPage() {
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <label htmlFor="run-id-input" className="mb-1 block text-[10px] font-semibold uppercase tracking-widest text-slate-400">Run ID</label>
-              <input
+              <input autoComplete="off" {...genErrors.field('run_id')}
                 id="run-id-input"
                 type="text"
                 value={generateRunId}
@@ -179,6 +182,7 @@ export default function RunbooksPage() {
                 placeholder="Paste a run ID to generate a post-mortem..."
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
               />
+              <FieldError form={genErrors} name="run_id" />
             </div>
             <button type="button" onClick={handleGenerate} disabled={generating}
               className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900">

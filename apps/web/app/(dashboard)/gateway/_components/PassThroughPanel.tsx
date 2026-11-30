@@ -7,6 +7,8 @@ import { listGatewayPassThroughEndpoints, createGatewayPassThroughEndpoint, upda
 import type { GatewayPassThroughEndpoint, GatewayPassThroughEndpointStats, GatewayPassThroughTestResult } from '@/types/api'
 import { inputCls, PassThroughEditState } from './shared'
 import { MaskedConfigSecrets } from '@/components/ui/secret-input'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canManage: boolean }) {
   const { confirm, dialog: confirmDialog } = useConfirm()
@@ -17,6 +19,7 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
   const [loading, setLoading] = useState(false)
   const [creating, setCreating] = useState(false)
   const [slug, setSlug] = useState('')
+  const ptForm = useFormErrors({ slug: 'pt-new-slug', path_prefix: 'pt-new-prefix', upstream_base_url: 'pt-new-upstream', timeout_ms: 'pt-new-timeout', rate_limit_rpm: 'pt-new-rpm', cost_per_call_usd: 'pt-new-cost', header_config: 'pt-new-headers', default_query: 'pt-new-query' })
   const [pathPrefix, setPathPrefix] = useState('/')
   const [upstreamBaseUrl, setUpstreamBaseUrl] = useState('')
   const [authType, setAuthType] = useState('')
@@ -55,13 +58,16 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
     e.preventDefault()
     let headerConfig: Record<string, unknown> = {}
     let defaultQuery: Record<string, unknown> = {}
-    try {
-      headerConfig = JSON.parse(headerConfigStr || '{}')
-      defaultQuery = JSON.parse(defaultQueryStr || '{}')
-    } catch {
-      toast.error('Header and query config must be valid JSON')
-      return
-    }
+    let headerError = ''
+    let queryError = ''
+    try { headerConfig = JSON.parse(headerConfigStr || '{}') } catch { headerError = 'Header config must be valid JSON' }
+    try { defaultQuery = JSON.parse(defaultQueryStr || '{}') } catch { queryError = 'Default query must be valid JSON' }
+    if (!ptForm.check({
+      slug: !slug.trim() && 'Enter a slug',
+      upstream_base_url: !/^https?:\/\/\S+$/.test(upstreamBaseUrl.trim()) && 'Enter an http(s) URL',
+      header_config: headerError,
+      default_query: queryError,
+    })) return
     setCreating(true)
     try {
       const created = await createGatewayPassThroughEndpoint(apiKey, {
@@ -86,8 +92,8 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
       setHeaderConfigStr('{}')
       setDefaultQueryStr('{}')
       toast.success('Pass-through endpoint created')
-    } catch {
-      toast.error('Failed to create pass-through endpoint')
+    } catch (err) {
+      ptForm.fail(err, 'Failed to create pass-through endpoint')
     } finally {
       setCreating(false)
     }
@@ -204,16 +210,51 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
       </div>
 
       {canManage && (
-        <form onSubmit={handleCreate} className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2">
-          <input aria-label="Slug" value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls} placeholder="slug (search-proxy)" required />
-          <input aria-label="Path prefix" value={pathPrefix} onChange={(e) => setPathPrefix(e.target.value)} className={inputCls} placeholder="/v1" />
-          <input aria-label="Upstream base URL" value={upstreamBaseUrl} onChange={(e) => setUpstreamBaseUrl(e.target.value)} className={inputCls + ' sm:col-span-2'} placeholder="https://upstream.example.com" required />
-          <input aria-label="Auth type" value={authType} onChange={(e) => setAuthType(e.target.value)} className={inputCls} placeholder="bearer | api_key | none" />
-          <input aria-label="Timeout ms" value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} className={inputCls} placeholder="30000" />
-          <input aria-label="Rate limit RPM" value={rateLimitRpm} onChange={(e) => setRateLimitRpm(e.target.value)} className={inputCls} placeholder="Rate limit RPM" />
-          <input aria-label="Cost per call USD" value={costPerCallUsd} onChange={(e) => setCostPerCallUsd(e.target.value)} className={inputCls} placeholder="Cost per call USD" />
-          <textarea aria-label="Header config" value={headerConfigStr} onChange={(e) => setHeaderConfigStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"x-api-version":"2026-08"}' />
-          <textarea aria-label="Default query" value={defaultQueryStr} onChange={(e) => setDefaultQueryStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"region":"us"}' />
+        <form onSubmit={handleCreate} noValidate className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2">
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-slug" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Slug</label>
+            <input id="pt-new-slug" autoComplete="off" {...ptForm.field('slug')} value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls} placeholder="slug (search-proxy)" required />
+            <FieldError form={ptForm} name="slug" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-prefix" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Path prefix</label>
+            <input id="pt-new-prefix" {...ptForm.field('path_prefix')} value={pathPrefix} onChange={(e) => setPathPrefix(e.target.value)} className={inputCls} placeholder="/v1" />
+            <FieldError form={ptForm} name="path_prefix" />
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-upstream" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Upstream base URL</label>
+            <input id="pt-new-upstream" autoComplete="url" {...ptForm.field('upstream_base_url')} value={upstreamBaseUrl} onChange={(e) => setUpstreamBaseUrl(e.target.value)} className={inputCls + ' sm:col-span-2'} placeholder="https://upstream.example.com" required />
+            <FieldError form={ptForm} name="upstream_base_url" />
+          </div>
+          <label className="grid min-w-0 gap-1">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
+            <input value={authType} onChange={(e) => setAuthType(e.target.value)} className={inputCls} placeholder="bearer | api_key | none" />
+          </label>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-timeout" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout ms</label>
+            <input id="pt-new-timeout" {...ptForm.field('timeout_ms')} value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} className={inputCls} placeholder="30000" />
+            <FieldError form={ptForm} name="timeout_ms" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</label>
+            <input id="pt-new-rpm" {...ptForm.field('rate_limit_rpm')} value={rateLimitRpm} onChange={(e) => setRateLimitRpm(e.target.value)} className={inputCls} placeholder="Rate limit RPM" />
+            <FieldError form={ptForm} name="rate_limit_rpm" />
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-cost" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</label>
+            <input id="pt-new-cost" {...ptForm.field('cost_per_call_usd')} value={costPerCallUsd} onChange={(e) => setCostPerCallUsd(e.target.value)} className={inputCls} placeholder="Cost per call USD" />
+            <FieldError form={ptForm} name="cost_per_call_usd" />
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-headers" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config</label>
+            <textarea id="pt-new-headers" {...ptForm.field('header_config')} value={headerConfigStr} onChange={(e) => setHeaderConfigStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"x-api-version":"2026-08"}' />
+            <FieldError form={ptForm} name="header_config" />
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-query" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query</label>
+            <textarea id="pt-new-query" {...ptForm.field('default_query')} value={defaultQueryStr} onChange={(e) => setDefaultQueryStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"region":"us"}' />
+            <FieldError form={ptForm} name="default_query" />
+          </div>
           <div className="sm:col-span-2">
             <button type="submit" disabled={creating} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {creating ? 'Creating...' : 'Add endpoint'}
@@ -305,18 +346,45 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
                     <p className="text-sm font-semibold text-indigo-800 dark:text-indigo-300">Edit pass-through endpoint</p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Tune upstream pathing, auth, timeout, headers, query defaults, and cost metadata without recreating the endpoint.</p>
                   </div>
-                  <input aria-label="Path prefix" value={editState.pathPrefix} onChange={(e) => setEditState({ ...editState, pathPrefix: e.target.value })} className={inputCls} placeholder="/v1" />
-                  <input aria-label="Upstream base URL" value={editState.upstreamBaseUrl} onChange={(e) => setEditState({ ...editState, upstreamBaseUrl: e.target.value })} className={inputCls} placeholder="https://upstream.example.com" />
-                  <input aria-label="Auth type" value={editState.authType} onChange={(e) => setEditState({ ...editState, authType: e.target.value })} className={inputCls} placeholder="bearer | api_key | none" />
-                  <input aria-label="Timeout (ms)" value={editState.timeoutMs} onChange={(e) => setEditState({ ...editState, timeoutMs: e.target.value })} className={inputCls} placeholder="30000" />
-                  <input aria-label="Rate limit RPM" value={editState.rateLimitRpm} onChange={(e) => setEditState({ ...editState, rateLimitRpm: e.target.value })} className={inputCls} placeholder="Rate limit RPM" />
-                  <input aria-label="Cost per call USD" value={editState.costPerCallUsd} onChange={(e) => setEditState({ ...editState, costPerCallUsd: e.target.value })} className={inputCls} placeholder="Cost per call USD" />
-                  <textarea aria-label="Auth config (JSON)" value={editState.authConfigStr} onChange={(e) => { setEditState({ ...editState, authConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"token":"secret"}' />
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Path prefix</span>
+                    <input value={editState.pathPrefix} onChange={(e) => setEditState({ ...editState, pathPrefix: e.target.value })} className={inputCls} placeholder="/v1" />
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Upstream base URL</span>
+                    <input value={editState.upstreamBaseUrl} onChange={(e) => setEditState({ ...editState, upstreamBaseUrl: e.target.value })} className={inputCls} placeholder="https://upstream.example.com" />
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
+                    <input value={editState.authType} onChange={(e) => setEditState({ ...editState, authType: e.target.value })} className={inputCls} placeholder="bearer | api_key | none" />
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout (ms)</span>
+                    <input value={editState.timeoutMs} onChange={(e) => setEditState({ ...editState, timeoutMs: e.target.value })} className={inputCls} placeholder="30000" />
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
+                    <input value={editState.rateLimitRpm} onChange={(e) => setEditState({ ...editState, rateLimitRpm: e.target.value })} className={inputCls} placeholder="Rate limit RPM" />
+                  </label>
+                  <label className="grid min-w-0 gap-1">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</span>
+                    <input value={editState.costPerCallUsd} onChange={(e) => setEditState({ ...editState, costPerCallUsd: e.target.value })} className={inputCls} placeholder="Cost per call USD" />
+                  </label>
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth config (JSON)</span>
+                    <textarea value={editState.authConfigStr} onChange={(e) => { setEditState({ ...editState, authConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"token":"secret"}' />
+                  </label>
                   <div className="sm:col-span-2">
                     <MaskedConfigSecrets idPrefix={`passthrough-${editState.id}`} json={editState.authConfigStr} onChange={(json) => setEditState({ ...editState, authConfigStr: json })} />
                   </div>
-                  <textarea aria-label="Header config (JSON)" value={editState.headerConfigStr} onChange={(e) => { setEditState({ ...editState, headerConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"x-api-version":"2026-08"}' />
-                  <textarea aria-label="Default query (JSON)" value={editState.defaultQueryStr} onChange={(e) => { setEditState({ ...editState, defaultQueryStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"region":"us"}' />
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config (JSON)</span>
+                    <textarea value={editState.headerConfigStr} onChange={(e) => { setEditState({ ...editState, headerConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"x-api-version":"2026-08"}' />
+                  </label>
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
+                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query (JSON)</span>
+                    <textarea value={editState.defaultQueryStr} onChange={(e) => { setEditState({ ...editState, defaultQueryStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"region":"us"}' />
+                  </label>
                   <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 sm:col-span-2">
                     <input type="checkbox" checked={editState.isActive} onChange={(e) => setEditState({ ...editState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                     Endpoint active

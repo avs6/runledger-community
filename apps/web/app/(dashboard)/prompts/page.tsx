@@ -13,6 +13,8 @@ import { toast } from 'sonner'
 import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { num } from '@/lib/utils'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function SkeletonRows({ cols, rows = 3 }: { cols: number; rows?: number }) {
   return (
@@ -40,6 +42,7 @@ export default function PromptsPage() {
 
   // New prompt form state
   const [name, setName] = useState('')
+  const fe = useFormErrors({ name: 'prompts-name' })
   const [description, setDescription] = useState('')
   const [defaultEnv, setDefaultEnv] = useState('dev')
   const { confirm: confirmDialog, dialog: confirmEl } = useConfirm()
@@ -66,7 +69,7 @@ export default function PromptsPage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim()) return
+    if (!fe.check({ name: !name.trim() && 'Enter a prompt name' })) return
     setCreating(true)
     try {
       await createPrompt(apiKey, {
@@ -82,7 +85,8 @@ export default function PromptsPage() {
       await loadPrompts()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
-      toast.error(msg.includes('409') ? 'A prompt with that name already exists' : `Error: ${msg}`)
+      if (msg.includes('409')) fe.check({ name: 'A prompt with that name already exists' })
+      else fe.fail(err, 'Could not create the prompt')
     } finally {
       setCreating(false)
     }
@@ -132,18 +136,19 @@ export default function PromptsPage() {
             <CardTitle className="text-base text-gray-900 dark:text-white">Create Prompt</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreate} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <form onSubmit={handleCreate} noValidate className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="prompts-name" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Name <span className="text-red-500">*</span>
                 </label>
-                <input id="prompts-name"
+                <input autoComplete="off" {...fe.field('name')} id="prompts-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="support-agent"
                   required
                   className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                 />
+                <FieldError form={fe} name="name" />
               </div>
               <div>
                 <label htmlFor="prompts-description" className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
@@ -240,6 +245,7 @@ export default function PromptsPage() {
                           onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }}
                           className="rounded p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400"
                           title="Delete prompt"
+                          aria-label={`Delete prompt ${p.name}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

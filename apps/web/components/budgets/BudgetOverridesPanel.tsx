@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 import { createBudgetOverride, listBudgetOverrides, revokeBudgetOverride } from '@/lib/api'
 import type { Budget, BudgetOverride } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   budgets: Budget[]
@@ -35,6 +37,7 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
   const [items, setItems] = useState<BudgetOverride[]>([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const ovErrors = useFormErrors({ override_limit_usd: 'ov-limit', reason: 'ov-reason', starts_at: 'ov-starts', expires_at: 'ov-expires' })
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({
     override_limit_usd: '',
@@ -79,6 +82,11 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
     if (!selectedBudget) return
+    if (!ovErrors.check({
+      override_limit_usd: !(Number(form.override_limit_usd) > 0) && 'Enter a temporary limit greater than 0',
+      starts_at: !form.starts_at && 'Choose when the override starts',
+      expires_at: (!form.expires_at && 'Choose when the override ends') || (form.starts_at && form.expires_at <= form.starts_at && 'The end must be after the start'),
+    })) return
     setSaving(true)
     try {
       const created = await createBudgetOverride(apiKey, selectedBudget, {
@@ -105,7 +113,7 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
       })
       await loadOverrides(selectedBudget)
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create override')
+      ovErrors.fail(err, 'Failed to create override')
       console.error(err)
     } finally {
       setSaving(false)
@@ -165,11 +173,11 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
           </div>
 
           {showForm && selectedBudget && (
-            <form onSubmit={handleCreate} className="mt-5 grid gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+            <form onSubmit={handleCreate} noValidate className="mt-5 grid gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
               <div className="grid gap-4 md:grid-cols-2">
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Override limit (USD)</span>
-                  <input
+                <div className="block">
+                  <label htmlFor="ov-limit" className="text-xs font-medium text-slate-600 dark:text-slate-300">Override limit (USD)</label>
+                  <input id="ov-limit" {...ovErrors.field('override_limit_usd')}
                     required
                     type="number"
                     step="0.01"
@@ -178,36 +186,40 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                     onChange={(e) => setForm({ ...form, override_limit_usd: e.target.value })}
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Reason</span>
-                  <input
+                  <FieldError form={ovErrors} name="override_limit_usd" />
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-reason" className="text-xs font-medium text-slate-600 dark:text-slate-300">Reason</label>
+                  <input id="ov-reason" {...ovErrors.field('reason')}
                     value={form.reason}
                     onChange={(e) => setForm({ ...form, reason: e.target.value })}
                     placeholder="Launch traffic or temporary exception"
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Starts at</span>
-                  <input
+                  <FieldError form={ovErrors} name="reason" />
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-starts" className="text-xs font-medium text-slate-600 dark:text-slate-300">Starts at</label>
+                  <input id="ov-starts" {...ovErrors.field('starts_at')}
                     required
                     type="datetime-local"
                     value={form.starts_at}
                     onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Expires at</span>
-                  <input
+                  <FieldError form={ovErrors} name="starts_at" />
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-expires" className="text-xs font-medium text-slate-600 dark:text-slate-300">Expires at</label>
+                  <input id="ov-expires" {...ovErrors.field('expires_at')}
                     required
                     type="datetime-local"
                     value={form.expires_at}
                     onChange={(e) => setForm({ ...form, expires_at: e.target.value })}
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
-                </label>
+                  <FieldError form={ovErrors} name="expires_at" />
+                </div>
               </div>
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
                 <input
@@ -248,8 +260,8 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                 No overrides for this budget yet.
               </div>
             ) : (
-              <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                <table className="w-full text-left text-sm">
+              <div role="region" aria-label="Budget overrides (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                <table aria-label="Budget overrides" className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-800 dark:bg-slate-900/70">
                     <tr>
                       <th className="px-4 py-3 font-medium text-slate-600 dark:text-slate-300">Status</th>

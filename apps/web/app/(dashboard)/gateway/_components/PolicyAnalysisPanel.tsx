@@ -27,8 +27,8 @@ export function PolicyAnalysisPanel({ analysis }: { analysis: RoutingPolicyAnaly
         )}
       </div>
       <p className="text-sm text-slate-600 dark:text-slate-300">{analysis.summary}</p>
-      <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto">
-        <table className="w-full text-xs">
+      <div role="region" aria-label="Policy variant results (scrollable)" tabIndex={0} className="overflow-x-auto">
+        <table aria-label="Policy variant results" className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-200 text-left text-slate-400 dark:border-slate-700 dark:text-slate-500">
               <th className="py-1.5 pr-4 font-medium">Variant</th>

@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { apiErrorMessage, getIngestSigningSecret, rotateIngestSigningSecret } from '@/lib/api'
 import type { IngestSigningSecret } from '@/types/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 
 /**
  * Per-workspace secret for POST /ingest/v1/signed (tools that can only fire webhooks).
  * Hidden until revealed; rotating invalidates the previous secret immediately.
  */
 export default function SigningSecretPanel({ apiKey }: { apiKey: string }) {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const [secret, setSecret] = useState<IngestSigningSecret | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -25,7 +27,7 @@ export default function SigningSecretPanel({ apiKey }: { apiKey: string }) {
   }
 
   async function rotate() {
-    if (!confirm('Rotate the signing secret? Senders using the current secret will be rejected until updated.')) return
+    if (!(await confirm({ title: 'Rotate the signing secret?', description: 'Senders using the current secret will be rejected until they are updated.', confirmLabel: 'Rotate', destructive: true }))) return
     setBusy(true)
     try {
       setSecret(await rotateIngestSigningSecret(apiKey))
@@ -68,6 +70,7 @@ export default function SigningSecretPanel({ apiKey }: { apiKey: string }) {
           Rotate
         </button>
       </div>
+      {confirmDialog}
     </div>
   )
 }

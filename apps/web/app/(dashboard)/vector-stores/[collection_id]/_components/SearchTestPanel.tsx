@@ -84,8 +84,9 @@ export function SearchTestPanel({ collectionId }: { collectionId: string }) {
           placeholder="What is our refund policy?"
           className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800"
         />
+        <label htmlFor="vector-search-top-k" className="self-center text-xs text-slate-600 dark:text-slate-300">Top K</label>
         <input
-          aria-label="Top K"
+          id="vector-search-top-k"
           type="number"
           min={1}
           max={100}

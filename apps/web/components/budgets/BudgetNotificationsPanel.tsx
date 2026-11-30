@@ -11,6 +11,8 @@ import {
   updateBudgetNotification,
 } from '@/lib/api'
 import type { NotificationResponse } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   initialItems: NotificationResponse[]
@@ -21,6 +23,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
   const { confirm, dialog } = useConfirm()
   const [items, setItems] = useState(initialItems)
   const [showForm, setShowForm] = useState(false)
+  const notifErrors = useFormErrors({ destination_url: 'notif-url', events: 'notif-events' })
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     channel: 'webhook',
@@ -30,6 +33,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
+    if (!notifErrors.check({ destination_url: !/^https?:\/\/\S+$/.test(String(form.destination_url).trim()) && 'Enter the destination URL, starting with https://' })) return
     setSubmitting(true)
     try {
       const created = await createBudgetNotification(apiKey, {
@@ -49,7 +53,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
       })
       toast.success('Notification channel created')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create notification')
+      notifErrors.fail(err, 'Failed to create notification')
       console.error(err)
     } finally {
       setSubmitting(false)
@@ -119,7 +123,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
 
       {showForm && (
         <form
-          onSubmit={handleCreate}
+          onSubmit={handleCreate} noValidate
           className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 md:grid-cols-3"
         >
           <label className="block">
@@ -133,24 +137,26 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
               <option value="slack">Slack</option>
             </select>
           </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Destination URL</span>
-            <input
+          <div className="block">
+            <label htmlFor="notif-url" className="text-xs font-medium text-slate-600 dark:text-slate-300">Destination URL</label>
+            <input id="notif-url" autoComplete="url" {...notifErrors.field('destination_url')}
               required
               value={form.destination_url}
               onChange={(e) => setForm({ ...form, destination_url: e.target.value })}
               placeholder="https://hooks.example.com/runledger"
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Events</span>
-            <input
+            <FieldError form={notifErrors} name="destination_url" />
+          </div>
+          <div className="block">
+            <label htmlFor="notif-events" className="text-xs font-medium text-slate-600 dark:text-slate-300">Events</label>
+            <input id="notif-events" {...notifErrors.field('events')}
               value={form.events}
               onChange={(e) => setForm({ ...form, events: e.target.value })}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
-          </label>
+            <FieldError form={notifErrors} name="events" />
+          </div>
           <div className="md:col-span-3">
             <button
               type="submit"
@@ -168,8 +174,8 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
           No budget notification channels configured yet.
         </div>
       ) : (
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-          <table className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
+        <div role="region" aria-label="Notification channels (scrollable)" tabIndex={0} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <table aria-label="Notification channels" className="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
             <thead className="bg-slate-50 dark:bg-slate-900">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">
@@ -219,6 +225,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
                         onClick={() => handleTest(item)}
                         className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
                         title="Send test"
+                        aria-label={`Send test to ${item.channel} ${item.destination_url}`}
                       >
                         <Play className="h-4 w-4" />
                       </button>
@@ -226,6 +233,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
                         onClick={() => handleDelete(item)}
                         className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-300"
                         title="Delete"
+                        aria-label={`Delete ${item.channel} notification ${item.destination_url}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

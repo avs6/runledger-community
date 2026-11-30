@@ -19,12 +19,16 @@ import {
   type PendingInvitation,
   type SessionKey,
 } from '@/lib/api'
+import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function fmt(ts: string | null): string {
   return ts ? new Date(ts).toLocaleString() : '—'
 }
 
 export default function AccountPage() {
+  const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session, update } = useSession()
   const apiKey = session?.apiKey ?? ''
   const forced = useSearchParams().get('changePassword') === '1' || Boolean(session?.mustChangePassword)
@@ -32,6 +36,7 @@ export default function AccountPage() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const pwErrors = useFormErrors({ current_password: 'current', new_password: 'new', confirm: 'confirm' })
   const [saving, setSaving] = useState(false)
   const [sessions, setSessions] = useState<SessionKey[]>([])
   const [invitations, setInvitations] = useState<PendingInvitation[]>([])
@@ -53,10 +58,11 @@ export default function AccountPage() {
 
   async function submitPassword(e: React.FormEvent) {
     e.preventDefault()
-    if (newPassword !== confirmPassword) {
-      toast.error('New passwords do not match')
-      return
-    }
+    if (!pwErrors.check({
+      current_password: !currentPassword && 'Enter your current password',
+      new_password: (newPassword.length < 12 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) && 'Use at least 12 characters, with a letter and a digit',
+      confirm: newPassword !== confirmPassword && 'The new passwords do not match',
+    })) return
     setSaving(true)
     try {
       await changeMyPassword(apiKey, currentPassword, newPassword)
@@ -67,14 +73,14 @@ export default function AccountPage() {
       toast.success('Password changed. Your other sessions were signed out.')
       load()
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Could not change password'))
+      pwErrors.fail(err, 'Could not change password')
     } finally {
       setSaving(false)
     }
   }
 
   async function revoke(s: SessionKey) {
-    if (!window.confirm(`Sign out the session in ${s.workspace_name ?? 'this workspace'}?`)) return
+    if (!(await confirm({ title: `Sign out the session in ${s.workspace_name ?? 'this workspace'}?`, confirmLabel: 'Sign out', destructive: true }))) return
     try {
       await revokeMySession(apiKey, s.id)
       toast.success('Session signed out')
@@ -112,19 +118,22 @@ export default function AccountPage() {
             You signed in with a temporary password. Choose your own password to continue.
           </p>
         )}
-        <form onSubmit={submitPassword} className="mt-4 grid max-w-md gap-3">
+        <form onSubmit={submitPassword} noValidate className="mt-4 grid max-w-md gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="current">Current password</Label>
-            <Input id="current" type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            <Input {...pwErrors.field('current_password')} id="current" type="password" autoComplete="current-password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+            <FieldError form={pwErrors} name="current_password" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="new">New password</Label>
-            <Input id="new" type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-            <p className="text-xs text-slate-500">At least 12 characters, with a letter and a digit.</p>
+            <Input {...pwErrors.field('new_password', 'pw-new-hint')} id="new" type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <FieldError form={pwErrors} name="new_password" />
+            <p id="pw-new-hint" className="text-xs text-slate-500">At least 12 characters, with a letter and a digit.</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="confirm">Confirm new password</Label>
-            <Input id="confirm" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            <Input {...pwErrors.field('confirm')} id="confirm" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+            <FieldError form={pwErrors} name="confirm" />
           </div>
           <Button type="submit" disabled={saving} className="w-fit">{saving ? 'Saving…' : 'Change password'}</Button>
         </form>
@@ -154,8 +163,8 @@ export default function AccountPage() {
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700/60 dark:bg-slate-900/60">
         <h2 className="flex items-center gap-2 text-base font-semibold"><MonitorSmartphone className="h-4 w-4" /> Active sessions</h2>
-        <div role="region" aria-label="Table (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+        <div role="region" aria-label="Active sessions (scrollable)" tabIndex={0} className="mt-3 overflow-x-auto">
+          <table aria-label="Active sessions" className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
                 <th className="py-2 pr-4">Workspace</th>
@@ -187,6 +196,7 @@ export default function AccountPage() {
           </table>
         </div>
       </section>
+      {confirmDialog}
     </div>
   )
 }

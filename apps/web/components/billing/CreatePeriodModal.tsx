@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import type { BillingPeriod } from '@/types/api'
 import { createBillingPeriod } from '@/lib/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function lastDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
@@ -31,11 +33,16 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
   const [periodEnd, setPeriodEnd] = useState(defaultEnd)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const periodErrors = useFormErrors({ period_start: 'period-start', period_end: 'period-end' })
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setSaving(true)
     setError(null)
+    if (!periodErrors.check({
+      period_start: !periodStart && 'Choose a start date',
+      period_end: (!periodEnd && 'Choose an end date') || (periodStart && periodEnd <= periodStart && 'The end date must be after the start date'),
+    })) return
+    setSaving(true)
     try {
       const period = await createBillingPeriod(apiKey, {
         period_start: periodStart,
@@ -44,7 +51,7 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
       onCreated(period)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create period')
+      setError(periodErrors.apply(err, 'Failed to create period'))
     } finally {
       setSaving(false)
     }
@@ -60,30 +67,32 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700 dark:text-slate-300">Period Start</span>
-            <input
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <div className="block text-sm">
+            <label htmlFor="period-start" className="font-medium text-slate-700 dark:text-slate-300">Period Start</label>
+            <input id="period-start" {...periodErrors.field('period_start')}
               type="date"
               value={periodStart}
               onChange={(e) => setPeriodStart(e.target.value)}
               required
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
-          </label>
+            <FieldError form={periodErrors} name="period_start" />
+          </div>
 
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700 dark:text-slate-300">Period End</span>
-            <input
+          <div className="block text-sm">
+            <label htmlFor="period-end" className="font-medium text-slate-700 dark:text-slate-300">Period End</label>
+            <input id="period-end" {...periodErrors.field('period_end')}
               type="date"
               value={periodEnd}
               onChange={(e) => setPeriodEnd(e.target.value)}
               required
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
-          </label>
+            <FieldError form={periodErrors} name="period_end" />
+          </div>
 
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
