@@ -166,7 +166,7 @@ class Session(httpx.Client):
         self.refresh_token: str | None = None
         resp = self.post("/auth/login", json={"email": email, "password": password})
         body = expect(resp, 200)
-        self.user = body.get("user") or {}
+        self.login = body  # user_id, workspace_id, tenant_id, roles, …
         self._adopt(body)
 
     def _adopt(self, body: dict[str, Any]) -> None:
