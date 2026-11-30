@@ -1,6 +1,6 @@
 {
   "name": "@runledger/sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "RunLedger SDK for TypeScript/Node.js \u2014 instrument OpenAI and Vercel AI agents",
   "repository": {
     "type": "git",

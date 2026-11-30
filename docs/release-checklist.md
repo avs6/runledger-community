@@ -22,7 +22,8 @@ The version scheme is in the [versioning policy](/versioning-policy); the next r
 - Run frontend typecheck and any relevant UI validation.
 - Run the end-to-end checks against a throwaway stack: `make verify` (live) and `make verify-inproc`.
 - Regenerate the API reference (`python docs/_tools/gen_api_reference.py --api-url …`) and run
-  `python docs/_tools/check_docs.py`.
+  `python docs/_tools/check_docs.py`, then Mintlify's own checks from `docs/`:
+  `npx mint@4.3.102 validate` and `npx mint@4.3.102 broken-links`.
 - Verify migrations compile and are ready to apply.
 
 ## 3. Documentation

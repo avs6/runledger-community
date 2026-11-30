@@ -9,7 +9,7 @@ integration (`/onboarding?section=connections`; the old `/plugins` and `/integra
 
 A new deployment starts at `/setup`, which creates the first organization and admin; Onboarding is where
 that admin goes next. Sample traffic is not part of the product: to fill a local stack with demo data, use
-the separate `runledger-demo` repository (see [Quickstart](/quickstart#optional-demo-data)).
+the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository (see [Quickstart](/quickstart#optional-demo-data)).
 
 ## First-run checklist
 
@@ -95,7 +95,7 @@ curl -H "Authorization: Bearer $API_KEY" \
    Codex, Cursor, Windsurf, Devin), gateway-routed clients (LiteLLM, Open WebUI, OpenHands) and framework
    hooks (LangGraph). Each has three setup steps and copyable config snippets.
 6. **Try it with sample traffic**: RunLedger seeds no demo data. Send your own traffic, or run the
-   separate `runledger-demo` repository, which drives traffic through the gateway, SDKs, ingest, OTLP and
+   separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository, which drives traffic through the gateway, SDKs, ingest, OTLP and
    MCP and never writes to the database.
 
 Every readiness step shows a live Done / Set up now badge, and every open step links to the page that owns it.

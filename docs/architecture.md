@@ -203,7 +203,7 @@ local HTTPS proxy. Compose profiles:
 - Postgres is the source of truth for product state.
 - Kafka/export streaming is fanout, not authoritative storage.
 - Optional services can be disabled without removing the core control plane.
-- The product seeds no sample data. Demo traffic comes from the separate `runledger-demo` repository,
+- The product seeds no sample data. Demo traffic comes from the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository,
   which uses only public surfaces (gateway, SDKs, ingest, OTLP, MCP) and never writes to the database.
 - Behaviour is verified end to end by `tests/e2e/` (`make verify` against a running stack).
 

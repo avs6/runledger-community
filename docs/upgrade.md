@@ -19,7 +19,7 @@ From `v1beta1` images:
    sessions work until their old 7-day expiry and then sign in again.
 4. **Update bookmarks and runbooks** if they use old dashboard URLs; they redirect (308), and the full map is in
    [Dashboard navigation](/reference/navigation).
-5. **Demo seeding was removed**: `/settings/demo-seed`, `/settings/demo-status` and `/settings/demo-reset` were removed and return 404. Use the separate `runledger-demo` repository for sample traffic.
+5. **Demo seeding was removed**: `/settings/demo-seed`, `/settings/demo-status` and `/settings/demo-reset` were removed and return 404. Use the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository for sample traffic.
 6. **Pin the image tag** in Helm (`image.tag`, `webImage.tag`): the chart's default is its `appVersion`, which has
    images only once `v1.0.0-beta.2` is tagged ([Versioning policy](/versioning-policy)).
 

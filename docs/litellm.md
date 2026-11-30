@@ -295,8 +295,8 @@ alongside its own pricing-engine calculation.  You can compare both in the
 
 | File | Description |
 |------|-------------|
-| [`examples/31_litellm_basic.py`](../examples/31_litellm_basic.py) | SDK instrumentation, multi-model calls, async, cost comparison |
-| [`examples/32_litellm_proxy.py`](../examples/32_litellm_proxy.py) | All three patterns side-by-side with a live LiteLLM Proxy |
+| [`examples/31_litellm_basic.py`](https://github.com/avs6/runledger-community/blob/master/examples/31_litellm_basic.py) | SDK instrumentation, multi-model calls, async, cost comparison |
+| [`examples/32_litellm_proxy.py`](https://github.com/avs6/runledger-community/blob/master/examples/32_litellm_proxy.py) | All three patterns side-by-side with a live LiteLLM Proxy |
 
 ---
 

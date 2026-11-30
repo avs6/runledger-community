@@ -150,7 +150,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 - [Full documentation](docs/introduction.mdx)
 - [API reference](docs/reference/api.mdx) / [Endpoint index](docs/reference/endpoints.mdx)
 - [Upgrade guide](docs/upgrade.md) / [Changelog](CHANGELOG.md)
-- Sample traffic: the separate `runledger-demo` repository
+- Sample traffic: the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository
 
 </td>
 </tr>

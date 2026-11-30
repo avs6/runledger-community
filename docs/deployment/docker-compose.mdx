@@ -68,7 +68,7 @@ Every service starts by default except:
 
 A fresh install has empty dashboards, and the product never seeds sample data. To see every page with
 realistic traffic (several orgs and workspaces, gateway routes, runs, budgets, outcomes, scores and
-alerts), use the separate **`runledger-demo`** repository. It drives the stack only through public
+alerts), use the separate **[`runledger-demo`](https://github.com/avs6/runledger-demo)** repository. It drives the stack only through public
 surfaces (the gateway, SDKs, ingest, OTLP and MCP), signs in like any user, and never writes to the
 database or calls internal endpoints. Follow its README against the stack you just started. Cost
 enrichment and rollups run on Celery, so give analytics about a minute to fill in. The

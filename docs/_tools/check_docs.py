@@ -3,14 +3,15 @@
     python docs/_tools/check_docs.py [--openapi docs/api-reference/openapi.json]
 
 Fails (exit 1) when:
-  * a page under docs/ is not in mint.json, or mint.json names a page that has no file;
+  * a page under docs/ is not in docs.json, or docs.json names a page that has no file;
   * a Markdown link or <Card href> to another docs page (or an anchor-less page path) has no file;
-  * a mint.json redirect points at a page that does not exist;
+  * a docs.json redirect points at a page that does not exist;
   * a `METHOD /path` reference in a page matches no operation in the OpenAPI spec
     (gateway data-plane, sidecar and OTLP collector paths are listed in NON_API below);
   * a page uses a retired name or URL (pre-Wave-2 page names, run_demo.py, demo seeding).
 
-docs/review/ (internal review reports) is excluded. Standard library only.
+docs/review/ (internal review reports) is excluded. Standard library only. Run Mintlify's own
+checks too: `npx mint@4.3.102 validate` and `npx mint@4.3.102 broken-links` from docs/.
 """
 
 from __future__ import annotations
@@ -123,7 +124,7 @@ def nav_pages(mint: dict) -> list[str]:
         if isinstance(node, str):
             found.append(node)
         elif isinstance(node, dict):
-            for key in ("pages", "navigation"):
+            for key in ("pages", "navigation", "groups", "anchors", "tabs"):
                 if key in node:
                     walk(node[key])
         elif isinstance(node, list):
@@ -151,15 +152,15 @@ def main() -> int:
 
     errors: list[str] = []
     all_pages = pages()
-    mint = json.loads((DOCS / "mint.json").read_text(encoding="utf-8"))
+    mint = json.loads((DOCS / "docs.json").read_text(encoding="utf-8"))
     nav = nav_pages(mint)
 
     # 1. Navigation coverage.
     for slug in sorted(set(all_pages) - set(nav)):
-        errors.append(f"nav: {slug} is not in mint.json")
+        errors.append(f"nav: {slug} is not in docs.json")
     for slug in nav:
         if slug not in all_pages:
-            errors.append(f"nav: mint.json names {slug}, which has no file")
+            errors.append(f"nav: docs.json names {slug}, which has no file")
     dupes = {s for s in nav if nav.count(s) > 1}
     for slug in sorted(dupes):
         errors.append(f"nav: {slug} is listed more than once")
@@ -198,11 +199,19 @@ def main() -> int:
         for m in IMG_RE.finditer(text):
             if not (DOCS / m.group(1).lstrip("/")).exists():
                 errors.append(f"image: {slug} -> {m.group(1)} does not exist")
+        for m in re.finditer(r"\]\((\.\.?/[^)\s#]+)", text):
+            target = m.group(1)
+            if not target.endswith((".md", ".mdx")):
+                errors.append(
+                    f"link: {slug} -> {target} is a relative link to a non-page; use a GitHub URL"
+                )
         for m in REPO_RE.finditer(text):
             if not (DOCS.parent / m.group(1)).exists():
                 errors.append(f"repo-link: {slug} -> {m.group(1)} does not exist in this checkout")
         if "<!--" in text:
-            errors.append(f"mdx: {slug} has an HTML comment; Mintlify parses pages as MDX, use {{/* */}}")
+            errors.append(
+                f"mdx: {slug} has an HTML comment; Mintlify parses pages as MDX, use {{/* */}}"
+            )
         if not text.startswith("---") or not re.search(
             r"^title:", text.split("---")[1] if text.startswith("---") else "", re.M
         ):

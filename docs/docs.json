@@ -1,0 +1,303 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "RunLedger",
+  "colors": {
+    "primary": "#4f46e5",
+    "light": "#818cf8",
+    "dark": "#3730a3"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "anchors": [
+      {
+        "anchor": "Documentation",
+        "icon": "book-open",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "introduction",
+              "platform-overview",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Connect your agents",
+            "pages": [
+              "instrumentation/python-sdk",
+              "instrumentation/typescript-sdk",
+              "integrations/mcp",
+              "otlp",
+              "openinference",
+              "collector",
+              "ingest-api",
+              "litellm",
+              "integrations/kafka-export"
+            ]
+          },
+          {
+            "group": "Workflows",
+            "pages": [
+              "agentic/workflows",
+              "agentic/agents",
+              "governance/prompts",
+              "agentic/playground",
+              "governance/evaluations",
+              "observability/optimization-simulator",
+              "agentic/vector-stores",
+              {
+                "group": "Optimization",
+                "pages": [
+                  "optimization/overview",
+                  "optimization/semantic-cache",
+                  "optimization/local-models",
+                  "optimization/context-compiler",
+                  "optimization/prompt-compression",
+                  "optimization/intelligent-routing",
+                  "optimization/tool-filtering",
+                  "optimization/cognitive-layer",
+                  "optimization/flywheel"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Runs",
+            "pages": [
+              "observability/analytics",
+              "observability/runs",
+              "observability/sessions",
+              "observability/request-flow",
+              "observability/model-usage",
+              "observability/monitoring",
+              "finops/outcomes",
+              "observability/users",
+              "observability/runbooks",
+              "observability/power-user"
+            ]
+          },
+          {
+            "group": "Gateway",
+            "pages": [
+              "gateway/overview",
+              "gateway/routing",
+              "gateway/caching",
+              "gateway/runtime-controls",
+              "gateway/providers",
+              "gateway/model-catalog",
+              "gateway/administration",
+              "administration/api-keys",
+              "gateway/performance-and-scale",
+              "gateway/gateway-rs-spec"
+            ]
+          },
+          {
+            "group": "Governance",
+            "pages": [
+              "governance/tool-governance",
+              "administration/mcp-registry",
+              "governance/data-capture-studio",
+              "governance/security-controls",
+              "governance/approvals",
+              "governance/audit-log",
+              "governance/governance-audit-pack",
+              "governance/alerts",
+              "governance/notification-centre",
+              "governance/tags-taxonomy",
+              "governance/retention",
+              "governance/rbac"
+            ]
+          },
+          {
+            "group": "FinOps",
+            "pages": [
+              "finops/cost-savings",
+              "finops/budgets",
+              "finops/billing",
+              "finops/chargeback",
+              "observability/economics",
+              "finops/metering",
+              "finops/pricing",
+              "finops/attribution",
+              "finops/ledger"
+            ]
+          },
+          {
+            "group": "Admin",
+            "pages": [
+              "administration/organizations",
+              "administration/org-profile",
+              "administration/users",
+              "administration/workspaces",
+              "administration/access-groups",
+              "administration/authentication",
+              "observability/onboarding",
+              "observability/product-tour",
+              "administration/system-status",
+              "administration/platform-settings",
+              "administration/email-delivery"
+            ]
+          },
+          {
+            "group": "Self-hosting",
+            "pages": [
+              "architecture",
+              "deployment/docker-compose",
+              "deployment/configuration",
+              "helm",
+              "ha",
+              "deployment/railway",
+              "infra-hardening",
+              "backup-restore",
+              "upgrade"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/api",
+              "reference/endpoints",
+              "reference/cli",
+              "reference/navigation"
+            ]
+          },
+          {
+            "group": "Migration guides",
+            "pages": [
+              "migration/from-langsmith",
+              "migration/from-langfuse",
+              "migration/from-helicone"
+            ]
+          },
+          {
+            "group": "Project",
+            "pages": [
+              "versioning-policy",
+              "release-checklist",
+              "sdk-publishing"
+            ]
+          },
+          {
+            "group": "Accessibility",
+            "pages": [
+              "accessibility/wcag-checklist",
+              "accessibility/vpat",
+              "accessibility/screen-reader-test-script"
+            ]
+          }
+        ]
+      }
+    ],
+    "global": {
+      "anchors": [
+        {
+          "anchor": "GitHub",
+          "href": "https://github.com/avs6/runledger-community",
+          "icon": "github"
+        },
+        {
+          "anchor": "Community",
+          "href": "https://github.com/avs6/runledger-community/discussions",
+          "icon": "discord"
+        }
+      ]
+    }
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "api": {
+    "openapi": "api-reference/openapi.json"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/avs6/runledger-community"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Get started",
+      "href": "/quickstart"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/avs6/runledger-community"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/administration/ai-hub",
+      "destination": "/gateway/model-catalog"
+    },
+    {
+      "source": "/optimization",
+      "destination": "/optimization/overview"
+    },
+    {
+      "source": "/deployment",
+      "destination": "/deployment/railway"
+    },
+    {
+      "source": "/observability/engineering",
+      "destination": "/observability/model-usage"
+    },
+    {
+      "source": "/observability/model-scorecards",
+      "destination": "/observability/model-usage"
+    },
+    {
+      "source": "/observability/request-explorer",
+      "destination": "/observability/runs"
+    },
+    {
+      "source": "/observability/replay-lab",
+      "destination": "/governance/evaluations"
+    },
+    {
+      "source": "/governance/policy-dry-run",
+      "destination": "/governance/tool-governance"
+    },
+    {
+      "source": "/observability/ai-ops-dashboards",
+      "destination": "/observability/analytics"
+    },
+    {
+      "source": "/administration/plugins",
+      "destination": "/observability/onboarding"
+    },
+    {
+      "source": "/integration-options-mcp",
+      "destination": "/integrations/mcp"
+    },
+    {
+      "source": "/integrations/desktop-agent-setup",
+      "destination": "/integrations/mcp"
+    },
+    {
+      "source": "/product-data-alignment",
+      "destination": "/introduction"
+    },
+    {
+      "source": "/demo-runbook",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-script",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-asset-bundle",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-visual-regression",
+      "destination": "/quickstart"
+    }
+  ]
+}

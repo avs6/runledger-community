@@ -62,13 +62,23 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 - Docs: generated endpoint index and OpenAPI spec (`docs/api-reference/openapi.json`,
   `docs/_tools/gen_api_reference.py`) and a docs checker (`docs/_tools/check_docs.py`).
 
+### SDKs
+
+- Python SDK `runledger-sdk` 0.8.0 (unreleased): `@rl.workflow` decorator and workflow/agent attribution,
+  `runledger mcp-bridge` (stdio bridge for MCP clients), streamed OpenAI and Anthropic calls recorded at
+  stream end. Details in `packages/sdk/CHANGELOG.md`.
+- TypeScript SDK `@runledger/sdk` 0.7.0 (unreleased): `withWorkflow()` and workflow/agent options on
+  `withTask()`, fixed OpenAI streaming (`stream is not async iterable`). Details in
+  `packages/ts-sdk/CHANGELOG.md`.
+
 ### Changed
 
 - Operator tools moved to `scripts/ops/` (backup, restore, bench, Kafka consumer, MCP bridge and validator).
 - The development bootstrap admin (`admin@runledger.local`, `ENVIRONMENT=development` only) is no longer
   called the demo admin.
-- Sample traffic lives in the separate `runledger-demo` repository, which uses only public surfaces.
-- Docs: duplicate pages merged, demo-only pages removed, every page in the Mintlify navigation.
+- Sample traffic lives in the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository, which uses only public surfaces.
+- Docs: duplicate pages merged, demo-only pages removed, every page in the Mintlify navigation, which
+  moved from the deprecated `mint.json` to `docs.json` (passes `mint validate` and `mint broken-links`).
 
 ## [v1alpha1] - 2026-08-07
 

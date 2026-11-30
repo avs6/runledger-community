@@ -4,7 +4,7 @@ description: "docker compose up, create the first admin at /setup, send your fir
 ---
 
 <Tabs>
-  <Tab title="Docker Compose (recommended)">
+<Tab title="Docker Compose (recommended)">
 
 ## Prerequisites
 
@@ -103,10 +103,15 @@ runledger runs --limit 5
 ## Optional: demo data
 
 A fresh install starts empty; the product never seeds sample data. To see every page with realistic
-traffic, clone the separate **`runledger-demo`** repository and follow its README against this stack. It
+traffic, clone the separate **[`runledger-demo`](https://github.com/avs6/runledger-demo)** repository and follow its README against this stack. It
 drives traffic only through public surfaces (the gateway, SDKs, ingest, OTLP and MCP), signs in like any
-user, and never writes to the database. To start again from empty, run `docker compose down -v`, then
-`docker compose up -d` and `/setup` again.
+user, and never writes to the database.
+
+```bash
+git clone https://github.com/avs6/runledger-demo
+```
+
+To start again from empty, run `docker compose down -v`, then `docker compose up -d` and `/setup` again.
 
 ## Optional: verify the stack end to end
 
@@ -122,8 +127,8 @@ uv run pytest tests/e2e/test_budgets.py -v    # one area
 They sign in as the development bootstrap admin by default; set `RUNLEDGER_E2E_ADMIN_EMAIL` and
 `RUNLEDGER_E2E_ADMIN_PASSWORD` for the admin you created at `/setup`.
 
-  </Tab>
-  <Tab title="GitHub Codespaces (zero-install)">
+</Tab>
+<Tab title="GitHub Codespaces (zero-install)">
 
 ## Try it in the browser
 
@@ -137,8 +142,8 @@ admin through `POST /admin/bootstrap`.
 - Dashboard: **http://localhost:3201**
 - Login: `admin@example.com` / `Codespace-admin-1` (change it after signing in)
 
-  </Tab>
-  <Tab title="Railway (cloud)">
+</Tab>
+<Tab title="Railway (cloud)">
 
 ## One-click cloud deploy
 
@@ -156,8 +161,8 @@ ADMIN_SECRET=<your-chosen-secret>
 Alembic migrations run automatically on startup. Create the first admin at `/setup` on the dashboard.
 Full guide: [Railway](/deployment/railway).
 
-  </Tab>
-  <Tab title="pip + local Postgres">
+</Tab>
+<Tab title="pip + local Postgres">
 
 ```bash
 git clone https://github.com/avs6/runledger-community && cd runledger-community
@@ -174,7 +179,7 @@ uv run celery -A runledger_api.core.celery_app beat --loglevel=info
 cd apps/web && npm install && npm run dev
 ```
 
-  </Tab>
+</Tab>
 </Tabs>
 
 ---

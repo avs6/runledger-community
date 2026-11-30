@@ -1,6 +1,6 @@
 [project]
 name = "runledger-sdk"
-version = "0.7.0"
+version = "0.8.0"
 description = "RunLedger SDK — instrument LangChain, LangGraph, OpenAI, and Anthropic agents"
 readme = "README.md"
 requires-python = ">=3.12"

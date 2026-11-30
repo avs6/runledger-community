@@ -39,8 +39,8 @@ The SDKs follow SemVer on their own release cycle and are published independentl
 
 | SDK | Package | Version |
 |---|---|---|
-| Python | `runledger-sdk` (`packages/sdk`) | `0.7.0` |
-| TypeScript | `@runledger/sdk` (`packages/ts-sdk`) | `0.6.0` |
+| Python | `runledger-sdk` (`packages/sdk`) | `0.8.0` (unreleased; 0.7.0 was the last version before the review) |
+| TypeScript | `@runledger/sdk` (`packages/ts-sdk`) | `0.7.0` (unreleased; 0.6.0 before the review) |
 
 An SDK release bumps the minor version for new features (for example a new CLI command) and the patch
 version for fixes. SDKs talk to the API over HTTP, so any SDK works with any product version that serves
