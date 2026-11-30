@@ -7,6 +7,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- OpenAI and Anthropic streaming (`stream=True`, sync and async): the call was recorded as
+  succeeded the moment `create` returned, with no tokens and only time-to-headers latency,
+  and errors raised while reading the stream were never recorded. The returned `Stream` /
+  `AsyncStream` is now instrumented in place and recorded once when it is read to the end,
+  raises, or is closed early (`error_type: "AbortError"`), with tokens (OpenAI final usage
+  chunk; Anthropic `message_start` / `message_delta`), latency, request ID and response text.
+
 ### Added
 - **`@rl.workflow(name, agent=..., agent_id=...)`** decorator (sync and async): each call
   is one run attributed to the workflow. With `agent_id`, the agent preflight runs first

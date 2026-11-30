@@ -68,7 +68,23 @@ with rl.context(end_user_id="u_123", feature_tag="support-chat") as run_id:
 rl.shutdown()
 ```
 
-Streaming and `AsyncAnthropic` are both supported. Token counts are captured from `usage.input_tokens` / `usage.output_tokens` on the response.
+Streaming and `AsyncAnthropic` are both supported. Token counts are captured from `usage.input_tokens` / `usage.output_tokens` on the response, or from the `message_start` / `message_delta` events when streaming.
+
+### Streaming
+
+With `stream=True`, `create` returns the provider SDK's own `Stream` / `AsyncStream`
+(iteration, `with` blocks and `close()` behave as without RunLedger). The model call is
+recorded once, when the stream ends:
+
+| How the stream ends | Recorded as |
+|---|---|
+| Read to the end | `success`, with tokens and the response text |
+| Raises mid-stream | `error` with the exception type; the exception still reaches your code |
+| `close()`d, or left by a `with` block, before the end | `error` with `error_type: "AbortError"` |
+
+For OpenAI, token counts need `stream_options={"include_usage": True}` (usage arrives on
+the final chunk). Usage already received before a failure or early close is still
+recorded. `tool_enforcement=True` checks complete responses only, not streams.
 
 ### LangChain
 

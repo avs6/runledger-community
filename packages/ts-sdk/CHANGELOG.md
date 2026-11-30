@@ -7,6 +7,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- OpenAI streaming: an instrumented `chat.completions.create({ stream: true })` threw
+  `TypeError: stream is not async iterable` (the wrapper iterated the unresolved promise).
+  The call now returns the OpenAI SDK's own promise and `Stream`, so `for await`,
+  `controller` / abort, `tee()`, `toReadableStream()` and `.withResponse()` keep working.
+- The streamed call is recorded once, when the stream ends, errors or is aborted (including
+  `break`): tokens from the final usage chunk (`stream_options.include_usage`), latency,
+  `provider_request_id`, response text, and `error_type` (`AbortError` for aborts).
+  Request failures before the first chunk (e.g. HTTP 429) are recorded as errors too.
+- `provider_call.error_type` uses the error's `name` when it is more specific than `Error`.
+
 ### Added
 - `rl.withWorkflow(workflow, fn, { agentName, agentId })`, and `workflow` / `agentName` /
   `agentId` options on `withTask()`: runs are attributed to the workflow and agent.

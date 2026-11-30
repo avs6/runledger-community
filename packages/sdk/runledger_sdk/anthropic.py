@@ -22,10 +22,18 @@ from __future__ import annotations
 import time
 import uuid as _uuid_mod
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import structlog
 
+from runledger_sdk._stream import (
+    Finish,
+    Observe,
+    StreamOutcome,
+    instrument_async_stream,
+    instrument_sync_stream,
+)
 from runledger_sdk.context import get_context_snapshot, get_run_id
 from runledger_sdk.openai import _safe_serialize, _sync_budget_check
 
@@ -111,6 +119,11 @@ def _patch_sync(anthropic: Any, transport: SyncTransport) -> None:
 
         try:
             result = original(self, *args, **kwargs)
+            # stream=True: record when the stream ends, errors or is closed.
+            if kwargs.get("stream") and instrument_sync_stream(
+                result, *_stream_hooks(transport, run_id, span_id, model, messages, t0)
+            ):
+                return result
             latency_ms = int((time.perf_counter() - t0) * 1000)
             transport.enqueue(
                 _build_span_end(run_id, span_id, "succeeded", messages, result)
@@ -159,6 +172,11 @@ def _patch_async(anthropic: Any, transport: SyncTransport) -> None:
 
         try:
             result = await original_async(self, *args, **kwargs)
+            # stream=True: record when the stream ends, errors or is closed.
+            if kwargs.get("stream") and instrument_async_stream(
+                result, *_stream_hooks(transport, run_id, span_id, model, messages, t0)
+            ):
+                return result
             latency_ms = int((time.perf_counter() - t0) * 1000)
             transport.enqueue(
                 _build_span_end(run_id, span_id, "succeeded", messages, result)
@@ -180,6 +198,103 @@ def _patch_async(anthropic: Any, transport: SyncTransport) -> None:
             raise
 
     async_messages_cls.create = patched_async_create
+
+
+# ── Streaming ─────────────────────────────────────────────────────────────────
+
+
+def _stream_hooks(
+    transport: SyncTransport,
+    run_id: str,
+    span_id: str,
+    model: str,
+    messages: list[Any],
+    t0: float,
+) -> tuple[Observe, Finish]:
+    """Build the event observer and the one-shot recorder for a streamed call.
+
+    Input and cache tokens arrive on ``message_start``; the running output token
+    count (and, on newer API versions, updated input/cache counts) arrives on
+    ``message_delta``.
+    """
+    acc: dict[str, Any] = {
+        "id": None,
+        "usage": {},
+        "text": [],
+        "stop_reason": None,
+    }
+    usage_fields = (
+        "input_tokens",
+        "output_tokens",
+        "cache_read_input_tokens",
+        "cache_creation_input_tokens",
+    )
+
+    def _merge_usage(usage: Any) -> None:
+        if usage is None:
+            return
+        for field in usage_fields:
+            value = getattr(usage, field, None)
+            if isinstance(value, int):
+                acc["usage"][field] = value
+
+    def observe(event: Any) -> None:
+        event_type = getattr(event, "type", None)
+        if event_type == "message_start":
+            message = getattr(event, "message", None)
+            acc["id"] = getattr(message, "id", None)
+            _merge_usage(getattr(message, "usage", None))
+        elif event_type == "content_block_delta":
+            delta = getattr(event, "delta", None)
+            text = getattr(delta, "text", None)
+            if isinstance(text, str):
+                acc["text"].append(text)
+        elif event_type == "message_delta":
+            _merge_usage(getattr(event, "usage", None))
+            stop_reason = getattr(getattr(event, "delta", None), "stop_reason", None)
+            if stop_reason:
+                acc["stop_reason"] = stop_reason
+
+    def finish(outcome: StreamOutcome, exc: BaseException | None) -> None:
+        latency_ms = int((time.perf_counter() - t0) * 1000)
+        usage = SimpleNamespace(**acc["usage"]) if acc["usage"] else None
+        text = "".join(acc["text"])
+        result = SimpleNamespace(
+            id=acc["id"],
+            usage=usage,
+            content=[SimpleNamespace(type="text", text=text)] if text else [],
+            stop_reason=acc["stop_reason"],
+        )
+        if outcome == "success":
+            transport.enqueue(
+                _build_span_end(run_id, span_id, "succeeded", messages, result)
+            )
+            transport.enqueue(
+                _build_provider_call(run_id, span_id, model, result, latency_ms)
+            )
+            transport.enqueue(_build_run_end(run_id, "succeeded", result))
+            return
+        partial = result if usage is not None else None
+        transport.enqueue(_build_span_end(run_id, span_id, "failed", messages, None))
+        error_event = _build_provider_call_error(
+            run_id,
+            span_id,
+            model,
+            exc if isinstance(exc, Exception) else Exception("stream failed"),
+            latency_ms,
+        )
+        # Tokens already reported by the provider were still consumed.
+        if partial is not None:
+            usage_event = _build_provider_call(
+                run_id, span_id, model, partial, latency_ms
+            )
+            for key in ("input_tokens", "output_tokens", "cached_input_tokens"):
+                if key in usage_event:
+                    error_event[key] = usage_event[key]
+        transport.enqueue(error_event)
+        transport.enqueue(_build_run_end(run_id, "failed", partial))
+
+    return observe, finish
 
 
 # ── Event builders ─────────────────────────────────────────────────────────────
