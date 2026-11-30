@@ -427,7 +427,7 @@ export default function OutcomesPage() {
                       {(parseFloat(item.success_rate) * 100).toFixed(0)}%
                     </span>
                   </div>
-                  <div className="mt-1.5 flex items-baseline gap-3">
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <div>
                       <span className="text-lg font-bold text-slate-950 dark:text-white">{item.count}</span>
                       <span className="ml-1 text-[10px] text-slate-400">outcomes</span>

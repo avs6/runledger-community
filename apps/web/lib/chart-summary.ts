@@ -53,7 +53,7 @@ export function describeMultiSeries<T>(
   mode: 'total' | 'latest' | 'average' = 'total',
 ): string {
   if (rows.length === 0) return `${what}: no data for this period.`
-  const head = `${what} from ${x(rows[0])} to ${x(rows[rows.length - 1])} (${rows.length} points).`
+  const head = `${what} from ${x(rows[0])} to ${x(rows[rows.length - 1])} (${rows.length} point${rows.length === 1 ? '' : 's'}).`
   const tails = series.map((s) => {
     const vals = rows.map(s.value).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
     if (vals.length === 0) return `${s.name}: no data`
