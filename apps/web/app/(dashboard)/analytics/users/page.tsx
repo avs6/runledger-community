@@ -8,6 +8,7 @@ import { getSpendByUser, getUserCohorts, getUserAnomalies } from '@/lib/api'
 import type { UserSpend, CohortSummary, AnomalyItem } from '@/types/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { num } from '@/lib/utils'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const TIER_COLOURS: Record<string, string> = {
   P0: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
@@ -124,6 +125,7 @@ export default function UsersPage() {
           </div>
         </CardHeader>
         <CardContent>
+          <LoadStatus label="End users" loading={loading} empty={filteredUsers.length === 0} count={filteredUsers.length} />
           {loading ? (
             <p className="text-sm text-gray-400">Loading…</p>
           ) : filteredUsers.length === 0 ? (

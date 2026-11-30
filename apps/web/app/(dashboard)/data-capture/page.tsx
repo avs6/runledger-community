@@ -11,6 +11,7 @@ import { deleteCapturePolicyScope, getCapturePolicy, getRetentionPreview, listCa
 import type { CapturePolicyResponse, CapturePolicyScope, PiiTestResult, RetentionPreview } from '@/types/api'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500'
@@ -430,6 +431,7 @@ export default function DataCapturePage() {
             </div>
           )}
 
+          <LoadStatus label="Scoped capture policies" loading={loadingScopes} empty={scopes.length === 0} count={scopes.length} />
           {loadingScopes ? (
             <p className="text-xs text-slate-400">Loading...</p>
           ) : scopes.length === 0 ? (

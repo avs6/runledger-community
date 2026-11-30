@@ -23,6 +23,7 @@ import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 import {
   createOrgUser,
   listOrgUsers,
@@ -270,7 +271,8 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <div role="region" aria-label="Users (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
+      <LoadStatus label="Users" loading={loading} empty={filtered.length === 0} count={filtered.length} />
+      <div role="region" aria-label="Users (scrollable)" aria-busy={loading || undefined} tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/75 shadow-sm shadow-slate-300/30 dark:border-slate-700 dark:bg-slate-900">
         <table aria-label="Users" className="w-full text-sm">
           <thead className="bg-slate-100/80 dark:bg-slate-800/80">
             <tr>

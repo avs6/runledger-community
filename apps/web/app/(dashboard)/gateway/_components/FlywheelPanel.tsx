@@ -10,6 +10,7 @@ import { SectionError } from '@/components/ui/async-card'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { FlywheelSettings, FlywheelRecommendation } from '@/types/api'
 import { inputCls, pctStr } from './shared'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const KIND_STYLE: Record<string, string> = {
   switch: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
@@ -258,6 +259,7 @@ export function FlywheelPanel({ apiKey, canApply, canWrite }: { apiKey: string; 
           {STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
         </select>
       </div>
+      <LoadStatus label="Flywheel recommendations" loading={loading} empty={recs.length === 0} count={recs.length} />
       {loading ? (
         <div className="py-6 text-center text-sm text-slate-400">Loading…</div>
       ) : recs.length === 0 ? (

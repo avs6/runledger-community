@@ -30,6 +30,7 @@ import type { TenantResponse, TenantStatus } from '@/types/api'
 import { num } from '@/lib/utils'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const inputCls =
   'rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-1.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500'
@@ -259,7 +260,8 @@ export default function OrganizationsPage() {
         <span className="text-xs font-medium text-slate-500">{organizations.length} total</span>
       </div>
 
-      <div role="region" aria-label="Organizations (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+      <LoadStatus label="Organizations" loading={loading} empty={filtered.length === 0} count={filtered.length} />
+      <div role="region" aria-label="Organizations (scrollable)" aria-busy={loading || undefined} tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
         <table aria-label="Organizations" className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/50">
             <tr>

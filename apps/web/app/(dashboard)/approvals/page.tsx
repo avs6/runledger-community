@@ -16,6 +16,7 @@ import { useRole } from '@/components/rbac/useRole'
 import { num } from '@/lib/utils'
 import type { ApprovalResponse, ApprovalSummary, ApprovalRequestType, AutoApprovalPolicy } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { LoadStatus } from '@/components/ui/load-status'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -477,6 +478,7 @@ function Approvals() {
             </div>
           )}
 
+          <LoadStatus label="Auto-approval policies" loading={loadingPolicies} empty={autoPolicies.length === 0} count={autoPolicies.length} />
           {loadingPolicies ? (
             <p className="text-xs text-slate-400">Loading...</p>
           ) : autoPolicies.length === 0 ? (
