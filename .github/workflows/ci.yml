@@ -301,7 +301,8 @@ jobs:
       - name: Start the mock OpenAI provider
         run: nohup uv run python tests/e2e/helpers/mock_openai_provider.py --host 0.0.0.0 --port 11990 > mock.log 2>&1 &
       - name: Start the stack
-        run: docker compose up -d --build runledger-postgres runledger-redis runledger-api runledger-worker runledger-gateway-rs runledger-web
+        # Both workers (default + ingest queues) and beat: ingest enrichment runs on a schedule.
+        run: docker compose up -d --build runledger-postgres runledger-redis runledger-api runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs runledger-web
       - name: Wait for the API, gateway and web
         run: |
           for i in $(seq 1 60); do curl -fs http://localhost:8201/health/live && curl -fs http://localhost:8210/health/live && curl -fs -o /dev/null http://localhost:3201/login && exit 0; sleep 5; done
@@ -310,4 +311,4 @@ jobs:
         run: uv run pytest tests/e2e -m live -v
       - name: Stack logs
         if: failure()
-        run: docker compose logs runledger-api runledger-worker runledger-gateway-rs | tail -300
+        run: docker compose logs runledger-api runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs | tail -300

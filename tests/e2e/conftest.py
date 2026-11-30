@@ -2,7 +2,7 @@
 
 Two kinds of test live here:
 
-* ``live``: talk to a running stack (API, Celery worker, web, optionally gateway-rs) over
+* ``live``: talk to a running stack (API, Celery workers and beat, web, gateway-rs) over
   HTTP, exactly as an integrator would. Configure them with environment variables:
 
   ===============================  ==========================  =========================

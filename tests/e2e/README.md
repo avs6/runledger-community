@@ -5,7 +5,7 @@ the public API, web app and gateway, and asserts every step.
 
 | Marker   | Needs                                                   | Run with             |
 |----------|---------------------------------------------------------|----------------------|
-| `live`   | a running stack: API, Celery worker, web, gateway-rs     | `make verify`        |
+| `live`   | a running stack: API, Celery workers (default and ingest queues) and beat, web, gateway-rs | `make verify` |
 | `inproc` | a throwaway Postgres and Redis (`DATABASE_URL`, `REDIS_URL`) | `make verify-inproc` |
 
 The live tests create throwaway orgs, keys, routes and runs and delete them afterwards,
