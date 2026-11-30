@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of the Observe surfaces against a running API (review O-26).
 
 Replays a small workflow and asserts what Runs, Request Explorer, Request Flow,
@@ -19,12 +18,11 @@ Sessions, Outcomes and Analytics report for it:
   9. Payloads: the read-only key gets no captured prompts; span metadata never repeats them.
  10. Compare two runs, saved views CRUD (preferences API), the live SSE stream, and a monitoring feed.
 
-Everything created is removed at the end (pass --keep to inspect it in the UI).
+Everything created is removed at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
 
 Usage:
-    python scripts/run_demo.py verify-observe
-    python scripts/core/verify_observe.py --base-url http://localhost:8201
+    pytest tests/e2e/test_observe.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
@@ -32,7 +30,6 @@ from __future__ import annotations
 import argparse
 import csv
 import io
-import os
 import sys
 import time
 import uuid
@@ -41,6 +38,8 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -431,21 +430,20 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
     parser.add_argument(
         "--timeout", type=float, default=30.0, help="Seconds to wait for the pipeline worker."
     )
     parser.add_argument(
         "--keep", action="store_true", help="Keep the saved view, outcomes and keys afterwards."
     )
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+@pytest.mark.live
+def test_observe(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

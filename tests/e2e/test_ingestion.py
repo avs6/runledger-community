@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of Ingestion & Integrations against a running stack.
 
 Replays what an integrator does and asserts every control:
@@ -25,7 +24,7 @@ Creates throwaway API keys and data in the platform admin's workspace and revoke
 keys at the end. Needs the API, web, Redis, beat and both Celery workers running.
 
 Usage:
-    python scripts/run_demo.py verify-ingestion
+    pytest tests/e2e/test_ingestion.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
@@ -43,6 +42,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -542,24 +543,21 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
-    parser.add_argument(
-        "--web-url", default=os.getenv("RUNLEDGER_WEB_URL", "http://localhost:3201")
-    )
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    parser.add_argument("--web-url", default="http://localhost:3201")
     parser.add_argument(
         "--max-batch",
         type=int,
         default=int(os.getenv("INGEST_MAX_BATCH_EVENTS", "1000")),
         help="Server's INGEST_MAX_BATCH_EVENTS (default 1000).",
     )
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+@pytest.mark.live
+def test_ingestion(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

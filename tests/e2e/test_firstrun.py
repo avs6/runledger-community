@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of first run and guidance (review W2-D).
 
 Asserts against a running stack, as a workspace admin:
@@ -14,26 +13,25 @@ Asserts against a running stack, as a workspace admin:
      unread again, and "mark all read" all change the count; ids the user can't see
      are ignored; bad ids are 422; cancelling the approval drops it from the feed.
   4. The feed needs a dashboard session: a workload API key gets 401.
-  5. With --web-url: the vendored Redoc bundle is served from the dashboard origin
+  5. With RUNLEDGER_E2E_WEB_URL: the vendored Redoc bundle is served from the dashboard origin
      and the CSP allows its blob: worker (the API Explorer at /api-docs).
 
 Everything the script creates is removed at the end.
 
 Usage:
-    python scripts/run_demo.py verify-firstrun
-    python scripts/core/verify_firstrun.py --base-url http://localhost:8201 \\
-        --web-url http://localhost:3201 --email admin@runledger.local --password runledger
+    pytest tests/e2e/test_firstrun.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import uuid
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -335,16 +333,15 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument("--web-url", default=os.getenv("RUNLEDGER_WEB_URL", ""))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_ADMIN_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_ADMIN_PASSWORD", "runledger"))
-    return run(parser.parse_args())
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--web-url", default="")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    return parser
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_firstrun(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

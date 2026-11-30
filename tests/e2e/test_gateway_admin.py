@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of gateway administration against a running API (stream W1-C).
 
 Replays what a gateway admin does and asserts every step:
@@ -14,11 +13,11 @@ Replays what a gateway admin does and asserts every step:
      policy_type on update is refused (422).
   5. Budget tiers: creates a tier with allowed_models and rpm_limit, assigns it to the key,
      clears rpm_limit with null, then deletes it and asserts it is inactive and not default.
-     Optional (--gateway-url): a request for a model outside allowed_models gets 403.
+     Optional (RUNLEDGER_E2E_GATEWAY_URL): a request for a model outside allowed_models gets 403.
   6. Pricing sync: dry run returns the catalog summary (platform admins; skipped otherwise).
   7. Audit: the route, policy-free and tier changes above appear in /audit/events.
-  8. Optional (--gateway-url + --live-calls, needs an ``ollama`` provider that answers,
-     e.g. scripts/core/mock_openai_provider.py behind OLLAMA_BASE_URL): real calls through
+  8. Optional (RUNLEDGER_E2E_GATEWAY_URL + RUNLEDGER_E2E_MOCK_PROVIDER_PORT, needs an ``ollama`` provider that answers,
+     e.g. tests/e2e/helpers/mock_openai_provider.py behind OLLAMA_BASE_URL): real calls through
      gateway-rs show that
      - the tier's tokens-per-minute limit counts the provider's real tokens after each call
        (two 700-token reservations fit a 1000 TPM tier because each call used ~10 tokens),
@@ -26,24 +25,23 @@ Replays what a gateway admin does and asserts every step:
      - a route's daily cost cap is enforced from its Redis counters once spend reaches it
        (429, X-Cost-Cap-Reason: daily_limit_exceeded).
 
-Everything created is deleted at the end (pass --keep to inspect it in the UI).
+Everything created is deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 
 Usage:
-    python scripts/run_demo.py verify-gateway-admin
-    python scripts/core/verify_gateway_admin.py --base-url http://localhost:8201 \\
-        --gateway-url http://localhost:8210
+    pytest tests/e2e/test_gateway_admin.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import time
 import uuid
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -108,7 +106,12 @@ def _live_calls(
         "POST",
         "/providers/pricing",
         session,
-        {"provider": "ollama", "model": model, "input_cost_per_1m": 1000, "output_cost_per_1m": 1000},
+        {
+            "provider": "ollama",
+            "model": model,
+            "input_cost_per_1m": 1000,
+            "output_cost_per_1m": 1000,
+        },
     )
     check(price.status_code == 201, "test price created", price.text[:200])
     if price.status_code == 201:
@@ -411,7 +414,9 @@ def run(args: argparse.Namespace) -> int:
         if args.gateway_url and args.live_calls:
             _live_calls(api, check, args, session, suffix, created)
         else:
-            print("\n→ live gateway calls skipped (pass --gateway-url and --live-calls)")
+            print(
+                "\n→ live gateway calls skipped (set RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_MOCK_PROVIDER_PORT)"
+            )
 
         print("\n→ audit trail")
         for action in (
@@ -446,24 +451,21 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--base-url", default=os.getenv("RUNLEDGER_API_URL", "http://localhost:8201")
-    )
-    parser.add_argument("--gateway-url", default=os.getenv("RUNLEDGER_GATEWAY_URL"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--gateway-url", default=None)
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
     parser.add_argument("--keep", action="store_true", help="Keep what was created")
     parser.add_argument(
         "--live-calls",
         action="store_true",
         help="Make real gateway calls (needs an ollama provider that answers, e.g. the mock)",
     )
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_gateway_admin(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

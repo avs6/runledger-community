@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of tool governance, approvals, capture and auto-tags.
 
 Replays what a governance owner does against a running API and asserts each step
@@ -17,23 +16,20 @@ Replays what a governance owner does against a running API and asserts each step
   8. Ingest: tool calls for a unique workflow are ingested, then the policy simulator
      replays them against a draft ``block`` and must report them as newly blocked.
   9. Auto-tag rule applied at ingest: the run carries ``metadata.auto_tags``.
- 10. Optional (--gateway-url + --alias): a gateway request whose tools[] include an
+ 10. Optional (RUNLEDGER_E2E_GATEWAY_URL + RUNLEDGER_E2E_GATEWAY_ALIAS): a gateway request whose tools[] include an
      approval-required tool is held with 202 + X-RunLedger-Approval-Id, and a streamed
      request offering a tool whose call could need approval is held before streaming.
 
-Everything it creates is removed at the end (pass --keep to inspect it in the UI).
+Everything it creates is removed at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
 
 Usage:
-    python scripts/run_demo.py verify-governance
-    python scripts/core/verify_governance.py --base-url http://localhost:8201 \\
-        --gateway-url http://localhost:8210 --alias smart
+    pytest tests/e2e/test_governance.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import time
 import uuid
@@ -41,6 +37,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -412,7 +410,9 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 - a linear scenario r
                 f"{streamed.status_code} {streamed.text[:200]}",
             )
         else:
-            check.skip("gateway hold", "pass --gateway-url and --alias")
+            check.skip(
+                "gateway hold", "set RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_GATEWAY_ALIAS"
+            )
     finally:
         if not args.keep:
             for pid in policy_ids:
@@ -431,19 +431,18 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 - a linear scenario r
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
-    parser.add_argument("--gateway-url", default=os.getenv("RUNLEDGER_GATEWAY_URL"))
-    parser.add_argument("--alias", default=os.getenv("RUNLEDGER_GATEWAY_ALIAS"))
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    parser.add_argument("--gateway-url", default=None)
+    parser.add_argument("--alias", default=None)
     parser.add_argument("--wait", type=int, default=30, help="Seconds to wait for the pipeline.")
     parser.add_argument("--keep", action="store_true", help="Keep what the run created.")
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_governance(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

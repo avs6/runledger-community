@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of scoped budget counting and enforcement against a running API.
 
 Replays what a workflow owner does and asserts every step:
@@ -21,23 +20,20 @@ Replays what a workflow owner does and asserts every step:
      and the calls a tighter limit would have blocked.
  11. Runaway hold: a held session is refused by /budgets/check and allowed again
      once released.
- 12. Optional (--gateway-url + --alias): sends a chat completion tagged with the
+ 12. Optional (RUNLEDGER_E2E_GATEWAY_URL + RUNLEDGER_E2E_GATEWAY_ALIAS): sends a chat completion tagged with the
      workflow through gateway-rs and expects 429 ``budget_exceeded``, and one in a
      held session and expects 429 ``runaway_hold``.
 
-Budgets and the key are deleted at the end (pass --keep to inspect them in the UI).
+Budgets and the key are deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect them in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
 
 Usage:
-    python scripts/run_demo.py verify-budgets
-    python scripts/core/verify_budgets.py --base-url http://localhost:8201 \\
-        --gateway-url http://localhost:8210 --alias smart
+    pytest tests/e2e/test_budgets.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import time
 import uuid
@@ -46,6 +42,8 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -406,7 +404,9 @@ def run(args: argparse.Namespace) -> int:
                 gw.text[:200],
             )
         else:
-            print("\n→ gateway enforcement skipped (pass --gateway-url and --alias)")
+            print(
+                "\n→ gateway enforcement skipped (set RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_GATEWAY_ALIAS)"
+            )
     finally:
         if not args.keep:
             for budget_id in budget_ids:
@@ -419,21 +419,20 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
-    parser.add_argument("--gateway-url", default=os.getenv("RUNLEDGER_GATEWAY_URL"))
-    parser.add_argument("--alias", default=os.getenv("RUNLEDGER_GATEWAY_ALIAS"))
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    parser.add_argument("--gateway-url", default=None)
+    parser.add_argument("--alias", default=None)
     parser.add_argument(
         "--timeout", type=float, default=30.0, help="Seconds to wait for the pipeline worker."
     )
     parser.add_argument("--keep", action="store_true", help="Keep the budgets and key afterwards.")
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+@pytest.mark.live
+def test_budgets(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

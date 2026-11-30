@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of the Build area (prompts, experiments, Playground, judge,
 runbooks, vector search, agent memory) against a running API and gateway.
 
@@ -23,22 +22,22 @@ Replays what a builder does and asserts every step:
      round-trips.
 
 Steps that need a gateway route are skipped (and reported) when the workspace has
-no active alias. Everything created is deleted at the end unless --keep is passed.
+no active alias. Everything created is deleted at the end unless RUNLEDGER_E2E_KEEP=1.
 
 Usage:
-    python scripts/run_demo.py verify-build
-    python scripts/core/verify_build.py --base-url http://localhost:8201 --alias smart
+    pytest tests/e2e/test_build.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import uuid
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -349,17 +348,16 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
-    parser.add_argument("--alias", default=os.getenv("RUNLEDGER_GATEWAY_ALIAS"))
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    parser.add_argument("--alias", default=None)
     parser.add_argument("--keep", action="store_true", help="Keep what the run created.")
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_build(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

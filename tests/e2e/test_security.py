@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of the critical security fixes against a running stack.
 
   1. Guardrail logic (review S-01): custom logic runs in RunLedger's own interpreter,
@@ -9,7 +8,7 @@
      platform admins); a route to the provider's official host still saves.
   3. Streamed gateway calls are metered (review G-03): a streamed completion through the
      Rust gateway produces a recorded run with token usage. Needs a local Ollama
-     (``--ollama-model``); skipped with a note otherwise.
+     (OLLAMA_URL / OLLAMA_MODEL); skipped with a note otherwise.
   4. Cache safety (review G-05, G-07): the exact cache key covers request parameters (a
      different temperature misses); a prompt cached before a blocking guardrail existed
      is blocked afterwards instead of being served from cache. Same Ollama requirement.
@@ -28,7 +27,7 @@
 Creates throwaway guardrail rules in the platform admin's workspace and deletes them.
 
 Usage:
-    python scripts/run_demo.py verify-security
+    pytest tests/e2e/test_security.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
@@ -44,6 +43,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -71,23 +72,6 @@ ESCAPES = [
     "f = getattr(texts, 'append')",
     "result = (lambda: block('x'))()",
 ]
-
-
-def _admin_secret() -> str | None:
-    """ADMIN_SECRET from the environment or the repo's .env, for internal endpoints.
-    Never printed."""
-    value = os.getenv("ADMIN_SECRET")
-    if value:
-        return value
-    env_file = os.path.join(os.path.dirname(__file__), "..", "..", ".env")
-    try:
-        with open(env_file, encoding="utf-8") as fh:
-            for line in fh:
-                if line.startswith("ADMIN_SECRET="):
-                    return line.split("=", 1)[1].strip().strip('"').strip("'") or None
-    except OSError:
-        return None
-    return None
 
 
 class _MockProvider(BaseHTTPRequestHandler):
@@ -319,7 +303,7 @@ def run(args: argparse.Namespace) -> int:
             models = []
         model = args.ollama_model or (models[0] if models else "")
         if not model:
-            print("  - skipped: no local Ollama model (pass --ollama-url/--ollama-model)")
+            print("  - skipped: no local Ollama model (set OLLAMA_URL/OLLAMA_MODEL)")
         else:
             alias = f"verify-stream-{suffix}"
             cr = http.post(
@@ -1163,9 +1147,11 @@ def run(args: argparse.Namespace) -> int:
                 check(acl_call({}) == 200, "ACL rules removed: traffic flows again")
 
                 print("\n→ timeout overrides don't touch the route (G-20)")
-                secret = _admin_secret()
+                secret = args.admin_secret or None
                 if not secret:
-                    print("  - ADMIN_SECRET not set (env or .env); provider-execute check skipped")
+                    print(
+                        "  - no admin secret (RUNLEDGER_E2E_ADMIN_SECRET, ADMIN_SECRET or .env); check skipped"
+                    )
                 else:
                     slow_server = ThreadingHTTPServer(("0.0.0.0", 0), _MockProvider)  # noqa: S104
                     threading.Thread(target=slow_server.serve_forever, daemon=True).start()
@@ -1354,20 +1340,18 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument("--password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger"))
-    parser.add_argument(
-        "--gateway-url", default=os.getenv("RUNLEDGER_GATEWAY_URL", "http://localhost:8210")
-    )
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--email", default="admin@runledger.local")
+    parser.add_argument("--password", default="runledger")
+    parser.add_argument("--gateway-url", default="http://localhost:8210")
     parser.add_argument("--ollama-url", default=os.getenv("OLLAMA_URL", "http://localhost:11434"))
     parser.add_argument("--ollama-model", default=os.getenv("OLLAMA_MODEL", ""))
-    return run(parser.parse_args())
+    parser.add_argument("--admin-secret", default="")
+    return parser
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_security(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

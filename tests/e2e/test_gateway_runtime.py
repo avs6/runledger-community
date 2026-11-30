@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Verify the gateway runtime (stream W1-B) end to end, in process, and benchmark it.
 
@@ -11,8 +10,9 @@ control-plane half of every gateway call, and are exactly what gateway-rs calls.
     DATABASE_URL=postgresql+asyncpg://runledger:runledger@127.0.0.1:5432/runledger \\
     REDIS_URL=redis://127.0.0.1:6379/0 \\
       uv run alembic upgrade head
-    DATABASE_URL=... REDIS_URL=... uv run python ../../scripts/run_demo.py verify-gateway-runtime
-    # benchmark only (CI): --bench --iterations 300
+    cd ../..
+    DATABASE_URL=... REDIS_URL=... uv run pytest tests/e2e -m inproc
+    # with the benchmark (CI): add --bench --bench-iterations 300; --bench-only skips the checks
 
 Checks (review IDs in brackets):
   * preflight mints a request_id and returns a decision trace + header      [ENH]
@@ -49,6 +49,8 @@ if hasattr(sys.stdout, "reconfigure"):
 ADMIN_SECRET = os.environ.setdefault("ADMIN_SECRET", "verify-gateway-runtime-admin-secret")
 os.environ.setdefault("SECRET_KEY", "verify-gateway-runtime-secret-key-0123456789")
 os.environ.setdefault("RUNLEDGER_GATEWAY_HOTPATH_TTL_S", "0")  # correctness first
+# A throwaway database: skip the production-secrets refusal at import.
+os.environ.setdefault("ENVIRONMENT", "development")
 
 API_DIR = Path(__file__).resolve().parents[2] / "apps" / "api"
 if str(API_DIR) not in sys.path:
@@ -57,6 +59,7 @@ if str(API_DIR) not in sys.path:
 import logging  # noqa: E402
 
 import httpx  # noqa: E402
+import pytest  # noqa: E402
 from runledger_api.core.db import AsyncSessionLocal, engine  # noqa: E402
 from runledger_api.core.redis import get_redis  # noqa: E402
 from runledger_api.main import app  # noqa: E402
@@ -601,18 +604,13 @@ async def main_async(args: argparse.Namespace) -> int:
     return 1 if FAILED else 0
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+@pytest.mark.inproc
+def test_gateway_runtime(pytestconfig: pytest.Config) -> None:
+    args = argparse.Namespace(
+        bench=pytestconfig.getoption("--bench"),
+        bench_only=pytestconfig.getoption("--bench-only"),
+        iterations=pytestconfig.getoption("--bench-iterations"),
     )
-    parser.add_argument("--bench", action="store_true", help="also run the p50/p99 benchmark")
-    parser.add_argument("--bench-only", action="store_true", help="only run the benchmark")
-    parser.add_argument("--iterations", type=int, default=200)
-    args = parser.parse_args()
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    return asyncio.run(main_async(args))
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+    assert asyncio.run(main_async(args)) == 0, "a check failed: see the captured output"

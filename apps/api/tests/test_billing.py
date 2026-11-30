@@ -5,7 +5,7 @@ guards, chargeback rules, shared-cost allocation, the nightly worker and auth.
 Uses the authed_client / mock_db_session fixtures from conftest (no database).
 Behaviour that needs Postgres — locked close, frozen snapshots, rules applied to
 real usage, persisted shared costs, separation of duties — is replayed end to end
-by ``scripts/core/verify_billing.py``.
+by ``tests/e2e/test_billing.py``.
 """
 
 from __future__ import annotations

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """End-to-end verification of Org & Access controls against a running API.
 
 Replays the org lifecycle a real operator goes through and asserts every control:
@@ -23,12 +22,10 @@ Replays the org lifecycle a real operator goes through and asserts every control
  11. Unauthenticated surfaces stay closed (workspace context, removed unsigned ingest).
  12. Repeated failed sign-ins for one account are throttled (429).
 
-Both orgs are deleted at the end (pass --keep to inspect them in the UI).
+Both orgs are deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect them in the UI).
 
 Usage:
-    python scripts/run_demo.py verify-org-access
-    python scripts/core/verify_org_access.py --base-url http://localhost:8201 \\
-        --admin-email admin@runledger.local --admin-password runledger
+    pytest tests/e2e/test_org_access.py   (needs a running stack; see conftest.py)
 """
 
 from __future__ import annotations
@@ -41,6 +38,8 @@ import uuid
 from typing import Any
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -368,15 +367,11 @@ def run(args: argparse.Namespace) -> int:
     return 1 if check.failures else 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default=os.getenv("RUNLEDGER_URL", "http://localhost:8201"))
-    parser.add_argument(
-        "--admin-email", default=os.getenv("RUNLEDGER_PLATFORM_EMAIL", "admin@runledger.local")
-    )
-    parser.add_argument(
-        "--admin-password", default=os.getenv("RUNLEDGER_PLATFORM_PASSWORD", "runledger")
-    )
+    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--admin-email", default="admin@runledger.local")
+    parser.add_argument("--admin-password", default="runledger")
     parser.add_argument(
         "--max-failures",
         type=int,
@@ -384,8 +379,9 @@ def main() -> int:
         help="Server's LOGIN_MAX_FAILURES_PER_ACCOUNT (default 10).",
     )
     parser.add_argument("--keep", action="store_true", help="Keep the test orgs afterwards.")
-    return run(parser.parse_args())
+    return parser
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+@pytest.mark.live
+def test_org_access(e2e: E2EConfig) -> None:
+    assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"

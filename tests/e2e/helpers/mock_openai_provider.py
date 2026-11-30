@@ -6,7 +6,7 @@ and fixed usage, so a local stack can exercise paths that need a successful prov
 call (real-token TPM, cost caps, finalize) without a model or an API key. Point a local
 provider at it, e.g. for ``ollama`` routes::
 
-    python scripts/core/mock_openai_provider.py --port 11990
+    python tests/e2e/helpers/mock_openai_provider.py --port 11990
     OLLAMA_BASE_URL=http://127.0.0.1:11990/v1 uvicorn runledger_api.main:app ...
 
 Usage reported on every call: ``prompt_tokens`` = PROMPT_TOKENS, ``completion_tokens`` =

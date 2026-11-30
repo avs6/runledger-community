@@ -1,20 +1,19 @@
-#!/usr/bin/env python3
 """Verify the dashboard's information architecture (review W2-A) against a running web app.
 
 Asserts that every old page URL redirects to the page and tab that holds it now, keeping the
 query string, and that the six sidebar areas' pages answer. Redirects run before sign-in, so
 no credentials are needed; pages behind sign-in only need to answer without a server error.
 
-    python scripts/run_demo.py verify-ia [--web-url http://localhost:3201]
+    pytest tests/e2e/test_ia.py   (RUNLEDGER_E2E_WEB_URL, default http://localhost:3201)
 """
 
 from __future__ import annotations
 
-import argparse
-import sys
 from urllib.parse import parse_qs, urlparse
 
 import httpx
+import pytest
+from conftest import E2EConfig
 
 # old URL (with a query) -> (path, query params that must be on the target)
 REDIRECTS: dict[str, tuple[str, dict[str, str]]] = {
@@ -63,11 +62,8 @@ AREA_PAGES = [
 ]
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--web-url", default="http://localhost:3201")
-    args = parser.parse_args()
-    base = args.web_url.rstrip("/")
+def run(web_url: str) -> int:
+    base = web_url.rstrip("/")
     failures: list[str] = []
     with httpx.Client(timeout=30, follow_redirects=False) as client:
         for old, (path, want) in REDIRECTS.items():
@@ -93,5 +89,6 @@ def main() -> int:
     return 1 if failures else 0
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+@pytest.mark.live
+def test_ia(e2e_web: E2EConfig) -> None:
+    assert run(e2e_web.web_url) == 0, "a check failed: see the captured output"

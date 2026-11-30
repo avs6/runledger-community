@@ -1,7 +1,6 @@
 .PHONY: install dev dev-d dev-infra dev-api dev-worker dev-beat dev-web \
         migrate migrate-new migrate-down \
-        simulate simulate-hard clean-data reset \
-        test test-sdk test-all test-watch \
+        test test-sdk test-all test-watch verify verify-inproc \
         lint lint-fix typecheck \
         health check-regression \
         samples-setup samples-env \
@@ -63,27 +62,6 @@ migrate-new:
 migrate-down:
 	cd apps/api && uv run alembic downgrade -1
 
-# ── Simulation / demo data ─────────────────────────────────────────────────────
-# Populate the whole cluster from the API by running every scenario in
-# scripts/scenarios/. `simulate` resets (truncate) first; `simulate-hard` wipes
-# every volume first. See docs/deployment/docker-compose.mdx.
-
-## Reset + populate the cluster with all scenarios (via the API)
-simulate:
-	uv run python scripts/full_simulate.py
-
-## Wipe every volume, then populate the cluster with all scenarios
-simulate-hard:
-	uv run python scripts/full_simulate.py --hard-clean
-
-## Truncate all data tables + flush Redis (keeps schema; stack stays up)
-clean-data:
-	uv run python scripts/cleanup.py
-
-## Full reset — docker compose down -v + up (wipes every volume)
-reset:
-	uv run python scripts/cleanup.py --hard
-
 # ── Health ─────────────────────────────────────────────────────────────────────
 
 ## Check all health endpoints (uses API_URL, default http://localhost:8201)
@@ -115,15 +93,25 @@ test-all:
 test-watch:
 	uv run pytest apps/api/tests -v --tb=short -x
 
+## End-to-end verification against a running stack (tests/e2e, marker live).
+## Point it at a throwaway stack you own: RUNLEDGER_E2E_API_URL, _WEB_URL, _GATEWAY_URL
+## (defaults: the compose ports, development bootstrap admin). See tests/e2e/conftest.py.
+verify:
+	uv run pytest tests/e2e -m live -v
+
+## In-process gateway runtime checks (needs DATABASE_URL / REDIS_URL of a throwaway database)
+verify-inproc:
+	uv run pytest tests/e2e -m inproc -v
+
 ## Check lint + format
 lint:
-	uv run ruff check apps/api packages/sdk
-	uv run ruff format --check apps/api packages/sdk
+	uv run ruff check apps/api packages/sdk tests/e2e
+	uv run ruff format --check apps/api packages/sdk tests/e2e
 
 ## Auto-fix lint + format issues
 lint-fix:
-	uv run ruff check --fix apps/api packages/sdk
-	uv run ruff format apps/api packages/sdk
+	uv run ruff check --fix apps/api packages/sdk tests/e2e
+	uv run ruff format apps/api packages/sdk tests/e2e
 
 ## Type check backend + frontend
 typecheck:
