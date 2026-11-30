@@ -323,8 +323,10 @@ client = openai.OpenAI(
 client.chat.completions.create(model="gpt-4o-mini", messages=[...])
 ```
 
-To populate a full local demo environment, run `uv run python scripts/full_simulate.py`.
-See [scripts/README.md](scripts/README.md) and the [demo runbook](docs/demo-runbook.md) for details.
+For a populated demo, finish `/setup`, then run the separate `runledger-demo` repository's
+simulator against your stack. It drives RunLedger only through its public APIs (gateway,
+SDK, ingest, OTLP, MCP). Operator tools (backup, restore, gateway bench, MCP checks) are
+in [scripts/ops/](scripts/ops/README.md).
 
 ## Deployment
 
@@ -420,6 +422,8 @@ Every pull request runs these checks (`.github/workflows/ci.yml`); run them loca
 | Check | Command |
 |---|---|
 | API lint, types, tests | `uv run ruff check apps/api && uv run mypy apps/api/runledger_api && uv run pytest apps/api/tests` |
+| SDK tests | `uv run pytest packages/sdk/tests` |
+| Gateway runtime checks and p50/p99 preflight overhead (throwaway Postgres + Redis) | `make verify-inproc` (`DATABASE_URL`, `REDIS_URL` set) |
 | Migrations: one Alembic head, upgrade and downgrade on Postgres | `cd apps/api && uv run alembic heads && uv run alembic upgrade head` |
 | Web types, lint and build | `cd apps/web && npm run typecheck && npm run lint && npm run build` |
 | Dead links and orphans: every internal link matches a page, every page is in the nav (`lib/nav.ts`) | `cd apps/web && npm run check:routes` (`npm run gen:routes` after adding a page) |
@@ -427,6 +431,7 @@ Every pull request runs these checks (`.github/workflows/ci.yml`); run them loca
 | Gateway (Rust) | `cd apps/gateway-rs && cargo fmt --check && cargo clippy --all-targets && cargo test` |
 | Helm chart | `helm lint infra/helm/runledger` |
 | E2E smoke: sign in, open every page in the six sidebar areas, check old-URL redirects | `docker compose up -d`, then `cd apps/web && npm run e2e` |
+| End-to-end verification of every product area against a running stack ([tests/e2e](tests/e2e/README.md), report only for now) | `make verify` |
 
 New UI should use the shared kit in `apps/web/components/ui` (see its README).
 
