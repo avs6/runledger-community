@@ -227,13 +227,13 @@ async def login(body: LoginRequest, request: Request, db: DbDep, redis: RedisDep
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password")
 
     await clear_login_failures(redis, email)
-    # The demo admin seeded for local development must never work in production, even
+    # The development bootstrap admin seeded for local development must never work in production, even
     # if a database seeded in dev is promoted (review P-01).
     if not settings.is_development and user.email.lower() == DEV_SEED_ADMIN_EMAIL:
         log.warning("dev_seed_admin_login_refused", user_id=str(user.id))
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
-            "The development demo account is disabled outside development. "
+            "The development bootstrap admin is disabled outside development. "
             "Create a platform admin with the setup page or POST /admin/bootstrap.",
         )
     if not user.is_active:

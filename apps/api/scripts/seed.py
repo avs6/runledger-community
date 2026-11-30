@@ -1,11 +1,11 @@
 """
-Seed script — creates a default tenant, workspace, application, API key and a demo
-platform admin for LOCAL DEVELOPMENT ONLY (review P-01).
+Seed script — creates a default tenant, workspace, application, API key and a development
+bootstrap platform admin for LOCAL DEVELOPMENT ONLY (review P-01).
 
 It does nothing unless ENVIRONMENT=development. Production deployments create their
 first platform admin with the dashboard's /setup page or POST /admin/bootstrap; the
-demo account (admin@runledger.local) is refused at login outside development.
-SEED_DEV_ADMIN=false skips the demo admin even in development.
+dev admin (admin@runledger.local) is refused at login outside development.
+SEED_DEV_ADMIN=false skips the dev admin even in development.
 
 Safe to run multiple times (idempotent).
 
