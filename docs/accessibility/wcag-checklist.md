@@ -9,21 +9,30 @@ Scope: the Next.js dashboard in `apps/web` (sign-in, the six nav areas and every
 `lib/nav.ts`). Not in scope: the public docs site, the Redoc API reference (third-party, vendored
 under `/api-docs`), PDFs and CSVs the dashboard exports, and email notifications.
 
-Status as of 2026-11-24 (review stream W2-B). "Verified" means checked by the automated suite
-below on every nav page plus a manual keyboard pass of the shared components; it does not mean an
-audit by people who use assistive technology, which has not happened yet.
+Status as of 2026-11-29 (review streams W2-B and W2-B3). "Verified" means checked by the automated
+suite below on every nav page, with realistic data, plus a manual keyboard pass of the shared
+components; it does not mean an audit by people who use assistive technology. The screen-reader
+passes are scripted in [`screen-reader-test-script.md`](./screen-reader-test-script.md) and are
+**manual check pending (owner)**.
 
 ## How it is checked
 
 | Check | Where | What fails the build |
 |---|---|---|
-| Static lint | `npm run lint` (`plugin:jsx-a11y/recommended`, errors) and `npm run lint:a11y` | Any jsx-a11y rule: missing labels, non-keyboard click handlers, `autoFocus`, invalid ARIA, unfocusable interactive roles |
+| Static lint | `npm run lint` (`plugin:jsx-a11y/recommended`, errors) and `npm run lint:a11y` | Any jsx-a11y rule: missing labels, non-keyboard click handlers, `autoFocus`, invalid ARIA, unfocusable interactive roles; any `window.confirm()` (`no-restricted-globals` / `no-restricted-properties`, errors since W2-B3) |
 | Raw colours | `npm run lint` (`no-restricted-syntax`) | Any raw hex in TSX outside `lib/tokens.ts` / `tailwind.config.ts` |
 | axe-core | `e2e/a11y.spec.ts` (`@axe-core/playwright`, tags `wcag2a wcag2aa wcag21a wcag21aa`) | A serious or critical violation on any nav page in light mode, dark mode, or at a 375 px phone viewport; any horizontal page scroll at 375 px; the mobile drawer not opening/closing |
+| 200 % zoom | `e2e/a11y-extended.spec.ts` (640 × 400 CSS viewport = 1280 × 800 at 200 %) | A serious or critical axe violation on any nav page, or any horizontal page scroll |
+| Text spacing | `e2e/a11y-extended.spec.ts` (WCAG 1.4.12 overrides injected on Workflows, Agents, Runs, Gateway, Budgets, API keys, Alert rules, Settings) | Clipped text in a header, nav, heading, button, tab, table cell, label, status or paragraph (deliberate one-line `truncate` is exempt), or sibling controls that overlap |
+| Accessibility-tree snapshots | `e2e/a11y-extended.spec.ts` (`toMatchAriaSnapshot`) | Landmark, role or name changes in sign-in, the shell and main nav, a DataTable page (Agents), a form with errors (Alert rules: focus, `aria-invalid`, description) and a confirm dialog (focus in, Escape, focus back to the opener) |
+| Real data | `e2e/fixtures/seed-traffic.ts` (`E2E_SEED_TRAFFIC=1`, throwaway stacks only) | Runs first: workflows, a gateway route to a mock provider, budgets, an alert rule, tags, an agent, a prompt, 12 gateway calls and ~40 ingested runs with spans, model and tool calls, outcomes, end users and sessions, all through public APIs |
 | Smoke | `e2e/smoke.spec.ts` | Errors on any nav page (unchanged; runs alongside) |
+| Screen readers | [`screen-reader-test-script.md`](./screen-reader-test-script.md) (NVDA + Chrome, VoiceOver + Safari) | Manual; **manual check pending (owner)** |
 
-`npm run e2e` runs all three specs; CI's "E2E smoke + axe accessibility" job runs them against a
-fresh stack.
+`npm run e2e` runs all the specs; CI's "E2E smoke + axe accessibility" job runs them against a
+fresh stack. To test with data, point the suite at a throwaway stack and set `E2E_SEED_TRAFFIC=1`,
+`E2E_API_URL` and `E2E_GATEWAY_URL` (the gateway's `OLLAMA_BASE_URL` must point at
+`scripts/core/mock_openai_provider.py`). The fixture refuses non-local hosts.
 
 Moderate and minor axe findings are not gating; run with `E2E_A11Y_VERBOSE=1` to print them, or
 `E2E_A11Y_REPORT=<file>` to write every finding as JSON lines.
@@ -42,15 +51,15 @@ Legend: **Supports** · **Partial** (works with known gaps listed) · **Not veri
 | 1.3.2 Meaningful sequence | A | Supports | DOM order matches visual order; the mobile drawer is inserted before `main`. |
 | 1.3.3 Sensory characteristics | A | Supports | Instructions don't rely on shape or position alone. |
 | 1.3.4 Orientation | AA | Supports | No orientation lock (CSS or manifest). |
-| 1.3.5 Identify input purpose | AA | Partial | `autocomplete` on sign-in, password and account fields; other forms collect operator config, not personal data. |
+| 1.3.5 Identify input purpose | AA | Supports | `autocomplete` on every field that collects personal data: sign-in, password reset and change (`current-password`/`new-password`), first-run setup (`name`, `organization`, `username`), organization profile (`organization`), user and member invites and new organizations (`email`, `name`, `new-password` for temporary passwords), the API-key "created by" filter (`email`). Fields that hold operator configuration (names, ids, aliases, JSON) get `autocomplete="off"` so the browser doesn't offer personal data there. |
 | 1.4.1 Use of colour | A | Partial | Status badges carry text; chart series use the categorical `CHART_SERIES` palette (distinct hues) instead of single-hue ramps. **Gap:** some sparkline/heat cells encode state by colour only. |
 | 1.4.2 Audio control | A | N/A | |
 | 1.4.3 Contrast (minimum) | AA | Supports | Semantic tokens (`--status-*`, `--severity-*`, `--scope-*`, `--runtime-*`, `--muted-foreground`, `--primary`, `--primary-text`, `--input-placeholder`) were re-tuned to ≥ 4.5:1 as text on white, the page background and the tertiary surface (light) and on card/secondary/tertiary surfaces (dark). A generated block in `app/globals.css` lifts Tailwind shades that fall below 4.5:1 (for example `text-emerald-600` → emerald-700 in light mode, `text-blue-600` → blue-400 in dark mode, white text on `bg-cyan-600` → cyan-700). axe colour-contrast passes on every nav page in both modes. |
-| 1.4.4 Resize text | AA | Not verified | Tailwind rem sizes and the 375 px reflow pass suggest 200 % zoom works; not tested page by page. |
+| 1.4.4 Resize text | AA | Supports | Every nav page is checked at 200 % zoom (640 × 400 CSS viewport): no serious axe violation and no horizontal page scroll. Text uses rem sizes. |
 | 1.4.5 Images of text | AA | Supports | None, apart from the logo. |
 | 1.4.10 Reflow | AA | Supports | At 375 px (≈ 320 CSS px at 117 %): the sidebar becomes a drawer, `DataTable` renders stacked cards, wide custom tables and code blocks scroll inside a focusable region, header action rows and segmented tab bars wrap or scroll. The axe suite fails on any horizontal page scroll. **Gap:** dense charts are readable but cramped. |
 | 1.4.11 Non-text contrast | AA | Partial | Focus outline uses `--ring` (≥ 3:1 on both themes); form borders meet 3:1 against white. **Gap:** some light card borders (`slate-200`) are decorative and below 3:1, which is allowed only because they don't identify controls; chart gridlines are decorative. |
-| 1.4.12 Text spacing | AA | Not verified | No fixed-height text containers are known; not tested with a text-spacing bookmarklet. |
+| 1.4.12 Text spacing | AA | Supports | The suite injects the WCAG text-spacing values on eight pages that between them use every shared component and fails on clipped or overlapping text. Deliberate single-line truncation (`truncate`, with the full text in `title`) is exempt. |
 | 1.4.13 Content on hover or focus | AA | Partial | Popovers close on Escape (`useDismiss`, menus, palette). **Gap:** chart tooltips are hover-only. |
 
 ### Operable
@@ -68,7 +77,7 @@ Legend: **Supports** · **Partial** (works with known gaps listed) · **Not veri
 | 2.4.3 Focus order | A | Supports | Logical DOM order; dialogs move focus in and return it to the opener; the drawer returns focus to the menu button. |
 | 2.4.4 Link purpose | A | Supports | Link text describes the destination; icon links have labels. |
 | 2.4.5 Multiple ways | AA | Supports | Sidebar, area tabs, breadcrumbs and the ⌘K palette/search. |
-| 2.4.6 Headings and labels | AA | Partial | **Gap:** about 50 scrollable table regions are named generically "Table (scrollable)"; some icon buttons are labelled "Edit"/"Delete" without the record name. |
+| 2.4.6 Headings and labels | AA | Supports | Every scrollable region and table has a specific name ("Alert rules (scrollable)", "Spend by end user"), from `DataTable`'s `label`, `ScrollRegion`'s `label` or a direct `aria-label`. Row and icon actions carry the record: "Delete route support-bot", "Edit tag environment=production", "Revoke API key ci-pipeline". The visible word stays first in the name (2.5.3). |
 | 2.4.7 Focus visible | AA | Supports | A global `:focus-visible` outline (2 px, `--ring`) overrides components that set `outline-none`. |
 
 ### Understandable
@@ -79,9 +88,9 @@ Legend: **Supports** · **Partial** (works with known gaps listed) · **Not veri
 | 3.1.2 Language of parts | AA | N/A | English only. |
 | 3.2.1 On focus / 3.2.2 On input | A | Supports | Focus never navigates; selects that filter a view update in place. Tab bars activate on arrow keys (automatic activation, the standard tabs pattern). |
 | 3.2.3 Consistent navigation / 3.2.4 Consistent identification | AA | Supports | One nav model (`lib/nav.ts`) for sidebar, tabs and breadcrumbs; shared kit components. |
-| 3.3.1 Error identification | A | Partial | Form errors render as text (`role="alert"` on the shared ones) and toasts. **Gap:** many older forms show errors only in a toast, not next to the field. |
-| 3.3.2 Labels or instructions | A | Supports | Every field has a label or `aria-label` (codemod plus lint). **Gap:** where the visible label is still only a placeholder, the placeholder disappears while typing. |
-| 3.3.3 Error suggestion / 3.3.4 Error prevention | AA | Partial | Destructive actions confirm (`useConfirm`) or offer Undo. **Gap:** 19 older call sites still use the browser `confirm()` (accessible, but unstyled). |
+| 3.3.1 Error identification | A | Supports | Every create/edit form uses `useFormErrors` (`lib/form-errors.ts`) and `<FieldError>`: client checks and API 422 field errors (`detail[].loc`) show next to the field, the field gets `aria-invalid` and an `aria-describedby` pointing at the message, and focus moves to the first bad field on submit. Forms use `noValidate` so the browser's bubbles don't compete. Toasts are only for errors that don't belong to a field (network, permission, conflict). In-place edit rows on Gateway and the sign-in/setup/reset pages show their errors as inline `role="alert"` text. |
+| 3.3.2 Labels or instructions | A | Supports | Every form field has a visible label that stays while typing (W2-B3 added one to 150+ fields whose only visible label was the placeholder, and to 22 form selects); hints are linked with `aria-describedby`. Exceptions, by design: search boxes with a search icon (named "Search …"), inline editors inside table cells (the column header labels them), and filter selects outside forms, whose current value is shown. |
+| 3.3.3 Error suggestion / 3.3.4 Error prevention | AA | Supports | Field messages say how to fix the value ("Enter a window between 5 and 1440 minutes", "Enter the repository as owner/repo"). Destructive actions confirm with `useConfirm` (titled, described, focus on the action, back to the opener on close) or offer Undo where the API has a real inverse (tag archive, workflow archive). No `window.confirm()` remains, and lint fails on new ones. |
 
 ### Robust
 
@@ -89,7 +98,7 @@ Legend: **Supports** · **Partial** (works with known gaps listed) · **Not veri
 |---|---|---|---|
 | 4.1.1 Parsing | A | Supports | React output; duplicate `id`s avoided in the codemodded forms. |
 | 4.1.2 Name, role, value | A | Supports | `aria-expanded`/`aria-controls` on the nav areas, workspace switcher, user menu, column chooser, export menu and drawer button; `aria-current` on the active nav link, tab and workspace; `aria-pressed` on toggle buttons; `aria-selected` on tabs and palette options. |
-| 4.1.3 Status messages | AA | Partial | Row counts, loading text and empty-search results use `role="status"`; toasts (sonner) are announced. **Gap:** not every async card announces its loaded state. |
+| 4.1.3 Status messages | AA | Supports | `AsyncCard` and the page-level async sections (Users, Organizations, approvals, capture policies, end users, related panel, flywheel, backups) are `aria-busy` while loading and use `LoadStatus` (`components/ui/load-status.tsx`): one polite message when a load finishes ("Users loaded, 4 items" or "…: no items yet"), nothing on first render or while polling. Errors use `role="alert"` (`SectionError`). DataTable row counts and the catalog count are `role="status"`; toasts (sonner) are announced. |
 
 ## Shared building blocks
 
@@ -100,11 +109,15 @@ Legend: **Supports** · **Partial** (works with known gaps listed) · **Not veri
 - `components/ui/secret-input.tsx` — masked secrets with Replace, and `MaskedConfigSecrets`.
 - `components/layout/nav-drawer.ts` — drawer state shared by TopBar and Sidebar.
 - `lib/focus.ts` — `focusOnMount` / `focusMarkedOnOpen` instead of `autoFocus`.
+- `lib/form-errors.ts` + `components/ui/field-error.tsx` — `useFormErrors` and `<FieldError>`: inline field errors, `aria-invalid`/`aria-describedby`, focus on the first bad field, API 422 mapping.
+- `components/ui/load-status.tsx` — `LoadStatus`: a polite "loaded" / "no items" announcement for async sections.
+- `components/ui/confirm-dialog.tsx` — `useConfirm`, which also returns focus to the control that opened it.
 - `app/globals.css` — theme tokens, the global focus outline, reduced motion, contrast remaps.
 
 ## Adding a page
 
 1. Use the kit (`PageHeader`, `DataTable`, `Modal`, `SecretInput`) rather than hand-built markup.
-2. Label every field and icon button; hide decorative icons.
+2. Give every field a visible label, and every icon or row button a name with the record in it;
+   hide decorative icons. Wire form errors with `useFormErrors` + `<FieldError>`, never a toast alone.
 3. Add the page to `lib/nav.ts`; the axe suite then checks it in both themes and on a phone.
 4. Use tokens or `lib/tokens.ts`, never raw hex.

@@ -212,7 +212,8 @@
       "group": "Accessibility",
       "pages": [
         "accessibility/wcag-checklist",
-        "accessibility/vpat"
+        "accessibility/vpat",
+        "accessibility/screen-reader-test-script"
       ]
     }
   ],
