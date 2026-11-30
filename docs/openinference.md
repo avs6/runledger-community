@@ -1,4 +1,7 @@
-# OpenInference Attribute Mapping
+---
+title: "OpenInference mapping"
+description: "How OpenInference span attributes map onto RunLedger runs, spans, model calls and tool calls."
+---
 
 RunLedger uses [OpenInference](https://github.com/Arize-ai/openinference) as its first-class OTLP mapping target.
 This document lists every OpenInference attribute that RunLedger extracts and explains where each value lands.
@@ -94,7 +97,7 @@ Priority is top-to-bottom; first non-null value wins.
 ## Message Payloads
 
 Stored in `span_end.metadata.messages` / `.response` and subject to the workspace
-[privacy capture policy](./otlp.md#privacy-and-payload-capture).
+[privacy capture policy](/otlp#privacy-and-payload-capture).
 
 ### Input messages
 

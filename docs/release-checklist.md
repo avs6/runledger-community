@@ -1,4 +1,7 @@
-# Release Checklist
+---
+title: "Release checklist"
+description: "What to check before tagging a RunLedger release."
+---
 
 Use this checklist for every tagged RunLedger Community release.
 
@@ -8,7 +11,7 @@ The current beta baseline is `v1beta1`.
 
 - Confirm the working tree is clean.
 - Confirm the intended branch is pushed.
-- Confirm the release version matches the [versioning policy](./versioning-policy.md).
+- Confirm the release version matches the [versioning policy](/versioning-policy).
 - Create or verify the annotated git tag for the release.
 
 ## 2. Validation

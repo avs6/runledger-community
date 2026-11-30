@@ -1,44 +1,91 @@
 ---
 title: "Model Usage"
-description: "Model, provider, route, latency, cache, and quality behavior across workspace, org, or platform scope."
+description: "Which models carry your traffic, what they cost, how they compare, and how the request path is performing: Usage, Scorecards and Engineering tabs."
 ---
 
-**Where it lives:** **Runs › Model Usage** (`/model-usage`), with Usage, Scorecards and Engineering tabs.
+**Where it lives:** **Runs › Model Usage** (`/model-usage`), with three tabs: **Usage**,
+**Scorecards** and **Engineering**. The old `/model-scorecards`, `/scorecards`, `/engineering` and {/* legacy-ok */}
+`/analytics/engineering` URLs redirect to the matching tab.
 
-The Model Usage page explains which models are actually being used in live traffic and what that means for cost, latency, cache behavior, routing, and observed quality.
+## Usage tab
 
-## What the page shows
+Which models are actually used in live traffic, and what that means for cost, latency, cache
+behaviour and routing.
 
-- **Scope-aware usage** - workspace, organization, or platform view depending on role
-- **Model concentration** - which models are taking the most traffic and spend
-- **Timeline mix** - how model families shift over time
-- **Route distribution** - which gateway routes and providers are carrying the load
-- **Cost / latency / quality comparison** - compare models on real traffic rather than static catalog metadata
-- **Best-value signals** - spot which models appear to deliver better quality-for-cost tradeoffs
+- **Scope**: workspace, organization or platform, depending on your role (`?scope=`).
+- **Model usage** table: calls, tokens and cost per model.
+- **Timeline mix**: how model families shift over the window.
+- **Routing decisions**: which gateway routes and providers carry the load.
+- **Model budgets**: budgets scoped to a model, next to the model's spend.
 
-## Where the numbers come from
+Calls, tokens and cost per model come from `GET /analytics/spend-by-model` for the selected scope
+and window, so they cover every call (not a sample). Latency, route mix and outcome share come
+from the newest 500 runs of the request flow, and the page says so.
 
-Calls, tokens and cost per model come from `GET /analytics/spend-by-model` for the selected
-scope and window, so they cover every call (not a sample). Latency, route mix and outcome share
-come from the newest 500 runs of the request flow, and the page says so.
+## Scorecards tab
+
+Compares models on more than cost, from `GET /analytics/model-scorecards`:
+
+| Column | Meaning |
+|---|---|
+| Cost, Calls, $/Call | Spend and volume in the window |
+| Avg ms, P95 ms | Latency |
+| Err %, Retry | Reliability |
+| Cache % | Share of calls served from cache |
+| Quality, Eval, Feedback | Average quality score, evaluation score and user feedback score |
+| Accept, Halluc. | Acceptance rate and hallucination flags |
+| Tokens | Token volume |
+
+The summary row shows model count, total cost, total calls and the average error rate, and each
+model has a trend drill-down (quality and error rate over the window). Use it to check whether a
+cheaper model still holds the quality bar before you change a route, then prove it with an
+experiment in [Evaluation](/governance/evaluations).
+
+## Engineering tab
+
+The operator view of the request path, from `GET /analytics/engineering?from=&to=`:
+
+| Card | What it shows |
+|---|---|
+| Avg Latency (with P95) | Mean and 95th-percentile response time |
+| Error Rate | Share of calls that returned an error |
+| Retry Rate | How often the runtime retried |
+| Cache Rate | Share of calls served from cache |
+| Requests, Tokens | Provider calls and tokens in the window |
+| Avg Cost/Req, Total Cost | Spend |
+
+Below the cards:
+
+- **Quality funnel**: Total → Success → Routed → Cached → Outcome → Positive, with counts and the
+  share of total traffic at each stage.
+- **Top features, Top models, Top tools**: cost and call count per feature tag (workflow), model
+  and tool.
+
+Cost by feature tag and by model counts **successful** calls and reads the hourly rollup (raw
+calls for the partial first hour and the newest hours); calls with no run group under
+"Untagged". Latency, P95, error and cache figures need every call, so they read raw calls.
 
 ## Best used for
 
-- understanding whether routing is spreading traffic as intended
-- spotting high-cost or high-latency model lanes
-- comparing local versus hosted model behavior
-- validating whether AI Hub and Provider Profiles are showing up in real usage
+- checking that routing spreads traffic as intended;
+- spotting high-cost or high-latency models;
+- comparing local and hosted models on real traffic;
+- confirming that the models in the [Model Catalog](/gateway/model-catalog) and the
+  [providers and prices](/gateway/providers) you configured show up in real usage.
 
 ## Related
 
 <CardGroup cols={2}>
-  <Card title="Economics Overview" icon="chart-line" href="/observability/economics">
-    Start with regressions and change impact before diving into model-level behavior.
+  <Card title="Runs" icon="list" href="/observability/runs">
+    Open the requests behind a metric (Runs › Requests).
+  </Card>
+  <Card title="Economics" icon="chart-line" href="/observability/economics">
+    Regressions and change impact.
   </Card>
   <Card title="Cost & Savings" icon="sparkles" href="/finops/cost-savings">
-    Move from model behavior into realized savings and optimization ROI.
+    Realized savings and optimization ROI.
   </Card>
-  <Card title="AI Hub" icon="boxes-stacked" href="/administration/ai-hub">
-    Cross-check observed traffic against the curated model catalog.
+  <Card title="Evaluation" icon="flask" href="/governance/evaluations">
+    Prove a model change with datasets and experiments.
   </Card>
 </CardGroup>

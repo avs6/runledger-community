@@ -3,7 +3,7 @@ title: "Providers"
 description: "Route to any hosted or self-hosted model — OpenAI, Anthropic, Gemini, Mistral, Cohere, Ollama, vLLM, or any OpenAI-compatible endpoint — all metered the same way."
 ---
 
-**Where it lives:** provider pricing (formerly the Provider Profiles page) is **Gateway › Model Gateway › Providers & Pricing** (`/gateway?tab=providers`). `/provider-profiles` and `/team-models` redirect there.
+**Where it lives:** provider pricing (the page was renamed from Provider Profiles) is **Gateway › Model Gateway › Providers & Pricing** (`/gateway?tab=providers`). The old `/provider-profiles`, `/providers` and `/team-models` URLs redirect there.
 
 A route maps an alias to a **provider** + **target model**. Hosted and self-hosted models are configured
 identically and metered the same way.
@@ -83,10 +83,10 @@ Those keys belong to the operator, so routes can only use them safely:
   <Card title="Pricing engine" icon="tags" href="/finops/pricing">
     Add a model with a pricing row.
   </Card>
-  <Card title="Analytics Overview" icon="chart-bar" href="/observe/analytics">
+  <Card title="Analytics Overview" icon="chart-bar" href="/observability/analytics">
     Provider-scoped traffic and cost investigation.
   </Card>
-  <Card title="Cost & Savings" icon="piggy-bank" href="/observe/cost-savings">
+  <Card title="Cost & Savings" icon="piggy-bank" href="/finops/cost-savings">
     Provider-level cost attribution and savings breakdown.
   </Card>
 </CardGroup>

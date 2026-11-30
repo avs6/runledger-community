@@ -37,7 +37,9 @@ flowchart LR
 | Telemetry / spans | Medium |
 | Rollups & ledger | Long (audit) |
 
-Configure policies on the **Settings** page or via `POST /retention`.
+Configure policies under **Admin › Platform Settings › Data Retention** (`/settings?tab=retention`) or
+with the API: `GET`/`POST /retention/policies`, `GET`/`PUT`/`DELETE /retention/policies/{policy_id}`, and
+`POST /retention/purge` (takes `dry_run`) to purge now.
 
 ## Related
 

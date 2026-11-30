@@ -1,197 +1,113 @@
 ---
 title: "RunLedger"
-description: "The self-hosted AI operations control plane for observability, governance, optimization, and cost intelligence."
+description: "The self-hosted control plane for AI workflows: send traffic through one gateway, govern it, see every run and its cost, and improve it."
 ---
 
-**RunLedger is an open-source AI operations control plane.** It helps teams understand what their AI systems are doing, what they cost, whether they are allowed, whether they worked, and what to optimize next.
+**RunLedger is an open-source, self-hosted control plane for AI workflows.** It tells you what your AI
+systems are doing, what they cost, who owns the spend, whether each action was allowed, whether it
+worked, and what to change next.
 
-RunLedger supports both:
-
-- an **inline gateway** for routing, caching, budgets, and runtime controls
-- an **out-of-band control plane** for SDK, OTLP, MCP, and webhook-driven telemetry
-
-> Tracing tools tell you what happened.  
+> Tracing tools tell you what happened.
 > RunLedger tells you what it cost, who owns it, whether it was allowed, whether it worked, and how to improve it.
 
-<CardGroup cols={2}>
-  <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Get a local stack running in a few minutes with Docker Compose.
-  </Card>
-  <Card title="Platform overview" icon="sitemap" href="/platform-overview">
-    See the hierarchy of admins, workspaces, runtime paths, and improvement loops.
-  </Card>
-  <Card title="Core concepts" icon="diagram-project" href="/concepts">
-    Learn the domain model, data plane vs control plane split, and ingestion paths.
-  </Card>
-</CardGroup>
-
----
-
-## The problems it solves
-
-<CardGroup cols={2}>
-  <Card title="Spend explodes" icon="fire">
-    Retry loops, oversized prompts, and weak routing quietly burn budget.
-  </Card>
-  <Card title="Attribution is weak" icon="circle-question">
-    Cost is hard to tie back to tenant, user, feature, workflow, or model choice.
-  </Card>
-  <Card title="Routing ignores economics" icon="route">
-    Model choice often optimizes for capability only, not cost-per-outcome.
-  </Card>
-  <Card title="No shared audit trail" icon="file-invoice">
-    Observability, governance, and finance data usually live in separate systems.
-  </Card>
-</CardGroup>
-
-RunLedger closes all of these in one self-hosted system with no vendor lock-in and support for both hosted and local models.
-
----
-
-## How the product is used
-
-The most useful way to understand RunLedger is as a layered operating system for AI traffic:
+Everything is organised around the **workflow**: a named piece of work (identified by its
+`feature_tag`) whose traffic, runs, budgets, policies and cost you track together.
 
 ```mermaid
-flowchart TD
-  deploy["Deploy and configure platform"] --> org["Create orgs and workspaces"]
-  org --> connect["Connect apps, agents, gateway, OTLP, MCP"]
-  connect --> control["Apply routing, cache, budgets, and policy"]
-  control --> observe["Observe runs, requests, telemetry, and quality"]
-  observe --> improve["Improve prompts, routes, budgets, and workflows"]
+flowchart LR
+  define["1 · Define a workflow"] --> send["2 · Send traffic: gateway, SDK, MCP, OTLP, ingest"]
+  send --> govern["3 · Runtime controls and governance"]
+  govern --> record["4 · Runs, model and tool calls, outcomes, cost"]
+  record --> review["5 · Review: dashboards, governance, FinOps"]
+  review --> improve["6 · Improve: routes, prompts, budgets, evaluations, policy"]
+  improve --> send
 ```
 
-Most users move through the product in that same order:
+RunLedger works two ways, and most deployments use both:
 
-1. platform setup
-2. org and workspace setup
-3. connectivity and ingestion
-4. runtime controls
-5. observability and governance
-6. continuous improvement
+- **inline**: an OpenAI-compatible gateway that routes, caches, enforces budgets and tool policies, and
+  holds risky calls for approval before they reach a provider;
+- **out of band**: the Python and TypeScript SDKs, OTLP/OpenInference, MCP and the ingest API record
+  what your agents already do.
 
-For the full hierarchy, use the [Platform Overview](/platform-overview).
+<CardGroup cols={3}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    `docker compose up`, create the first admin at `/setup`, send a request.
+  </Card>
+  <Card title="Platform overview" icon="sitemap" href="/platform-overview">
+    Orgs, workspaces, roles, runtime paths and the improvement loop.
+  </Card>
+  <Card title="Core concepts" icon="diagram-project" href="/concepts">
+    Workflows, runs, feature tags, data plane and control plane.
+  </Card>
+</CardGroup>
 
----
+## The six areas of the dashboard
 
-## Explore the platform
+The dashboard sidebar follows the same loop. Each area has its own section in these docs
+(full page list and old URLs: [Dashboard navigation](/reference/navigation)).
 
-### Instrument your agents and apps
+<CardGroup cols={2}>
+  <Card title="Workflows" icon="diagram-project" href="/agentic/workflows">
+    Workflows, agents, prompts, playground, evaluation, optimization, pipeline designer, vector stores.
+  </Card>
+  <Card title="Runs" icon="list" href="/observability/runs">
+    Overview, runs, sessions and requests, request flow, model usage, monitoring, outcomes, end users, runbooks.
+  </Card>
+  <Card title="Gateway" icon="server" href="/gateway/overview">
+    Routes, policies, cache, rate limits, providers and pricing, model catalog, guardrails, API keys.
+  </Card>
+  <Card title="Governance" icon="shield" href="/governance/tool-governance">
+    Tool governance, MCP registry, data capture, security, approvals, audit log and pack, alerts, tags.
+  </Card>
+  <Card title="FinOps" icon="wallet" href="/finops/budgets">
+    Cost and savings, budgets, billing, chargeback, economics.
+  </Card>
+  <Card title="Admin" icon="building" href="/administration/organizations">
+    Organization, users, workspaces, access groups, onboarding, system status, platform settings.
+  </Card>
+</CardGroup>
+
+## Connect your agents
 
 <CardGroup cols={2}>
   <Card title="Python SDK" icon="python" href="/instrumentation/python-sdk">
-    Lightweight instrumentation for Python agents and applications.
+    Wrap OpenAI, Anthropic and LangChain clients; record runs, spans and outcomes.
   </Card>
   <Card title="TypeScript SDK" icon="js" href="/instrumentation/typescript-sdk">
-    Client wrappers and task helpers for Node and browser-adjacent systems.
+    The same for Node.
   </Card>
-  <Card title="OTLP / OpenTelemetry" icon="bolt" href="/monitoring/telemetry">
-    Send OTel or OpenInference traces without adopting a RunLedger SDK first.
+  <Card title="OTLP / OpenTelemetry" icon="bolt" href="/otlp">
+    Send OTel or OpenInference traces without adopting a RunLedger SDK.
   </Card>
-  <Card title="MCP connectivity" icon="plug" href="/integration-options-mcp">
-    Connect desktop agents and MCP-aware tools through the RunLedger control plane.
-  </Card>
-</CardGroup>
-
-### Gateway and optimization
-
-<CardGroup cols={2}>
-  <Card title="Gateway overview" icon="server" href="/gateway/overview">
-    OpenAI-compatible inline gateway for cache, route, budget, and runtime control.
-  </Card>
-  <Card title="Routing and fallback" icon="route" href="/gateway/routing">
-    Weighted, budget-aware, latency-aware, and health-aware routing strategies.
-  </Card>
-  <Card title="Caching" icon="database" href="/gateway/caching">
-    Exact and semantic caching with workspace isolation.
-  </Card>
-  <Card title="Optimization" icon="layer-group" href="/optimization">
-    Context compiler, prompt compression, tool filtering, cognitive layer, and flywheel loops.
+  <Card title="MCP" icon="plug" href="/integrations/mcp">
+    Connect Claude, Codex, Cursor and Windsurf to the RunLedger MCP server.
   </Card>
 </CardGroup>
-
-### FinOps and governance
-
-<CardGroup cols={2}>
-  <Card title="Metering and pricing" icon="gauge-high" href="/finops/metering">
-    Provider-aware token accounting, price catalogs, and local-model costing.
-  </Card>
-  <Card title="Budgets and outcomes" icon="shield-check" href="/finops/budgets">
-    Spend enforcement, downgrade flows, ROI, and cost-per-success analysis.
-  </Card>
-  <Card title="Prompts, evaluations, and approvals" icon="flask" href="/governance/evaluations">
-    Govern prompt changes, experiments, and higher-risk actions.
-  </Card>
-  <Card title="Policy dry run and data capture controls" icon="eye-slash" href="/governance/policy-dry-run">
-    Simulate policies and control payload capture before rolling changes out.
-  </Card>
-</CardGroup>
-
-### Observability and operations
-
-<CardGroup cols={2}>
-  <Card title="AI Ops dashboards" icon="chart-mixed" href="/observability/ai-ops-dashboards">
-    Platform, org, and workspace dashboards for spend, savings, quality, and route health.
-  </Card>
-  <Card title="Request and run exploration" icon="magnifying-glass-chart" href="/observability/request-explorer">
-    Explore runs, requests, routes, prompts, tools, and model costs in detail.
-  </Card>
-  <Card title="Engineering and model operations" icon="gauge-high" href="/observability/engineering">
-    Monitor latency, cache performance, quality funnel, and model usage trends.
-  </Card>
-  <Card title="Replay, runbooks, and scorecards" icon="arrows-rotate" href="/observability/replay-lab">
-    Compare alternate routes, review incidents, and track model quality trends.
-  </Card>
-</CardGroup>
-
-### Agentic and admin surfaces
-
-<CardGroup cols={2}>
-  <Card title="Agents and workflows" icon="robot" href="/agentic/agents">
-    Track registered agents, workflow runs, and operational ownership.
-  </Card>
-  <Card title="Vector stores and playground" icon="play" href="/agentic/playground">
-    Manage vector-store usage and compare model behavior in the playground.
-  </Card>
-  <Card title="Onboarding and demo mode" icon="wand-magic-sparkles" href="/observability/onboarding">
-    Use health checks, demo seeding, labs, and integration guidance to bootstrap the product quickly.
-  </Card>
-  <Card title="Admin control surfaces" icon="sliders" href="/observability/onboarding">
-    The dashboard now includes tags, search tools, tool policies, access groups, cache controls, backup operations, and security settings.
-  </Card>
-</CardGroup>
-
----
 
 ## Deploy it
 
 <CardGroup cols={3}>
   <Card title="Docker Compose" icon="docker" href="/deployment/docker-compose">
-    Single-host local or self-hosted deployment.
+    One host, one command.
   </Card>
   <Card title="Kubernetes / Helm" icon="dharmachakra" href="/helm">
-    Self-host or run high-availability deployments from the chart.
+    Production clusters from the chart.
   </Card>
   <Card title="High availability" icon="layer-group" href="/ha">
-    Autoscaling, pluggable stores, and operational topology guidance.
+    Autoscaling, pluggable stores, topology.
   </Card>
 </CardGroup>
 
-RunLedger Community is fully self-hosted and free under Apache-2.0. A separate Enterprise edition adds SSO/SCIM, deeper compliance export, secret-manager integrations, and commercial packaging. See the [Community vs Enterprise](https://github.com/avs6/runledger-community#community-vs-enterprise) comparison.
+A fresh install starts empty: the product never seeds sample data. To explore a populated stack, run the
+separate `runledger-demo` repository against it (see [Quickstart](/quickstart#optional-demo-data)).
 
-## Release and project docs
+RunLedger Community is self-hosted and free under Apache-2.0. See the
+[Community vs Enterprise](https://github.com/avs6/runledger-community#community-vs-enterprise) comparison.
 
-If you are operating or packaging RunLedger itself, use these project-level documents:
+## Project docs
 
-- [Architecture](./architecture.md)
-- [Versioning policy](./versioning-policy.md)
-- [Release checklist](./release-checklist.md)
+- [Architecture](/architecture)
+- [Versioning policy](/versioning-policy) and [upgrade guide](/upgrade)
+- [Release checklist](/release-checklist)
 - [Changelog](https://github.com/avs6/runledger-community/blob/master/CHANGELOG.md)
-
-## Demo and storytelling assets
-
-For polished demos, async product walkthroughs, and reusable visual assets, use:
-
-- [Demo runbook](./demo-runbook.md)
-- [Demo script](./demo-script.md)
-- [Demo asset bundle](./demo-asset-bundle.md)

@@ -1,35 +1,38 @@
 ---
-title: "Analytics"
-description: "Scoped observability overview for workspace, organization, and platform operators."
+title: "Overview dashboard"
+description: "The Runs › Overview page: one scoped overview of spend, usage, model mix and outcomes for a workspace, an organization or the whole platform."
 ---
 
-Analytics is the main Observe landing surface. It is the shared overview shell for:
+**Where it lives:** **Runs › Overview** (`/analytics`). It is the landing page of the Runs area and the
+one overview for every scope:
 
-- workspace operators coming from `/dashboard`
-- organization administrators coming from `/organization/dashboard`
-- platform administrators coming from `/global-dashboard`
+| Scope | Who | Old URL (redirects here) |
+|---|---|---|
+| `?scope=workspace` (default) | Workspace members (read-only) and admins | `/dashboard` |
+| `?scope=org` | Org admins and managers | `/organization/dashboard` |
+| `?scope=platform` | Platform admins | `/global-dashboard` | {/* legacy-ok */}
 
-<Frame caption="Analytics overview — one scoped entry point for workload health, spend, model mix, and request-analysis drill-downs.">
-  <img src="/images/analytics.png" alt="Analytics" />
+The page only offers the scopes your role can use (`allowed_scopes` from `GET /analytics/scoped-summary`).
+
+<Frame caption="Runs › Overview: one scoped entry point for workload health, spend, model mix and drill-downs.">
+  <img src="/images/analytics.png" alt="Overview dashboard" />
 </Frame>
 
-## Key features
+## What it shows
 
-- **Scoped overview** — switch between workspace, organization, and platform perspectives.
-- **Top intents** — see which workflows are driving demand and cost in the current scope.
-- **Request-analysis bridge** — jump directly into Runs, Request Flow, and Request Explorer.
-- **Model mix** — inspect which providers and models dominate the selected window.
-- **Recent activity** — review the latest runs or scope summary without leaving the overview.
-- **Breakdown handoff** — use Analytics Breakdown for denser workspace charting when you need deeper charts.
-
-## How it works
+- **KPI tiles**: spend, calls, tokens, runs, success rate, savings, against the previous period.
+- **Spend over time** and **spend by model / feature (workflow)**, for the same slice as the tiles.
+- **Top intents**: which workflows drive demand and cost.
+- **Model mix** and **recent activity**.
+- **Drill-downs** into [Runs](/observability/runs) (including the Requests tab),
+  [Request Flow](/observability/request-flow), [Model Usage](/observability/model-usage),
+  [Economics](/observability/economics) and [Cost & Savings](/finops/cost-savings).
 
 ```mermaid
 flowchart LR
-  dashboards["/dashboard · /organization/dashboard · /global-dashboard"] --> overview["/analytics overview shell"]
-  overview --> runs["Runs / Sessions"]
-  overview --> request["Request Flow / Request Explorer"]
-  overview --> economics["Economics / Model Usage / Cost & Savings"]
+  overview["Runs › Overview (/analytics)"] --> runs["Runs / Sessions / Requests"]
+  overview --> flow["Request Flow"]
+  overview --> econ["Economics / Model Usage / Cost & Savings"]
 ```
 
 ## One summary, one set of filters
@@ -41,8 +44,7 @@ successful calls, and the previous period uses the same filters. The **Success**
 
 `summary`, `spend-over-time`, `spend-by-model` and `spend-by-feature` all take `scope`
 (`workspace`, `org`, `platform`) and `access_group_id` (workspace scope only), so the charts
-below the KPIs show the same slice as the tiles. Org scope needs an org admin or manager;
-`scoped-summary` returns `allowed_scopes` and the page hides the scopes the caller can't use.
+below the KPIs show the same slice as the tiles. Org scope needs an org admin or manager.
 Access-group status filters accept either vocabulary (`succeeded`/`failed` or `success`/`error`).
 
 Hourly and daily spend series and spend-by-model read the `usage_hourly` rollup for the hours it
@@ -55,14 +57,44 @@ counts are distinct, so they always come from raw calls. A parity test checks th
 all-raw answers match. A chart that fails to load shows an error strip with a retry instead of an empty
 card.
 
+## API surfaces
+
+| API | Purpose |
+|---|---|
+| `GET /analytics/summary`, `GET /analytics/scoped-summary` | Cost, token, call and run totals (scoped summary adds allowed scopes and top models) |
+| `GET /analytics/spend-over-time` | Daily or hourly spend and token timeline |
+| `GET /analytics/spend-by-model` | Provider/model cost and usage |
+| `GET /analytics/spend-by-feature` | Workflow (feature tag) and agent attribution |
+| `GET /analytics/spend-by-user` | End-user attribution |
+| `GET /analytics/trends` | Period-over-period trends |
+| `GET /runs/flow` | Request-flow records (Sankey, cost breakdown, savings) |
+| `GET /budgets/rollup?scope=workspace\|org\|platform` | Budget totals: limit, spend, remaining, % used, at-risk and exceeded counts |
+| `GET /outcomes/summary`, `GET /outcomes/trend` | Business impact and ROI |
+| `GET /org/dashboard` | Org-level workspace rollups |
+
+## Savings attribution
+
+Provider call events can carry realized savings:
+
+| Field | Purpose |
+|---|---|
+| `savings_usd` | Reconciliation-grade savings for the call |
+| `savings_category` | `cache_hits`, `smart_routing`, `prompt_compression`, `local_models`, `duplicate_detection` or `tool_optimization` |
+| `savings_reason` | Human-readable explanation shown in finance views |
+
+`GET /runs/flow` returns these on each record. Calls recorded without explicit savings fall back to cache
+and local-model telemetry.
+
 ## Governance-aware investigation
 
-All investigation surfaces also accept governance-dimension filters (`tag`, `tool_name`, `security_event_only`) that narrow results to runs matching a governance tag, a specific tool, or runs with correlated security events. The per-run governance context endpoint (`GET /runs/{run_id}/governance`) returns tool policy outcomes, security events, alert firings, audit log entries, and governance pack evidence.
+All investigation surfaces also accept governance filters (`tag`, `tool_name`, `security_event_only`)
+that narrow results to runs with a governance tag, a specific tool, or correlated security events. The
+per-run governance endpoint (`GET /runs/{run_id}/governance`) returns tool policy outcomes, security
+events, alert firings, audit log entries and audit-pack evidence.
 
 ## Related context
 
-Pages no longer load a stack of cross-feature context cards on every visit. Instead, the analytics
-overview, API key, budget, workflow and prompt pages have a **Related** button that opens a drawer
+The overview, API key, budget, workflow and prompt pages have a **Related** button that opens a drawer
 on demand. It calls `GET /context?entity=<workspace|workflow|api_key|route|budget|prompt>&id=<id>`,
 which returns the entity's last-30-day runs, spend and failures plus the budgets, policies and
 guardrails that apply to it, each with a link to the page where you can act.
@@ -75,13 +107,13 @@ curl -s "$RUNLEDGER_URL/context?entity=api_key&id=$KEY_ID" -H "Authorization: Be
 
 <CardGroup cols={3}>
   <Card title="Runs" icon="activity" href="/observability/runs">
-    Inspect the concrete executions behind the overview metrics.
+    The executions behind the metrics.
   </Card>
   <Card title="Request Flow" icon="git-branch" href="/observability/request-flow">
-    Follow routing and outcome causality across the request path.
+    Routing and outcome causality.
   </Card>
   <Card title="Economics" icon="wallet" href="/observability/economics">
-    Continue into spend, savings, and optimization outcomes.
+    Regressions and change impact.
   </Card>
 </CardGroup>
 

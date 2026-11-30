@@ -1,0 +1,71 @@
+---
+title: "Model Catalog"
+description: "Curate the workspace's model cards, sync provider baselines, handle access requests for gated models, and see each model's cost and governance status."
+---
+
+**Where it lives:** **Gateway › Model Gateway › Model Catalog** tab (`/gateway?tab=catalog`). The old
+`/ai-hub` URL redirects there. (The page used to be called AI Hub; its API is still under `/hub`.) {/* legacy-ok */}
+
+The Model Catalog is the workspace's list of model cards: the hosted and local models the workspace
+tracks, with their metadata, before they show up in routing, usage review and governance. It is a
+**catalog**, not a routing engine: which alias reaches which model is set on
+[gateway routes](/gateway/routing), and prices are set under [Providers & Pricing](/gateway/providers).
+
+## What you can do
+
+- Create model cards for hosted or local models.
+- Edit provider, description, tags, capabilities, context window and cost hints.
+- Mark cards as featured, private or deprecated, and add a deprecation notice so operators see the
+  migration.
+- Sync a baseline catalog from a supported provider, then tune the cards locally.
+- Request access to a gated model. Any workspace member can request; the request creates a pending
+  `model_access` approval for workspace admins (a repeat request while one is pending returns the
+  existing approval).
+- See each model's cost (budget, spend, billing coverage) and governance status (approvals, audit
+  events, tool policies), with links to those pages.
+- As an org admin, see a cross-workspace summary (total, featured and deprecated models per workspace).
+
+Approving an access request records the decision; to enforce which models a workspace may call, use
+route model allowlists and [guardrails](/gateway/runtime-controls).
+
+## Who can manage it
+
+- Workspace admins manage the catalog of their active workspace; org admins, org managers and
+  platform admins can too while working inside a workspace they control.
+- Org admins can read the cross-workspace summary (`GET /hub/org-summary`).
+- Members can read the catalog and request access.
+
+## Typical flow
+
+1. Create a card or sync a provider baseline.
+2. Add tags and capabilities that matter for your routing and review.
+3. Mark stable models featured; mark retiring ones deprecated with a migration note.
+4. Set real prices under **Providers & Pricing** and map aliases on **Routes**.
+5. Check **Runs › Model Usage** to see where the catalog shows up in traffic.
+
+## API
+
+Management calls need a dashboard session (`POST /auth/login`).
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` / `POST` | `/hub/models` | List / create cards |
+| `GET` / `PUT` / `DELETE` | `/hub/models/{model_id}` | Read / update / delete a card |
+| `POST` | `/hub/models/{model_id}/request-access` | Request access (creates a `model_access` approval, returns `approval_id`) |
+| `POST` | `/hub/sync-provider` | Sync a provider baseline |
+| `GET` | `/hub/models/{model_id}/cost-posture` | Budget, spend, billing and chargeback summary for the model {/* legacy-ok: endpoint name */} |
+| `GET` | `/hub/models/{model_id}/governance` | Approvals, audit events and tool-policy summary for the model |
+| `GET` | `/hub/org-summary` | Cross-workspace summary (org admins) |
+
+Card lifecycle changes (create, update, deprecate, delete) are written to the [audit log](/governance/audit-log).
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Providers & Pricing" icon="tags" href="/gateway/providers">
+    Provider connections and the prices RunLedger meters with.
+  </Card>
+  <Card title="Model Usage" icon="cpu" href="/observability/model-usage">
+    Observed volume, cost and quality per model.
+  </Card>
+</CardGroup>

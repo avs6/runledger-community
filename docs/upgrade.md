@@ -1,4 +1,7 @@
-# Zero-Downtime Upgrade Guide
+---
+title: "Upgrades"
+description: "Upgrade a RunLedger deployment without downtime: order, migrations and rollback."
+---
 
 RunLedger uses Alembic for database migrations and supports zero-downtime upgrades for most schema changes. This guide explains the strategy, constraints, and step-by-step procedure.
 

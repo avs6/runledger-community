@@ -1,0 +1,169 @@
+---
+title: "Connect agents over MCP"
+description: "The RunLedger MCP server: its tools, resources and prompts, how to connect Claude, Codex, Cursor and Windsurf, the stdio bridge, and how to check the connection."
+---
+
+RunLedger runs an MCP server on the API at `/mcp` (streamable HTTP). Agents use it to check budgets
+and policies before work, record runs, spans, model and tool calls while they work, and record the
+outcome after. It is the most direct control-plane path for desktop agents and MCP-aware tools.
+
+```text
+Endpoint:       http://localhost:8201/mcp
+Transport:      streamable HTTP
+Authentication: Authorization: Bearer <workspace-api-key>
+```
+
+The server reads the workspace API key from the `Authorization` header. A scoped workload key needs
+the `mcp` scope to use the endpoint at all (403 otherwise), and each tool then forwards the key to the
+ordinary API, so `query_*` tools need `read` and `record_*` tools need `ingest`. Create a key under
+**Gateway › API Keys** (`/api-keys`). Registering *other* MCP servers and governing their tool calls
+is a separate feature: see [MCP Registry](/administration/mcp-registry).
+
+## Tools
+
+| Tool | Use it to |
+|---|---|
+| `runledger.budget_check` | Check the remaining budget before expensive work |
+| `runledger.policy_check` | Ask the combined policy check (budget, tool policy, routes, score gate) |
+| `runledger.recommend_route` | Get a route alias for a task |
+| `runledger.record_run_start` | Start a run (returns the run id) |
+| `runledger.record_span` · `record_tool_call` · `record_model_call` | Record work as it happens |
+| `runledger.record_outcome` | Finish the run with its business outcome |
+| `runledger.query_runs` · `query_costs` · `query_optimizations` | Read runs, spend and recommendations |
+| `runledger.filter_mcp_tool` | Ask whether a third-party MCP tool may be offered to the model |
+
+Older underscore aliases (`runledger_budget_check`, …) remain for older clients.
+
+## Resources and prompts
+
+Resources (read-only context for the agent):
+
+- `runledger://orgs/{org_id}/summary`
+- `runledger://workspaces/{workspace_id}/budget`, `/routes`, `/recent-runs`, `/optimization-recommendations`
+- `runledger://workspaces/{workspace_id}/provider-profiles` (the workspace's providers and prices) {/* legacy-ok: resource URI */}
+- `runledger://runs/{run_id}/trace`
+- `runledger://policies/{workspace_id}/tool-policy`
+- `runledger://docs/agent-instructions`
+
+Prompts: `runledger_start_agent_task`, `runledger_choose_model_route`, `runledger_record_task_outcome`,
+`runledger_optimize_prompt`, `runledger_debug_expensive_request`.
+
+## Connect a client
+
+The dashboard generates these snippets for your deployment under **Governance › MCP Registry › Setup**
+(`/mcp-registry?tab=setup`). Replace `<workspace-api-key>` with a key; keep it out of files you commit.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http runledger http://localhost:8201/mcp \
+  --header "Authorization: Bearer <workspace-api-key>"
+```
+
+### Cursor
+
+`~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
+
+```json
+{
+  "mcpServers": {
+    "runledger": {
+      "url": "http://localhost:8201/mcp",
+      "headers": { "Authorization": "Bearer <workspace-api-key>" }
+    }
+  }
+}
+```
+
+### Windsurf
+
+```json
+{
+  "mcpServers": {
+    "runledger": {
+      "serverUrl": "http://localhost:8201/mcp",
+      "headers": { "Authorization": "Bearer <workspace-api-key>" }
+    }
+  }
+}
+```
+
+### OpenAI Codex
+
+`~/.codex/config.toml`, with the key in the `RUNLEDGER_API_KEY` environment variable:
+
+```toml
+[mcp_servers.runledger]
+url = "http://localhost:8201/mcp"
+bearer_token_env_var = "RUNLEDGER_API_KEY"
+```
+
+### Claude Desktop and other stdio-only clients
+
+Clients that can only launch a local process use the stdio bridge, which relays stdio to `/mcp`
+and adds the `Authorization` header from `RUNLEDGER_API_KEY`:
+
+```json
+{
+  "mcpServers": {
+    "runledger": {
+      "command": "runledger",
+      "args": ["mcp-bridge"],
+      "env": {
+        "RUNLEDGER_BASE_URL": "http://localhost:8201",
+        "RUNLEDGER_API_KEY": "<workspace-api-key>"
+      }
+    }
+  }
+}
+```
+
+`runledger mcp-bridge` ships with the Python SDK (`pip install runledger-sdk`). Until your SDK version
+has it, run the same bridge from a checkout of this repository:
+`python scripts/ops/mcp/mcp_stdio_bridge.py`.
+
+### Devin-style runners
+
+Hosted runners need a service user or wrapper rather than a desktop config: inject the workspace key
+into the runner, point it at `/mcp` (or the bridge), and check the steps below from inside the runner.
+
+## Agent skills and instructions
+
+`skills/` in the repository holds connector skills for Claude, Codex, Cursor and Devin
+(`skills/runledger-connect-*`), each with a short `SKILL.md`, client setup notes and a validation
+helper. A minimal instruction to put in `AGENTS.md`, `CLAUDE.md` or your client's rules:
+
+```text
+Use RunLedger for every agent task. Before expensive or risky work, call runledger.budget_check and
+runledger.policy_check. Start each task with runledger.record_run_start. Record model calls, tool
+calls and spans as work happens. Finish with runledger.record_outcome.
+```
+
+## Check the connection
+
+1. Restart the client completely after editing its config.
+2. Confirm it lists at least one `runledger.*` tool.
+3. Run the smallest task: `runledger.budget_check`, `runledger.record_run_start`, one tool or model
+   call, `runledger.record_outcome`.
+4. Open **Runs › Runs** (`/runs`) and confirm the run is there, in the workspace the key belongs to.
+
+To separate server problems from client problems, run the validator outside the client. It lists
+the tools and makes the calls above:
+
+```bash
+RUNLEDGER_API_KEY=<workspace-api-key> python scripts/ops/mcp/validate_mcp_connection.py \
+  --endpoint http://localhost:8201/mcp
+```
+
+| Symptom | Check |
+|---|---|
+| Validator works, the client doesn't | The client config (JSON syntax, the file it actually loads), a full restart, env propagation |
+| The client sees the server but calls fail | The key is valid and sent as `Authorization: Bearer`; the client supports HTTP MCP (otherwise use the bridge) |
+| The run doesn't appear | The key's workspace, whether `record_run_start` was called, the workspace selected in the dashboard |
+
+## Without MCP
+
+Everything the MCP tools record can also come from the [Python](/instrumentation/python-sdk) or
+[TypeScript](/instrumentation/typescript-sdk) SDK, the [ingest API](/ingest-api) (plain or signed),
+[OTLP](/otlp), or by pointing an OpenAI-compatible client's `base_url` at the
+[gateway](/gateway/overview).

@@ -1,4 +1,7 @@
-# Versioning Policy
+---
+title: "Versioning policy"
+description: "How the product and the SDKs are versioned, and what counts as a breaking change."
+---
 
 RunLedger Community uses semantic-style release tags with explicit pre-stable channels.
 
@@ -45,7 +48,7 @@ Treat these as potentially breaking and call them out in release notes:
 Every tagged release should have:
 
 - a `CHANGELOG.md` entry
-- a completed [release checklist](./release-checklist.md)
+- a completed [release checklist](/release-checklist)
 - updated docs for any user-visible behavior change
 - a pushed git tag that matches the release version
 - matching Docker image tags for the released services

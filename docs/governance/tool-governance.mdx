@@ -49,7 +49,7 @@ Retry-After: 30
 {"detail": {"status": "held", "approval_id": "6f1c…", "tool_name": "wire_transfer", "reason": "…"}}
 ```
 
-Approve it on the **Approvals** page (or `POST /approvals/{id}/approve`), then resubmit the same request with
+Approve it on the **Approvals** page (or `PUT /approvals/{id}/approve`), then resubmit the same request with
 `metadata: {"runledger.approval_id": "6f1c…"}`. The approval is bound to the tool and the API key that was held.
 Held MCP calls resume with `POST /mcp-registry/tool-calls/{id}/resume`.
 
@@ -92,6 +92,25 @@ Access-group membership isn't historical, so group-scoped rules replay without m
 
 The single-call dry run (`POST /tool-policies/simulate`) uses the same evaluator and returns the deciding policy.
 
+## Where it lives
+
+**Governance › Tool Governance** (`/tool-registry`) has four tabs: **Registry**, **Search Providers**,
+**Policies** and **Dry Run**. The old `/search-tools`, `/tool-policies` and `/policy-dry-run` URLs redirect
+to the matching tab.
+
+The **Dry Run** tab (`/tool-registry?tab=dry-run`) asks the combined policy check what would happen to one
+request without enforcing anything: fill in an end user, feature tag, tool name or model alias and it calls
+`POST /policies/check` with `"dry_run": true`. The answer shows the decision and the facts behind it
+(budget remaining and limit, whether the tool is registered and its policy, matching gateway routes and
+aliases, and the latest score against the score gate). To preview a policy change against recent traffic,
+use **Preview impact** (above) on the Policies tab.
+
+<Note>
+The Dry Run tab's **Report** view and **Promote** button call `/policies/dry-run-report` and
+`/policies/promote`, which the API does not serve, so they fail with "Failed to load report" / "Failed".
+Use the single check above and Preview impact until they are wired up.
+</Note>
+
 ## API
 
 | Method | Path | Purpose |
@@ -110,37 +129,25 @@ The single-call dry run (`POST /tool-policies/simulate`) uses the same evaluator
   <Card title="Approvals" icon="shield-check" href="/governance/approvals">
     Approval workflows for actions that require sign-off.
   </Card>
-  <Card title="Policy Dry Run" icon="flask" href="/governance/policy-dry-run">
-    Shadow-evaluate policy decisions before enforcement.
+  <Card title="MCP Registry" icon="plug" href="/administration/mcp-registry">
+    Per-server MCP permissions, enforced by the same policies.
   </Card>
-  <Card title="Alert Rules" icon="bell" href="/governance/alert-rules">
-    Budget utilization and breach count alerting.
+  <Card title="Alerts" icon="bell" href="/governance/alerts">
+    Alert rules on breaches and security events.
   </Card>
   <Card title="Budgets" icon="wallet" href="/finops/budgets">
     Budget policies including tool-scoped spend controls.
   </Card>
-  <Card title="Chargeback" icon="receipt" href="/finops/chargeback">
-    Cost allocation and attribution by tool dimension.
-  </Card>
-  <Card title="Tags" icon="tags" href="/governance/tags">
-    Tag-driven budget attribution and spend tracking.
-  </Card>
-  <Card title="Organization" icon="building" href="/org/organization">
-    Org identity context for scope-aware tool governance.
-  </Card>
-  <Card title="Access Groups" icon="users" href="/org/access-groups">
+  <Card title="Access Groups" icon="users" href="/administration/access-groups">
     Access-group-scoped tool policy resolution.
   </Card>
-  <Card title="Gateway" icon="server" href="/gateway/routes">
-    Gateway routes and runtime enforcement traceability.
+  <Card title="Runtime controls" icon="server" href="/gateway/runtime-controls">
+    Gateway enforcement order and guardrails.
   </Card>
-  <Card title="Guardrails" icon="shield" href="/guardrails">
-    Guardrail rules bridging governance to runtime safety.
-  </Card>
-  <Card title="Data Capture" icon="database" href="/governance/data-capture">
+  <Card title="Data Capture" icon="database" href="/governance/data-capture-studio">
     Scope-aware capture policy and PII redaction.
   </Card>
-  <Card title="Security" icon="lock" href="/governance/security">
-    Enterprise security with OIDC and IP ACL controls.
+  <Card title="Security controls" icon="lock" href="/governance/security-controls">
+    Secrets, audit chain and separation of duties.
   </Card>
 </CardGroup>

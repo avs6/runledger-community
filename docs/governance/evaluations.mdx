@@ -3,6 +3,10 @@ title: "Evaluations & Experiments"
 description: "Score run quality — human, heuristic, or LLM-judge — and run prompt × model × dataset experiments with regression tracking."
 ---
 
+**Where it lives:** **Workflows › Evaluation** (`/evaluation`), with **Scores**, **Experiments**, **Datasets**,
+**Prompts** and **Evaluators** tabs. The old `/evaluations`, `/datasets`, `/experiments` and `/replay` URLs
+redirect to the matching tab; experiment detail pages stay at `/experiments/{id}`.
+
 Evaluations attach **quality scores** to runs; experiments compare **prompt × model × dataset** combinations
 so you can pick the best configuration and catch regressions before they ship.
 
@@ -40,7 +44,10 @@ flowchart LR
 rl.score("relevance", 0.92, run_id=run_id, source="human")   # value is 0–1
 ```
 
-Or `POST /evaluations` / `POST /scores`. Scores feed `quality_optimized` routing and the
+Or `POST /evaluations/scores` with `name` and `value` (required) plus `run_id`, `span_id`, `session_id`,
+`end_user_id`, `label`, `source`, `confidence` and `evidence`; `GET /evaluations/scores` lists them.
+Evaluators (heuristic or LLM judge) live under `/evaluations/evaluators`, and
+`POST /evaluations/evaluators/{id}/run` scores recent runs with one. Scores feed `quality_optimized` routing and the
 [optimization flywheel](/optimization/flywheel)'s quality signal.
 
 ## Experiments
@@ -65,9 +72,32 @@ the baseline, plus per-item outputs. `recommend-route` turns the cheapest model 
 quality (or the best scorer) into a Flywheel recommendation you apply from **Optimization**, with audit and
 rollback. See **Evaluation › Experiments** (`/evaluation?tab=experiments`; detail at `/experiments/{id}`).
 
+## Replay experiments
+
+Replay is the second experiment mode (`/evaluation?tab=experiments&mode=replay`). It sends each captured
+conversation of recorded runs through the gateway again, once per route alias (1-6), and records real
+responses, cost and latency.
+
+```mermaid
+flowchart LR
+  runs[Recorded runs with captured payloads] --> ds[POST /datasets/from-runs]
+  ds --> exp[Experiment mode=replay, 1..6 route aliases]
+  exp --> run[Run through the gateway]
+  run --> compare[Per-model score, cost, latency, deltas]
+  compare --> rec[Recommend route → Flywheel → apply]
+```
+
+- Replays need the original messages, so only runs captured under a `SAMPLED`/`FULL` capture policy can
+  be added; others are reported and skipped.
+- Set `use_output_as_expected` when curating to score replies against the recorded answer (a regression
+  check).
+
 ## Related
 
 <CardGroup cols={2}>
+  <Card title="Optimization flywheel" icon="rotate" href="/optimization/flywheel">
+    Apply a recommended route with audit and rollback.
+  </Card>
   <Card title="Prompt registry" icon="code-branch" href="/governance/prompts">
     Version the prompts you evaluate.
   </Card>

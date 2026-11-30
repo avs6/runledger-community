@@ -1,4 +1,7 @@
-# Publishing the SDKs
+---
+title: "Publishing the SDKs"
+description: "How the Python and TypeScript SDKs are versioned and published."
+---
 
 The Python SDK (`runledger-sdk` on PyPI) and the TypeScript SDK (`@runledger/sdk` on npm) are
 released by `.github/workflows/publish-sdks.yml`. Until the first release, install from the

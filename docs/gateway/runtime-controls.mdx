@@ -18,7 +18,7 @@ Spend is priced from the route's provider and model using the same provider pric
 workspace's override first, then the global price). Self-hosted providers (`ollama`, `vllm`, `local`,
 `lmstudio`, `llamacpp`) cost nothing unless you add a price for them. A hosted model is never given a
 guessed price: saving a cap on a route whose model has no price returns **422** — add the price under
-**Provider Profiles** first. If a price is removed later, the cap is skipped and
+**Gateway › Model Gateway › Providers & Pricing** first. If a price is removed later, the cap is skipped and
 `gateway_cost_cap_unpriced_model` is logged.
 
 The route's daily and monthly token totals are kept as Redis counters, so the hot path doesn't sum
@@ -141,7 +141,8 @@ flowchart LR
   rpm -- ok --> redact[PII redaction] --> fwd[Forward to provider]
 ```
 
-All controls are set per route on the **Gateway** dashboard page or via `POST/PUT /gateway/routes`.
+All controls are set per route on **Gateway › Model Gateway › Routes** (`/gateway?tab=routes`) or via `POST /gateway/routes` and
+`PUT /gateway/routes/{route_id}`.
 
 ## Related
 
@@ -155,10 +156,10 @@ All controls are set per route on the **Gateway** dashboard page or via `POST/PU
   <Card title="Data retention" icon="clock-rotate-left" href="/governance/retention">
     Control how long payloads and telemetry are kept.
   </Card>
-  <Card title="Runs" icon="play" href="/observe/runs">
+  <Card title="Runs" icon="play" href="/observability/runs">
     Guardrail enforcement outcomes visible in run investigation.
   </Card>
-  <Card title="Monitoring" icon="monitor-waveform" href="/observe/monitoring">
+  <Card title="Monitoring" icon="monitor-waveform" href="/observability/monitoring">
     Guardrail firing rates and latency impact in live dashboards.
   </Card>
 </CardGroup>

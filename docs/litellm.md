@@ -1,4 +1,7 @@
-# LiteLLM Integration
+---
+title: "LiteLLM"
+description: "Send LiteLLM proxy or SDK traffic to RunLedger, or route LiteLLM through the RunLedger gateway."
+---
 
 RunLedger integrates with [LiteLLM](https://github.com/BerriAI/litellm) in three
 complementary patterns.  Choose the one that matches your architecture, or
@@ -234,7 +237,7 @@ curl -X POST http://localhost:8201/gateway/policies \
   }'
 ```
 
-See the [Gateway documentation](./deployment.md#model-gateway) for the full
+See [Routing](/gateway/routing) for the full
 list of routing strategies: `manual`, `cost_optimized`, `latency_optimized`,
 `quality_optimized`, `weighted`, `canary`, `budget_aware`, `complexity_based`.
 

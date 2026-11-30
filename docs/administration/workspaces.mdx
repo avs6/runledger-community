@@ -24,14 +24,18 @@ After a workspace rename, the dashboard session updates `workspace_name`, so the
 
 ## Workspace Admin Scope
 
-Workspace admins can operate within their active workspace:
+Workspace admins operate within their active workspace. In the sidebar (`apps/web/lib/nav.ts`) they see,
+besides the Workflows and Runs areas everyone has:
 
-- Create and revoke workspace-scoped API keys.
-- Create, edit, and delete budgets.
-- View Outcomes & ROI.
-- Review Approvals and Audit Log.
+- **Gateway**: Model Gateway (routes, policies, cache, rate limits, providers and pricing, model catalog),
+  Guardrails and API Keys.
+- **Governance**: Tool Governance, MCP Registry, Data Capture, Security, Approvals, Alert Rules and Tags
+  (Audit Log and Audit Pack when their role can read audit).
+- **FinOps**: Cost & Savings, Budgets, Billing and Economics.
+- **Admin**: Onboarding, API Explorer, Help and Account.
 
-Workspace admins do not see org-level Gateway, Provider Profiles, Alert Rules, MCP, Onboarding setup surfaces, Data Capture, Org Profile, Users, Workspace creation, or platform Settings.
+They do not see Organization, Users, Workspaces, Access Groups or Chargeback (org admins and managers), or
+All Organizations, System Status, Platform Settings and Design System (platform admins).
 
 ## Cross-Feature Relationships
 

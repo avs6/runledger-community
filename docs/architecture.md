@@ -1,4 +1,7 @@
-# Architecture
+---
+title: "Architecture"
+description: "How the control plane, the Rust gateway, workers, stores and optimization services fit together."
+---
 
 RunLedger Community is a self-hosted AI operations control plane with an optional inline gateway.
 
@@ -231,8 +234,8 @@ local HTTPS proxy. Compose profiles:
 
 ## Related documents
 
-- [Core concepts](./concepts.mdx)
-- [Docker Compose deployment](./deployment/docker-compose.mdx)
-- [High availability](./ha.md)
-- [Backup and restore](./backup-restore.md)
-- [Infra hardening](./infra-hardening.md)
+- [Core concepts](/concepts)
+- [Docker Compose deployment](/deployment/docker-compose)
+- [High availability](/ha)
+- [Backup and restore](/backup-restore)
+- [Infra hardening](/infra-hardening)

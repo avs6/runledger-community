@@ -175,11 +175,11 @@ LDAP sign-ins reject empty usernames and passwords, because an empty password tr
 
 ## Verify End to End
 
-```powershell
-python scripts/run_demo.py verify-org-access
+```bash
+uv run pytest tests/e2e/test_org_access.py -v
 ```
 
-The script creates two throwaway orgs. It then checks the following controls end to end:
+The test creates two throwaway orgs. It then checks the following controls end to end:
 
 - temporary passwords and the forced password change
 - the password policy

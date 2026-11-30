@@ -1,4 +1,7 @@
-# Infrastructure Hardening
+---
+title: "Infrastructure hardening"
+description: "Network exposure, internal tokens, TLS and production checks for a self-hosted stack."
+---
 
 RunLedger now ships a practical infra-hardening posture for local, demo, and
 self-hosted environments. The application exposes the settings and policy
@@ -86,7 +89,7 @@ gated nothing. Optional features are switched by their own settings (`BACKUP_ENA
 RunLedger has a dedicated **system** rate-limit tier alongside ingest,
 analytics, and management tiers. Every tier is a sliding 60-second window keyed by
 API key id (client IP for anonymous callers), and all are on by default — see
-[Configuration](deployment/configuration.mdx#rate-limits).
+[Configuration](/deployment/configuration#rate-limits).
 
 Settings:
 
@@ -154,7 +157,7 @@ docker compose --profile streaming up -d
 ## Secrets at rest and logs
 
 - Stored credentials are encrypted with `SECRETS_MASTER_KEY` (Fernet) or AWS KMS envelope encryption
-  (`SECRETS_KMS_KEY_ID`); see [configuration](deployment/configuration.mdx#rotating-the-secrets-master-key).
+  (`SECRETS_KMS_KEY_ID`); see [configuration](/deployment/configuration#rotating-the-secrets-master-key).
   The API never returns a stored secret: it sends `••••••••` and keeps the value when the mask is sent back.
 - API logs pass through a redaction processor (passwords, tokens, API keys, e-mails, IPs, payloads), and
   SQL echo is off unless `SQL_ECHO=1`.
@@ -163,6 +166,6 @@ docker compose --profile streaming up -d
 
 Tenant tables carry a Postgres RLS policy keyed on the caller's org (and workspace, for workload keys).
 It only takes effect when the API connects as a non-superuser role; see
-[configuration](deployment/configuration.mdx#database-role-and-row-level-security).
+[configuration](/deployment/configuration#database-role-and-row-level-security).
 `apps/api/tests/test_security_pg.py` checks the policy and fuzzes every `GET /…/{id}` route with another
 workspace's ids against a real Postgres.

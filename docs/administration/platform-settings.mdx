@@ -1,36 +1,34 @@
 ---
 title: "Platform Settings"
-description: "Convergence console for compliance, retention, delivery, storage, and backup controls with telemetry and audit posture summaries."
+description: "Platform-admin settings for compliance, data retention, email transport, storage defaults and backups."
 ---
 
-The **Platform Settings** page is platform-admin-only. It is the convergence console for operational and compliance controls that apply across the RunLedger installation.
+**Where it lives:** **Admin › Platform Settings** (`/settings`), for platform admins only. It holds the
+controls that apply to the whole installation; per-organization overrides live in the
+[Organization Console](/administration/org-profile).
 
-## Settings Tabs
+## Tabs
 
-| Tab | Controls |
-|-----|----------|
-| **Compliance** | Ledger closures, snapshots, and verification |
-| **Data Retention** | Capture-policy scopes, preview, and PII test |
-| **Email & SMTP** | Delivery preferences, status, test, history, and log |
-| **Storage** | Ops status, feature flags, policy evaluation, queues, and storage |
-| **Backup & Restore** | Config, run, drill, snapshots, history, and connection test |
+| Tab (`?tab=`) | Controls |
+|---|---|
+| **Compliance** (`compliance`) | Signed ledger closures, snapshots and verification, period-close evidence. The old `/ledger` URL redirects here. See [Ledger](/finops/ledger). |
+| **Data Retention** (`retention`) | Retention policies and purge, capture-policy scopes, retention preview and a PII test. See [Retention](/governance/retention). |
+| **Email & SMTP** (`delivery`) | Platform SMTP transport, delivery status, test sends, history and log. See [Email delivery](/administration/email-delivery). |
+| **Storage Defaults** (`storage`) | Operational status, policy evaluation, queues and storage, plus default buckets for backups and compliance exports. |
+| **Backup & Restore** (`backup`) | Backup target, schedule, run now, restore drill, snapshots, history and a connection test. See [Backup and restore](/backup-restore). |
 
 ### Backup & Restore access
 
-Backups dump the whole installation (every organization's data), so every backup endpoint (`/settings/backups/*`) is **platform-admin only**; org admins get `403`. The S3 secret access key is **write-only**: it is encrypted at rest, never returned by the API (responses carry `has_secret_access_key`), and leaving the field blank on save keeps the stored secret.
+Backups dump the whole installation (every organization's data), so every backup endpoint
+(`/settings/backups/*`) is **platform-admin only**; org admins get `403`. The S3 secret access key is
+**write-only**: it is encrypted at rest, never returned by the API (responses carry
+`has_secret_access_key`), and leaving the field blank on save keeps the stored secret.
 
-## Ownership Boundaries
+## What it does not own
 
-Platform Settings owns the **platform-wide defaults and compliance control plane**. It does not own:
-
-- **Organization-level overrides** — those live in Organization Console
-- **Workspace-scoped telemetry views** — those live in Telemetry
-- **Individual audit event investigation** — that lives in Audit Log
-- **Alert rule management** — that lives in Alert Rules
-- **Evaluation experiments** — those live in Evaluation Studio; Platform Settings surfaces compliance context that evaluation workflows consume
-
-## Adjacent Relationships
-
-- **Evaluation Studio**: capture policies and compliance posture configured here affect data governance constraints that evaluation experiments operate within. The convergence cards link to Evaluation Studio for this reason.
-- **Organizations**: Platform Settings and Organizations share the `require_platform_admin` context and cross-link to each other. Organizations owns the lifecycle control plane; Settings owns the defaults and compliance control plane.
-- **Monitoring**: alert rules and guardrail events tracked in convergence posture reflect operational health that Monitoring surfaces in detail.
+- **Organization-level overrides** (S3 destinations, Kafka targets, notification preferences): Organization
+  Console.
+- **Telemetry views**: Runs › Monitoring.
+- **Audit investigation**: Governance › Audit Log.
+- **Alert rules**: Governance › Alert Rules.
+- **Organization lifecycle** (create, suspend, delete): [All Organizations](/administration/organizations).
