@@ -130,7 +130,7 @@ export default async function AgentMemoryPage({ params }: { params: Promise<{ ag
           <div className="py-8 text-center">
             <p className="text-xs text-slate-400">No memories stored for this agent yet.</p>
             <p className="mt-1 text-[10px] text-slate-400">
-              Use <code className="rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.5 text-[9px]">POST /agents/{agent_id}/memory</code> to store key-value memories.
+              Use <code className="rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.5 text-[9px] text-slate-800 dark:text-slate-100">POST /agents/{agent_id}/memory</code> to store key-value memories.
             </p>
           </div>
         ) : (

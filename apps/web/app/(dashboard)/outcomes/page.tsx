@@ -481,7 +481,7 @@ export default function OutcomesPage() {
 
           {summary && summary.items.length === 0 && (
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-6 text-center text-xs text-slate-500 dark:border-slate-700 dark:bg-slate-900/40">
-              No outcomes in the last {windowDays} days. Use <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">rl.outcome()</code> or the form above.
+              No outcomes in the last {windowDays} days. Use <code className="rounded bg-slate-100 px-1 text-slate-800 dark:bg-slate-800 dark:text-slate-100">rl.outcome()</code> or the form above.
             </div>
           )}
 
