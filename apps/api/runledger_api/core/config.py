@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     # ENVIRONMENT gets the strict checks below, not dev mode. Local development and the
     # test suite set ENVIRONMENT=development explicitly.
     environment: str = "production"
-    # Escape hatch for throwaway demo stacks only: start in production mode even though
+    # Escape hatch for throwaway test stacks only: start in production mode even though
     # known-default secrets are in use (each problem is still logged as a warning).
     allow_insecure_defaults: bool = False
     log_level: str = "INFO"
@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     # The system status page compares it across api, workers and beat (cd:S-06).
     runledger_version: str = "0.1.0"
     runledger_build_sha: str = "dev"
-    # Dev-only demo admin (review P-01). Seeded only when ENVIRONMENT=development and
+    # Development bootstrap admin (review P-01). Seeded only when ENVIRONMENT=development and
     # SEED_DEV_ADMIN is true; never in production, where /admin/bootstrap or the
     # dashboard's /setup page creates the first platform admin instead.
     seed_dev_admin: bool = True
@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     # Set PRICING_FILE=/path/to/pricing.yml to override.
     pricing_file: str = "/app/config/pricing.yml"
 
-    # Email — disabled by default for local/demo stacks until SMTP is configured.
+    # Email — disabled by default for local stacks until SMTP is configured.
     email_enabled: bool = False
     email_reports_enabled: bool = False
     smtp_host: str = "smtp-relay.brevo.com"
@@ -93,6 +93,8 @@ class Settings(BaseSettings):
     # Backup/restore — product-managed scheduler is opt-in while S3 setup matures.
     backup_enabled: bool = False
     backup_command: str = ""
+    # Working directory for backup_command; empty = the directory holding runledger_api.
+    backup_workdir: str = ""
     backup_target: str = ""
     backup_timeout_seconds: int = 1800
     runledger_localai_s3_bucket: str = "runledger-backups"
@@ -225,7 +227,8 @@ class Settings(BaseSettings):
         return "ephemeral"
 
 
-# Demo admin seeded only in development (scripts/seed.py). Login refuses it elsewhere.
+# Development bootstrap admin, seeded only in development (apps/api/scripts/seed.py).
+# Login refuses it elsewhere.
 DEV_SEED_ADMIN_EMAIL = "admin@runledger.local"
 
 _KNOWN_WEAK_DEFAULTS = {
@@ -283,7 +286,7 @@ def _validate_production_secrets(s: Settings) -> None:
     print(
         "Refusing to start in production with insecure settings. Fix the values above, "
         "set ENVIRONMENT=development for local work, or ALLOW_INSECURE_DEFAULTS=true for "
-        "a throwaway demo.",
+        "a throwaway test stack.",
         file=sys.stderr,
     )
     raise SystemExit(1)

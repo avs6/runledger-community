@@ -1,6 +1,6 @@
 """Platform, infra and auth (review stream W1-I): production validation, health 503,
 sliding-window rate limits, Celery queues/limits/schedules, heartbeats, the system
-status page, one-time bootstrap and the dev-only demo admin."""
+status page, one-time bootstrap and the development bootstrap admin."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def test_validation_refuses_to_start_unless_insecure_defaults_allowed() -> None:
 
     with pytest.raises(SystemExit):
         _validate_production_secrets(_settings(environment="production"))  # type: ignore[arg-type]
-    # Escape hatch for throwaway demos: warns, doesn't exit.
+    # Escape hatch for throwaway test stacks: warns, doesn't exit.
     _validate_production_secrets(
         _settings(environment="production", allow_insecure_defaults=True)  # type: ignore[arg-type]
     )
@@ -361,7 +361,7 @@ async def test_system_status_reports_versions_workers_and_skew(
     assert "config_warnings" in body
 
 
-# ── Bootstrap and the dev-only demo admin (P-01) ────────────────────────────────
+# ── Bootstrap and the development bootstrap admin (P-01) ────────────────────────────────
 
 
 async def test_bootstrap_status_is_public(client: AsyncClient, mock_db_session: AsyncMock) -> None:

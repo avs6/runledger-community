@@ -831,7 +831,7 @@ export default function SettingsPage() {
                 <div>
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Backup Schedule</h3>
                   <p className="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-                    S3 backup and restore are available today through the Helm CronJob and `scripts/restore.sh`.
+                    S3 backup and restore are available today through the Helm CronJob and `scripts/ops/restore.sh`.
                     This page is the platform UI for configuring and testing that flow; local product-managed scheduling stays off until `BACKUP_ENABLED=true`.
                   </p>
                 </div>
@@ -946,7 +946,7 @@ export default function SettingsPage() {
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
                       <div className="font-semibold text-slate-900 dark:text-slate-100">{opsStatus?.local_tls_enabled ? 'Enabled' : 'Disabled'}</div>
-                      <div className="mt-1 text-slate-500 dark:text-slate-400">Local TLS demo</div>
+                      <div className="mt-1 text-slate-500 dark:text-slate-400">Local TLS</div>
                     </div>
                     <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-800 dark:bg-slate-900">
                       <div className="font-semibold text-slate-900 dark:text-slate-100">{opsStorage?.backup.lifecycle_enabled ? `${opsStorage.backup.retention_days}d` : 'Not set'}</div>
@@ -1259,7 +1259,7 @@ export default function SettingsPage() {
               </div>
 
               <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                Available today: Helm CronJob backups to S3, background manual backup runs from this page, backup connectivity checks, restore drills, and `scripts/restore.sh` restore. Schedule persistence remains infrastructure-managed.
+                Available today: Helm CronJob backups to S3, background manual backup runs from this page, backup connectivity checks, restore drills, and `scripts/ops/restore.sh` restore. Schedule persistence remains infrastructure-managed.
               </div>
             </div>
 

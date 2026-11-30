@@ -9,19 +9,12 @@ import {
   Rocket, CheckCircle2, Circle, Network, Globe, Code,
   GitBranch, Bot, Terminal, MousePointer, Wind, Cpu,
   Copy, Check, ChevronDown, ChevronUp, DollarSign, Shield, Eye,
-  Sparkles, ArrowRight, Play, RotateCcw, FlaskConical,
+  Sparkles, ArrowRight, FlaskConical,
 } from 'lucide-react'
-import {
-  getDemoModeStatus,
-  getOnboardingStatus,
-  triggerDemoReset,
-  triggerDemoSeed,
-} from '@/lib/api'
-import type { DemoModeStatus, OnboardingStatus } from '@/types/api'
-import { useRole } from '@/components/rbac/useRole'
+import { getOnboardingStatus } from '@/lib/api'
+import type { OnboardingStatus } from '@/types/api'
 import { FirstRunChecklist } from '@/components/onboarding/FirstRunChecklist'
 import { GATEWAY_OPENAI_BASE_URL, MCP_URL, OTLP_TRACES_URL, PUBLIC_API_URL, SDK_INSTALL } from '@/lib/endpoints'
-import { LiveToggle } from '@/components/ui/live'
 
 /* ------------------------------------------------------------------ */
 /*  Steps                                                              */
@@ -249,61 +242,14 @@ export default function OnboardingPage() {
   const { data: session } = useSession()
   const searchParams = useSearchParams()
   const apiKey = (session as { apiKey?: string })?.apiKey ?? ''
-  const { isPlatformAdmin } = useRole()
   const [status, setStatus] = useState<OnboardingStatus | null>(null)
-  const [demoStatus, setDemoStatus] = useState<DemoModeStatus | null>(null)
-  const [selectedDemoProfile, setSelectedDemoProfile] = useState<'full' | 'quick'>('full')
-  const [seeding, setSeeding] = useState(false)
-  const [resetting, setResetting] = useState(false)
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null)
   const [expandedSection, setExpandedSection] = useState<string | null>('foundation')
 
   useEffect(() => {
     if (!apiKey) return
     getOnboardingStatus(apiKey).then(setStatus).catch(() => toast.error('Failed to load onboarding status'))
-    if (!isPlatformAdmin) return
-    getDemoModeStatus(apiKey).then((state) => {
-      setDemoStatus(state)
-      if (state.profile === 'quick' || state.profile === 'full') setSelectedDemoProfile(state.profile)
-    }).catch(() => {})
-  }, [apiKey, isPlatformAdmin])
-
-  // Demo progress polling can be paused (WCAG 2.2.2).
-  const [demoPaused, setDemoPaused] = useState(false)
-  useEffect(() => {
-    if (demoPaused || !apiKey || !demoStatus || !['queued', 'running'].includes(demoStatus.status)) return
-    const interval = window.setInterval(async () => {
-      try {
-        const next = await getDemoModeStatus(apiKey)
-        setDemoStatus(next)
-        if (!['queued', 'running'].includes(next.status)) {
-          const updated = await getOnboardingStatus(apiKey)
-          setStatus(updated)
-        }
-      } catch {}
-    }, 2500)
-    return () => window.clearInterval(interval)
-  }, [apiKey, demoStatus, demoPaused])
-
-  const handleSeed = async () => {
-    setSeeding(true)
-    try {
-      const res = await triggerDemoSeed(apiKey, selectedDemoProfile)
-      setDemoStatus(res.state)
-      toast.success(res.message)
-      const updated = await getOnboardingStatus(apiKey)
-      setStatus(updated)
-    } catch { toast.error('Failed to trigger demo seed') } finally { setSeeding(false) }
-  }
-
-  const handleReset = async () => {
-    setResetting(true)
-    try {
-      const res = await triggerDemoReset(apiKey)
-      setDemoStatus(res.state)
-      toast.success(res.message)
-    } catch { toast.error('Failed to trigger demo reset') } finally { setResetting(false) }
-  }
+  }, [apiKey])
 
   const sectionStats = useMemo(() => {
     if (!status) return {}
@@ -324,9 +270,6 @@ export default function OnboardingPage() {
   }
 
   const active = INTEGRATIONS.find((i) => i.id === selectedIntegration)
-  const demoProfiles = demoStatus?.available_profiles ?? []
-  const manualProfile = demoProfiles.find((p) => p.id === 'manual')
-  const automatedProfiles = demoProfiles.filter((p) => p.kind === 'automated')
   const showConnectionsSection = searchParams.get('section') === 'connections'
   const groupedIntegrations = INTEGRATION_GROUPS.map((g) => ({ ...g, items: INTEGRATIONS.filter((i) => i.category === g.id) }))
 
@@ -596,101 +539,27 @@ export default function OnboardingPage() {
         )}
       </section>
 
-      {/* ── Demo Mode (platform admins only; the API refuses everyone else) ── */}
-      {isPlatformAdmin && (
-      <section className="rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-pink-100 p-1.5 ring-1 ring-pink-200 dark:bg-pink-500/20 dark:ring-pink-500/30">
-              <FlaskConical className="h-4 w-4 text-pink-600 dark:text-pink-400" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                <span className="mr-1.5 text-xs text-slate-400">7.</span>Demo Mode & Labs
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Seed sample data to explore RunLedger, or reset to start fresh.
-              </p>
-            </div>
+      {/* ── Sample traffic: the product seeds no demo data. A stack starts empty
+           (docker compose up, then /setup); sample traffic comes from the separate
+           runledger-demo repository, which only uses public surfaces. ── */}
+      <section aria-labelledby="sample-traffic-heading" className="rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-pink-100 p-1.5 ring-1 ring-pink-200 dark:bg-pink-500/20 dark:ring-pink-500/30">
+            <FlaskConical aria-hidden="true" className="h-4 w-4 text-pink-600 dark:text-pink-400" />
           </div>
-          {demoStatus && (
-            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
-              demoStatus.status === 'running' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' :
-              demoStatus.status === 'completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' :
-              'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-            }`}>
-              {demoStatus.status}
-            </span>
-          )}
-        </div>
-
-        {automatedProfiles.length > 0 && (
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {automatedProfiles.map((profile) => {
-              const selected = selectedDemoProfile === profile.id
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  onClick={() => setSelectedDemoProfile(profile.id as 'full' | 'quick')}
-                  className={`rounded-lg border p-3 text-left transition-all ${
-                    selected
-                      ? 'border-blue-400 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40'
-                      : 'border-slate-200 bg-slate-50 hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-blue-600'
-                  }`}
-                >
-                  <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{profile.label}</p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{profile.description}</p>
-                </button>
-              )
-            })}
-          </div>
-        )}
-
-        {demoStatus && (
-          <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-            {['queued', 'running'].includes(demoStatus.status) && (
-              <LiveToggle className="float-right ml-2" paused={demoPaused} onToggle={() => setDemoPaused((p) => !p)} what="demo progress updates" />
-            )}
-            <p role="status" className="text-sm font-medium text-slate-800 dark:text-slate-100">
-              {demoStatus.profile ? `${demoStatus.profile.toUpperCase()} ` : ''}
-              {demoStatus.action ? `${demoStatus.action.toUpperCase()}: ` : ''}
-              {demoStatus.message}
+          <div>
+            <h2 id="sample-traffic-heading" className="text-sm font-semibold text-slate-900 dark:text-white">
+              <span className="mr-1.5 text-xs text-slate-400">7.</span>Try it with sample traffic
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+              RunLedger doesn&apos;t seed demo data. Send your own traffic with the steps above, or run the
+              separate <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px] dark:bg-slate-800">runledger-demo</code> repository
+              against this stack. It drives realistic workflows through the gateway, SDK, ingest, OTLP and MCP, the same
+              public surfaces your apps use, and never writes to the database directly.
             </p>
-            <p className="mt-1 text-[10px] text-slate-400">Updated {new Date(demoStatus.updated_at).toLocaleString()}</p>
-            <div className="mt-2 flex gap-3">
-              <a href={demoStatus.runbook_path} target="_blank" rel="noreferrer" className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
-                Open demo runbook
-              </a>
-              {manualProfile && (
-                <a href={manualProfile.runbook_path} target="_blank" rel="noreferrer" className="text-xs font-medium text-slate-600 hover:text-slate-700 dark:text-slate-300 dark:hover:text-slate-100">
-                  Open labs workbook
-                </a>
-              )}
-            </div>
           </div>
-        )}
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            onClick={handleSeed}
-            disabled={seeding || resetting}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
-          >
-            {seeding ? <Play className="h-3.5 w-3.5 animate-pulse" /> : <Play className="h-3.5 w-3.5" />}
-            {seeding ? 'Seeding...' : 'Seed Demo Data'}
-          </button>
-          <button
-            onClick={handleReset}
-            disabled={seeding || resetting}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            {resetting ? <RotateCcw className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
-            {resetting ? 'Resetting...' : 'Reset Demo Data'}
-          </button>
         </div>
       </section>
-      )}
     </div>
   )
 }

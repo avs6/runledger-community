@@ -575,35 +575,11 @@ export async function retryKafkaExportDelivery(
   )
 }
 
-// ── Phase 13: Onboarding & Demo ──────────────────────────────────────────────
+// ── Phase 13: Onboarding ────────────────────────────────────────────────────
 
 export async function getOnboardingStatus(apiKey: string): Promise<OnboardingStatus> {
   return apiFetch<OnboardingStatus>('/settings/onboarding-status', apiKey)
 }
-
-export async function triggerDemoSeed(
-  apiKey: string,
-  profile: 'full' | 'quick' = 'full'
-): Promise<import('@/types/api').DemoModeTriggerResponse> {
-  return apiFetch<import('@/types/api').DemoModeTriggerResponse>(`/settings/demo-seed?profile=${profile}`, apiKey, {
-    method: 'POST',
-  })
-}
-
-export async function getDemoModeStatus(
-  apiKey: string
-): Promise<import('@/types/api').DemoModeStatus> {
-  return apiFetch<import('@/types/api').DemoModeStatus>('/settings/demo-status', apiKey)
-}
-
-export async function triggerDemoReset(
-  apiKey: string
-): Promise<import('@/types/api').DemoModeTriggerResponse> {
-  return apiFetch<import('@/types/api').DemoModeTriggerResponse>('/settings/demo-reset', apiKey, {
-    method: 'POST',
-  })
-}
-
 
 export async function registerMcpServer(
   apiKey: string,

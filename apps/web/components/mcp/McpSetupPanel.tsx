@@ -176,9 +176,10 @@ Key scopes: read, ingest, mcp`,
     icon: Server,
     description: 'For clients that only support local stdio MCP servers, proxy stdio to RunLedger HTTP MCP.',
     configTitle: 'stdio bridge command',
-    config: (apiUrl, apiKey) => `RUNLEDGER_BASE_URL=${apiUrl}
+    config: (apiUrl, apiKey) => `pip install runledger-sdk
+RUNLEDGER_BASE_URL=${apiUrl}
 RUNLEDGER_API_KEY=${apiKey}
-python scripts/mcp/mcp_stdio_bridge.py`,
+runledger mcp-bridge`,
   },
 ]
 
@@ -384,7 +385,7 @@ export default function McpSetupPanel({
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {[
             ['Direct HTTP MCP', `${apiUrl}/mcp`, 'Best for Claude, Cursor, hosted agents, and modern MCP clients.'],
-            ['Local stdio bridge', 'scripts/runledger/mcp_stdio_bridge.py', 'Best for desktop tools that only launch local MCP processes.'],
+            ['Local stdio bridge', 'runledger mcp-bridge', 'Best for desktop tools that only launch local MCP processes.'],
             ['SSE compatibility', `${apiUrl}/mcp`, 'Use streamable HTTP today; keep SSE-compatible clients pointed at the MCP endpoint.'],
           ].map(([title, value, body]) => (
             <div key={title} className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">

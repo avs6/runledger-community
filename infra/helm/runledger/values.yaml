@@ -245,7 +245,7 @@ migrations:
 # ── Backup CronJob ────────────────────────────────────────────────────────────
 # Multi-store logical backup → S3. The control-plane Postgres is always dumped;
 # the optimization-layer durable stores are toggled individually. See
-# docs/optimization/ha-and-backup.mdx for the restore runbook (scripts/restore.sh).
+# docs/ha.md and docs/backup-restore.md for the restore runbook (scripts/ops/restore.sh).
 backup:
   enabled: false
   schedule: "0 2 * * *"   # 02:00 UTC daily
