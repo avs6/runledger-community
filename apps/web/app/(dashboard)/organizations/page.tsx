@@ -345,26 +345,26 @@ export default function OrganizationsPage() {
       {showCreate && (
         <Modal title="New organization" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} noValidate className="space-y-3">
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</span>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="org-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</label>
               <input id="org-new-name" autoComplete="organization" {...createErrors.field('name')} data-autofocus type="text" required placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="name" />
-            </label>
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin email</span>
+            </div>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="org-new-admin-email" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin email</label>
               <input id="org-new-admin-email" autoComplete="email" {...createErrors.field('admin_email')} type="email" required placeholder="Org admin email" value={orgAdminEmail} onChange={(e) => setOrgAdminEmail(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="admin_email" />
-            </label>
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin full name (optional)</span>
+            </div>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="org-new-admin-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin full name (optional)</label>
               <input id="org-new-admin-name" autoComplete="name" {...createErrors.field('admin_full_name')} type="text" placeholder="Org admin full name (optional)" value={orgAdminName} onChange={(e) => setOrgAdminName(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="admin_full_name" />
-            </label>
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password (blank = generate)</span>
+            </div>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="org-new-admin-password" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password (blank = generate)</label>
               <input id="org-new-admin-password" autoComplete="new-password" {...createErrors.field('admin_password')} type="text" placeholder="Temporary password (blank = generate)" value={orgAdminPassword} onChange={(e) => setOrgAdminPassword(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="admin_password" />
-            </label>
+            </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input type="checkbox" checked={skipVerification} onChange={(e) => setSkipVerification(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
               Mark seeded admin as verified
@@ -380,11 +380,11 @@ export default function OrganizationsPage() {
       {editing && (
         <Modal title={`Edit ${editing.name}`} onClose={() => setEditing(null)}>
           <form onSubmit={handleSaveEdit} noValidate className="space-y-3">
-            <label className="grid gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</span>
+            <div className="grid gap-1">
+              <label htmlFor="org-edit-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</label>
               <input id="org-edit-name" autoComplete="organization" {...editErrors.field('name')} data-autofocus type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={editErrors} name="name" />
-            </label>
+            </div>
             <label className="grid gap-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Plan</span>
             <select value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className={`${inputCls} w-full`}>

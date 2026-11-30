@@ -208,36 +208,36 @@ export function BudgetTierPanel({ apiKey, canManage }: { apiKey: string; canMana
 
       {canManage && (
         <form onSubmit={handleSubmit} noValidate className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tier name</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tier name</label>
             <input id="tier-name" autoComplete="off" {...tierForm.field('name')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} placeholder="Tier name" required />
             <FieldError form={tierForm} name="name" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max spend in USD (empty for none)</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-max-spend" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max spend in USD (empty for none)</label>
             <input id="tier-max-spend" {...tierForm.field('max_spend_usd')} value={form.max_spend_usd} onChange={(e) => setForm({ ...form, max_spend_usd: e.target.value })} className={inputCls} placeholder="Max spend USD" type="number" step="0.01" />
             <FieldError form={tierForm} name="max_spend_usd" />
-          </label>
+          </div>
           <select aria-label="Spend cap period" value={form.period_type} onChange={(e) => setForm({ ...form, period_type: e.target.value })} className={inputCls}>
             <option value="daily">Daily</option>
             <option value="monthly">Monthly</option>
             <option value="total">Total</option>
           </select>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Requests per minute per key (empty for none)</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Requests per minute per key (empty for none)</label>
             <input id="tier-rpm" {...tierForm.field('rpm_limit')} value={form.rpm_limit} onChange={(e) => setForm({ ...form, rpm_limit: e.target.value })} className={inputCls} placeholder="RPM limit" type="number" />
             <FieldError form={tierForm} name="rpm_limit" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tokens per minute per key (empty for none)</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="tier-tpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tokens per minute per key (empty for none)</label>
             <input id="tier-tpm" {...tierForm.field('tpm_limit')} value={form.tpm_limit} onChange={(e) => setForm({ ...form, tpm_limit: e.target.value })} className={inputCls} placeholder="TPM limit" type="number" />
             <FieldError form={tierForm} name="tpm_limit" />
-          </label>
-          <label className="grid min-w-0 gap-1 lg:col-span-2">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Allowed model aliases, comma separated (empty for any)</span>
+          </div>
+          <div className="grid min-w-0 gap-1 lg:col-span-2">
+            <label htmlFor="tier-models" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Allowed model aliases, comma separated (empty for any)</label>
             <input id="tier-models" {...tierForm.field('allowed_models')} value={form.allowed_models} onChange={(e) => setForm({ ...form, allowed_models: e.target.value })} className={`${inputCls} lg:col-span-2`} placeholder="Allowed models (csv)" />
             <FieldError form={tierForm} name="allowed_models" />
-          </label>
+          </div>
           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={form.is_default} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             Default tier

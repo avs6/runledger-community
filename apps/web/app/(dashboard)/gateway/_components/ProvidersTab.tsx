@@ -314,26 +314,26 @@ export default function ProvidersTab() {
       {/* ── Add form ─────────────────────────────── */}
       {showForm && canManage && (
         <form onSubmit={handleAddPricing} noValidate className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider (e.g. openai)</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-provider" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider (e.g. openai)</label>
             <input id="pricing-new-provider" autoComplete="off" {...pricingForm.field('provider')} type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
             <FieldError form={pricingForm} name="provider" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model (e.g. gpt-4o)</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-model" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model (e.g. gpt-4o)</label>
             <input id="pricing-new-model" autoComplete="off" {...pricingForm.field('model')} type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
             <FieldError form={pricingForm} name="model" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input $/1M</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-input" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input $/1M</label>
             <input id="pricing-new-input" {...pricingForm.field('input_cost_per_1m')} type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
             <FieldError form={pricingForm} name="input_cost_per_1m" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Output $/1M</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pricing-new-output" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Output $/1M</label>
             <input id="pricing-new-output" {...pricingForm.field('output_cost_per_1m')} type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
             <FieldError form={pricingForm} name="output_cost_per_1m" />
-          </label>
+          </div>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cached $/1M (opt)</span>
             <input type="number" step="0.0001" placeholder="Cached $/1M (opt)" value={newCachedCost} onChange={(e) => setNewCachedCost(e.target.value)} className={inputCls} />

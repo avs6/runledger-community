@@ -355,30 +355,30 @@ export default function SecurityPage() {
             )}
           </div>
           <form onSubmit={handleSaveOidcProvider} noValidate className="grid gap-3">
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</span>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</label>
               <input id="oidc-name" autoComplete="off" {...oidcErrors.field('name')} value={oidcName} onChange={(e) => setOidcName(e.target.value)} className={inputCls} placeholder="Okta production" required />
               <FieldError form={oidcErrors} name="name" />
-            </label>
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Issuer URL</span>
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-issuer" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Issuer URL</label>
               <input id="oidc-issuer" autoComplete="url" {...oidcErrors.field('issuer_url')} value={oidcIssuerUrl} onChange={(e) => setOidcIssuerUrl(e.target.value)} className={inputCls} placeholder="https://issuer.example.com" required />
               <FieldError form={oidcErrors} name="issuer_url" />
-            </label>
+            </div>
             <label className="grid min-w-0 gap-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Audience</span>
               <input value={oidcAudience} onChange={(e) => setOidcAudience(e.target.value)} className={inputCls} placeholder="Audience (optional)" />
             </label>
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Discovery URL</span>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-discovery" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Discovery URL</label>
               <input id="oidc-discovery" autoComplete="url" {...oidcErrors.field('discovery_url')} value={oidcDiscoveryUrl} onChange={(e) => setOidcDiscoveryUrl(e.target.value)} className={inputCls} placeholder="Discovery URL (optional)" />
               <FieldError form={oidcErrors} name="discovery_url" />
-            </label>
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">JWKS URI</span>
+            </div>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="oidc-jwks" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">JWKS URI</label>
               <input id="oidc-jwks" autoComplete="url" {...oidcErrors.field('jwks_uri')} value={oidcJwksUri} onChange={(e) => setOidcJwksUri(e.target.value)} className={inputCls} placeholder="JWKS URI (optional)" />
               <FieldError form={oidcErrors} name="jwks_uri" />
-            </label>
+            </div>
             <label className="grid min-w-0 gap-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Client ID</span>
               <input value={oidcClientId} onChange={(e) => setOidcClientId(e.target.value)} className={inputCls} placeholder="Client ID (for SSO sign-in)" />
@@ -455,11 +455,11 @@ export default function SecurityPage() {
               <option value="allow">allow</option>
               <option value="deny">deny</option>
             </select>
-            <label className="grid min-w-0 gap-1 sm:col-span-2">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">CIDR</span>
+            <div className="grid min-w-0 gap-1 sm:col-span-2">
+              <label htmlFor="acl-cidr" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">CIDR</label>
               <input id="acl-cidr" autoComplete="off" {...aclErrors.field('cidr')} value={cidr} onChange={(e) => setCidr(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="203.0.113.0/24" required />
               <FieldError form={aclErrors} name="cidr" />
-            </label>
+            </div>
             <label className="grid min-w-0 gap-1 sm:col-span-2">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key ID</span>
               <input value={apiKeyId} onChange={(e) => setApiKeyId(e.target.value)} className={`${inputCls} sm:col-span-2`} placeholder="API key ID (optional)" />
@@ -475,11 +475,11 @@ export default function SecurityPage() {
               <FieldError form={aclErrors} name="access_group_id" />
               </div>
             )}
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</span>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="acl-priority" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</label>
               <input id="acl-priority" {...aclErrors.field('priority')} value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls} placeholder="100" />
               <FieldError form={aclErrors} name="priority" />
-            </label>
+            </div>
             <label className="grid min-w-0 gap-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
               <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} placeholder="Description" />

@@ -68,8 +68,8 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700 dark:text-slate-300">Period Start</span>
+          <div className="block text-sm">
+            <label htmlFor="period-start" className="font-medium text-slate-700 dark:text-slate-300">Period Start</label>
             <input id="period-start" {...periodErrors.field('period_start')}
               type="date"
               value={periodStart}
@@ -78,10 +78,10 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <FieldError form={periodErrors} name="period_start" />
-          </label>
+          </div>
 
-          <label className="block text-sm">
-            <span className="font-medium text-slate-700 dark:text-slate-300">Period End</span>
+          <div className="block text-sm">
+            <label htmlFor="period-end" className="font-medium text-slate-700 dark:text-slate-300">Period End</label>
             <input id="period-end" {...periodErrors.field('period_end')}
               type="date"
               value={periodEnd}
@@ -90,7 +90,7 @@ export default function CreatePeriodModal({ apiKey, onCreated, onClose }: Props)
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <FieldError form={periodErrors} name="period_end" />
-          </label>
+          </div>
 
           {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
 

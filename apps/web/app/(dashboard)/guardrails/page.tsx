@@ -657,16 +657,16 @@ export default function GuardrailsPage() {
                     <option value="modify">modify</option>
                   </select>
                 </div>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case name</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="gr-test-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case name</label>
                   <input id="gr-test-name" autoComplete="off" {...testForm.field('name')} value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
                   <FieldError form={testForm} name="name" />
-                </label>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input text</span>
+                </div>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="gr-test-input" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input text</label>
                   <textarea id="gr-test-input" {...testForm.field('input_text')} value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
                   <FieldError form={testForm} name="input_text" />
-                </label>
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="submit" disabled={savingTestCase || !testCaseRuleId || !testCaseName.trim() || !testCaseInput.trim()} className="rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-white dark:text-slate-900 hover:bg-slate-700 dark:hover:bg-white disabled:opacity-50">{savingTestCase ? 'Saving…' : 'Add test case'}</button>
                   <select aria-label="Selected regression rule ID" value={selectedRegressionRuleId} onChange={(e) => setSelectedRegressionRuleId(e.target.value)} className={`w-auto ${inputCls}`}>
@@ -847,11 +847,11 @@ export default function GuardrailsPage() {
               <button aria-label="Close" onClick={() => setShowRuleModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X aria-hidden="true" className="h-4 w-4" /></button>
             </div>
             <form onSubmit={handleSaveRule} noValidate className="p-4 space-y-3">
-              <label className="grid min-w-0 gap-1">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</span>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="gr-rule-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</label>
                 <input id="gr-rule-name" autoComplete="off" {...ruleForm.field('name')} required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
                 <FieldError form={ruleForm} name="name" />
-              </label>
+              </div>
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
                 <textarea value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-16`} placeholder="Description" />
@@ -874,19 +874,19 @@ export default function GuardrailsPage() {
                   <option value="strict">strict</option>
                 </select>
               </div>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Guardrail logic</span>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="gr-rule-logic" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Guardrail logic</label>
                 <textarea id="gr-rule-logic" {...ruleForm.field('logic')} value={ruleLogic} onChange={(e) => setRuleLogic(e.target.value)} className={`${inputCls} min-h-28 font-mono`} placeholder="Logic (e.g. result = block('Detected secret'))" />
                 <FieldError form={ruleForm} name="logic" />
-              </label>
+              </div>
               <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 Guardrail language: a safe Python subset (assignments, if/for, comprehensions, f-strings, common str/list/dict methods, re.search/sub/findall). Inputs: texts, tool_calls, model, metadata… Set <code>result</code> to allow(), block(reason) or modify(texts=…). Other constructs are rejected on save.
               </p>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule config</span>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="gr-rule-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule config</label>
                 <textarea id="gr-rule-config" {...ruleForm.field('config')} value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
                 <FieldError form={ruleForm} name="config" />
-              </label>
+              </div>
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={ruleSkipSystemMessages} onChange={(e) => setRuleSkipSystemMessages(e.target.checked)} />
                 Skip system messages
@@ -913,11 +913,11 @@ export default function GuardrailsPage() {
                 <select aria-label="Provider" value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
                   {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="gr-partner-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name</label>
                   <input id="gr-partner-name" autoComplete="off" {...partnerErrors.field('name')} value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
                   <FieldError form={partnerErrors} name="name" />
-                </label>
+                </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
                 <select aria-label="Mode" value={partnerForm.mode} onChange={(e) => setPartnerForm((c) => ({ ...c, mode: e.target.value }))} className={inputCls}>
@@ -936,28 +936,28 @@ export default function GuardrailsPage() {
                 </label>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="gr-partner-endpoint" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</label>
                   <input id="gr-partner-endpoint" autoComplete="url" {...partnerErrors.field('endpoint_url')} value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
                   <FieldError form={partnerErrors} name="endpoint_url" />
-                </label>
+                </div>
                 <select aria-label="Fallback action" value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
                   <option value="allow">allow</option>
                   <option value="block">block</option>
                 </select>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config JSON</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="gr-partner-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config JSON</label>
                   <textarea id="gr-partner-config" {...partnerErrors.field('config')} value={partnerForm.config_text} onChange={(e) => setPartnerForm((c) => ({ ...c, config_text: e.target.value }))} className={`${inputCls} min-h-24 font-mono`} placeholder="Config JSON" />
                   <FieldError form={partnerErrors} name="config" />
-                </label>
+                </div>
                 <div className="space-y-1">
-                  <label className="grid min-w-0 gap-1 w-full">
-                    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Credentials JSON</span>
+                  <div className="grid min-w-0 gap-1 w-full">
+                    <label htmlFor="gr-partner-credentials" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Credentials JSON</label>
                     <textarea id="gr-partner-credentials" {...partnerErrors.field('credentials')} value={partnerForm.credentials_text} onChange={(e) => setPartnerForm((c) => ({ ...c, credentials_text: e.target.value }))} className={`${inputCls} min-h-24 w-full font-mono`} placeholder="Credentials JSON" />
                     <FieldError form={partnerErrors} name="credentials" />
-                  </label>
+                  </div>
                   {partnerForm.id && (
                     <p className="text-[10px] text-slate-500">
                       Stored: {partnerForm.credential_keys?.length ? partnerForm.credential_keys.join(', ') : 'none'}. Only the fields you type are replaced; the rest are kept.

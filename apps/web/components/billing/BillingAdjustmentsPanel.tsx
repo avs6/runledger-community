@@ -156,8 +156,8 @@ export default function BillingAdjustmentsPanel({
               </select>
             </label>
 
-            <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">Amount (USD)</span>
+            <div className="block text-sm">
+              <label htmlFor="adj-amount" className="font-medium text-slate-700 dark:text-slate-300">Amount (USD)</label>
               <input id="adj-amount" {...adjErrors.field('amount_usd')}
                 value={form.amount_usd}
                 onChange={(e) => setForm((current) => ({ ...current, amount_usd: e.target.value }))}
@@ -165,10 +165,10 @@ export default function BillingAdjustmentsPanel({
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <FieldError form={adjErrors} name="amount_usd" />
-            </label>
+            </div>
 
-            <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">Description</span>
+            <div className="block text-sm">
+              <label htmlFor="adj-description" className="font-medium text-slate-700 dark:text-slate-300">Description</label>
               <textarea id="adj-description" {...adjErrors.field('description')}
                 value={form.description}
                 onChange={(e) => setForm((current) => ({ ...current, description: e.target.value }))}
@@ -176,17 +176,17 @@ export default function BillingAdjustmentsPanel({
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <FieldError form={adjErrors} name="description" />
-            </label>
+            </div>
 
-            <label className="block text-sm">
-              <span className="font-medium text-slate-700 dark:text-slate-300">Reference</span>
+            <div className="block text-sm">
+              <label htmlFor="adj-reference" className="font-medium text-slate-700 dark:text-slate-300">Reference</label>
               <input id="adj-reference" autoComplete="off" {...adjErrors.field('reference_id')}
                 value={form.reference_id}
                 onChange={(e) => setForm((current) => ({ ...current, reference_id: e.target.value }))}
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <FieldError form={adjErrors} name="reference_id" />
-            </label>
+            </div>
 
             <div className="flex gap-2">
               <button

@@ -350,8 +350,8 @@ function RotateDialog({
           </DialogPrimitive.Description>
           <form onSubmit={submit} noValidate className="mt-4 space-y-3">
             {fields.map((field) => (
-              <label key={field} className="block text-xs text-slate-500 dark:text-slate-400">
-                {field === 'value' ? 'New value' : `New ${field}`}
+              <div key={field} className="block text-xs text-slate-500 dark:text-slate-400">
+                <label htmlFor={`rotate-secret-${field}`}>{field === 'value' ? 'New value' : `New ${field}`}</label>
                 <input
                   id={`rotate-secret-${field}`}
                   {...fe.field(field)}
@@ -363,7 +363,7 @@ function RotateDialog({
                   className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
                 <FieldError form={fe} name={field} />
-              </label>
+              </div>
             ))}
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">

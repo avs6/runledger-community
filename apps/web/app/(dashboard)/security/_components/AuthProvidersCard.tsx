@@ -191,8 +191,8 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
                 {f.label}
               </label>
             ) : (
-              <label key={f.key} className="block text-xs text-slate-500 dark:text-slate-400">
-                {f.label}
+              <div key={f.key} className="block text-xs text-slate-500 dark:text-slate-400">
+                <label htmlFor={`auth-${kind}-${f.key}`}>{f.label}</label>
                 <input
                   id={`auth-${kind}-${f.key}`}
                   autoComplete="off"
@@ -204,7 +204,7 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
                   className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
                 <FieldError form={fe} name={f.key} />
-              </label>
+              </div>
             ),
           )}
           <div className="sm:col-span-2">

@@ -211,50 +211,50 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
 
       {canManage && (
         <form onSubmit={handleCreate} noValidate className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Slug</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-slug" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Slug</label>
             <input id="pt-new-slug" autoComplete="off" {...ptForm.field('slug')} value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls} placeholder="slug (search-proxy)" required />
             <FieldError form={ptForm} name="slug" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Path prefix</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-prefix" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Path prefix</label>
             <input id="pt-new-prefix" {...ptForm.field('path_prefix')} value={pathPrefix} onChange={(e) => setPathPrefix(e.target.value)} className={inputCls} placeholder="/v1" />
             <FieldError form={ptForm} name="path_prefix" />
-          </label>
-          <label className="grid min-w-0 gap-1 sm:col-span-2">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Upstream base URL</span>
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-upstream" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Upstream base URL</label>
             <input id="pt-new-upstream" autoComplete="url" {...ptForm.field('upstream_base_url')} value={upstreamBaseUrl} onChange={(e) => setUpstreamBaseUrl(e.target.value)} className={inputCls + ' sm:col-span-2'} placeholder="https://upstream.example.com" required />
             <FieldError form={ptForm} name="upstream_base_url" />
-          </label>
+          </div>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
             <input value={authType} onChange={(e) => setAuthType(e.target.value)} className={inputCls} placeholder="bearer | api_key | none" />
           </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout ms</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-timeout" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout ms</label>
             <input id="pt-new-timeout" {...ptForm.field('timeout_ms')} value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} className={inputCls} placeholder="30000" />
             <FieldError form={ptForm} name="timeout_ms" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</label>
             <input id="pt-new-rpm" {...ptForm.field('rate_limit_rpm')} value={rateLimitRpm} onChange={(e) => setRateLimitRpm(e.target.value)} className={inputCls} placeholder="Rate limit RPM" />
             <FieldError form={ptForm} name="rate_limit_rpm" />
-          </label>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</span>
+          </div>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="pt-new-cost" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</label>
             <input id="pt-new-cost" {...ptForm.field('cost_per_call_usd')} value={costPerCallUsd} onChange={(e) => setCostPerCallUsd(e.target.value)} className={inputCls} placeholder="Cost per call USD" />
             <FieldError form={ptForm} name="cost_per_call_usd" />
-          </label>
-          <label className="grid min-w-0 gap-1 sm:col-span-2">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config</span>
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-headers" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config</label>
             <textarea id="pt-new-headers" {...ptForm.field('header_config')} value={headerConfigStr} onChange={(e) => setHeaderConfigStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"x-api-version":"2026-08"}' />
             <FieldError form={ptForm} name="header_config" />
-          </label>
-          <label className="grid min-w-0 gap-1 sm:col-span-2">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query</span>
+          </div>
+          <div className="grid min-w-0 gap-1 sm:col-span-2">
+            <label htmlFor="pt-new-query" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query</label>
             <textarea id="pt-new-query" {...ptForm.field('default_query')} value={defaultQueryStr} onChange={(e) => setDefaultQueryStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"region":"us"}' />
             <FieldError form={ptForm} name="default_query" />
-          </label>
+          </div>
           <div className="sm:col-span-2">
             <button type="submit" disabled={creating} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {creating ? 'Creating...' : 'Add endpoint'}

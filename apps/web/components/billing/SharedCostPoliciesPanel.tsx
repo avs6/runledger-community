@@ -214,8 +214,8 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
           </p>
         </div>
 
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700 dark:text-slate-300">Name</span>
+        <div className="block text-sm">
+          <label htmlFor="shared-policy-name" className="font-medium text-slate-700 dark:text-slate-300">Name</label>
           <input id="shared-policy-name" autoComplete="off" {...policyErrors.field('name')}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -223,7 +223,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
           <FieldError form={policyErrors} name="name" />
-        </label>
+        </div>
 
         <label className="block text-sm">
           <span className="font-medium text-slate-700 dark:text-slate-300">Formula</span>
@@ -248,8 +248,8 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
           />
         </label>
 
-        <label className="block text-sm">
-          <span className="font-medium text-slate-700 dark:text-slate-300">Allocations JSON</span>
+        <div className="block text-sm">
+          <label htmlFor="shared-policy-allocations" className="font-medium text-slate-700 dark:text-slate-300">Allocations JSON</label>
           <textarea id="shared-policy-allocations" {...policyErrors.field('allocations')}
             value={allocationsText}
             onChange={(e) => setAllocationsText(e.target.value)}
@@ -257,7 +257,7 @@ export default function SharedCostPoliciesPanel({ apiKey, defaultPoolUsd }: Prop
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
           <FieldError form={policyErrors} name="allocations" />
-        </label>
+        </div>
 
         <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />

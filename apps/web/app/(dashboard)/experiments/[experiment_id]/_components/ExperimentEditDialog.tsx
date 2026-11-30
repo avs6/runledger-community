@@ -75,11 +75,11 @@ export function ExperimentEditDialog({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <label className="block text-sm">
-          Name
+        <div className="block text-sm">
+          <label htmlFor="exp-edit-name">Name</label>
           <input id="exp-edit-name" autoComplete="off" {...fe.field('name')} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
           <FieldError form={fe} name="name" />
-        </label>
+        </div>
         <label className="block text-sm">
           Description
           <input className={inputCls} value={description} onChange={(e) => setDescription(e.target.value)} />

@@ -104,30 +104,30 @@ export function CacheTab() {
 
     {showCacheForm && (
       <form onSubmit={handleCreateCacheConfig} noValidate className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Profile name</span>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Profile name</label>
           <input id="cache-new-name" autoComplete="off" {...cacheForm.field('name')} value={newCacheName} onChange={(e) => setNewCacheName(e.target.value)} className={inputCls} placeholder="Profile name" required />
           <FieldError form={cacheForm} name="name" />
-        </label>
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">TTL seconds</span>
+        </div>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-ttl" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">TTL seconds</label>
           <input id="cache-new-ttl" {...cacheForm.field('ttl_seconds')} value={newCacheTtlSeconds} onChange={(e) => setNewCacheTtlSeconds(e.target.value)} className={inputCls} placeholder="TTL seconds" type="number" min="1" />
           <FieldError form={cacheForm} name="ttl_seconds" />
-        </label>
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max entries</span>
+        </div>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-max-entries" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Max entries</label>
           <input id="cache-new-max-entries" {...cacheForm.field('max_entries')} value={newCacheMaxEntries} onChange={(e) => setNewCacheMaxEntries(e.target.value)} className={inputCls} placeholder="Max entries" type="number" min="1" />
           <FieldError form={cacheForm} name="max_entries" />
-        </label>
+        </div>
         <label className="grid min-w-0 gap-1">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Eviction policy</span>
           <input value={newCacheEvictionPolicy} onChange={(e) => setNewCacheEvictionPolicy(e.target.value)} className={inputCls} placeholder="Eviction policy" />
         </label>
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Similarity threshold</span>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="cache-new-similarity" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Similarity threshold</label>
           <input id="cache-new-similarity" {...cacheForm.field('similarity_threshold')} value={newCacheSimilarityThreshold} onChange={(e) => setNewCacheSimilarityThreshold(e.target.value)} className={inputCls} placeholder="Similarity threshold" type="number" min="0" max="1" step="0.01" />
           <FieldError form={cacheForm} name="similarity_threshold" />
-        </label>
+        </div>
         <label className="grid min-w-0 gap-1">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Embedding model (optional)</span>
           <input value={newCacheEmbeddingModel} onChange={(e) => setNewCacheEmbeddingModel(e.target.value)} className={inputCls} placeholder="Embedding model (optional)" />
@@ -140,11 +140,11 @@ export function CacheTab() {
           <input type="checkbox" checked={newCacheEnabled} onChange={(e) => setNewCacheEnabled(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
           Profile enabled
         </label>
-        <label className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New cache config</span>
+        <div className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
+          <label htmlFor="cache-new-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New cache config</label>
           <textarea id="cache-new-config" {...cacheForm.field('config')} value={newCacheConfigStr} onChange={(e) => { setNewCacheConfigStr(e.target.value); setCacheConfigError('') }} className={`${inputCls} min-h-[110px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"mode":"semantic"}' />
           <FieldError form={cacheForm} name="config" />
-        </label>
+        </div>
         <div className="sm:col-span-2 lg:col-span-3">
           <button type="submit" disabled={creatingCacheConfig} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
             {creatingCacheConfig ? 'Creating...' : 'Create cache profile'}

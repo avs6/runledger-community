@@ -193,11 +193,11 @@ export default function AlertRulesPage() {
 
 
       <form onSubmit={handleCreateAlert} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</span>
+        <div className="grid min-w-0 gap-1">
+          <label htmlFor="alert-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</label>
           <input id="alert-new-name" autoComplete="off" {...alertForm.field('name')} className={inputCls} placeholder="e.g. High error rate" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
           <FieldError form={alertForm} name="name" />
-        </label>
+        </div>
         <select aria-label="New alert metric" className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
           <option value="error_rate">Error Rate</option>
           <option value="p95_latency">P95 Latency (ms)</option>
@@ -213,18 +213,18 @@ export default function AlertRulesPage() {
             <option value="gt">&gt; (above)</option>
             <option value="lt">&lt; (below)</option>
           </select>
-          <label className="grid min-w-0 gap-1 flex-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Threshold</span>
+          <div className="grid min-w-0 gap-1 flex-1">
+            <label htmlFor="alert-new-threshold" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Threshold</label>
             <input className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" id="alert-new-threshold" {...alertForm.field('threshold')} value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
             <FieldError form={alertForm} name="threshold" />
-          </label>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          <label className="grid min-w-0 gap-1 w-24">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Window (minutes)</span>
+          <div className="grid min-w-0 gap-1 w-24">
+            <label htmlFor="alert-new-window" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Window (minutes)</label>
             <input id="alert-new-window" {...alertForm.field('window_minutes')} className={`${inputCls} w-24`} type="number" min="5" max="1440" placeholder="60" value={newAlertWindow} onChange={(e) => setNewAlertWindow(e.target.value)} />
             <FieldError form={alertForm} name="window_minutes" />
-          </label>
+          </div>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input

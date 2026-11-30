@@ -904,8 +904,8 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
         </div>
 
         <form onSubmit={handleCreateWorkspace} noValidate className="mt-3 flex gap-2">
-          <label className="grid min-w-0 gap-1 flex-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New workspace name</span>
+          <div className="grid min-w-0 gap-1 flex-1">
+            <label htmlFor="org-new-workspace-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New workspace name</label>
             <input id="org-new-workspace-name" autoComplete="off" {...wsErrors.field('name')}
               className={inputCls + ' flex-1'}
               value={newWsName}
@@ -913,7 +913,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               placeholder="New workspace name…"
             />
             <FieldError form={wsErrors} name="name" />
-          </label>
+          </div>
           <button
             type="submit"
             disabled={creatingWs || !newWsName.trim()}
@@ -1061,8 +1061,8 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
               <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Add to organization</span>
             </div>
             <form onSubmit={handleAddMember} noValidate className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <label className="grid min-w-0 gap-1 w-full">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email address</span>
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-email" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email address</label>
                 <input id="org-member-email" autoComplete="email" {...memberErrors.field('email')}
                   type="email"
                   value={memberForm.email}
@@ -1072,9 +1072,9 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                   required ref={focusOnMount}
                 />
                 <FieldError form={memberErrors} name="email" />
-              </label>
-              <label className="grid min-w-0 gap-1 w-full">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</span>
+              </div>
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</label>
                 <input id="org-member-name" autoComplete="name" {...memberErrors.field('full_name')}
                   value={memberForm.full_name}
                   onChange={(e) => setMemberForm((f) => ({ ...f, full_name: e.target.value }))}
@@ -1082,9 +1082,9 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                   className={inputCls + ' w-full'}
                 />
                 <FieldError form={memberErrors} name="full_name" />
-              </label>
-              <label className="grid min-w-0 gap-1 w-full">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password for new accounts</span>
+              </div>
+              <div className="grid min-w-0 gap-1 w-full">
+                <label htmlFor="org-member-password" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password for new accounts</label>
                 <input id="org-member-password" autoComplete="new-password" {...memberErrors.field('password')}
                   type="password"
                   value={memberForm.password}
@@ -1093,7 +1093,7 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                   className={inputCls + ' w-full'}
                 />
                 <FieldError form={memberErrors} name="password" />
-              </label>
+              </div>
               <label className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <input
                   type="checkbox"

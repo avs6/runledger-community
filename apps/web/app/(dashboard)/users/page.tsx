@@ -355,16 +355,16 @@ export default function UsersPage() {
       {showCreate && (
         <Modal title="New user" onClose={() => setShowCreate(false)}>
           <form onSubmit={handleCreate} noValidate className="space-y-3">
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</span>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="user-new-email" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</label>
               <input id="user-new-email" autoComplete="email" {...createErrors.field('email')} data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="email" />
-            </label>
-            <label className="grid min-w-0 gap-1 w-full">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</span>
+            </div>
+            <div className="grid min-w-0 gap-1 w-full">
+              <label htmlFor="user-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</label>
               <input id="user-new-name" autoComplete="name" {...createErrors.field('full_name')} type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
               <FieldError form={createErrors} name="full_name" />
-            </label>
+            </div>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-genera" className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
               <input autoComplete="new-password" {...createErrors.field('password')} id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />

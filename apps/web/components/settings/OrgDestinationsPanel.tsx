@@ -817,21 +817,21 @@ export function OrgDestinationsPanel() {
 
         <form onSubmit={handleCreateKafka} noValidate className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
           <div className="grid gap-3 lg:grid-cols-4">
-            <label className="text-xs font-semibold text-slate-600">
-              Label
+            <div className="text-xs font-semibold text-slate-600">
+              <label htmlFor="kafka-label">Label</label>
               <input id="kafka-label" autoComplete="off" {...kafkaErrors.field('label')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.label} onChange={(e) => setKafkaForm((prev) => ({ ...prev, label: e.target.value }))} />
               <FieldError form={kafkaErrors} name="label" />
-            </label>
-            <label className="text-xs font-semibold text-slate-600">
-              Bootstrap servers
+            </div>
+            <div className="text-xs font-semibold text-slate-600">
+              <label htmlFor="kafka-bootstrap">Bootstrap servers</label>
               <input id="kafka-bootstrap" autoComplete="off" {...kafkaErrors.field('bootstrap_servers')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.bootstrap_servers} onChange={(e) => setKafkaForm((prev) => ({ ...prev, bootstrap_servers: e.target.value }))} />
               <FieldError form={kafkaErrors} name="bootstrap_servers" />
-            </label>
-            <label className="text-xs font-semibold text-slate-600">
-              Topic prefix
+            </div>
+            <div className="text-xs font-semibold text-slate-600">
+              <label htmlFor="kafka-topic-prefix">Topic prefix</label>
               <input id="kafka-topic-prefix" autoComplete="off" {...kafkaErrors.field('topic_prefix')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.topic_prefix} onChange={(e) => setKafkaForm((prev) => ({ ...prev, topic_prefix: e.target.value }))} />
               <FieldError form={kafkaErrors} name="topic_prefix" />
-            </label>
+            </div>
             <label className="text-xs font-semibold text-slate-600">
               Protocol
               <select className={`mt-1 w-full ${inputCls}`} value={kafkaForm.security_protocol} onChange={(e) => setKafkaForm((prev) => ({ ...prev, security_protocol: e.target.value as KafkaSecurityProtocol }))}>
@@ -848,11 +848,11 @@ export function OrgDestinationsPanel() {
               <input type="checkbox" checked={kafkaForm.single_topic_mode} onChange={(e) => setKafkaForm((prev) => ({ ...prev, single_topic_mode: e.target.checked }))} className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
               Single-topic mode
             </label>
-            <label className="text-xs font-semibold text-slate-600 lg:col-span-2">
-              Shared topic
+            <div className="text-xs font-semibold text-slate-600 lg:col-span-2">
+              <label htmlFor="kafka-single-topic">Shared topic</label>
               <input id="kafka-single-topic" autoComplete="off" {...kafkaErrors.field('single_topic_name')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.single_topic_name} onChange={(e) => setKafkaForm((prev) => ({ ...prev, single_topic_name: e.target.value }))} disabled={!kafkaForm.single_topic_mode} />
               <FieldError form={kafkaErrors} name="single_topic_name" />
-            </label>
+            </div>
             <label className="text-xs font-semibold text-slate-600">
               Dead-letter topic
               <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.dead_letter_topic} onChange={(e) => setKafkaForm((prev) => ({ ...prev, dead_letter_topic: e.target.value }))} />
@@ -886,16 +886,16 @@ export function OrgDestinationsPanel() {
           </div>
 
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
-            <label className="text-xs font-semibold text-slate-600">
-              SASL username
+            <div className="text-xs font-semibold text-slate-600">
+              <label htmlFor="kafka-sasl-username">SASL username</label>
               <input id="kafka-sasl-username" autoComplete="off" {...kafkaErrors.field('sasl_username')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_username} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_username: e.target.value }))} />
               <FieldError form={kafkaErrors} name="sasl_username" />
-            </label>
-            <label className="text-xs font-semibold text-slate-600">
-              SASL password or secret ref
+            </div>
+            <div className="text-xs font-semibold text-slate-600">
+              <label htmlFor="kafka-sasl-password">SASL password or secret ref</label>
               <input id="kafka-sasl-password" type="password" autoComplete="new-password" {...kafkaErrors.field('sasl_password')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_password} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_password: e.target.value }))} />
               <FieldError form={kafkaErrors} name="sasl_password" />
-            </label>
+            </div>
             <label className="text-xs font-semibold text-slate-600">
               SSL CA cert
               <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.ssl_ca_cert} onChange={(e) => setKafkaForm((prev) => ({ ...prev, ssl_ca_cert: e.target.value }))} />
@@ -1183,11 +1183,11 @@ export function OrgDestinationsPanel() {
                 <option value="slack">Slack</option>
               </select>
             </label>
-            <label className="text-xs font-semibold text-slate-600 md:col-span-2">
-              Destination URL
+            <div className="text-xs font-semibold text-slate-600 md:col-span-2">
+              <label htmlFor="webhook-url">Destination URL</label>
               <input id="webhook-url" autoComplete="url" {...webhookErrors.field('destination_url')} className={`mt-1 w-full ${inputCls}`} value={webhookForm.destination_url} onChange={(e) => setWebhookForm((prev) => ({ ...prev, destination_url: e.target.value }))} placeholder={webhookForm.channel === 'slack' ? 'https://hooks.slack.com/services/...' : 'https://example.com/runledger-webhook'} />
               <FieldError form={webhookErrors} name="destination_url" />
-            </label>
+            </div>
           </div>
           <div className="mt-4">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">Events</p>

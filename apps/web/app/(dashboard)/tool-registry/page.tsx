@@ -529,35 +529,35 @@ export default function ToolGovernancePage() {
             <form onSubmit={handleSaveSearch} noValidate className="rounded-xl border border-violet-500/20 bg-violet-500/5 dark:bg-violet-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-violet-700 dark:text-violet-300">{editingSearchId ? 'Edit provider' : 'Create search provider'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="search-tool-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</label>
                   <input id="search-tool-name" autoComplete="off" {...searchErrors.field('name')} value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
                   <FieldError form={searchErrors} name="name" />
-                </label>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tool type</span>
+                </div>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="search-tool-type" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tool type</label>
                   <input id="search-tool-type" autoComplete="off" {...searchErrors.field('tool_type')} value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
                   <FieldError form={searchErrors} name="tool_type" />
-                </label>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
+                </div>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="search-tool-endpoint" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</label>
                   <input id="search-tool-endpoint" autoComplete="url" {...searchErrors.field('endpoint_url')} value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
                   <FieldError form={searchErrors} name="endpoint_url" />
-                </label>
+                </div>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
                   <input value={searchForm.auth_type} onChange={(e) => setSearchForm((p) => ({ ...p, auth_type: e.target.value }))} className={inputCls} placeholder="Auth type" />
                 </label>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="search-tool-rpm" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</label>
                   <input id="search-tool-rpm" {...searchErrors.field('rate_limit_rpm')} value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
                   <FieldError form={searchErrors} name="rate_limit_rpm" />
-                </label>
-                <label className="grid min-w-0 gap-1">
-                  <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per query</span>
+                </div>
+                <div className="grid min-w-0 gap-1">
+                  <label htmlFor="search-tool-cost" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per query</label>
                   <input id="search-tool-cost" {...searchErrors.field('cost_per_query')} value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
                   <FieldError form={searchErrors} name="cost_per_query" />
-                </label>
+                </div>
                 <div className="md:col-span-2"><label className="grid min-w-0 gap-1"><span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span><input value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></label></div>
               </div>
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">

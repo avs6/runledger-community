@@ -284,22 +284,22 @@ export default function ApiKeysPage() {
           Create new key <span className="text-violet-600 dark:text-violet-400">{isOrgElevated || isPlatformAdmin ? '— pick a workspace in your org' : '— current workspace only'}</span>
         </p>
         <form onSubmit={handleCreateKey} className="flex flex-wrap gap-2">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Key name (optional)</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="api-key-new-name" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Key name (optional)</label>
             <input id="api-key-new-name" autoComplete="off" {...keyForm.field('name')} type="text" placeholder="e.g. ci-pipeline" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
             <FieldError form={keyForm} name="name" />
-          </label>
+          </div>
           <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
             <option value="user">User</option>
             <option value="service_account">Service account</option>
             <option value="agent">Agent</option>
             <option value="org">Org</option>
           </select>
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="api-key-new-owner" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</label>
             <input id="api-key-new-owner" autoComplete="off" {...keyForm.field('owner_reference')} type="text" placeholder="user id, service or agent name" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
             <FieldError form={keyForm} name="owner_reference" />
-          </label>
+          </div>
           <select value={newExpiryDays} onChange={(e) => setNewExpiryDays(e.target.value)} aria-label="Key expiry" className={inputCls}>
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value || 'never'} value={o.value}>{o.label}</option>

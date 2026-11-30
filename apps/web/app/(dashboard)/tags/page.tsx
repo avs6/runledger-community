@@ -349,21 +349,21 @@ export default function TagsPage() {
 
           {showTagForm && canWrite && (
             <form onSubmit={handleSaveTag} noValidate className="mb-4 grid gap-2 rounded-lg border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-800 dark:bg-amber-950/20 md:grid-cols-2">
-              <label className="text-xs">
-                <span className="mb-1 block text-[10px] font-medium text-slate-500">Category</span>
+              <div className="text-xs">
+                <label htmlFor="tag-category" className="mb-1 block text-[10px] font-medium text-slate-500">Category</label>
                 <input id="tag-category" autoComplete="off" {...tagErrors.field('category')} value={tagCategory} onChange={(e) => setTagCategory(e.target.value)} className={inputCls} placeholder="workflow" required />
                 <FieldError form={tagErrors} name="category" />
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-[10px] font-medium text-slate-500">Key</span>
+              </div>
+              <div className="text-xs">
+                <label htmlFor="tag-key" className="mb-1 block text-[10px] font-medium text-slate-500">Key</label>
                 <input id="tag-key" autoComplete="off" {...tagErrors.field('key')} value={tagKey} onChange={(e) => setTagKey(e.target.value)} className={inputCls} placeholder="environment" required />
                 <FieldError form={tagErrors} name="key" />
-              </label>
-              <label className="text-xs">
-                <span className="mb-1 block text-[10px] font-medium text-slate-500">Value</span>
+              </div>
+              <div className="text-xs">
+                <label htmlFor="tag-value" className="mb-1 block text-[10px] font-medium text-slate-500">Value</label>
                 <input id="tag-value" autoComplete="off" {...tagErrors.field('value')} value={tagValue} onChange={(e) => setTagValue(e.target.value)} className={inputCls} placeholder="production" required />
                 <FieldError form={tagErrors} name="value" />
-              </label>
+              </div>
               <label className="text-xs">
                 <span className="mb-1 block text-[10px] font-medium text-slate-500">Parent Tag</span>
                 <select value={parentTagId} onChange={(e) => setParentTagId(e.target.value)} className={inputCls}>
@@ -465,42 +465,42 @@ export default function TagsPage() {
           {showRuleForm && canWrite && (
             <form onSubmit={handleSaveRule} noValidate className="mb-4 rounded-lg border border-amber-200 bg-amber-50/40 p-3 dark:border-amber-800 dark:bg-amber-950/20">
               <div className="grid gap-2 md:grid-cols-2">
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Rule Name</span>
+                <div className="text-xs">
+                  <label htmlFor="rule-name" className="mb-1 block text-[10px] font-medium text-slate-500">Rule Name</label>
                   <input id="rule-name" autoComplete="off" {...ruleErrors.field('name')} value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="billing-classifier" required />
                   <FieldError form={ruleErrors} name="name" />
-                </label>
+                </div>
                 <label className="text-xs">
                   <span className="mb-1 block text-[10px] font-medium text-slate-500">Match Type</span>
                   <select value={matchType} onChange={(e) => setMatchType(e.target.value as (typeof MATCH_TYPES)[number])} className={inputCls}>
                     {MATCH_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
                 </label>
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Match Field</span>
+                <div className="text-xs">
+                  <label htmlFor="rule-match-field" className="mb-1 block text-[10px] font-medium text-slate-500">Match Field</label>
                   <input id="rule-match-field" autoComplete="off" {...ruleErrors.field('match_field')} value={matchField} onChange={(e) => setMatchField(e.target.value)} className={inputCls} placeholder="prompt" required />
                   <FieldError form={ruleErrors} name="match_field" />
-                </label>
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Match Pattern</span>
+                </div>
+                <div className="text-xs">
+                  <label htmlFor="rule-match-pattern" className="mb-1 block text-[10px] font-medium text-slate-500">Match Pattern</label>
                   <input id="rule-match-pattern" autoComplete="off" {...ruleErrors.field('match_pattern')} value={matchPattern} onChange={(e) => setMatchPattern(e.target.value)} className={inputCls} placeholder="billing" required />
                   <FieldError form={ruleErrors} name="match_pattern" />
-                </label>
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Tag Key</span>
+                </div>
+                <div className="text-xs">
+                  <label htmlFor="rule-tag-key" className="mb-1 block text-[10px] font-medium text-slate-500">Tag Key</label>
                   <input id="rule-tag-key" autoComplete="off" {...ruleErrors.field('tag_key')} value={ruleTagKey} onChange={(e) => setRuleTagKey(e.target.value)} className={inputCls} placeholder="domain" required />
                   <FieldError form={ruleErrors} name="tag_key" />
-                </label>
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Tag Value</span>
+                </div>
+                <div className="text-xs">
+                  <label htmlFor="rule-tag-value" className="mb-1 block text-[10px] font-medium text-slate-500">Tag Value</label>
                   <input id="rule-tag-value" autoComplete="off" {...ruleErrors.field('tag_value')} value={ruleTagValue} onChange={(e) => setRuleTagValue(e.target.value)} className={inputCls} placeholder="billing" required />
                   <FieldError form={ruleErrors} name="tag_value" />
-                </label>
-                <label className="text-xs">
-                  <span className="mb-1 block text-[10px] font-medium text-slate-500">Priority</span>
+                </div>
+                <div className="text-xs">
+                  <label htmlFor="rule-priority" className="mb-1 block text-[10px] font-medium text-slate-500">Priority</label>
                   <input id="rule-priority" {...ruleErrors.field('priority')} value={rulePriority} onChange={(e) => setRulePriority(e.target.value)} className={inputCls} placeholder="100" />
                   <FieldError form={ruleErrors} name="priority" />
-                </label>
+                </div>
                 <label className="text-xs md:col-span-2">
                   <span className="mb-1 block text-[10px] font-medium text-slate-500">Description</span>
                   <textarea value={ruleDescription} onChange={(e) => setRuleDescription(e.target.value)} className={`${inputCls} min-h-[50px] resize-none`} placeholder="Optional" />

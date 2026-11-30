@@ -384,8 +384,8 @@ export default function CreateBudgetModal({
               <label className={labelCls}>
                 {action === 'fallback' ? 'Fallback to model' : 'Downgrade to model'}
               </label>
-              <label className="grid min-w-0 gap-1">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model</span>
+              <div className="grid min-w-0 gap-1">
+                <label htmlFor="budget-downgrade-model" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model</label>
                 <input id="budget-downgrade-model" autoComplete="off" {...budgetErrors.field('downgrade_to_model')}
                   type="text"
                   value={downgradeModel}
@@ -395,7 +395,7 @@ export default function CreateBudgetModal({
                   className={fieldCls}
                 />
                 <FieldError form={budgetErrors} name="downgrade_to_model" />
-              </label>
+              </div>
             </div>
           )}
 

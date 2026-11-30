@@ -175,8 +175,8 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
           {showForm && selectedBudget && (
             <form onSubmit={handleCreate} noValidate className="mt-5 grid gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
               <div className="grid gap-4 md:grid-cols-2">
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Override limit (USD)</span>
+                <div className="block">
+                  <label htmlFor="ov-limit" className="text-xs font-medium text-slate-600 dark:text-slate-300">Override limit (USD)</label>
                   <input id="ov-limit" {...ovErrors.field('override_limit_usd')}
                     required
                     type="number"
@@ -187,9 +187,9 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                   <FieldError form={ovErrors} name="override_limit_usd" />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Reason</span>
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-reason" className="text-xs font-medium text-slate-600 dark:text-slate-300">Reason</label>
                   <input id="ov-reason" {...ovErrors.field('reason')}
                     value={form.reason}
                     onChange={(e) => setForm({ ...form, reason: e.target.value })}
@@ -197,9 +197,9 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                   <FieldError form={ovErrors} name="reason" />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Starts at</span>
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-starts" className="text-xs font-medium text-slate-600 dark:text-slate-300">Starts at</label>
                   <input id="ov-starts" {...ovErrors.field('starts_at')}
                     required
                     type="datetime-local"
@@ -208,9 +208,9 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                   <FieldError form={ovErrors} name="starts_at" />
-                </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Expires at</span>
+                </div>
+                <div className="block">
+                  <label htmlFor="ov-expires" className="text-xs font-medium text-slate-600 dark:text-slate-300">Expires at</label>
                   <input id="ov-expires" {...ovErrors.field('expires_at')}
                     required
                     type="datetime-local"
@@ -219,7 +219,7 @@ export default function BudgetOverridesPanel({ budgets, apiKey }: Props) {
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
                   <FieldError form={ovErrors} name="expires_at" />
-                </label>
+                </div>
               </div>
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
                 <input

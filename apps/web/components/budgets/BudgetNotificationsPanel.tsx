@@ -137,8 +137,8 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
               <option value="slack">Slack</option>
             </select>
           </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Destination URL</span>
+          <div className="block">
+            <label htmlFor="notif-url" className="text-xs font-medium text-slate-600 dark:text-slate-300">Destination URL</label>
             <input id="notif-url" autoComplete="url" {...notifErrors.field('destination_url')}
               required
               value={form.destination_url}
@@ -147,16 +147,16 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <FieldError form={notifErrors} name="destination_url" />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Events</span>
+          </div>
+          <div className="block">
+            <label htmlFor="notif-events" className="text-xs font-medium text-slate-600 dark:text-slate-300">Events</label>
             <input id="notif-events" {...notifErrors.field('events')}
               value={form.events}
               onChange={(e) => setForm({ ...form, events: e.target.value })}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
             <FieldError form={notifErrors} name="events" />
-          </label>
+          </div>
           <div className="md:col-span-3">
             <button
               type="submit"

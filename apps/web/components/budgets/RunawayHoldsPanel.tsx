@@ -151,8 +151,8 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
             <option value="run">Run</option>
           </select>
         </label>
-        <label className="flex-1 text-xs text-slate-600 dark:text-slate-300">
-          {subjectType === 'session' ? 'Session id (runledger.session_id)' : 'Run id'}
+        <div className="flex-1 text-xs text-slate-600 dark:text-slate-300">
+          <label htmlFor="hold-subject-id">{subjectType === 'session' ? 'Session id (runledger.session_id)' : 'Run id'}</label>
           <input id="hold-subject-id" autoComplete="off" {...holdErrors.field('subject_id')}
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
@@ -160,9 +160,9 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
             className={`mt-1 block w-full ${fieldCls}`}
           />
           <FieldError form={holdErrors} name="subject_id" />
-        </label>
-        <label className="text-xs text-slate-600 dark:text-slate-300">
-          Minutes
+        </div>
+        <div className="text-xs text-slate-600 dark:text-slate-300">
+          <label htmlFor="hold-minutes">Minutes</label>
           <input id="hold-minutes" {...holdErrors.field('minutes')}
             type="number"
             min={1}
@@ -172,7 +172,7 @@ export default function RunawayHoldsPanel({ apiKey }: { apiKey: string }) {
             className={`mt-1 block w-24 ${fieldCls}`}
           />
           <FieldError form={holdErrors} name="minutes" />
-        </label>
+        </div>
         <button
           type="submit"
           disabled={saving}

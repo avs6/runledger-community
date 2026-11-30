@@ -277,11 +277,11 @@ export default function ExperimentsView() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <label className="block text-sm">
-              Name
+            <div className="block text-sm">
+              <label htmlFor="exp-name">Name</label>
               <input id="exp-name" autoComplete="off" {...fe.field('name')} className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
               <FieldError form={fe} name="name" />
-            </label>
+            </div>
             <label className="block text-sm">
               Description
               <input className={inputCls} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
@@ -293,8 +293,8 @@ export default function ExperimentsView() {
                 <option value="replay">Replay: captured conversations of runs</option>
               </select>
             </label>
-            <label className="block text-sm">
-              Dataset
+            <div className="block text-sm">
+              <label htmlFor="exp-dataset">Dataset</label>
               <select id="exp-dataset" {...fe.field('dataset_id')} className={inputCls} value={form.datasetId} onChange={(e) => setForm({ ...form, datasetId: e.target.value })}>
                 <option value="">Select…</option>
                 {datasets
@@ -306,7 +306,7 @@ export default function ExperimentsView() {
                   ))}
               </select>
               <FieldError form={fe} name="dataset_id" />
-            </label>
+            </div>
             {form.mode === 'eval' ? (
               <div className="grid grid-cols-2 gap-2">
                 <label className="block text-sm">

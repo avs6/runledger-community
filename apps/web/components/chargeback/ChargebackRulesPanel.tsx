@@ -332,22 +332,22 @@ export default function ChargebackRulesPanel({
                 {RULE_DIMENSIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
               </select>
             </label>
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Value</span>
+            <div className="block text-xs">
+              <label htmlFor="cb-rule-value" className="mb-1 block font-semibold text-slate-500">Value</label>
               <input id="cb-rule-value" autoComplete="off" {...ruleErrors.field('dimension_value')} className={inputCls} list="chargeback-values" value={form.dimension_value} placeholder="Type or pick a value with cost this month" onChange={(e) => setForm((f) => ({ ...f, dimension_value: e.target.value }))} />
               <FieldError form={ruleErrors} name="dimension_value" />
               <datalist id="chargeback-values">
                 {valueOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
               </datalist>
-            </label>
-            <label className="block text-xs">
-              <span className="mb-1 block font-semibold text-slate-500">Cost center</span>
+            </div>
+            <div className="block text-xs">
+              <label htmlFor="cb-rule-center" className="mb-1 block font-semibold text-slate-500">Cost center</label>
               <select id="cb-rule-center" {...ruleErrors.field('cost_center_id')} className={inputCls} value={form.cost_center_id} onChange={(e) => setForm((f) => ({ ...f, cost_center_id: e.target.value }))}>
                 <option value="">Select…</option>
                 {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
               </select>
               <FieldError form={ruleErrors} name="cost_center_id" />
-            </label>
+            </div>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-slate-500">Allocation</span>
               <select className={inputCls} value={form.allocation_type} onChange={(e) => setForm((f) => ({ ...f, allocation_type: e.target.value as RuleForm['allocation_type'] }))}>

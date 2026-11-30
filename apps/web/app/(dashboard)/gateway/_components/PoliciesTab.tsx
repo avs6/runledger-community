@@ -72,11 +72,11 @@ export function PoliciesTab() {
     {showPolicyForm && canManage && (
       <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4">
         <form onSubmit={handleCreatePolicy} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Alias (e.g. local)</span>
+          <div className="grid min-w-0 gap-1">
+            <label htmlFor="policy-new-alias" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Alias (e.g. local)</label>
             <input id="policy-new-alias" autoComplete="off" {...policyForm.field('alias')} type="text" placeholder="Alias (e.g. local)" value={policyAlias} onChange={(e) => setPolicyAlias(e.target.value)} className={inputCls} required />
             <FieldError form={policyForm} name="alias" />
-          </label>
+          </div>
           <select aria-label="Policy type" value={policyType} onChange={(e) => setPolicyType(e.target.value as RoutingPolicyType)} className={inputCls}>
             <option value="manual">manual — priority order</option>
             <option value="cost_optimized">cost_optimized — cheapest above quality floor</option>
@@ -90,8 +90,8 @@ export function PoliciesTab() {
             <option value="outcome_optimized">outcome_optimized — lowest cost-per-success</option>
           </select>
           <div>
-            <label className="grid min-w-0 gap-1">
-              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config</span>
+            <div className="grid min-w-0 gap-1">
+              <label htmlFor="policy-new-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config</label>
               <input id="policy-new-config" {...policyForm.field('config')}
                 type="text"
                 placeholder='Config JSON e.g. {"quality_floor": 0.6}'
@@ -100,7 +100,7 @@ export function PoliciesTab() {
                 className={`${inputCls} font-mono text-xs`}
               />
               <FieldError form={policyForm} name="config" />
-            </label>
+            </div>
           </div>
           <button type="submit" disabled={creatingPolicy || !policyAlias} className="sm:col-span-3 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors">
             {creatingPolicy ? 'Creating…' : 'Add Policy'}
