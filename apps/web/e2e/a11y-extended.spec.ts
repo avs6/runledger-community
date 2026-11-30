@@ -152,6 +152,14 @@ test.describe('accessibility-tree snapshots', () => {
   test('a DataTable page (Agents)', async ({ page }) => {
     await signIn(page)
     await page.goto('/agents', { waitUntil: 'networkidle' })
+    // Without the traffic fixture the list may be empty (an empty state, no table): register
+    // one agent through the UI so the table is there.
+    if (!(await page.getByRole('table', { name: 'Agents' }).count())) {
+      await page.getByRole('button', { name: 'Register agent' }).first().click()
+      await page.getByRole('textbox', { name: 'Name' }).fill('a11y-snapshot-agent')
+      await page.getByRole('button', { name: 'Register', exact: true }).click()
+      await expect(page.getByRole('table', { name: 'Agents' })).toBeVisible()
+    }
     await expect(page.getByRole('main')).toMatchAriaSnapshot(`
       - main:
         - heading "Agents" [level=1]
