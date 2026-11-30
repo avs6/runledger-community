@@ -42,3 +42,11 @@ Accessibility (review W2-B): `npm run lint` runs `plugin:jsx-a11y/recommended` a
 `aria-label` and `aria-hidden` on the icon; every field a `<label htmlFor>` or `aria-label`. Below `sm`,
 `DataTable` renders stacked cards and the sidebar is a drawer; wide custom tables go in a
 `role="region" tabIndex={0} overflow-x-auto` wrapper. Checklist: `docs/accessibility/wcag-checklist.md`.
+
+Charts, graphs and live views (review W2-B2): wrap every chart in `ChartFrame` (`chart-frame.tsx`) with a
+summary from `lib/chart-summary.ts` and the table columns, so it gets a figure name, a text alternative and a
+"View as table" toggle; use `useCompactChart()` / `shortLabel()` to thin ticks and shorten labels on phones.
+React Flow canvases render `<FlowKeyboardControls>` inside `<ReactFlow>` and spread `flowCanvasProps()` on it
+(`flow-keyboard.tsx`: arrows pan, +/- zoom, Enter opens a node); any graph also renders a `GraphList` list
+view (`graph-list.tsx`). Anything that refreshes every 30 s or faster gets a `LiveToggle` and, for feeds,
+`LiveAnnouncer` + `useNewItemsMessage` (`live.tsx`). `e2e/charts.spec.ts` covers these.

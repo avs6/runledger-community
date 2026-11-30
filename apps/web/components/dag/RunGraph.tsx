@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from 'react'
 import {
   ReactFlow,
   Background,
-  Controls,
   MiniMap,
   useNodesState,
   useEdgesState,
@@ -17,6 +16,18 @@ import type { GraphNode, GraphEdge } from '@/types/api'
 import { SpanNode } from './SpanNode'
 import SpanDetailPanel from './SpanDetailPanel'
 import { PALETTE } from '@/lib/tokens'
+import { FlowKeyboardControls, flowCanvasProps, useFlowHelpId } from '@/components/ui/flow-keyboard'
+import { GraphList } from '@/components/ui/graph-list'
+import { formatCost, formatTokens } from '@/lib/utils'
+
+function nodeSummary(n: GraphNode): string {
+  const d = n.data
+  const parts = [d.span_type ?? 'span']
+  if (d.status === 'error' || d.status === 'failed') parts.push('error')
+  if (d.cost_usd != null) parts.push(formatCost(d.cost_usd))
+  if (d.input_tokens != null && d.output_tokens != null) parts.push(`${formatTokens((d.input_tokens ?? 0) + (d.output_tokens ?? 0))} tokens`)
+  return parts.join(', ')
+}
 
 const nodeTypes = { span: SpanNode }
 
@@ -55,6 +66,7 @@ export default function RunGraph({
   graphEdges: GraphEdge[]
 }) {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null)
+  const helpId = useFlowHelpId()
 
   const { nodes: layoutNodes, edges: layoutEdges } = useMemo(() => {
     const rawNodes: Node[] = graphNodes.map((n) => ({
@@ -62,6 +74,7 @@ export default function RunGraph({
       type: 'span',
       data: { ...n.data, label: n.label },
       position: { x: 0, y: 0 },
+      ariaLabel: `${n.label}: ${nodeSummary(n)}`,
     }))
     const rawEdges: Edge[] = graphEdges.map((e) => ({
       id: e.id,
@@ -88,8 +101,11 @@ export default function RunGraph({
     [nodeById],
   )
 
+  const openNode = useCallback((id: string) => setSelectedNode(nodeById[id] ?? null), [nodeById])
+
   return (
-    <div className="relative h-full w-full [--graph-bg-dot:theme(colors.gray.200)] dark:[--graph-bg-dot:theme(colors.slate.700)] [--graph-minimap-node:theme(colors.gray.200)] dark:[--graph-minimap-node:theme(colors.slate.600)] [--graph-minimap-mask:rgba(255,255,255,0.6)] dark:[--graph-minimap-mask:rgba(0,0,0,0.5)] [--graph-edge:theme(colors.gray.300)] dark:[--graph-edge:theme(colors.slate.600)]">
+    <div className="space-y-2">
+    <div className="relative h-[480px] w-full overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700 [--graph-bg-dot:theme(colors.gray.200)] dark:[--graph-bg-dot:theme(colors.slate.700)] [--graph-minimap-node:theme(colors.gray.200)] dark:[--graph-minimap-node:theme(colors.slate.600)] [--graph-minimap-mask:rgba(255,255,255,0.6)] dark:[--graph-minimap-mask:rgba(0,0,0,0.5)] [--graph-edge:theme(colors.gray.300)] dark:[--graph-edge:theme(colors.slate.600)]">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -97,6 +113,9 @@ export default function RunGraph({
         onEdgesChange={onEdgesChange}
         onNodeClick={onNodeClick}
         nodeTypes={nodeTypes}
+        nodesDraggable={false}
+        nodesConnectable={false}
+        {...flowCanvasProps('Run graph: spans and their parent-child links', helpId)}
         fitView
         fitViewOptions={{ padding: 0.2 }}
         minZoom={0.2}
@@ -104,13 +123,21 @@ export default function RunGraph({
         className="bg-gray-50 dark:bg-slate-900"
       >
         <Background color={`var(--graph-bg-dot, ${PALETTE.gray200})`} gap={20} />
-        <Controls className="dark:[&>button]:bg-slate-800 dark:[&>button]:border-slate-600 dark:[&>button]:text-slate-300 dark:[&>button:hover]:bg-slate-700" />
-        <MiniMap nodeColor={`var(--graph-minimap-node, ${PALETTE.gray200})`} maskColor="var(--graph-minimap-mask, rgba(255,255,255,0.6))" className="dark:bg-slate-800" />
+        <FlowKeyboardControls helpId={helpId} onActivateNode={openNode} />
+        <MiniMap nodeColor={`var(--graph-minimap-node, ${PALETTE.gray200})`} maskColor="var(--graph-minimap-mask, rgba(255,255,255,0.6))" className="!hidden dark:bg-slate-800 sm:!block" />
       </ReactFlow>
       <SpanDetailPanel
         node={selectedNode}
         onClose={() => setSelectedNode(null)}
       />
+    </div>
+    <GraphList
+      label="Run graph"
+      openLabel="Details"
+      nodes={graphNodes.map((n) => ({ id: n.id, label: n.label, group: n.data.span_type ?? 'span', detail: nodeSummary(n), onOpen: () => openNode(n.id) }))}
+      edges={graphEdges.map((e) => ({ id: e.id, source: e.source, target: e.target }))}
+      groupHeader="Span type"
+    />
     </div>
   )
 }

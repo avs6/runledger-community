@@ -10,6 +10,8 @@ import {
 import ChartTooltip from './ChartTooltip'
 import ChartExportButton from './ChartExportButton'
 import { PALETTE, seriesColor } from '@/lib/tokens'
+import { ChartFrame, shortLabel, useCompactChart } from '@/components/ui/chart-frame'
+import { describeParts, fmtUsd } from '@/lib/chart-summary'
 
 interface Props {
   items: FeatureSpend[]
@@ -20,6 +22,7 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const chartWrapRef = useRef<HTMLDivElement>(null)
+  const compact = useCompactChart()
   useEffect(() => { setMounted(true) }, [])
   const isDark = mounted && resolvedTheme === 'dark'
 
@@ -41,17 +44,26 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
   const tickColor = isDark ? PALETTE.gray500 : PALETTE.gray400
   const gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'
 
+  type Row = (typeof data)[number]
   return (
+    <ChartFrame
+      label="Spend by feature"
+      summary={describeParts('Spend by feature tag (top 8)', data.map((d) => ({ name: d.name, value: d.cost })))}
+      columns={[
+        { key: 'name', header: 'Feature tag', value: (r: Row) => r.name },
+        { key: 'cost', header: 'Spend', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+        { key: 'runs', header: 'Runs', numeric: true, value: (r: Row) => r.runs.toLocaleString() },
+      ]}
+      rows={data}
+      actions={showExport ? (
+        <ChartExportButton
+          chartRef={chartWrapRef}
+          filename="spend-by-feature"
+          data={items.map(f => ({ feature: f.feature_tag, cost_usd: f.cost_usd, runs: f.run_count }))}
+        />
+      ) : undefined}
+    >
     <div ref={chartWrapRef} className="relative">
-      {showExport && (
-        <div className="absolute right-0 top-0 z-10">
-          <ChartExportButton
-            chartRef={chartWrapRef}
-            filename="spend-by-feature"
-            data={items.map(f => ({ feature: f.feature_tag, cost_usd: f.cost_usd, runs: f.run_count }))}
-          />
-        </div>
-      )}
       <ResponsiveContainer width="100%" height={220}>
         <BarChart
           layout="vertical"
@@ -65,6 +77,7 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => v >= 0.01 ? `$${v.toFixed(2)}` : `$${v.toFixed(4)}`}
+            minTickGap={compact ? 24 : 8}
           />
           <YAxis
             type="category"
@@ -72,7 +85,8 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
             tick={{ fontSize: 11, fill: tickColor }}
             tickLine={false}
             axisLine={false}
-            width={96}
+            width={compact ? 80 : 96}
+            tickFormatter={(v: string) => shortLabel(v, compact ? 10 : 14)}
           />
           <Tooltip
             content={
@@ -98,5 +112,6 @@ export default function FeatureBarsChart({ items, showExport = true }: Props) {
         </BarChart>
       </ResponsiveContainer>
     </div>
+    </ChartFrame>
   )
 }

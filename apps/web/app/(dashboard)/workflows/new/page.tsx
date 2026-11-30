@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { createWorkflow, getWorkflowOverview } from '@/lib/api'
 import { routes } from '@/lib/routes'
 import type { WorkflowDefinitionResponse, WorkflowInput } from '@/types/api'
+import { LiveToggle } from '@/components/ui/live'
 import {
   ConnectSnippets,
   WorkflowFields,
@@ -32,6 +33,8 @@ export default function NewWorkflowWizard() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [firstRuns, setFirstRuns] = useState<{ runs: number; cost: string | number } | null>(null)
+  // The first-run check can be paused (WCAG 2.2.2).
+  const [waitPaused, setWaitPaused] = useState(false)
 
   useEffect(() => {
     if (step !== 2 || !workflow || !apiKey) return
@@ -45,12 +48,13 @@ export default function NewWorkflowWizard() {
       }
     }
     void poll()
+    if (waitPaused) return () => { stop = true }
     const t = setInterval(() => void poll(), 5000)
     return () => {
       stop = true
       clearInterval(t)
     }
-  }, [step, workflow, apiKey])
+  }, [step, workflow, apiKey, waitPaused])
 
   const create = async () => {
     if (!apiKey || !isValidWorkflowInput(value)) return
@@ -135,9 +139,10 @@ export default function NewWorkflowWizard() {
               </>
             ) : (
               <>
-                <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-500" aria-hidden="true" />
+                <Loader2 className={`mx-auto h-8 w-8 text-indigo-500 ${waitPaused ? '' : 'animate-spin'}`} aria-hidden="true" />
                 <p className="text-sm text-slate-700 dark:text-slate-200">Waiting for the first run tagged <code>{workflow.feature_tag || workflow.name}</code>…</p>
-                <p className="text-xs text-slate-500">Runs show up a few seconds after the pipeline processes them. This checks every 5 seconds.</p>
+                <p className="text-xs text-slate-500">Runs show up a few seconds after the pipeline processes them. {waitPaused ? 'Checking is paused.' : 'This checks every 5 seconds.'}</p>
+                <LiveToggle paused={waitPaused} onToggle={() => setWaitPaused((p) => !p)} what="checking for runs" />
                 <button type="button" onClick={() => setStep(1)} className="text-xs text-indigo-600 hover:underline">Back to the snippets</button>
               </>
             )}

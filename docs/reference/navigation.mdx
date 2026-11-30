@@ -80,6 +80,14 @@ migration. Use workflows (`feature_tag`), workspaces and gateway routes instead.
 - **Below 640 px** lists built on `DataTable` show each row as a card (column: value); other wide
   tables scroll sideways inside their own box, never the page.
 - The page title follows the breadcrumb trail, for example "Routes · Model Gateway · Gateway · RunLedger".
+- **Charts** have a short text summary for screen readers and a "View as table" button that shows the
+  same numbers as a table. Line, area and bar charts can be focused; ←/→ step the tooltip through the points.
+- **Graphs.** On a run's graph, focus the canvas: arrow keys pan (Shift for bigger steps), + and − zoom,
+  0 fits; Tab moves between spans and Enter opens one. The Request Flow diagram pans with the arrow keys
+  and zooms with + / − / 0; each node and flow line is a link to the matching requests. Both have a
+  "List view" with every node and connection.
+- **Live views** (Live Pipeline, the Pipeline Designer feed, System status, a running experiment) have a
+  Pause button that stops the updates; new items are announced without moving focus.
 
 What is checked automatically, and the known gaps, are in
 [Accessibility › WCAG 2.1 AA checklist](/accessibility/wcag-checklist).

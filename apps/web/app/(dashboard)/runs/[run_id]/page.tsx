@@ -306,13 +306,11 @@ export default async function RunDetailPage({
       )}
 
       {/* DAG graph — hero */}
-      <div className="min-h-0 h-[480px] rounded-xl border border-gray-200 overflow-hidden dark:border-gray-700">
-        {graph ? (
-          <RunGraph graphNodes={graph.nodes} graphEdges={graph.edges} />
-        ) : (
-          <div className="p-3"><SectionError message={`Run graph failed to load: ${graphResult.error}`} /></div>
-        )}
-      </div>
+      {graph ? (
+        <RunGraph graphNodes={graph.nodes} graphEdges={graph.edges} />
+      ) : (
+        <div className="rounded-xl border border-gray-200 p-3 dark:border-gray-700"><SectionError message={`Run graph failed to load: ${graphResult.error}`} /></div>
+      )}
 
       {accessGroup && (
         <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-100">

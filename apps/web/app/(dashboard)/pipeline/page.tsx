@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { listGatewayRoutes, updateGatewayRoute, listGatewayRequests, getGatewayStats, getResponseCacheConfigs, updateResponseCacheConfig, listRoutingPolicies, updateRoutingPolicy } from '@/lib/api'
 import { num } from '@/lib/utils'
+import { LiveAnnouncer, LiveToggle, useNewItemsMessage } from '@/components/ui/live'
 import type { GatewayRoute, GatewayRequestLog, GatewayStats, ResponseCacheConfigResponse, RoutingPolicy } from '@/types/api'
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -71,11 +72,13 @@ function PipelineGraph({
   setActiveStage,
   requestCount,
   onStageSelect,
+  paused = false,
 }: {
   activeStage: string | null
   setActiveStage: (s: string | null) => void
   requestCount: number
   onStageSelect: (s: string) => void
+  paused?: boolean
 }) {
   return (
     <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-6">
@@ -85,9 +88,9 @@ function PipelineGraph({
           Request Pipeline
         </h2>
         <div className="flex items-center gap-2 text-xs text-slate-400">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          <span className="relative flex h-2 w-2" aria-hidden>
+            {!paused && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />}
+            <span className={`relative inline-flex rounded-full h-2 w-2 ${paused ? 'bg-amber-500' : 'bg-emerald-500'}`} />
           </span>
           {requestCount} requests
         </div>
@@ -106,6 +109,8 @@ function PipelineGraph({
                 </div>
               )}
               <button
+                type="button"
+                aria-pressed={selected}
                 onClick={() => {
                   setActiveStage(selected ? null : stage.id)
                   onStageSelect(stage.id)
@@ -323,6 +328,7 @@ function RequestFeed({
           <div key={req.id}>
             <button
               onClick={() => setExpandedId(expanded ? null : req.id)}
+              aria-expanded={expanded}
               className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-800/40 transition"
             >
               <StatusBadge status={req.status} />
@@ -645,6 +651,8 @@ export default function PipelineDesignerPage() {
   const [activeTab, setActiveTab] = useState<Tab>('routes')
   const [expandedRequest, setExpandedRequest] = useState<string | null>(null)
   const [injectOpen, setInjectOpen] = useState(false)
+  // Live feed auto-refresh can be paused (WCAG 2.2.2); new requests are announced politely.
+  const [paused, setPaused] = useState(false)
 
   const [routes, setRoutes] = useState<GatewayRoute[]>([])
   const [cacheConfigs, setCacheConfigs] = useState<ResponseCacheConfigResponse[]>([])
@@ -675,10 +683,12 @@ export default function PipelineDesignerPage() {
   }, [apiKey])
 
   useEffect(() => {
+    if (paused) return
     fetchAll()
     pollRef.current = setInterval(fetchAll, 5000)
     return () => { if (pollRef.current) clearInterval(pollRef.current) }
-  }, [fetchAll])
+  }, [fetchAll, paused])
+  const newRequestsMessage = useNewItemsMessage(requests.map((r) => r.id), ['request', 'requests'], paused)
 
   async function toggleRoute(id: string, active: boolean) {
     setToggling((s) => new Set(s).add(id))
@@ -800,7 +810,7 @@ export default function PipelineDesignerPage() {
       </div>
 
       {/* Pipeline Flow */}
-      <PipelineGraph activeStage={activeStage} setActiveStage={setActiveStage} requestCount={requests.length} onStageSelect={selectStage} />
+      <PipelineGraph activeStage={activeStage} setActiveStage={setActiveStage} requestCount={requests.length} onStageSelect={selectStage} paused={paused} />
 
       {/* Main Content */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
@@ -851,13 +861,17 @@ export default function PipelineDesignerPage() {
           <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-700/50 px-4 py-3">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                <span className="relative flex h-2 w-2" aria-hidden>
+                  {!paused && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />}
+                  <span className={`relative inline-flex rounded-full h-2 w-2 ${paused ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                 </span>
                 Live Request Feed
               </h3>
-              <span className="text-xs text-slate-500">{requests.length} requests · 5s poll</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500">{requests.length} requests · {paused ? 'paused' : '5s poll'}</span>
+                <LiveToggle paused={paused} onToggle={() => setPaused((p) => !p)} what="live request feed" />
+                <LiveAnnouncer message={newRequestsMessage} />
+              </div>
             </div>
             <div className="max-h-[600px] overflow-y-auto">
               <RequestFeed

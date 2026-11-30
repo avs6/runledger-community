@@ -10,6 +10,8 @@ import {
 import ChartTooltip from './ChartTooltip'
 import ChartExportButton from './ChartExportButton'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame, useCompactChart } from '@/components/ui/chart-frame'
+import { describeSeries, fmtUsd } from '@/lib/chart-summary'
 
 interface Props {
   data: SpendOverTime
@@ -27,6 +29,7 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const chartWrapRef = useRef<HTMLDivElement>(null)
+  const compact = useCompactChart()
   useEffect(() => { setMounted(true) }, [])
 
   const isDark = mounted && resolvedTheme === 'dark'
@@ -48,17 +51,19 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
     )
   }
 
+  type Row = (typeof chartData)[number]
   return (
+    <ChartFrame
+      label="Spend over time"
+      summary={describeSeries('Spend', chartData.map((d) => ({ x: d.period, y: d.cost })))}
+      columns={[
+        { key: 'period', header: 'Period', value: (r: Row) => r.period },
+        { key: 'cost', header: 'Spend', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+      ]}
+      rows={chartData}
+      actions={showExport ? <ChartExportButton chartRef={chartWrapRef} filename="spend-over-time" data={chartData} /> : undefined}
+    >
     <div ref={chartWrapRef} className="relative">
-      {showExport && (
-        <div className="absolute right-2 top-0 z-10">
-          <ChartExportButton
-            chartRef={chartWrapRef}
-            filename="spend-over-time"
-            data={chartData}
-          />
-        </div>
-      )}
       <ResponsiveContainer width="100%" height={280}>
         <AreaChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
           <defs>
@@ -73,13 +78,15 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
             tick={{ fontSize: 11, fill: tickColor }}
             tickLine={false}
             axisLine={false}
+            minTickGap={compact ? 28 : 12}
+            interval="preserveStartEnd"
           />
           <YAxis
             tick={{ fontSize: 11, fill: tickColor }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v: number) => v >= 1 ? `$${v.toFixed(2)}` : `$${v.toFixed(4)}`}
-            width={64}
+            width={compact ? 52 : 64}
           />
           <Tooltip
             content={
@@ -123,5 +130,6 @@ export default function DashboardAreaChart({ data, showExport = true }: Props) {
         </AreaChart>
       </ResponsiveContainer>
     </div>
+    </ChartFrame>
   )
 }

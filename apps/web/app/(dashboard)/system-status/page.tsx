@@ -9,6 +9,7 @@ import { AsyncCard, SectionError } from '@/components/ui/async-card'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { LiveToggle } from '@/components/ui/live'
 import { apiErrorMessage, getSystemStatus } from '@/lib/api'
 import type { OpsQueueStatusItem, SystemBackupRun, SystemCheckState, SystemStatus, SystemVersionComponent, SystemWorker } from '@/types/api'
 
@@ -109,6 +110,7 @@ export default function SystemStatusPage() {
   const [data, setData] = useState<SystemStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [paused, setPaused] = useState(false)
 
   const load = useCallback(async () => {
     if (!apiKey) return
@@ -125,11 +127,12 @@ export default function SystemStatusPage() {
   useEffect(() => {
     if (!isPlatformAdmin) return
     void load()
+    if (paused) return
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void load()
     }, REFRESH_MS)
     return () => clearInterval(timer)
-  }, [load, isPlatformAdmin])
+  }, [load, isPlatformAdmin, paused])
 
   if (!isPlatformAdmin) {
     return (
@@ -147,8 +150,10 @@ export default function SystemStatusPage() {
       <PageHeader
         title="System status"
         icon={Activity}
-        description="Workers, queues, beat, migrations, backups and the build each component runs. Refreshes every 30 seconds."
+        description={`Workers, queues, beat, migrations, backups and the build each component runs. ${paused ? 'Auto-refresh is paused.' : 'Refreshes every 30 seconds.'}`}
         actions={
+          <div className="flex items-center gap-2">
+          <LiveToggle paused={paused} onToggle={() => setPaused((p) => !p)} what="auto-refresh" />
           <button
             type="button"
             onClick={() => void load()}
@@ -157,6 +162,7 @@ export default function SystemStatusPage() {
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
           </button>
+          </div>
         }
       />
 

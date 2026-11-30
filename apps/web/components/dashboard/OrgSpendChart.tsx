@@ -8,12 +8,15 @@ import {
   Tooltip, ResponsiveContainer, Cell,
 } from 'recharts'
 import { PALETTE, seriesColor } from '@/lib/tokens'
+import { ChartFrame, shortLabel, useCompactChart } from '@/components/ui/chart-frame'
+import { describeParts, fmtUsd } from '@/lib/chart-summary'
 
 interface Props { workspaces: OrgDashboardWorkspace[] }
 
 export default function OrgSpendChart({ workspaces }: Props) {
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
+  const compact = useCompactChart()
   useEffect(() => { setMounted(true) }, [])
   const isDark = mounted && resolvedTheme === 'dark'
 
@@ -33,7 +36,17 @@ export default function OrgSpendChart({ workspaces }: Props) {
   const tickColor = isDark ? PALETTE.gray500 : PALETTE.gray400
   const gridColor = isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'
 
+  type Row = (typeof data)[number]
   return (
+    <ChartFrame
+      label="Spend by workspace"
+      summary={describeParts('Spend by workspace (top 10)', data.map((d) => ({ name: d.name, value: d.cost })))}
+      columns={[
+        { key: 'name', header: 'Workspace', value: (r: Row) => r.name },
+        { key: 'cost', header: 'Spend', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
+      ]}
+      rows={data}
+    >
     <ResponsiveContainer width="100%" height={220}>
       <BarChart
         layout="vertical"
@@ -54,7 +67,8 @@ export default function OrgSpendChart({ workspaces }: Props) {
           tick={{ fontSize: 11, fill: tickColor }}
           tickLine={false}
           axisLine={false}
-          width={96}
+          width={compact ? 80 : 96}
+          tickFormatter={(v: string) => shortLabel(v, compact ? 10 : 14)}
         />
         <Tooltip
           formatter={(v: unknown) => [`$${((v as number) ?? 0).toFixed(6)}`, 'Spend']}
@@ -72,5 +86,6 @@ export default function OrgSpendChart({ workspaces }: Props) {
         </Bar>
       </BarChart>
     </ResponsiveContainer>
+    </ChartFrame>
   )
 }

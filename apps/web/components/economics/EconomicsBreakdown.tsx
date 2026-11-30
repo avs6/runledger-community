@@ -14,6 +14,8 @@ import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import type { RunEconomics } from '@/types/api'
 import { PALETTE } from '@/lib/tokens'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { ChartFrame } from '@/components/ui/chart-frame'
+import { describeParts, fmtUsd } from '@/lib/chart-summary'
 
 const SPAN_COLOURS: Record<string, string> = {
   llm: PALETTE.indigo500,       // indigo
@@ -73,6 +75,15 @@ export default function EconomicsBreakdown({ data }: Props) {
 
       {/* Span-type bar chart */}
       {chartData.length > 0 ? (
+        <ChartFrame
+          label="Cost by span type"
+          summary={describeParts('Cost by span type', chartData.map((d) => ({ name: d.span_type, value: d.cost })))}
+          columns={[
+            { key: 'span_type', header: 'Span type', value: (r: (typeof chartData)[number]) => r.span_type },
+            { key: 'cost', header: 'Cost', numeric: true, value: (r: (typeof chartData)[number]) => fmtUsd(r.cost) },
+          ]}
+          rows={chartData}
+        >
         <ResponsiveContainer width="100%" height={220}>
           <BarChart data={chartData} margin={{ top: 4, right: 8, bottom: 4, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={PALETTE.gray700} />
@@ -96,6 +107,7 @@ export default function EconomicsBreakdown({ data }: Props) {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </ChartFrame>
       ) : (
         <p className="text-sm text-gray-500 dark:text-gray-400">No span cost data for this run.</p>
       )}

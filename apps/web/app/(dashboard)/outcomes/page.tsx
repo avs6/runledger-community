@@ -36,6 +36,8 @@ import { Building2, ChevronDown, ChevronUp, Pencil, Plus, Save, Trash2, Wallet, 
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import { PALETTE } from '@/lib/tokens'
+import { ChartFrame } from '@/components/ui/chart-frame'
+import { describeSeries, fmtPct } from '@/lib/chart-summary'
 
 const WINDOWS = [7, 14, 30, 90]
 const LEDGER_PAGE_SIZE = 12
@@ -425,7 +427,7 @@ export default function OutcomesPage() {
                       {(parseFloat(item.success_rate) * 100).toFixed(0)}%
                     </span>
                   </div>
-                  <div className="mt-1.5 flex items-baseline gap-3">
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <div>
                       <span className="text-lg font-bold text-slate-950 dark:text-white">{item.count}</span>
                       <span className="ml-1 text-[10px] text-slate-400">outcomes</span>
@@ -456,15 +458,26 @@ export default function OutcomesPage() {
             {trendChartData.length > 0 && (
               <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">Success Rate Trend — {selectedTrendType}</p>
+                <ChartFrame
+                  label={`Success rate trend for ${selectedTrendType}`}
+                  summary={describeSeries(`Daily success rate for ${selectedTrendType}`, trendChartData.map((p) => ({ x: p.day, y: p.success_rate })), fmtPct, { total: false })}
+                  columns={[
+                    { key: 'day', header: 'Day', value: (r: (typeof trendChartData)[number]) => r.day },
+                    { key: 'success_rate', header: 'Success rate', numeric: true, value: (r: (typeof trendChartData)[number]) => fmtPct(r.success_rate) },
+                    { key: 'cost_per_success', header: 'Cost per success', numeric: true, value: (r: (typeof trendChartData)[number]) => (r.cost_per_success != null ? money(String(r.cost_per_success), 4) : '—') },
+                  ]}
+                  rows={trendChartData}
+                >
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={trendChartData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
-                    <XAxis dataKey="day" tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="day" tick={{ fontSize: 10 }} minTickGap={24} interval="preserveStartEnd" />
                     <YAxis tickFormatter={v => `${v.toFixed(0)}%`} domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => { const n = valueToNumber(value); return n !== null ? `${num(n).toFixed(1)}%` : '' }} />
                     <Line type="monotone" dataKey="success_rate" stroke={PALETTE.indigo500} strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
+                </ChartFrame>
               </div>
             )}
 

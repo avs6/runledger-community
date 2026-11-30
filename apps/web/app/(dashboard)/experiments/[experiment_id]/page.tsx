@@ -20,6 +20,7 @@ import { AsyncCard } from '@/components/ui/async-card'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { routes } from '@/lib/routes'
+import { LiveAnnouncer, LiveToggle } from '@/components/ui/live'
 
 const POLL_MS = 3000
 
@@ -96,11 +97,13 @@ export default function ExperimentDetailPage() {
     void load()
   }, [load])
 
+  // Polling while running can be paused (WCAG 2.2.2); status changes are announced politely.
+  const [paused, setPaused] = useState(false)
   useEffect(() => {
-    if (exp?.status !== 'running') return
+    if (exp?.status !== 'running' || paused) return
     const t = setInterval(() => void load(), POLL_MS)
     return () => clearInterval(t)
-  }, [exp?.status, load])
+  }, [exp?.status, load, paused])
 
   const run = async () => {
     if (!exp) return
@@ -156,7 +159,11 @@ export default function ExperimentDetailPage() {
             : undefined
         }
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <LiveAnnouncer message={exp ? `Experiment ${exp.status}` : ''} />
+            {exp?.status === 'running' && (
+              <LiveToggle paused={paused} onToggle={() => setPaused((p) => !p)} what="progress updates" />
+            )}
             <button
               type="button"
               onClick={() => setEditing(true)}

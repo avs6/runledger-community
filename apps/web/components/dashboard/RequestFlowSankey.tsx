@@ -3,6 +3,8 @@ import { ArrowRight, Lightbulb, Maximize2, Minimize2, RotateCcw, Search, Sparkle
 import type { GatewayRequestLog, OutcomeResponse, RunDetailResponse, RunFlowRecord, RunFlowResponse, RunListItem } from '@/types/api'
 import { formatCost, formatTokens } from '@/lib/utils'
 import RequestFlowDownloadButtons from './RequestFlowDownloadButtons'
+import RequestFlowViewport from './RequestFlowViewport'
+import { GraphList } from '@/components/ui/graph-list'
 import { PALETTE, seriesColor } from '@/lib/tokens'
 
 export type RequestFlowMode =
@@ -542,7 +544,7 @@ function truncate(label: string, max = 24) {
 }
 
 function requestExplorerHref(
-  link: FlowLink,
+  link: { runIds: Set<string> },
   enrichedRuns: EnrichedRun[],
   scope: RequestFlowScope,
   accessGroupId?: string
@@ -875,6 +877,7 @@ export default function RequestFlowSankey({
   }
 
   const { layerGroups, links: visibleLinks } = aggregateOtherNodes(nodes, links, config.layers, normalizedTopN, collapseSmall, metric)
+  const labelById = new Map(layerGroups.flat().map((n) => [n.id, n.label]))
   const maxLink = Math.max(...visibleLinks.map((link) => metricValue(link, metric)), 1)
   const positions = new Map<string, { x: number; y: number; color: string }>()
   const layerCount = Math.max(config.layers.length, 2)
@@ -1036,26 +1039,29 @@ export default function RequestFlowSankey({
             >
               {collapseSmall ? 'Other: On' : 'Other: Off'}
             </Link>
-            {focus ? (
+            {(
               <>
                 <span className="ml-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Zoom</span>
                 <Link
                   href={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: clamp(normalizedZoom - 0.25, 0.5, 4) })}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-300"
+                  aria-label="Zoom out (minus key)"
                 >
-                  <ZoomOut className="h-3.5 w-3.5" /> Out
+                  <ZoomOut className="h-3.5 w-3.5" aria-hidden /> Out
                 </Link>
                 <Link
                   href={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: 1 })}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-300"
+                  aria-label="Reset zoom (0 key)"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Fit
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Fit
                 </Link>
                 <Link
                   href={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: clamp(normalizedZoom + 0.25, 0.5, 4) })}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-300"
+                  aria-label="Zoom in (plus key)"
                 >
-                  <ZoomIn className="h-3.5 w-3.5" /> In
+                  <ZoomIn className="h-3.5 w-3.5" aria-hidden /> In
                 </Link>
                 {[2, 3, 4].map((item) => (
                   <Link
@@ -1072,13 +1078,21 @@ export default function RequestFlowSankey({
                 ))}
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">{Math.round(normalizedZoom * 100)}%</span>
               </>
-            ) : null}
+            )}
           </div>
         </div>
 
-        <div className="overflow-auto bg-gradient-to-br from-white via-slate-50 to-blue-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <RequestFlowViewport
+          label={`${config.label} request flow diagram`}
+          zoomInHref={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: clamp(normalizedZoom + 0.25, 0.5, 4) })}
+          zoomOutHref={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: clamp(normalizedZoom - 0.25, 0.5, 4) })}
+          resetHref={flowLinkHref(basePath, config.key, metric, scope, { ...viewOptions, zoom: 1 })}
+          className="bg-gradient-to-br from-white via-slate-50 to-blue-50/50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950"
+        >
           <svg
             id={svgId}
+            role="group"
+            aria-label={`${config.label}: ${layerGroups.flat().length} nodes and ${visibleLinks.length} flow lines by ${metric}`}
             width={diagramWidth}
             height={diagramHeight}
             viewBox={`0 0 ${diagramWidth} ${diagramHeight}`}
@@ -1102,8 +1116,15 @@ export default function RequestFlowSankey({
               const width = 2 + (metricValue(link, metric) / maxLink) * 24
               const color = target.color
               const d = `M ${source.x + densityConfig.nodeWidth} ${source.y} C ${source.x + densityConfig.nodeWidth + 90} ${source.y}, ${target.x - 90} ${target.y}, ${target.x} ${target.y}`
+              const sourceLabel = labelById.get(link.source) ?? link.source
+              const targetLabel = labelById.get(link.target) ?? link.target
               return (
-                <a key={`${link.source}-${link.target}-${index}`} href={requestExplorerHref(link, enrichedRuns, scope, accessGroupId)}>
+                <a
+                  key={`${link.source}-${link.target}-${index}`}
+                  href={requestExplorerHref(link, enrichedRuns, scope, accessGroupId)}
+                  aria-label={`${sourceLabel} to ${targetLabel}: ${metricLabel(link, metric)}. Open matching requests.`}
+                  className="outline-none [&:focus-visible>path]:stroke-blue-600 [&:focus-visible>path]:[stroke-opacity:0.9]"
+                >
                   <path
                     d={d}
                     fill="none"
@@ -1129,7 +1150,13 @@ export default function RequestFlowSankey({
               const pos = positions.get(node.id)
               if (!pos) return null
               return (
-                <g key={node.id} transform={`translate(${pos.x}, ${pos.y - densityConfig.nodeHeight / 2})`} filter="url(#flow-shadow)">
+                <a
+                  key={node.id}
+                  href={requestExplorerHref(node, enrichedRuns, scope, accessGroupId)}
+                  aria-label={`${config.layers[node.layer]?.label ?? 'Node'} ${node.label}: ${metricLabel(node, metric)}. Open matching requests.`}
+                  className="outline-none [&:focus-visible_rect:first-child]:stroke-blue-600 [&:focus-visible_rect:first-child]:[stroke-width:3]"
+                >
+                <g transform={`translate(${pos.x}, ${pos.y - densityConfig.nodeHeight / 2})`} filter="url(#flow-shadow)">
                   <rect width={densityConfig.nodeWidth} height={densityConfig.nodeHeight} rx="14" className="fill-white stroke-slate-200 dark:fill-slate-800 dark:stroke-slate-700" />
                   <rect x="0" width="5" height={densityConfig.nodeHeight} rx="2.5" fill={pos.color} />
                   <text x="16" y={densityConfig.nodeHeight * 0.4} className="fill-slate-950 text-[12px] font-semibold dark:fill-slate-50">
@@ -1140,9 +1167,31 @@ export default function RequestFlowSankey({
                   </text>
                   <title>{tooltip(node)}</title>
                 </g>
+                </a>
               )
             })}
           </svg>
+        </RequestFlowViewport>
+        <div className="border-t border-slate-200 p-3 dark:border-slate-800">
+          <GraphList
+            label={`${config.label} request flow`}
+            groupHeader="Stage"
+            openLabel="Requests"
+            nodes={layerGroups.flat().map((node) => ({
+              id: node.id,
+              label: node.label,
+              group: config.layers[node.layer]?.label,
+              detail: `${metricLabel(node, metric)} · ${node.value.toLocaleString()} requests · success ${successRate(node)}`,
+              href: requestExplorerHref(node, enrichedRuns, scope, accessGroupId),
+            }))}
+            edges={visibleLinks.map((link, index) => ({
+              id: `${link.source}-${link.target}-${index}`,
+              source: link.source,
+              target: link.target,
+              detail: `${metricLabel(link, metric)} · ${link.value.toLocaleString()} requests`,
+              href: requestExplorerHref(link, enrichedRuns, scope, accessGroupId),
+            }))}
+          />
         </div>
       </div>
 
