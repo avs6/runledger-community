@@ -293,6 +293,44 @@ def chat(
     )
 
 
+def price_example_model(input_per_1m: str = "100", output_per_1m: str = "100") -> dict[str, Any]:
+    """Give the example model a workspace price (removed on exit) so its calls cost money.
+
+    A local model has no list price; FinOps examples need spend to show anything.
+    """
+    s = management()
+    price = expect(
+        s.post(
+            "/providers/pricing",
+            json={
+                "provider": EXAMPLE_PROVIDER,
+                "model": EXAMPLE_MODEL,
+                "input_cost_per_1m": input_per_1m,
+                "output_cost_per_1m": output_per_1m,
+                "effective_from": datetime.now(UTC).isoformat(),
+            },
+        )
+    )
+    on_exit("delete example price", lambda: s.delete(f"/providers/pricing/{price['id']}"))
+    return price
+
+
+def send_traffic(alias: str, workflow: str, count: int = 3, **extra: Any) -> list[str]:
+    """Send ``count`` gateway calls attributed to ``workflow``; return the run ids."""
+    client = gateway()
+    s = management()
+    for i in range(count):
+        expect(chat(client, alias, f"Ticket {i}: summarise", cache=False, metadata={"feature_tag": workflow}, **extra), 200)
+    runs = wait_for(
+        lambda: (items := s.get("/runs", params={"feature_tag": workflow}).json().get("items"))
+        and len(items) >= count
+        and items,
+        timeout=30,
+    )
+    check(runs, f"the {count} gateway runs for {workflow} were not recorded")
+    return [r["id"] for r in runs]
+
+
 def openai_base_url() -> str:
     """The base_url to give an OpenAI-compatible SDK so it talks to the gateway."""
     return f"{GATEWAY_URL}/gateway"
