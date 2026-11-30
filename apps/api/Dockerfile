@@ -42,7 +42,7 @@ ENV PYTHONPATH="/app"
 
 # Build identity (CI passes the release version and git sha). The system status page
 # compares it across api, workers and beat to catch version skew (cd:S-06).
-ARG RUNLEDGER_VERSION=0.1.0
+ARG RUNLEDGER_VERSION=1.0.0-beta.2
 ARG RUNLEDGER_BUILD_SHA=local
 ENV RUNLEDGER_VERSION=${RUNLEDGER_VERSION} RUNLEDGER_BUILD_SHA=${RUNLEDGER_BUILD_SHA}
 LABEL org.opencontainers.image.version=${RUNLEDGER_VERSION} org.opencontainers.image.revision=${RUNLEDGER_BUILD_SHA}

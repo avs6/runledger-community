@@ -39,7 +39,7 @@ MODEL_ALIASES = {
 }
 DEFAULT_MODEL = os.getenv("RERANKER_MODEL", "flashrank")
 
-app = FastAPI(title="RunLedger Reranker Service", version="0.1.0")
+app = FastAPI(title="RunLedger Reranker Service", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

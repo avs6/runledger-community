@@ -1,11 +1,13 @@
 ---
-title: "Optimization Simulator"
+title: "Optimization › Simulator"
 description: "What-if analysis for model swaps, caching, and compression — estimate savings before making changes."
 ---
 
 **Where it lives:** **Workflows › Optimization › Simulator** tab (`/optimization-opportunities?tab=simulator`).
+The old `/optimization-simulator` URL redirects there. The Opportunities tab of the same page lists
+recommendations from real traffic.
 
-The Optimization Simulator lets you model the cost and latency impact of switching models, enabling caching, or turning on prompt compression — all based on your real production telemetry.
+The simulator lets you model the cost and latency impact of switching models, enabling caching, or turning on prompt compression — all based on your real production telemetry.
 
 ## How it works
 
@@ -57,16 +59,11 @@ All fields are optional — omit filters to simulate across all traffic.
 
 Returns `SimulationResult` with cost projections, latency estimates, quality risk, confidence, impact breakdown, and a human-readable description.
 
-## Organization, Gateway & Observe Context (Optimization Simulator)
-### FinOps & Budget Context
-
-The simulator also displays a **FinOps & Budget Context** card (emerald) showing active budgets, total limit, 30d spend, billing periods, and chargeback rules with drill-through to Budgets, Billing Periods, Chargeback, and Cost & Savings.
-
 ## Related
 
 <CardGroup cols={2}>
-  <Card title="Optimization Opportunities" icon="lightbulb" href="/observability/analytics">
-    Auto-detected opportunities from your request patterns.
+  <Card title="Optimization overview" icon="lightbulb" href="/optimization/overview">
+    The optimization layer the simulator models.
   </Card>
   <Card title="Intelligent Routing" icon="route" href="/optimization/intelligent-routing">
     Let the gateway apply model-tier decisions automatically.

@@ -49,7 +49,7 @@ DEFAULT_RERANKER = os.getenv("RERANKER_MODEL", "flashrank")
 DEFAULT_COMPRESSION_MODEL = os.getenv("COMPRESSION_MODEL", "bert-base-multilingual")
 TIMEOUT = float(os.getenv("COMPILER_TIMEOUT_SECONDS", "20"))
 
-app = FastAPI(title="RunLedger Context Compiler", version="0.1.0")
+app = FastAPI(title="RunLedger Context Compiler", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

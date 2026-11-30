@@ -199,7 +199,7 @@ Typical workflow:
 1. Create the API key in **Organization → API Keys** (or `POST /settings/api-keys`).
 2. Create a budget with `scope_type: api_key` and the key's UUID as `scope_id`.
 3. All traffic bearing that key is metered against the budget.
-4. The budget detail page shows key-level context (name, prefix, ownership type) in the **Org & Access Scope Context** card.
+4. The budget detail page shows the key it is scoped to; **Related** (`GET /context?entity=budget`) lists its runs, spend and policies.
 
 See [`examples/48_api_key_budget_scope.py`](https://github.com/avs6/runledger-community/blob/master/examples/48_api_key_budget_scope.py).
 

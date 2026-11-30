@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
 
-app = FastAPI(title="RunLedger Embedding Service", version="0.1.0")
+app = FastAPI(title="RunLedger Embedding Service", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

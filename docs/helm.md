@@ -206,7 +206,7 @@ Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](/ha) f
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `environment` | `production` | `ENVIRONMENT` for api/worker/beat: production runs the startup validation (refuses default secrets, passwordless Redis, `*` CORS) and seeds no demo account |
+| `environment` | `production` | `ENVIRONMENT` for api/worker/beat: production runs the startup validation (refuses default secrets, passwordless Redis, `*` CORS) and seeds no account (the development bootstrap admin exists only in `development`) |
 | `image.repository` | `docker.io/abijith13/runledger-api` | API, worker and beat image (one image, so they can't skew) |
 | `image.tag` | `""` (chart `appVersion`) | Immutable tag from CI: a release version or `sha-<git sha>`. `latest` is refused at render time |
 | `webImage.repository` / `webImage.tag` | `docker.io/abijith13/runledger-web` / `""` | Dashboard image, same tag rules |

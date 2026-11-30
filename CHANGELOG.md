@@ -1,8 +1,74 @@
 # Changelog
 
-All notable changes to RunLedger Community will be documented in this file.
+All notable changes to RunLedger Community are documented in this file.
 
-This project follows the versioning policy in [docs/versioning-policy.md](docs/versioning-policy.md).
+The product (API, workers, web, gateway-rs, optimization services, Helm chart) has one SemVer version;
+the Python and TypeScript SDKs are versioned on their own. See
+[docs/versioning-policy.md](docs/versioning-policy.md).
+
+## [1.0.0-beta.2] - Unreleased
+
+The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs/upgrade.md).
+
+### Breaking
+
+- One product version: code, chart `version`/`appVersion` and the status page report `1.0.0-beta.2`
+  (Python packages `1.0.0b2`). Published images keep their `v1beta1` tags; the Helm chart's default image
+  tag is now `1.0.0-beta.2`, so pin `image.tag` until that release is tagged.
+- Dashboard sessions are 15-minute keys renewed with a refresh token (`POST /auth/refresh`); logout,
+  switch and revoke end the whole session. Existing sessions sign in again after their old expiry.
+- Management endpoints (pricing, API keys, budget writes, billing, ledger, system status, alert rules,
+  access groups, …) need a dashboard session; workspace API keys are for data-plane calls.
+- Production deployments need `SECRETS_MASTER_KEY`, `GATEWAY_INTERNAL_TOKEN` and `MCP_INTERNAL_TOKEN`; the
+  Helm chart refuses to render without them. gateway-rs no longer uses the shared admin secret.
+- Removed: demo seeding (`/settings/demo-seed`, `/settings/demo-status`, `/settings/demo-reset` and the
+  Onboarding "Demo Mode & Labs" step), the 68 per-page `*-posture` analytics endpoints (use
+  `GET /context`), the unsigned `POST /ingest/v1/webhook` (use `/ingest/v1/signed`), the record-only
+  `POST /workflows/{id}/runs` and step endpoints, model budgets as a separate entity (now
+  `scope_type=model` budgets), projects, project keys and team models (tables dropped), and
+  `GET /settings/ops/feature-flags`.
+- List endpoints page with `limit`/`offset` and return the total in `X-Total-Count` instead of the body.
+- Dashboard pages were regrouped into six areas (Workflows, Runs, Gateway, Governance, FinOps, Admin);
+  every old URL redirects with a 308. Map: [docs/reference/navigation.mdx](docs/reference/navigation.mdx).
+
+### Added
+
+- Workflow spine: `workflow_id` on runs (from feature tag, header or OTLP attribute), full workflow CRUD,
+  a workflow page with runs, cost, budgets, evaluations and policies, and a first-workflow wizard.
+- Gateway: per-key tiers (allowed models, RPM, TPM on real tokens, spend cap), `X-RunLedger-Decision`
+  header and a "why this route" panel, route test request and diff before save, prompt references
+  (`"prompt": "name@prod"`), trigger-based fallbacks, Redis-backed route cost caps.
+- Governance: one `ToolPolicy` system enforced by the gateway, MCP proxy and SDK check; approvals as
+  gateway holds (202 + approval id, including streamed requests with call-time conditions); a policy
+  simulator that replays recent traffic; hash-chained audit log with `GET /audit/verify`; separation of
+  duties on approvals; write-only encrypted secrets with rotation (Fernet or KMS envelope); Postgres
+  row-level security as defence in depth.
+- FinOps: durable budget spend, scheduled overrides, budget burn-down with forecast-to-breach and
+  simulation, sealed-snapshot ledger verification with an off-box anchor.
+- Runs: saved views and pinned filters, run compare, trace waterfall, live view over SSE, charts served
+  from hourly rollups with a parity test.
+- Build: one experiment system (eval and replay) that runs through the gateway, gateway-backed LLM judge,
+  score-gated prompt promotion through approvals, Flywheel route recommendations with audit and rollback.
+- First run: an onboarding checklist computed from real data, a notification centre, helpful empty states
+  and inline help, and an API Explorer (Redoc) with try-it in the dashboard.
+- Power users: ⌘K search, per-user preferences, bulk archive with undo.
+- Accessibility: skip link, keyboard-operable tabs, dialogs, charts ("View as table") and graphs, a
+  drawer navigation on small screens, Pause on live views; WCAG 2.1 AA checklist and VPAT under
+  `docs/accessibility/`.
+- Platform: dashboard BFF with an httpOnly session cookie, one-time `/setup` bootstrap, production
+  configuration checks, CI-built immutable images, system status with version-skew detection.
+- Verification: `tests/e2e/` (pytest, `make verify` against a running stack, `make verify-inproc` for the
+  gateway hot path) replaces the `scripts/run_demo.py verify-*` commands.
+- Docs: generated endpoint index and OpenAPI spec (`docs/api-reference/openapi.json`,
+  `docs/_tools/gen_api_reference.py`) and a docs checker (`docs/_tools/check_docs.py`).
+
+### Changed
+
+- Operator tools moved to `scripts/ops/` (backup, restore, bench, Kafka consumer, MCP bridge and validator).
+- The development bootstrap admin (`admin@runledger.local`, `ENVIRONMENT=development` only) is no longer
+  called the demo admin.
+- Sample traffic lives in the separate `runledger-demo` repository, which uses only public surfaces.
+- Docs: duplicate pages merged, demo-only pages removed, every page in the Mintlify navigation.
 
 ## [v1alpha1] - 2026-08-07
 

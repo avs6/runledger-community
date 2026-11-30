@@ -232,10 +232,9 @@ On success, the endpoint returns the OTLP-spec partial success response:
 ## Runnable example
 
 ```bash
-# Clone and run the demo
 cd examples
-pip install httpx python-dotenv
-RUNLEDGER_API_KEY=rl_your_key python 22_otlp_ingest.py
+pip install -r requirements.txt
+RUNLEDGER_API_KEY=rl_your_key python 14_otlp_openinference.py
 ```
 
 The example sends two traces:

@@ -180,7 +180,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       args:
-        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-0.1.0}
+        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-1.0.0-beta.2}
         RUNLEDGER_BUILD_SHA: ${RUNLEDGER_BUILD_SHA:-local}
     container_name: runledger-api
     restart: unless-stopped
@@ -348,7 +348,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       args:
-        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-0.1.0}
+        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-1.0.0-beta.2}
         RUNLEDGER_BUILD_SHA: ${RUNLEDGER_BUILD_SHA:-local}
     container_name: runledger-worker
     restart: unless-stopped
@@ -430,7 +430,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
       args:
-        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-0.1.0}
+        RUNLEDGER_VERSION: ${RUNLEDGER_VERSION:-1.0.0-beta.2}
         RUNLEDGER_BUILD_SHA: ${RUNLEDGER_BUILD_SHA:-local}
     container_name: runledger-beat
     restart: unless-stopped

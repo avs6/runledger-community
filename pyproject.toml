@@ -1,6 +1,6 @@
 [project]
 name = "runledger"
-version = "0.1.0"
+version = "1.0.0b2"
 description = "Agent FinOps Control Plane for AI agents"
 readme = "README.md"
 requires-python = ">=3.13"

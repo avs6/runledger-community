@@ -27,6 +27,7 @@ This page is the reference for the ones you'll actually touch.
 | `REDIS_URL` | in-compose Redis | Queue + budget hot-path. Compose builds it from `REDIS_PASSWORD`. |
 | `REDIS_PASSWORD` | — | **Required by compose.** Redis always runs with `--requirepass`; use URL-safe characters (it is embedded in `REDIS_URL`). |
 | `RUNLEDGER_BACKUP_SECRET_ACCESS_KEY` | — | **Required by compose** (bundled MinIO has no default secret). |
+| `BACKUP_WORKDIR` | the directory holding `runledger_api` (`/app` in the image) | Working directory for backup and restore commands. Set it only if you replace the default `python -m runledger_api.services.pg_backup` command with your own. |
 | `SEED_DEV_ADMIN` | `true` | Development only: set `false` to skip the development admin. |
 | `HEALTH_REQUIRE_BEAT` | `true` | `/health` reports `degraded` (503) when Celery beat stops sending heartbeats. Disable only where beat intentionally doesn't run. |
 | `RUNLEDGER_VERSION` / `RUNLEDGER_BUILD_SHA` | baked into the image | Shown on System status; a mismatch between api, workers and beat is reported as version skew. |

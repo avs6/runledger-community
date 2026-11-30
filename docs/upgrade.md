@@ -5,6 +5,24 @@ description: "Upgrade a RunLedger deployment without downtime: order, migrations
 
 RunLedger uses Alembic for database migrations and supports zero-downtime upgrades for most schema changes. This guide explains the strategy, constraints, and step-by-step procedure.
 
+## Upgrading to 1.0.0-beta.2 (Waves 0–3)
+
+From `v1beta1` images:
+
+1. **Set the new production secrets** before upgrading: `SECRETS_MASTER_KEY`, `GATEWAY_INTERNAL_TOKEN` and
+   `MCP_INTERNAL_TOKEN` (the Helm chart refuses to render in production without them), and give gateway-rs and
+   mcp-gateway the same tokens. See [Configuration](/deployment/configuration).
+2. **Run the migrations** (`alembic upgrade head`; the chart's pre-upgrade Job does it). They encrypt stored secrets and add the audit
+   hash chain and row-level security, drop the retired `projects`, `project_keys` and `team_models` tables, add session refresh columns to `api_keys`, add rollup
+   columns to `usage_hourly`, and add the preferences and notification tables.
+3. **Expect one sign-in.** Dashboard sessions are now 15-minute keys renewed with a refresh token. Existing
+   sessions work until their old 7-day expiry and then sign in again.
+4. **Update bookmarks and runbooks** if they use old dashboard URLs; they redirect (308), and the full map is in
+   [Dashboard navigation](/reference/navigation).
+5. **Demo seeding was removed**: `/settings/demo-seed`, `/settings/demo-status` and `/settings/demo-reset` were removed and return 404. Use the separate `runledger-demo` repository for sample traffic.
+6. **Pin the image tag** in Helm (`image.tag`, `webImage.tag`): the chart's default is its `appVersion`, which has
+   images only once `v1.0.0-beta.2` is tagged ([Versioning policy](/versioning-policy)).
+
 ## Upgrade philosophy
 
 > **All migrations must be backwards-compatible with the previous application version.**
@@ -119,7 +137,7 @@ If a migration added a NOT NULL column with a default and you need to roll back:
 ALTER TABLE my_table DROP COLUMN IF EXISTS new_column;
 
 -- Update the alembic_version table to reflect the prior revision
-UPDATE alembic_version SET version_num = '035';
+UPDATE alembic_version SET version_num = '<previous revision>';
 ```
 
 Then redeploy the old application image.

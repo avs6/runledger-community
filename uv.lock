@@ -2506,12 +2506,12 @@ wheels = [
 
 [[package]]
 name = "runledger"
-version = "0.1.0"
+version = "1.0.0b2"
 source = { virtual = "." }
 
 [[package]]
 name = "runledger-api"
-version = "0.1.0"
+version = "1.0.0b2"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "aiokafka" },

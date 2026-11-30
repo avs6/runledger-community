@@ -3,8 +3,8 @@ title: "Infrastructure hardening"
 description: "Network exposure, internal tokens, TLS and production checks for a self-hosted stack."
 ---
 
-RunLedger now ships a practical infra-hardening posture for local, demo, and
-self-hosted environments. The application exposes the settings and policy
+RunLedger ships infrastructure-hardening checks for local and self-hosted
+environments. The application exposes the settings and policy
 signals; storage, lifecycle, durability, and TLS remain infrastructure choices.
 
 ## Redis durability plan
@@ -121,9 +121,9 @@ It evaluates:
 Mode is controlled through `INFRA_POLICY_ENFORCEMENT_MODE` and defaults to
 `advisory`.
 
-## Local TLS demo story
+## Local TLS
 
-For realistic customer demos, the stack includes `runledger-caddy`, using
+For local HTTPS, the stack includes `runledger-caddy`, using
 Caddy with internal certificates. It starts with `docker compose up -d`.
 
 Endpoints:
@@ -131,9 +131,9 @@ Endpoints:
 - `https://runledger.localhost:3443`
 - `https://api.runledger.localhost:8443`
 
-Config: [infra/Caddyfile](../infra/Caddyfile)
+Config: `infra/Caddyfile` in the repository. The ops policy check `local_tls` reports whether it is on.
 
-This is for local HTTPS demos, not production certificate management.
+This is for local HTTPS, not production certificate management.
 
 ## Deployment profiles
 

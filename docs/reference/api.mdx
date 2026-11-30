@@ -8,7 +8,7 @@ interactively on your running instance.
 
 ## API Explorer in the dashboard
 
-**Platform → API Explorer** (`/api-docs`) renders this deployment's live OpenAPI spec with Redoc:
+**Admin › API Explorer** (`/api-docs`) renders this deployment's live OpenAPI spec with Redoc:
 every endpoint, grouped by tag, with request and response schemas. Above it:
 
 - **Find an endpoint**: search by path, method, summary or tag; picking one fills the console.
@@ -20,44 +20,28 @@ every endpoint, grouped by tag, with request and response schemas. Above it:
 Redoc is bundled with the web app and served from the dashboard's own origin (the content
 security policy allows no third-party scripts); `npm run build` copies it into `public/vendor`.
 
-## Interactive reference on the API host
+## On the API host
 
-As of **Friday, August 14, 2026**, every RunLedger control-plane instance serves a live, interactive API reference generated from the OpenAPI spec using **Scalar**:
+Every API instance also serves the spec and three viewers generated from it:
 
-```
-http://localhost:8201/reference
-```
+| URL | What |
+|---|---|
+| `http://localhost:8201/openapi.json` | The OpenAPI spec |
+| `http://localhost:8201/reference` | Scalar, with try-it |
+| `http://localhost:8201/docs` | Swagger UI |
+| `http://localhost:8201/redoc` | ReDoc |
 
-Try requests directly from the browser with your workspace API key. The raw spec is at
-`http://localhost:8201/openapi.json`.
+## In these docs
 
-The live gateway data plane is separate:
+[Endpoint index](/reference/endpoints) lists every operation by tag, and the spec itself is checked in at
+`docs/api-reference/openapi.json`. Both are generated from a running API with
+`python docs/_tools/gen_api_reference.py --api-url http://localhost:8201`; regenerate them whenever routes
+change. The control plane and the data plane are separate: route, policy, stats and operator APIs are
+on the API host (8201); OpenAI-compatible completions go to gateway-rs:
 
 ```text
 http://localhost:8210/gateway/chat/completions
 ```
-
-Use the control plane for route, policy, stats, and operator APIs; use the Rust gateway for live OpenAI-compatible completions traffic.
-
-## Swagger UI
-
-FastAPI's built-in Swagger UI is available at:
-
-```
-http://localhost:8201/docs
-```
-
-Use it to try out endpoints directly in the browser with your workspace API key. The companion ReDoc view is at `http://localhost:8201/redoc`.
-
-## Scalar Reference
-
-A richer interactive reference powered by Scalar is at:
-
-```
-http://localhost:8201/reference
-```
-
-Both UIs are generated from the same OpenAPI spec — the spec remains the durable contract.
 
 ## Authentication
 
@@ -77,18 +61,22 @@ curl http://localhost:8210/gateway/chat/completions \
   -d '{"model":"chat","messages":[{"role":"user","content":"hello"}]}'
 ```
 
-Create workspace API keys from **Control Plane -> API Keys** in the dashboard. Org admins and org managers can mint keys for any workspace in their org; workspace admins can mint keys for their active workspace. `POST /auth/login` returns a dashboard session key, not a long-lived agent key.
+Create workspace API keys under **Gateway › API Keys** (`/api-keys`). Org admins and org managers can mint keys for any workspace in their org; workspace admins can mint keys for their active workspace. `POST /auth/login` returns a dashboard session: a 15-minute session key plus a `refresh_token`;
+`POST /auth/refresh` exchanges the refresh token for a new key, and logout ends the whole session.
+Management endpoints (pricing, API keys, budget writes, billing, ledger, system status, alert rules,
+access groups, …) need a session; workspace API keys are for data-plane calls (gateway, ingest, OTLP, MCP,
+reads).
 
 ## Surface at a glance
 
 | Area | Prefix |
 |---|---|
 | Ingest / runs | `/ingest` · `/runs` · `/sessions` |
-| Gateway | Control plane: `/gateway/routes`, `/gateway/stats`, `/gateway/requests`, `/gateway/flywheel` ? Data plane: Rust `/gateway/chat/completions` |
+| Gateway | Control plane: `/gateway/routes`, `/gateway/stats`, `/gateway/requests`, `/gateway/flywheel` · Data plane: gateway-rs `/gateway/chat/completions` |
 | FinOps | `/budgets` · `/outcomes` · `/ledger` · `/analytics` |
-| Quality | `/evaluations` · `/scores` · `/prompts` · `/approvals` |
+| Quality | `/evaluations/scores` · `/evaluations/evaluators` · `/experiments` · `/datasets` · `/prompts` · `/approvals` |
 | Agentic | `/agents` · `/workflows` · `/vector-stores` · `/playground` |
-| Admin | `/auth` · `/org` · `/users` · `/settings` · `/retention` |
+| Admin | `/auth` · `/org` · `/users` · `/settings` · `/retention` · `/system/status` |
 | Dashboard | `/search` · `/preferences` · `/context` |
 
 ## Related context
@@ -106,7 +94,10 @@ pinned filters, recent items and display settings. See
 
 ## Related
 
-<CardGroup cols={2}>
+<CardGroup cols={3}>
+  <Card title="Endpoint index" icon="list" href="/reference/endpoints">
+    Every operation, by tag.
+  </Card>
   <Card title="CLI" icon="terminal" href="/reference/cli">
     Command-line usage.
   </Card>

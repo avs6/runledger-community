@@ -77,18 +77,30 @@ RETIRED = [
     (r"demo-seed|demo-status|demo-reset", "removed in Wave 3"),
 ]
 
-LEGACY_OK_PAGES = {"reference/navigation.mdx"}
+LEGACY_OK_PAGES = {
+    "reference/navigation.mdx",
+    "reference/endpoints.mdx",
+}  # redirect map; generated from the API
 
 # Pages another stream owns (docs/accessibility: W2-B). Style and retired-name findings there are
 # printed as warnings, not failures.
 NOT_OWNED = ("accessibility/",)
 
 # Lines that describe a rename or removal may name the old thing.
-HISTORY_WORDS = ("redirect", "removed", "are gone", "used to be", "was called", "renamed", "legacy-ok")
+HISTORY_WORDS = (
+    "redirect",
+    "removed",
+    "are gone",
+    "used to be",
+    "was called",
+    "renamed",
+    "legacy-ok",
+)
 
 METHOD_RE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\s+`?(/[A-Za-z0-9_{}\-./:]*)")
 LINK_RE = re.compile(r"\]\((/[^)\s#?]*)(?:[#?][^)]*)?\)|href=\"(/[^\"#?]*)")
 REL_LINK_RE = re.compile(r"\]\((\.{0,2}/?[A-Za-z0-9_\-./]+\.mdx?)(?:#[^)]*)?\)")
+REPO_RE = re.compile(r"github\.com/avs6/runledger-community/(?:blob|tree)/master/([^)\s\"#?]+)")
 IMG_RE = re.compile(r"(?:src=\"|\]\()(/(?:images|logo)/[^\")\s]+)")
 
 
@@ -173,16 +185,27 @@ def main() -> int:
             try:
                 rel = dest.relative_to(DOCS)
             except ValueError:
-                errors.append(f"link: {slug} -> {m.group(1)} points outside docs/ (use a GitHub URL)")
+                errors.append(
+                    f"link: {slug} -> {m.group(1)} points outside docs/ (use a GitHub URL)"
+                )
                 continue
             if not dest.exists():
                 errors.append(f"link: {slug} -> {m.group(1)} has no file")
             else:
-                errors.append(f"link: {slug} -> {m.group(1)} is a file link; use /{rel.with_suffix('').as_posix()}")
+                errors.append(
+                    f"link: {slug} -> {m.group(1)} is a file link; use /{rel.with_suffix('').as_posix()}"
+                )
         for m in IMG_RE.finditer(text):
             if not (DOCS / m.group(1).lstrip("/")).exists():
                 errors.append(f"image: {slug} -> {m.group(1)} does not exist")
-        if not text.startswith("---") or not re.search(r"^title:", text.split("---")[1] if text.startswith("---") else "", re.M):
+        for m in REPO_RE.finditer(text):
+            if not (DOCS.parent / m.group(1)).exists():
+                errors.append(f"repo-link: {slug} -> {m.group(1)} does not exist in this checkout")
+        if "<!--" in text:
+            errors.append(f"mdx: {slug} has an HTML comment; Mintlify parses pages as MDX, use {{/* */}}")
+        if not text.startswith("---") or not re.search(
+            r"^title:", text.split("---")[1] if text.startswith("---") else "", re.M
+        ):
             errors.append(f"frontmatter: {slug} has no title")
 
     # 3. Endpoint references against the OpenAPI spec.
@@ -201,7 +224,9 @@ def main() -> int:
                     if "localhost" in line and "/v1/" in line:
                         continue
                     if not any(m == method and rx.match(ref) for m, rx in matchers):
-                        errors.append(f"endpoint: {slug}: {method} {ref} is not in the OpenAPI spec")
+                        errors.append(
+                            f"endpoint: {slug}: {method} {ref} is not in the OpenAPI spec"
+                        )
     else:
         print(f"(skipping endpoint check: {spec_path} not found)")
 
@@ -216,13 +241,21 @@ def main() -> int:
                 if re.search(rx, line):
                     errors.append(f"retired: {slug}:{n}: '{rx}' -> {hint}")
 
-    warnings = [e for e in errors if any(f": {p}" in e or f" {p}" in e.split("->")[0] for p in NOT_OWNED) and not e.startswith(("nav", "link: accessibility") ) or ("file link" in e and any(p in e.split("->")[0] for p in NOT_OWNED))]
+    warnings = [
+        e
+        for e in errors
+        if any(f": {p}" in e or f" {p}" in e.split("->")[0] for p in NOT_OWNED)
+        and not e.startswith(("nav", "link: accessibility"))
+        or ("file link" in e and any(p in e.split("->")[0] for p in NOT_OWNED))
+    ]
     errors = [e for e in errors if e not in warnings]
     for w in warnings:
         print(f"warning (not owned): {w}")
     for e in errors:
         print(e)
-    print(f"{len(all_pages)} pages, {len(nav)} nav entries, {len(errors)} problems, {len(warnings)} warnings")
+    print(
+        f"{len(all_pages)} pages, {len(nav)} nav entries, {len(errors)} problems, {len(warnings)} warnings"
+    )
     return 1 if errors else 0
 
 

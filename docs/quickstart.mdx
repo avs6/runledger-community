@@ -1,6 +1,6 @@
 ---
 title: "Quickstart"
-description: "Up and running in 5 minutes. Full SDK reference and troubleshooting below."
+description: "docker compose up, create the first admin at /setup, send your first request. Full SDK reference and troubleshooting below."
 ---
 
 <Tabs>
@@ -14,16 +14,19 @@ description: "Up and running in 5 minutes. Full SDK reference and troubleshootin
 ## 1. Clone and configure
 
 ```bash
-git clone https://github.com/avs6/runledger
-cd runledger
+git clone https://github.com/avs6/runledger-community
+cd runledger-community
 cp .env.example .env
 ```
 
-Edit `.env` and set `SECRET_KEY`:
+Edit `.env` and fill in `SECRET_KEY`, `ADMIN_SECRET`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD` and
+`RUNLEDGER_BACKUP_SECRET_ACCESS_KEY`, each with a value like:
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"
+python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
+
+`ENVIRONMENT` stays `production`: the API refuses known-default secrets and seeds no account.
 
 ## 2. Start the stack
 
@@ -47,9 +50,10 @@ Kafka broker for [Kafka export](/integrations/kafka-export).
 | Redis | 6379 | — |
 | OTel Collector | 4317 / 4318 | OTLP/gRPC + HTTP |
 
-## 3. Bootstrap the platform admin
+## 3. Create the first admin at /setup
 
-Open `http://localhost:3201/setup` and enter your `ADMIN_SECRET`, or call the API. It works once:
+Open `http://localhost:3201/setup` and enter your `ADMIN_SECRET`, your email and a password; it creates
+the first organization and platform admin. Or call the API. It works once:
 after a platform admin exists, bootstrap returns 409. The password needs 12+ characters with a
 letter and a digit.
 
@@ -76,16 +80,47 @@ Response:
 }
 ```
 
-Save the `api_key` — it is stored hashed and shown only once.
+Save the `api_key` — it is stored hashed and shown only once. Then sign in at `http://localhost:3201`;
+**Admin › Onboarding** shows a four-step checklist (connect a provider, first request, budget, policy)
+that ticks itself off as RunLedger sees the records.
 
-## 4. Verify with the CLI
+<Note>
+For local development you can skip `/setup`: with `ENVIRONMENT=development` the API seeds the
+**development bootstrap admin** (`admin@runledger.local` / `runledger`), which is refused at sign-in in any
+other environment. `SEED_DEV_ADMIN=false` turns it off.
+</Note>
+
+## 4. Check it with the CLI
 
 ```bash
+pip install "runledger-sdk[cli]"
 export RUNLEDGER_API_KEY=rl_...
 
 runledger doctor      # checks API + DB + Redis health
 runledger runs --limit 5
 ```
+
+## Optional: demo data
+
+A fresh install starts empty; the product never seeds sample data. To see every page with realistic
+traffic, clone the separate **`runledger-demo`** repository and follow its README against this stack. It
+drives traffic only through public surfaces (the gateway, SDKs, ingest, OTLP and MCP), signs in like any
+user, and never writes to the database. To start again from empty, run `docker compose down -v`, then
+`docker compose up -d` and `/setup` again.
+
+## Optional: verify the stack end to end
+
+`tests/e2e/` in the repository holds the end-to-end checks the project runs in CI. They create and delete
+their own throwaway data, so run them only against a stack you own:
+
+```bash
+uv sync --all-packages
+make verify                                   # every area, against http://localhost:8201
+uv run pytest tests/e2e/test_budgets.py -v    # one area
+```
+
+They sign in as the development bootstrap admin by default; set `RUNLEDGER_E2E_ADMIN_EMAIL` and
+`RUNLEDGER_E2E_ADMIN_PASSWORD` for the admin you created at `/setup`.
 
   </Tab>
   <Tab title="GitHub Codespaces (zero-install)">
@@ -94,9 +129,10 @@ runledger runs --limit 5
 
 Click the button to open a pre-configured Codespace with the full stack running:
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/avs6/runledger)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/avs6/runledger-community)
 
-The setup script automatically starts all services, runs migrations, and bootstraps the admin user.
+The setup script (`.devcontainer/setup.sh`) starts all services, runs migrations, and creates the first
+admin through `POST /admin/bootstrap`.
 
 - Dashboard: **http://localhost:3201**
 - Login: `admin@example.com` / `Codespace-admin-1` (change it after signing in)
@@ -106,7 +142,7 @@ The setup script automatically starts all services, runs migrations, and bootstr
 
 ## One-click cloud deploy
 
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https://github.com/avs6/runledger)
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https://github.com/avs6/runledger-community)
 
 After deploying, add Postgres and Redis services, then set:
 
@@ -117,13 +153,14 @@ SECRET_KEY=<generate: python -c "import secrets; print(secrets.token_hex(32))">
 ADMIN_SECRET=<your-chosen-secret>
 ```
 
-Alembic migrations run automatically on startup. Bootstrap via `POST /admin/bootstrap`.
+Alembic migrations run automatically on startup. Create the first admin at `/setup` on the dashboard.
+Full guide: [Railway](/deployment/railway).
 
   </Tab>
   <Tab title="pip + local Postgres">
 
 ```bash
-git clone https://github.com/avs6/runledger && cd runledger
+git clone https://github.com/avs6/runledger-community && cd runledger-community
 uv sync --all-packages
 cp apps/api/.env.example apps/api/.env   # edit DATABASE_URL, REDIS_URL, SECRET_KEY
 
@@ -131,7 +168,7 @@ cd apps/api && uv run alembic upgrade head
 uv run fastapi dev runledger_api/main.py
 
 # Separate terminals:
-uv run celery -A runledger_api.core.celery_app worker --loglevel=info --pool=solo
+uv run celery -A runledger_api.core.celery_app worker --loglevel=info --pool=solo -Q celery,maintenance,ingest
 uv run celery -A runledger_api.core.celery_app beat --loglevel=info
 
 cd apps/web && npm install && npm run dev

@@ -94,6 +94,9 @@ curl -H "Authorization: Bearer $API_KEY" \
 5. **Connections**: a guide for each of 9 tools, grouped as desktop agents and MCP clients (Claude Code,
    Codex, Cursor, Windsurf, Devin), gateway-routed clients (LiteLLM, Open WebUI, OpenHands) and framework
    hooks (LangGraph). Each has three setup steps and copyable config snippets.
+6. **Try it with sample traffic**: RunLedger seeds no demo data. Send your own traffic, or run the
+   separate `runledger-demo` repository, which drives traffic through the gateway, SDKs, ingest, OTLP and
+   MCP and never writes to the database.
 
 Every readiness step shows a live Done / Set up now badge, and every open step links to the page that owns it.
 

@@ -55,8 +55,8 @@ A script that signs in with `/auth/login` gets a 15-minute key: call `POST /auth
 
 Production deployments seed no account. While no platform admin exists, the sign-in page links to
 **`/setup`**, which creates the first platform admin after you enter the deployment's `ADMIN_SECRET`
-(it calls `POST /admin/bootstrap`). Bootstrap works once and then returns `409`. The development demo
-admin (`admin@runledger.local`) exists only with `ENVIRONMENT=development` and is refused at sign-in
+(it calls `POST /admin/bootstrap`). Bootstrap works once and then returns `409`. The development bootstrap
+admin (`admin@runledger.local` / `runledger`) exists only with `ENVIRONMENT=development` and is refused at sign-in
 everywhere else.
 
 ### Who can enter a workspace

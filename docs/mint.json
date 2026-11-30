@@ -18,28 +18,28 @@
   "topbarLinks": [
     {
       "name": "GitHub",
-      "url": "https://github.com/avs6/runledger"
+      "url": "https://github.com/avs6/runledger-community"
     }
   ],
   "topbarCtaButton": {
     "name": "Get started",
-    "url": "https://github.com/avs6/runledger"
+    "url": "/quickstart"
   },
   "anchors": [
     {
       "name": "GitHub",
       "icon": "github",
-      "url": "https://github.com/avs6/runledger"
+      "url": "https://github.com/avs6/runledger-community"
     },
     {
       "name": "Community",
       "icon": "discord",
-      "url": "https://github.com/avs6/runledger/discussions"
+      "url": "https://github.com/avs6/runledger-community/discussions"
     }
   ],
   "navigation": [
     {
-      "group": "Getting Started",
+      "group": "Get started",
       "pages": [
         "introduction",
         "platform-overview",
@@ -48,152 +48,147 @@
       ]
     },
     {
-      "group": "Administration & Access",
-      "pages": [
-        "administration/organizations",
-        "administration/org-profile",
-        "administration/users",
-        "administration/authentication",
-        "administration/workspaces",
-        "administration/access-groups",
-        "administration/api-keys",
-        "administration/mcp-registry",
-        "administration/ai-hub",
-        "administration/system-status",
-        "governance/rbac"
-      ]
-    },
-    {
-      "group": "Ingest & Connectivity",
+      "group": "Connect your agents",
       "pages": [
         "instrumentation/python-sdk",
         "instrumentation/typescript-sdk",
-        "ingest-api",
+        "integrations/mcp",
         "otlp",
         "openinference",
         "collector",
-        "integration-options-mcp",
+        "ingest-api",
         "litellm",
         "integrations/kafka-export"
       ]
     },
     {
-      "group": "Gateway & Routing",
+      "group": "Workflows",
+      "pages": [
+        "agentic/workflows",
+        "agentic/agents",
+        "governance/prompts",
+        "agentic/playground",
+        "governance/evaluations",
+        "observability/optimization-simulator",
+        "agentic/vector-stores",
+        {
+          "group": "Optimization",
+          "pages": [
+            "optimization/overview",
+            "optimization/semantic-cache",
+            "optimization/local-models",
+            "optimization/context-compiler",
+            "optimization/prompt-compression",
+            "optimization/intelligent-routing",
+            "optimization/tool-filtering",
+            "optimization/cognitive-layer",
+            "optimization/flywheel"
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Runs",
+      "pages": [
+        "observability/analytics",
+        "observability/runs",
+        "observability/sessions",
+        "observability/request-flow",
+        "observability/model-usage",
+        "observability/monitoring",
+        "finops/outcomes",
+        "observability/users",
+        "observability/runbooks",
+        "observability/power-user"
+      ]
+    },
+    {
+      "group": "Gateway",
       "pages": [
         "gateway/overview",
         "gateway/routing",
         "gateway/caching",
         "gateway/runtime-controls",
-        "gateway/administration",
         "gateway/providers",
+        "gateway/model-catalog",
+        "gateway/administration",
+        "administration/api-keys",
+        "gateway/performance-and-scale",
         "gateway/gateway-rs-spec"
       ]
     },
     {
-      "group": "Observability",
-      "pages": [
-        "observability/ai-ops-dashboards",
-        "observability/runs",
-        "observability/power-user",
-        "observability/sessions",
-        "observability/analytics",
-        "observability/engineering",
-        "observability/monitoring",
-        "observability/request-flow",
-        "observability/request-explorer",
-        "observability/users",
-        "observability/economics",
-        "observability/model-usage",
-        "observability/model-scorecards",
-        "observability/runbooks",
-        "observability/replay-lab",
-        "observability/optimization-simulator",
-        "observability/onboarding",
-        "observability/product-tour"
-      ]
-    },
-    {
-      "group": "Governance & Safety",
+      "group": "Governance",
       "pages": [
         "governance/tool-governance",
-        "governance/evaluations",
-        "governance/prompts",
+        "administration/mcp-registry",
+        "governance/data-capture-studio",
+        "governance/security-controls",
         "governance/approvals",
+        "governance/audit-log",
+        "governance/governance-audit-pack",
         "governance/alerts",
         "governance/notification-centre",
-        "governance/security-controls",
-        "governance/audit-log",
+        "governance/tags-taxonomy",
         "governance/retention",
-        "governance/policy-dry-run",
-        "governance/governance-audit-pack",
-        "governance/data-capture-studio",
-        "governance/tags-taxonomy"
+        "governance/rbac"
       ]
     },
     {
       "group": "FinOps",
       "pages": [
+        "finops/cost-savings",
+        "finops/budgets",
+        "finops/billing",
+        "finops/chargeback",
+        "observability/economics",
         "finops/metering",
         "finops/pricing",
         "finops/attribution",
-        "finops/billing",
-        "finops/budgets",
-        "finops/outcomes",
-        "finops/ledger",
-        "finops/chargeback",
-        "finops/cost-savings"
+        "finops/ledger"
       ]
     },
     {
-      "group": "Build & Improve",
+      "group": "Admin",
       "pages": [
-        "optimization",
-        "optimization/semantic-cache",
-        "optimization/local-models",
-        "optimization/context-compiler",
-        "optimization/prompt-compression",
-        "optimization/intelligent-routing",
-        "optimization/cognitive-layer",
-        "optimization/tool-filtering",
-        "agentic/agents",
-        "agentic/workflows",
-        "agentic/vector-stores",
-        "agentic/playground",
-        "optimization/flywheel"
+        "administration/organizations",
+        "administration/org-profile",
+        "administration/users",
+        "administration/workspaces",
+        "administration/access-groups",
+        "administration/authentication",
+        "observability/onboarding",
+        "observability/product-tour",
+        "administration/system-status",
+        "administration/platform-settings",
+        "administration/email-delivery"
       ]
     },
     {
-      "group": "Operations & Self-Hosting",
+      "group": "Self-hosting",
       "pages": [
         "architecture",
         "deployment/docker-compose",
         "deployment/configuration",
         "helm",
         "ha",
+        "deployment/railway",
         "infra-hardening",
         "backup-restore",
-        "upgrade",
-        "deployment"
+        "upgrade"
       ]
     },
     {
-      "group": "Project",
+      "group": "Reference",
       "pages": [
-        "versioning-policy",
-        "release-checklist"
+        "reference/api",
+        "reference/endpoints",
+        "reference/cli",
+        "reference/navigation"
       ]
     },
     {
-      "group": "Demo Assets",
-      "pages": [
-        "demo-runbook",
-        "demo-script",
-        "demo-asset-bundle",
-        "demo-visual-regression"
-      ]
-    },
-    {
-      "group": "Migration Guides",
+      "group": "Migration guides",
       "pages": [
         "migration/from-langsmith",
         "migration/from-langfuse",
@@ -201,11 +196,11 @@
       ]
     },
     {
-      "group": "Reference",
+      "group": "Project",
       "pages": [
-        "reference/api",
-        "reference/cli",
-        "reference/navigation"
+        "versioning-policy",
+        "release-checklist",
+        "sdk-publishing"
       ]
     },
     {
@@ -218,11 +213,82 @@
     }
   ],
   "footerSocials": {
-    "github": "https://github.com/avs6/runledger"
+    "github": "https://github.com/avs6/runledger-community"
   },
   "feedback": {
     "thumbsRating": true,
     "suggestEdit": true,
     "raiseIssue": true
-  }
+  },
+  "openapi": "/api-reference/openapi.json",
+  "redirects": [
+    {
+      "source": "/administration/ai-hub",
+      "destination": "/gateway/model-catalog"
+    },
+    {
+      "source": "/optimization",
+      "destination": "/optimization/overview"
+    },
+    {
+      "source": "/deployment",
+      "destination": "/deployment/railway"
+    },
+    {
+      "source": "/observability/engineering",
+      "destination": "/observability/model-usage"
+    },
+    {
+      "source": "/observability/model-scorecards",
+      "destination": "/observability/model-usage"
+    },
+    {
+      "source": "/observability/request-explorer",
+      "destination": "/observability/runs"
+    },
+    {
+      "source": "/observability/replay-lab",
+      "destination": "/governance/evaluations"
+    },
+    {
+      "source": "/governance/policy-dry-run",
+      "destination": "/governance/tool-governance"
+    },
+    {
+      "source": "/observability/ai-ops-dashboards",
+      "destination": "/observability/analytics"
+    },
+    {
+      "source": "/administration/plugins",
+      "destination": "/observability/onboarding"
+    },
+    {
+      "source": "/integration-options-mcp",
+      "destination": "/integrations/mcp"
+    },
+    {
+      "source": "/integrations/desktop-agent-setup",
+      "destination": "/integrations/mcp"
+    },
+    {
+      "source": "/product-data-alignment",
+      "destination": "/introduction"
+    },
+    {
+      "source": "/demo-runbook",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-script",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-asset-bundle",
+      "destination": "/quickstart"
+    },
+    {
+      "source": "/demo-visual-regression",
+      "destination": "/quickstart"
+    }
+  ]
 }
