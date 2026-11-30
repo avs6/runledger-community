@@ -8,6 +8,8 @@ import { toast } from 'sonner'
 import { withUndo } from '@/components/ui/undo-toast'
 import { deleteSavedView, listSavedViews, saveView } from '@/lib/api/preferences'
 import type { SavedView, SavedViewPage } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 /** Query keys that are paging state, not part of a saved view. */
 const TRANSIENT_KEYS = new Set(['cursor', 'page', 'offset'])
@@ -38,6 +40,7 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
   const [pins, setPins] = useState<SavedView[]>([])
   const [error, setError] = useState<string | null>(null)
   const [name, setName] = useState('')
+  const viewErrors = useFormErrors({ name: 'saved-view-name' })
   const ref = useRef<HTMLDivElement>(null)
 
   const current = viewQuery(new URLSearchParams(params.toString()))
@@ -76,7 +79,7 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
       setName('')
       await load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not save view')
+      viewErrors.fail(err, 'Could not save view')
     }
   }
 
@@ -178,18 +181,19 @@ function SavedViewsMenuInner({ page }: { page: SavedViewPage }) {
             </ul>
           )}
           <form
-            className="mt-2 flex gap-1 border-t border-border pt-2"
+            className="mt-2 flex items-end gap-1 border-t border-border pt-2"
             onSubmit={e => { e.preventDefault(); void onSave() }}
           >
             <label className="grid min-w-0 gap-1 flex-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Saved view name</span>
-              <input
+              <input id="saved-view-name" autoComplete="off" {...viewErrors.field('name')}
                 value={name}
                 onChange={e => setName(e.target.value)}
                 placeholder="Name the current filters"
                 maxLength={120}
                 className="h-8 flex-1 rounded-md border border-input bg-background px-2 text-sm"
               />
+              <FieldError form={viewErrors} name="name" />
             </label>
             <button type="submit" disabled={!name.trim()} className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
               Save

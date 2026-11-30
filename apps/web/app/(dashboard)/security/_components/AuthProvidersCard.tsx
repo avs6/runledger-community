@@ -14,6 +14,8 @@ import {
   type ProviderKind,
 } from '@/lib/api'
 import { SecretInput } from '@/components/ui/secret-input'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 type Provider = OAuth2Provider | LDAPProvider
 
@@ -74,6 +76,7 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
   const [editing, setEditing] = useState<Provider | null>(null)
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Record<string, string | boolean>>(() => emptyForm(kind))
+  const fe = useFormErrors<string>(Object.fromEntries(FIELDS[kind].filter((f) => f.type !== 'checkbox').map((f) => [f.key, `auth-${kind}-${f.key}`])))
   const [secret, setSecret] = useState<string | undefined>(undefined)
   const [saving, setSaving] = useState(false)
   const secretField = SECRET_FIELD[kind]
@@ -114,6 +117,7 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (!fe.check(Object.fromEntries(FIELDS[kind].filter((f) => f.required).map((f) => [f.key, !String(form[f.key] ?? '').trim() && `Enter the ${f.label.toLowerCase()}`])))) return
     setSaving(true)
     const body: Record<string, unknown> = {}
     for (const f of FIELDS[kind]) {
@@ -127,7 +131,7 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
       setOpen(false)
       void load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed')
+      fe.fail(err, 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -175,7 +179,7 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
     >
       {dialog}
       {open && (
-        <form onSubmit={submit} className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 dark:border-slate-700">
+        <form onSubmit={submit} noValidate className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 dark:border-slate-700">
           {FIELDS[kind].map((f) =>
             f.type === 'checkbox' ? (
               <label key={f.key} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
@@ -190,12 +194,16 @@ export function AuthProvidersCard({ apiKey, kind }: { apiKey: string; kind: Prov
               <label key={f.key} className="block text-xs text-slate-500 dark:text-slate-400">
                 {f.label}
                 <input
+                  id={`auth-${kind}-${f.key}`}
+                  autoComplete="off"
+                  {...fe.field(f.key)}
                   value={String(form[f.key] ?? '')}
                   onChange={(e) => setForm((prev) => ({ ...prev, [f.key]: e.target.value }))}
                   placeholder={f.placeholder}
                   required={f.required}
                   className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
                 />
+                <FieldError form={fe} name={f.key} />
               </label>
             ),
           )}

@@ -45,6 +45,8 @@ import {
   updateBackupConfig,
   updateKafkaExportConfig,
 } from '@/lib/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'rounded border border-slate-300 bg-white text-gray-900 px-3 py-1.5 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -215,6 +217,8 @@ export function OrgDestinationsPanel() {
   const [webhookEditForm, setWebhookEditForm] = useState<WebhookFormState | null>(null)
   const [webhookForm, setWebhookForm] = useState<WebhookFormState>(makeDefaultWebhookForm())
   const [kafkaForm, setKafkaForm] = useState<KafkaConfigFormState>(makeDefaultKafkaForm())
+  const webhookErrors = useFormErrors({ destination_url: 'webhook-url' })
+  const kafkaErrors = useFormErrors({ label: 'kafka-label', bootstrap_servers: 'kafka-bootstrap', topic_prefix: 'kafka-topic-prefix', single_topic_name: 'kafka-single-topic', sasl_username: 'kafka-sasl-username', sasl_password: 'kafka-sasl-password' })
 
   const refreshKafkaDeliveries = useCallback(async (configId: string, limit = 20) => {
     if (!apiKey) return
@@ -364,13 +368,18 @@ export function OrgDestinationsPanel() {
   async function handleCreateKafka(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
+    if (!kafkaErrors.check({
+      label: !kafkaForm.label.trim() && 'Enter a label',
+      bootstrap_servers: !kafkaForm.bootstrap_servers.trim() && 'Enter at least one bootstrap server, like broker:9092',
+      single_topic_name: kafkaForm.single_topic_mode && !kafkaForm.single_topic_name.trim() && 'Enter the topic name',
+    })) return
     setKafkaBusy(true)
     try {
       await createKafkaExportConfig(apiKey, kafkaForm)
       toast.success('Kafka export config created')
       await loadDestinationData()
     } catch (err) {
-      toast.error(`Kafka config failed: ${String(err)}`)
+      kafkaErrors.fail(err, 'Kafka config failed')
     } finally {
       setKafkaBusy(false)
     }
@@ -379,6 +388,7 @@ export function OrgDestinationsPanel() {
   async function handleCreateWebhook(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
+    if (!webhookErrors.check({ destination_url: !/^https?:\/\/\S+$/.test(webhookForm.destination_url.trim()) && 'Enter the destination URL, starting with https://' })) return
     setWebhookBusy(true)
     try {
       await createBudgetNotification(apiKey, webhookForm)
@@ -386,7 +396,7 @@ export function OrgDestinationsPanel() {
       setWebhookForm(makeDefaultWebhookForm())
       await loadDestinationData()
     } catch (err) {
-      toast.error(`Webhook destination failed: ${String(err)}`)
+      webhookErrors.fail(err, 'Webhook destination failed')
     } finally {
       setWebhookBusy(false)
     }
@@ -805,19 +815,22 @@ export function OrgDestinationsPanel() {
           </div>
         </div>
 
-        <form onSubmit={handleCreateKafka} className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+        <form onSubmit={handleCreateKafka} noValidate className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
           <div className="grid gap-3 lg:grid-cols-4">
             <label className="text-xs font-semibold text-slate-600">
               Label
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.label} onChange={(e) => setKafkaForm((prev) => ({ ...prev, label: e.target.value }))} />
+              <input id="kafka-label" autoComplete="off" {...kafkaErrors.field('label')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.label} onChange={(e) => setKafkaForm((prev) => ({ ...prev, label: e.target.value }))} />
+              <FieldError form={kafkaErrors} name="label" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               Bootstrap servers
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.bootstrap_servers} onChange={(e) => setKafkaForm((prev) => ({ ...prev, bootstrap_servers: e.target.value }))} />
+              <input id="kafka-bootstrap" autoComplete="off" {...kafkaErrors.field('bootstrap_servers')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.bootstrap_servers} onChange={(e) => setKafkaForm((prev) => ({ ...prev, bootstrap_servers: e.target.value }))} />
+              <FieldError form={kafkaErrors} name="bootstrap_servers" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               Topic prefix
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.topic_prefix} onChange={(e) => setKafkaForm((prev) => ({ ...prev, topic_prefix: e.target.value }))} />
+              <input id="kafka-topic-prefix" autoComplete="off" {...kafkaErrors.field('topic_prefix')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.topic_prefix} onChange={(e) => setKafkaForm((prev) => ({ ...prev, topic_prefix: e.target.value }))} />
+              <FieldError form={kafkaErrors} name="topic_prefix" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               Protocol
@@ -837,7 +850,8 @@ export function OrgDestinationsPanel() {
             </label>
             <label className="text-xs font-semibold text-slate-600 lg:col-span-2">
               Shared topic
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.single_topic_name} onChange={(e) => setKafkaForm((prev) => ({ ...prev, single_topic_name: e.target.value }))} disabled={!kafkaForm.single_topic_mode} />
+              <input id="kafka-single-topic" autoComplete="off" {...kafkaErrors.field('single_topic_name')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.single_topic_name} onChange={(e) => setKafkaForm((prev) => ({ ...prev, single_topic_name: e.target.value }))} disabled={!kafkaForm.single_topic_mode} />
+              <FieldError form={kafkaErrors} name="single_topic_name" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               Dead-letter topic
@@ -874,11 +888,13 @@ export function OrgDestinationsPanel() {
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
             <label className="text-xs font-semibold text-slate-600">
               SASL username
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_username} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_username: e.target.value }))} />
+              <input id="kafka-sasl-username" autoComplete="off" {...kafkaErrors.field('sasl_username')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_username} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_username: e.target.value }))} />
+              <FieldError form={kafkaErrors} name="sasl_username" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               SASL password or secret ref
-              <input className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_password} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_password: e.target.value }))} />
+              <input id="kafka-sasl-password" type="password" autoComplete="new-password" {...kafkaErrors.field('sasl_password')} className={`mt-1 w-full ${inputCls}`} value={kafkaForm.sasl_password} onChange={(e) => setKafkaForm((prev) => ({ ...prev, sasl_password: e.target.value }))} />
+              <FieldError form={kafkaErrors} name="sasl_password" />
             </label>
             <label className="text-xs font-semibold text-slate-600">
               SSL CA cert
@@ -1158,7 +1174,7 @@ export function OrgDestinationsPanel() {
           </div>
         </div>
 
-        <form onSubmit={handleCreateWebhook} className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
+        <form onSubmit={handleCreateWebhook} noValidate className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/80 p-4">
           <div className="grid gap-3 md:grid-cols-3">
             <label className="text-xs font-semibold text-slate-600">
               Channel
@@ -1169,7 +1185,8 @@ export function OrgDestinationsPanel() {
             </label>
             <label className="text-xs font-semibold text-slate-600 md:col-span-2">
               Destination URL
-              <input className={`mt-1 w-full ${inputCls}`} value={webhookForm.destination_url} onChange={(e) => setWebhookForm((prev) => ({ ...prev, destination_url: e.target.value }))} placeholder={webhookForm.channel === 'slack' ? 'https://hooks.slack.com/services/...' : 'https://example.com/runledger-webhook'} />
+              <input id="webhook-url" autoComplete="url" {...webhookErrors.field('destination_url')} className={`mt-1 w-full ${inputCls}`} value={webhookForm.destination_url} onChange={(e) => setWebhookForm((prev) => ({ ...prev, destination_url: e.target.value }))} placeholder={webhookForm.channel === 'slack' ? 'https://hooks.slack.com/services/...' : 'https://example.com/runledger-webhook'} />
+              <FieldError form={webhookErrors} name="destination_url" />
             </label>
           </div>
           <div className="mt-4">

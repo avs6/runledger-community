@@ -35,6 +35,8 @@ import {
 import type { HubModelCostPosture, HubModelGovernanceStatus } from '@/types/api'
 import type { HubModelResponse } from '@/types/api'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
@@ -123,6 +125,8 @@ export default function CatalogTab() {
   const [syncToken, setSyncToken] = useState('')
   const [syncing, setSyncing] = useState(false)
   const [form, setForm] = useState<ModelFormState>(emptyForm)
+  const syncErrors = useFormErrors({ provider: 'catalogtab-provider-2' })
+  const modelForm = useFormErrors({ name: 'catalogtab-name', provider: 'catalogtab-provider', context_window: 'catalogtab-context-window', input_cost_per_1k: 'catalogtab-input-cost-1k', output_cost_per_1k: 'catalogtab-output-cost-1k' })
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
   const [costPosture, setCostPosture] = useState<HubModelCostPosture | null>(null)
   const [govStatus, setGovStatus] = useState<HubModelGovernanceStatus | null>(null)
@@ -204,7 +208,14 @@ export default function CatalogTab() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !form.name.trim() || !form.provider.trim()) return
+    if (!apiKey) return
+    if (!modelForm.check({
+      name: !form.name.trim() && 'Enter the model name',
+      provider: !form.provider.trim() && 'Enter the provider',
+      context_window: (form.contextWindow !== '' && !/^\d+$/.test(form.contextWindow.trim())) && 'Enter a whole number of tokens',
+      input_cost_per_1k: (form.inputCost !== '' && Number.isNaN(Number(form.inputCost))) && 'Enter a cost in dollars',
+      output_cost_per_1k: (form.outputCost !== '' && Number.isNaN(Number(form.outputCost))) && 'Enter a cost in dollars',
+    })) return
     setSaving(true)
     const payload = {
       name: form.name.trim(),
@@ -231,8 +242,8 @@ export default function CatalogTab() {
       }
       resetForm()
       await load()
-    } catch {
-      toast.error(editingId ? 'Failed to update model card' : 'Failed to add model card')
+    } catch (err) {
+      modelForm.fail(err, editingId ? 'Failed to update model card' : 'Failed to add model card')
     } finally {
       setSaving(false)
     }
@@ -240,7 +251,8 @@ export default function CatalogTab() {
 
   async function handleSyncProvider(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !syncProviderName) return
+    if (!apiKey) return
+    if (!syncErrors.check({ provider: !syncProviderName && 'Choose a provider to sync' })) return
     setSyncing(true)
     try {
       const res = await syncHubProvider(apiKey, {
@@ -251,8 +263,8 @@ export default function CatalogTab() {
       setShowSyncModal(false)
       setSyncToken('')
       await load()
-    } catch {
-      toast.error('Failed to sync provider models')
+    } catch (err) {
+      syncErrors.fail(err, 'Failed to sync provider models')
     } finally {
       setSyncing(false)
     }
@@ -536,15 +548,17 @@ export default function CatalogTab() {
       {/* ── Create / Edit Model Modal ── */}
       {showForm && (
         <Modal size="lg" onClose={resetForm} title={<>{editingId ? 'Edit Model Card' : 'Add Model Card'}</>}>
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} noValidate className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="catalogtab-name" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Name *</label>
-                  <input id="catalogtab-name" value={form.name} onChange={e => updateForm('name', e.target.value)} className={inputCls} required placeholder="gpt-4o" />
+                  <input autoComplete="off" {...modelForm.field('name')} id="catalogtab-name" value={form.name} onChange={e => updateForm('name', e.target.value)} className={inputCls} required placeholder="gpt-4o" />
+                  <FieldError form={modelForm} name="name" />
                 </div>
                 <div>
                   <label htmlFor="catalogtab-provider" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider *</label>
-                  <input id="catalogtab-provider" value={form.provider} onChange={e => updateForm('provider', e.target.value)} className={inputCls} required placeholder="openai" />
+                  <input autoComplete="off" {...modelForm.field('provider')} id="catalogtab-provider" value={form.provider} onChange={e => updateForm('provider', e.target.value)} className={inputCls} required placeholder="openai" />
+                  <FieldError form={modelForm} name="provider" />
                 </div>
               </div>
 
@@ -556,15 +570,18 @@ export default function CatalogTab() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <label htmlFor="catalogtab-context-window" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Context window</label>
-                  <input id="catalogtab-context-window" value={form.contextWindow} onChange={e => updateForm('contextWindow', e.target.value)} className={inputCls} inputMode="numeric" placeholder="128000" />
+                  <input {...modelForm.field('context_window')} id="catalogtab-context-window" value={form.contextWindow} onChange={e => updateForm('contextWindow', e.target.value)} className={inputCls} inputMode="numeric" placeholder="128000" />
+                  <FieldError form={modelForm} name="context_window" />
                 </div>
                 <div>
                   <label htmlFor="catalogtab-input-cost-1k" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Input cost / 1K</label>
-                  <input id="catalogtab-input-cost-1k" value={form.inputCost} onChange={e => updateForm('inputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.0025" />
+                  <input {...modelForm.field('input_cost_per_1k')} id="catalogtab-input-cost-1k" value={form.inputCost} onChange={e => updateForm('inputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.0025" />
+                  <FieldError form={modelForm} name="input_cost_per_1k" />
                 </div>
                 <div>
                   <label htmlFor="catalogtab-output-cost-1k" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Output cost / 1K</label>
-                  <input id="catalogtab-output-cost-1k" value={form.outputCost} onChange={e => updateForm('outputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.01" />
+                  <input {...modelForm.field('output_cost_per_1k')} id="catalogtab-output-cost-1k" value={form.outputCost} onChange={e => updateForm('outputCost', e.target.value)} className={inputCls} inputMode="decimal" placeholder="0.01" />
+                  <FieldError form={modelForm} name="output_cost_per_1k" />
                 </div>
               </div>
 
@@ -619,15 +636,16 @@ export default function CatalogTab() {
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-4">
               Seed your workspace catalog from a provider baseline, then customize the resulting cards.
             </p>
-            <form onSubmit={handleSyncProvider} className="space-y-4">
+            <form onSubmit={handleSyncProvider} noValidate className="space-y-4">
               <div>
                 <label htmlFor="catalogtab-provider-2" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Provider</label>
-                <select id="catalogtab-provider-2" value={syncProviderName} onChange={e => setSyncProviderName(e.target.value)} className={inputCls}>
+                <select {...syncErrors.field('provider')} id="catalogtab-provider-2" value={syncProviderName} onChange={e => setSyncProviderName(e.target.value)} className={inputCls}>
                   <option value="huggingface">Hugging Face</option>
                   <option value="openai">OpenAI</option>
                   <option value="anthropic">Anthropic</option>
                   <option value="ollama">Ollama</option>
                 </select>
+                <FieldError form={syncErrors} name="provider" />
               </div>
               {syncProviderName === 'huggingface' && (
                 <div>

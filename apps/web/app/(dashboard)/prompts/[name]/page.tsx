@@ -15,6 +15,8 @@ import { RelatedPanel } from '@/components/context/RelatedPanel'
 import { PromotionPanel } from './_components/PromotionPanel'
 import { PromptDiffView } from './_components/PromptDiffView'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-1.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500'
@@ -57,6 +59,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
   // New version form
   const [showVersionForm, setShowVersionForm] = useState(false)
   const [content, setContent] = useState('')
+  const versionErrors = useFormErrors({ content: 'prompt-version-content' })
   const [commitMsg, setCommitMsg] = useState('')
   const [versionEnv, setVersionEnv] = useState('dev')
   const [modelHint, setModelHint] = useState('')
@@ -114,7 +117,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
 
   async function handleCreateVersion(e: React.FormEvent) {
     e.preventDefault()
-    if (!content.trim()) return
+    if (!versionErrors.check({ content: !content.trim() && 'Enter the prompt template' })) return
     setSaving(true)
     try {
       await createVersion(apiKey, decodedName, {
@@ -127,7 +130,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
       setContent(''); setCommitMsg(''); setModelHint(''); setShowVersionForm(false)
       await load()
     } catch (err: unknown) {
-      toast.error(`Failed: ${err instanceof Error ? err.message : String(err)}`)
+      versionErrors.fail(err, 'Could not commit the version')
     } finally {
       setSaving(false)
     }
@@ -296,7 +299,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
             <CardTitle className="text-base text-gray-900 dark:text-white">Commit New Version</CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateVersion} className="space-y-4">
+            <form onSubmit={handleCreateVersion} noValidate className="space-y-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                   Content <span className="text-red-500">*</span>
@@ -304,7 +307,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                 </label>
                 <label className="grid min-w-0 gap-1 w-full">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Prompt template</span>
-                  <textarea
+                  <textarea id="prompt-version-content" {...versionErrors.field('content')}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     rows={6}
@@ -312,6 +315,7 @@ export default function PromptDetailPage({ params }: { params: { name: string } 
                     placeholder="You are a helpful assistant. Hello {{user_name}}, how can I help you with {{topic}} today?"
                     className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
+                  <FieldError form={versionErrors} name="content" />
                 </label>
               </div>
               <div className="grid grid-cols-3 gap-4">

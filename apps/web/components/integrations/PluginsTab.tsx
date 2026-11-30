@@ -25,6 +25,8 @@ import {
 } from '@/lib/api'
 import type { PluginResponse, PluginExecutionResponse } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 type PluginCategory = 'all' | 'security' | 'telemetry' | 'ops' | 'finops'
 
@@ -107,6 +109,7 @@ export function PluginsTab() {
   // Custom Modal State
   const [showCustomModal, setShowCustomModal] = useState(false)
   const [name, setName] = useState('')
+  const pluginErrors = useFormErrors({ name: 'pluginstab-plugin-name', priority: 'pluginstab-priority-order-1-highest' })
   const [pluginType, setPluginType] = useState('webhook')
   const [hooksStr, setHooksStr] = useState('pre_gateway, post_gateway')
   const [priority, setPriority] = useState(100)
@@ -165,7 +168,8 @@ export function PluginsTab() {
 
   async function handleCreateCustom(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !name.trim()) return
+    if (!apiKey) return
+    if (!pluginErrors.check({ name: !name.trim() && 'Enter a plugin name' })) return
     try {
       await createPlugin(apiKey, {
         name: name.trim(),
@@ -180,7 +184,7 @@ export function PluginsTab() {
       setShowCustomModal(false)
       loadData()
     } catch (err) {
-      toast.error('Failed to create plugin')
+      pluginErrors.fail(err, 'Failed to create plugin')
     }
   }
 
@@ -457,18 +461,19 @@ export function PluginsTab() {
               <Plus className="h-4 w-4 text-blue-600" /> Create Custom Interceptor / Webhook Plugin
             </h3>
 
-            <form onSubmit={handleCreateCustom} className="space-y-3">
+            <form onSubmit={handleCreateCustom} noValidate className="space-y-3">
               <div>
                 <label htmlFor="pluginstab-plugin-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Plugin Name *
                 </label>
-                <input id="pluginstab-plugin-name"
+                <input autoComplete="off" {...pluginErrors.field('name')} id="pluginstab-plugin-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
                   placeholder="e.g. Audit Log Webhook"
                   className={inputCls}
                 />
+                <FieldError form={pluginErrors} name="name" />
               </div>
 
               <div>
@@ -515,12 +520,13 @@ export function PluginsTab() {
                 <label htmlFor="pluginstab-priority-order-1-highest" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Priority Order (1 = highest)
                 </label>
-                <input id="pluginstab-priority-order-1-highest"
+                <input {...pluginErrors.field('priority')} id="pluginstab-priority-order-1-highest"
                   type="number"
                   value={priority}
                   onChange={(e) => setPriority(Number(e.target.value))}
                   className={inputCls}
                 />
+                <FieldError form={pluginErrors} name="priority" />
               </div>
 
               <div className="flex justify-end gap-3 pt-3">

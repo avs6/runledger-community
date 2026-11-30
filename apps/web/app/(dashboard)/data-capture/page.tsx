@@ -9,6 +9,8 @@ import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { deleteCapturePolicyScope, getCapturePolicy, getRetentionPreview, listCapturePolicyScopes, testPiiRedaction, upsertCapturePolicy, upsertCapturePolicyScope } from '@/lib/api'
 import type { CapturePolicyResponse, CapturePolicyScope, PiiTestResult, RetentionPreview } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500'
@@ -71,6 +73,7 @@ export default function DataCapturePage() {
   const [capturePolicy, setCapturePolicy] = useState<CapturePolicyResponse | null>(null)
   const [privacyMode, setPrivacyMode] = useState('FULL')
   const [sampledRate, setSampledRate] = useState('')
+  const captureErrors = useFormErrors({ sampled_rate: 'data-capture-sample' })
   const [savingPrivacy, setSavingPrivacy] = useState(false)
   const [retention, setRetention] = useState<RetentionPreview | null>(null)
   const [loadingRetention, setLoadingRetention] = useState(false)
@@ -147,6 +150,8 @@ export default function DataCapturePage() {
   async function handleSavePrivacy(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
+    const pct = Number(sampledRate)
+    if (!captureErrors.check({ sampled_rate: privacyMode === 'SAMPLED' && !(sampledRate.trim() !== '' && pct >= 0 && pct <= 100) && 'Enter a sample rate from 0 to 100 percent' })) return
     setSavingPrivacy(true)
     try {
       const updated = await upsertCapturePolicy(apiKey, {
@@ -155,8 +160,8 @@ export default function DataCapturePage() {
       })
       setCapturePolicy(updated)
       toast.success('Capture policy saved')
-    } catch {
-      toast.error('Failed to save capture policy')
+    } catch (err) {
+      captureErrors.fail(err, 'Failed to save capture policy')
     } finally {
       setSavingPrivacy(false)
     }
@@ -287,7 +292,7 @@ export default function DataCapturePage() {
       {/* Global Policy tab */}
       {tab === 'global' && (
         <div className="space-y-3">
-          <form onSubmit={handleSavePrivacy} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <form onSubmit={handleSavePrivacy} noValidate className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div className="flex items-center gap-2 mb-3">
               <Lock className="h-4 w-4 text-emerald-500" />
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Privacy Mode</p>
@@ -304,7 +309,8 @@ export default function DataCapturePage() {
               {privacyMode === 'SAMPLED' && (
                 <div className="w-24">
                   <label htmlFor="data-capture-sample" className="mb-1 block text-[10px] text-slate-500">Sample %</label>
-                  <input id="data-capture-sample" type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
+                  <input {...captureErrors.field('sampled_rate')} id="data-capture-sample" type="number" min="0" max="100" step="1" value={sampledRate} onChange={(e) => setSampledRate(e.target.value)} className={inputCls} required />
+                  <FieldError form={captureErrors} name="sampled_rate" />
                 </div>
               )}
               <button type="submit" disabled={savingPrivacy} className="rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50">

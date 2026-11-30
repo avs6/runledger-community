@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { getGithubConfig, saveGithubConfig, pushToGithub, pullFromGithub } from '@/lib/api'
 import type { GithubConfig } from '@/types/api'
 import { SecretInput } from '@/components/ui/secret-input'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -14,6 +16,7 @@ export default function GitTab({ apiKey }: { apiKey: string }) {
   const [config, setConfig] = useState<GithubConfig | null>(null)
   const [loading, setLoading] = useState(true)
   const [repo, setRepo] = useState('')
+  const gitErrors = useFormErrors({ repo: 'gittab-repository-owner-repo' })
   const [branch, setBranch] = useState('main')
   const [prefix, setPrefix] = useState('prompts/')
   const [token, setToken] = useState('')
@@ -38,7 +41,7 @@ export default function GitTab({ apiKey }: { apiKey: string }) {
   }, [apiKey])
 
   async function handleSave() {
-    if (!repo.trim()) { toast.error('Repo is required'); return }
+    if (!gitErrors.check({ repo: !/^[\w.-]+\/[\w.-]+$/.test(repo.trim()) && 'Enter the repository as owner/repo, like acme/ai-prompts' })) return
     setSaving(true)
     try {
       const cfg = await saveGithubConfig(
@@ -50,7 +53,7 @@ export default function GitTab({ apiKey }: { apiKey: string }) {
       setToken('')
       toast.success('Git config saved')
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Save failed')
+      gitErrors.fail(err, 'Save failed')
     } finally { setSaving(false) }
   }
 
@@ -102,7 +105,8 @@ export default function GitTab({ apiKey }: { apiKey: string }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor="gittab-repository-owner-repo" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Repository (owner/repo) *</label>
-          <input id="gittab-repository-owner-repo" className={inputCls} value={repo} onChange={e => setRepo(e.target.value)} placeholder="acme/ai-prompts" />
+          <input autoComplete="off" {...gitErrors.field('repo')} id="gittab-repository-owner-repo" className={inputCls} value={repo} onChange={e => setRepo(e.target.value)} placeholder="acme/ai-prompts" />
+          <FieldError form={gitErrors} name="repo" />
         </div>
         <div>
           <label htmlFor="gittab-branch" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Branch</label>

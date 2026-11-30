@@ -28,6 +28,8 @@ import {
 } from '@/lib/api'
 import type { TenantResponse, TenantStatus } from '@/types/api'
 import { num } from '@/lib/utils'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 px-3 py-1.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-500'
@@ -75,12 +77,14 @@ export default function OrganizationsPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const [orgName, setOrgName] = useState('')
+  const createErrors = useFormErrors({ name: 'org-new-name', admin_email: 'org-new-admin-email', admin_full_name: 'org-new-admin-name', admin_password: 'org-new-admin-password' })
   const [orgAdminEmail, setOrgAdminEmail] = useState('')
   const [orgAdminPassword, setOrgAdminPassword] = useState('')
   const [orgAdminName, setOrgAdminName] = useState('')
   const [skipVerification, setSkipVerification] = useState(true)
 
   const [editName, setEditName] = useState('')
+  const editErrors = useFormErrors({ name: 'org-edit-name' })
   const [editPlan, setEditPlan] = useState('free')
   const [editStatus, setEditStatus] = useState<TenantStatus>('active')
   const [deleteConfirmation, setDeleteConfirmation] = useState('')
@@ -121,7 +125,10 @@ export default function OrganizationsPage() {
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
-    if (!orgName.trim() || !orgAdminEmail.trim()) return
+    if (!createErrors.check({
+      name: !orgName.trim() && 'Enter the organization name',
+      admin_email: !/^\S+@\S+\.\S+$/.test(orgAdminEmail.trim()) && 'Enter the admin email address, like name@example.com',
+    })) return
     setBusyId('create')
     try {
       const created = await createOrganization(apiKey, {
@@ -147,7 +154,7 @@ export default function OrganizationsPage() {
         toast.success('Organization created')
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create organization')
+      createErrors.fail(err, 'Failed to create organization')
     } finally {
       setBusyId(null)
     }
@@ -156,6 +163,7 @@ export default function OrganizationsPage() {
   async function handleSaveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
+    if (!editErrors.check({ name: !editName.trim() && 'Enter the organization name' })) return
     const statusLocked = editing.is_default || editing.id === currentTenantId
     setBusyId(editing.id)
     try {
@@ -168,7 +176,7 @@ export default function OrganizationsPage() {
       setEditing(null)
       toast.success('Organization updated')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update organization')
+      editErrors.fail(err, 'Failed to update organization')
     } finally {
       setBusyId(null)
     }
@@ -334,22 +342,26 @@ export default function OrganizationsPage() {
 
       {showCreate && (
         <Modal title="New organization" onClose={() => setShowCreate(false)}>
-          <form onSubmit={handleCreate} className="space-y-3">
-            <label className="grid min-w-0 gap-1">
+          <form onSubmit={handleCreate} noValidate className="space-y-3">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</span>
-              <input data-autofocus type="text" required placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="org-new-name" autoComplete="organization" {...createErrors.field('name')} data-autofocus type="text" required placeholder="Organization name" value={orgName} onChange={(e) => setOrgName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="name" />
             </label>
-            <label className="grid min-w-0 gap-1">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin email</span>
-              <input type="email" required placeholder="Org admin email" value={orgAdminEmail} onChange={(e) => setOrgAdminEmail(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="org-new-admin-email" autoComplete="email" {...createErrors.field('admin_email')} type="email" required placeholder="Org admin email" value={orgAdminEmail} onChange={(e) => setOrgAdminEmail(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="admin_email" />
             </label>
-            <label className="grid min-w-0 gap-1">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Org admin full name (optional)</span>
-              <input type="text" placeholder="Org admin full name (optional)" value={orgAdminName} onChange={(e) => setOrgAdminName(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="org-new-admin-name" autoComplete="name" {...createErrors.field('admin_full_name')} type="text" placeholder="Org admin full name (optional)" value={orgAdminName} onChange={(e) => setOrgAdminName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="admin_full_name" />
             </label>
-            <label className="grid min-w-0 gap-1">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Temporary password (blank = generate)</span>
-              <input type="text" placeholder="Temporary password (blank = generate)" value={orgAdminPassword} onChange={(e) => setOrgAdminPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="org-new-admin-password" autoComplete="new-password" {...createErrors.field('admin_password')} type="text" placeholder="Temporary password (blank = generate)" value={orgAdminPassword} onChange={(e) => setOrgAdminPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="admin_password" />
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input type="checkbox" checked={skipVerification} onChange={(e) => setSkipVerification(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
@@ -365,15 +377,24 @@ export default function OrganizationsPage() {
 
       {editing && (
         <Modal title={`Edit ${editing.name}`} onClose={() => setEditing(null)}>
-          <form onSubmit={handleSaveEdit} className="space-y-3">
-            <input aria-label="Edit name" data-autofocus type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
-            <select aria-label="Edit plan" value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className={`${inputCls} w-full`}>
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-3">
+            <label className="grid gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Organization name</span>
+              <input id="org-edit-name" autoComplete="organization" {...editErrors.field('name')} data-autofocus type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={editErrors} name="name" />
+            </label>
+            <label className="grid gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Plan</span>
+            <select value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className={`${inputCls} w-full`}>
               <option value="free">Free</option>
               <option value="starter">Starter</option>
               <option value="growth">Growth</option>
               <option value="enterprise">Enterprise</option>
             </select>
-            <select aria-label="Edit status"
+            </label>
+            <label className="grid gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Status</span>
+            <select
               value={editStatus}
               onChange={(e) => setEditStatus(e.target.value as TenantStatus)}
               disabled={editing.is_default || editing.id === currentTenantId}
@@ -384,6 +405,7 @@ export default function OrganizationsPage() {
               <option value="suspended">Suspended</option>
               <option value="archived">Archived</option>
             </select>
+            </label>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600">Cancel</button>
               <button type="submit" disabled={busyId === editing.id} className="rounded-lg bg-violet-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">{busyId === editing.id ? 'Saving...' : 'Save'}</button>

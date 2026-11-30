@@ -10,6 +10,7 @@ import { getGatewayRoleMatrix, previewGatewayRouteChange, type GatewayRoleMatrix
 import { listGatewayRoutes, createGatewayRoute, updateGatewayRoute, deleteGatewayRoute, listGatewayRoutingGroups, createGatewayRoutingGroup, updateGatewayRoutingGroup, deleteGatewayRoutingGroup, getGatewayRoutingStrategyComparison, getGatewayStats, listRoutingPolicies, createRoutingPolicy, updateRoutingPolicy, getRoutingPolicyAnalysis, promoteRoutingPolicyWinner, advanceCanaryRollout, rollbackRoutingPolicy, deleteRoutingPolicy, listGatewayRequests, listProviderPricing, getRoutingRecommendation, getGatewayRateLimitOverview, getResponseCacheConfigs, getResponseCacheStats, createResponseCacheConfig, getResponseCacheConfig, updateResponseCacheConfig, deleteResponseCacheConfig, apiErrorMessage } from '@/lib/api'
 import type { GatewayRoute, GatewayRoutingGroup, GatewayRoutingGroupStrategy, GatewayRoutingStrategyComparisonItem, GatewayStats, GatewayRequestLog, RoutingPolicy, RoutingPolicyAnalysis, RoutingPolicyType, ProviderPricingResponse, RoutingRecommendationResponse, GatewayRateLimitOverview, ResponseCacheConfigResponse, ResponseCacheStatsResponse } from '@/types/api'
 import { parseCsvTags, RouteEditState, RoutingGroupEditState, RoutingPolicyEditState, CacheConfigEditState } from './shared'
+import { useFormErrors } from '@/lib/form-errors'
 
 /** Gateway page state and actions, shared with the tab components through context (review Wave 0.2). */
 
@@ -50,6 +51,11 @@ export function useGatewayState() {
   const [newRouteRegion, setNewRouteRegion] = useState('')
   const [newRouteConfigStr, setNewRouteConfigStr] = useState('')
   const [newRouteConfigError, setNewRouteConfigError] = useState('')
+  // Inline field errors for the create forms (WCAG 3.3.1); the tabs render <FieldError> from these.
+  const routeForm = useFormErrors({ alias: 'routestab-alias-route-name', target_model: 'routestab-provider-amp-model', base_url: 'route-new-base-url', config: 'routestab-provider-config-json-optional-azure-depl', priority: 'route-new-priority', daily_cost_limit_usd: 'routestab-daily-cost-cap-usd', monthly_cost_limit_usd: 'routestab-monthly-cost-cap-usd', per_user_rpm_limit: 'routestab-per-user-rpm-limit', routing_config: 'routestab-routing-config-json-tiers-matrix-classif' })
+  const groupForm = useFormErrors({ alias: 'group-new-alias', name: 'group-new-name', strategy_config: 'group-new-strategy-config' })
+  const policyForm = useFormErrors({ alias: 'policy-new-alias', config: 'policy-new-config' })
+  const cacheForm = useFormErrors({ name: 'cache-new-name', ttl_seconds: 'cache-new-ttl', max_entries: 'cache-new-max-entries', similarity_threshold: 'cache-new-similarity', config: 'cache-new-config' })
   const [newRouteDailyCap, setNewRouteDailyCap] = useState('')
   const [newRouteMonthlyCap, setNewRouteMonthlyCap] = useState('')
   const [newRoutePiiRedaction, setNewRoutePiiRedaction] = useState(false)
@@ -361,14 +367,20 @@ export function useGatewayState() {
 
   async function handleCreateCacheConfig(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newCacheName.trim()) return
+    if (!apiKey) return
     let config: Record<string, unknown> = {}
+    let configError = ''
     try {
       config = JSON.parse(newCacheConfigStr || '{}')
     } catch {
-      setCacheConfigError('Cache config must be valid JSON')
-      return
+      configError = 'Cache config must be valid JSON'
     }
+    const sim = parseFloat(newCacheSimilarityThreshold)
+    if (!cacheForm.check({
+      name: !newCacheName.trim() && 'Enter a profile name',
+      similarity_threshold: newCacheSimilarityThreshold !== '' && !(sim >= 0 && sim <= 1) && 'Enter a number between 0 and 1',
+      config: configError,
+    })) return
     setCreatingCacheConfig(true)
     setCacheConfigError('')
     try {
@@ -396,8 +408,8 @@ export function useGatewayState() {
       setShowCacheForm(false)
       toast.success('Response cache profile created')
       await load()
-    } catch {
-      toast.error('Failed to create response cache profile')
+    } catch (err) {
+      cacheForm.fail(err, 'Failed to create response cache profile')
     } finally {
       setCreatingCacheConfig(false)
     }
@@ -677,26 +689,31 @@ export function useGatewayState() {
 
   async function handleCreateRoute(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newRouteAlias || !newRouteTargetModel) return
-    setNewRouteConfigError('')
+    if (!apiKey) return
     let config: Record<string, string> | null = null
+    let configError = ''
     if (newRouteConfigStr.trim()) {
       try {
         config = JSON.parse(newRouteConfigStr.trim())
       } catch {
-        setNewRouteConfigError('Config must be valid JSON')
-        return
+        configError = 'Config must be valid JSON'
       }
     }
     let routingConfig: Record<string, unknown> | null = null
+    let routingError = ''
     if (newRouteIntelligent && newRouteRoutingConfigStr.trim()) {
       try {
         routingConfig = JSON.parse(newRouteRoutingConfigStr.trim())
       } catch {
-        setNewRouteRoutingError('Routing config must be valid JSON')
-        return
+        routingError = 'Routing config must be valid JSON'
       }
     }
+    if (!routeForm.check({
+      alias: !newRouteAlias.trim() && 'Enter an alias for the route',
+      target_model: !newRouteTargetModel.trim() && 'Choose a provider and model',
+      config: configError,
+      routing_config: routingError,
+    })) return
     setCreatingRoute(true)
     try {
       const route = await createGatewayRoute(apiKey, {
@@ -780,7 +797,7 @@ export function useGatewayState() {
       await load()
       toast.success('Gateway route created')
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to create gateway route'))
+      routeForm.fail(err, 'Failed to create gateway route')
     } finally {
       setCreatingRoute(false)
     }
@@ -849,14 +866,17 @@ export function useGatewayState() {
 
   async function handleCreateRoutingGroup(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newGroupAlias.trim() || !newGroupName.trim()) return
-    setNewGroupStrategyError('')
+    if (!apiKey) return
+    if (!groupForm.check({
+      alias: !newGroupAlias.trim() && 'Enter the alias this group serves',
+      name: !newGroupName.trim() && 'Enter a group name',
+    })) return
     let strategyConfig: Record<string, unknown> | null = null
     if (newGroupStrategyConfig.trim()) {
       try {
         strategyConfig = JSON.parse(newGroupStrategyConfig)
       } catch {
-        setNewGroupStrategyError('Strategy config must be valid JSON')
+        groupForm.check({ strategy_config: 'Strategy config must be valid JSON' })
         return
       }
     }
@@ -881,8 +901,8 @@ export function useGatewayState() {
       setShowGroupForm(false)
       await load()
       toast.success('Routing group created')
-    } catch {
-      toast.error('Failed to create routing group')
+    } catch (err) {
+      groupForm.fail(err, 'Failed to create routing group')
     } finally {
       setCreatingGroup(false)
     }
@@ -912,15 +932,15 @@ export function useGatewayState() {
 
   async function handleCreatePolicy(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !policyAlias) return
-    setPolicyConfigError('')
+    if (!apiKey) return
     let config: Record<string, unknown> = {}
+    let configError = ''
     try {
       config = JSON.parse(policyConfigStr || '{}')
     } catch {
-      setPolicyConfigError('Config must be valid JSON')
-      return
+      configError = 'Config must be valid JSON'
     }
+    if (!policyForm.check({ alias: !policyAlias.trim() && 'Enter the route alias this policy applies to', config: configError })) return
     setCreatingPolicy(true)
     try {
       const p = await createRoutingPolicy(apiKey, { alias: policyAlias.trim(), policy_type: policyType, config })
@@ -931,7 +951,8 @@ export function useGatewayState() {
       toast.success('Routing policy created')
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err)
-      toast.error(msg.includes('409') ? `A policy for alias '${policyAlias}' already exists` : 'Failed to create policy')
+      if (msg.includes('409')) policyForm.check({ alias: `A policy for alias '${policyAlias}' already exists` })
+      else policyForm.fail(err, 'Failed to create policy')
     } finally {
       setCreatingPolicy(false)
     }
@@ -1043,6 +1064,10 @@ export function useGatewayState() {
   }
 
   return {
+    routeForm,
+    groupForm,
+    policyForm,
+    cacheForm,
     can,
     canView,
     roleMatrix,

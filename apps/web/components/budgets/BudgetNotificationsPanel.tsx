@@ -11,6 +11,8 @@ import {
   updateBudgetNotification,
 } from '@/lib/api'
 import type { NotificationResponse } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   initialItems: NotificationResponse[]
@@ -21,6 +23,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
   const { confirm, dialog } = useConfirm()
   const [items, setItems] = useState(initialItems)
   const [showForm, setShowForm] = useState(false)
+  const notifErrors = useFormErrors({ destination_url: 'notif-url', events: 'notif-events' })
   const [submitting, setSubmitting] = useState(false)
   const [form, setForm] = useState({
     channel: 'webhook',
@@ -30,6 +33,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
+    if (!notifErrors.check({ destination_url: !/^https?:\/\/\S+$/.test(String(form.destination_url).trim()) && 'Enter the destination URL, starting with https://' })) return
     setSubmitting(true)
     try {
       const created = await createBudgetNotification(apiKey, {
@@ -49,7 +53,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
       })
       toast.success('Notification channel created')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create notification')
+      notifErrors.fail(err, 'Failed to create notification')
       console.error(err)
     } finally {
       setSubmitting(false)
@@ -119,7 +123,7 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
 
       {showForm && (
         <form
-          onSubmit={handleCreate}
+          onSubmit={handleCreate} noValidate
           className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 md:grid-cols-3"
         >
           <label className="block">
@@ -135,21 +139,23 @@ export default function BudgetNotificationsPanel({ initialItems, apiKey }: Props
           </label>
           <label className="block">
             <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Destination URL</span>
-            <input
+            <input id="notif-url" autoComplete="url" {...notifErrors.field('destination_url')}
               required
               value={form.destination_url}
               onChange={(e) => setForm({ ...form, destination_url: e.target.value })}
               placeholder="https://hooks.example.com/runledger"
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
+            <FieldError form={notifErrors} name="destination_url" />
           </label>
           <label className="block">
             <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Events</span>
-            <input
+            <input id="notif-events" {...notifErrors.field('events')}
               value={form.events}
               onChange={(e) => setForm({ ...form, events: e.target.value })}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
+            <FieldError form={notifErrors} name="events" />
           </label>
           <div className="md:col-span-3">
             <button

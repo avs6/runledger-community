@@ -5,6 +5,8 @@ import { useSession } from 'next-auth/react'
 import { Star, CheckCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { submitScore } from '@/lib/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   runId: string
@@ -22,13 +24,18 @@ export default function RunScorePanel({ runId }: Props) {
   const [scoreLabel, setScoreLabel] = useState('')
   const [scoreConfidence, setScoreConfidence] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const scoreErrors = useFormErrors({ value: 'runscorepanel-value-0-1', confidence: 'runscorepanel-confidence' })
   const [submitted, setSubmitted] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!apiKey) return
     const val = parseFloat(scoreValue)
-    if (isNaN(val)) { toast.error('Score value must be a number'); return }
+    const conf = scoreConfidence.trim() === '' ? null : Number(scoreConfidence)
+    if (!scoreErrors.check({
+      value: (Number.isNaN(val) || val < 0 || val > 1) && 'Enter a value between 0 and 1',
+      confidence: conf !== null && !(conf >= 0 && conf <= 1) && 'Enter a confidence between 0 and 1',
+    })) return
     setSubmitting(true)
     try {
       await submitScore(apiKey, {
@@ -41,8 +48,8 @@ export default function RunScorePanel({ runId }: Props) {
       })
       setSubmitted(true)
       toast.success('Score submitted')
-    } catch {
-      toast.error('Failed to submit score')
+    } catch (err) {
+      scoreErrors.fail(err, 'Failed to submit score')
     } finally {
       setSubmitting(false)
     }
@@ -70,7 +77,7 @@ export default function RunScorePanel({ runId }: Props) {
         <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200">Evaluate this Run</h2>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="runscorepanel-score-name" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Score name</label>
           <select id="runscorepanel-score-name" value={scoreName} onChange={(e) => setScoreName(e.target.value)} className={inputCls}>
@@ -95,7 +102,7 @@ export default function RunScorePanel({ runId }: Props) {
         )}
         <div>
           <label htmlFor="runscorepanel-value-0-1" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Value (0–1)</label>
-          <input id="runscorepanel-value-0-1"
+          <input {...scoreErrors.field('value')} id="runscorepanel-value-0-1"
             type="number"
             step="0.01"
             min="0"
@@ -105,6 +112,7 @@ export default function RunScorePanel({ runId }: Props) {
             className={`w-24 ${inputCls}`}
             required
           />
+          <FieldError form={scoreErrors} name="value" />
         </div>
         <div>
           <label htmlFor="runscorepanel-label-optional" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Label (optional)</label>
@@ -118,7 +126,7 @@ export default function RunScorePanel({ runId }: Props) {
         </div>
         <div>
           <label htmlFor="runscorepanel-confidence" className="mb-1 block text-xs text-gray-500 dark:text-gray-400">Confidence</label>
-          <input id="runscorepanel-confidence"
+          <input {...scoreErrors.field('confidence')} id="runscorepanel-confidence"
             type="number"
             step="0.1"
             min="0"
@@ -128,6 +136,7 @@ export default function RunScorePanel({ runId }: Props) {
             onChange={(e) => setScoreConfidence(e.target.value)}
             className={`w-24 ${inputCls}`}
           />
+          <FieldError form={scoreErrors} name="confidence" />
         </div>
         <button
           type="submit"

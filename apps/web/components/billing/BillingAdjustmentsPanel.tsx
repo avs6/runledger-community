@@ -10,6 +10,8 @@ import {
 } from '@/lib/api'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import type { BillingAdjustmentList, BillingAdjustment } from '@/types/api'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   apiKey: string
@@ -41,6 +43,7 @@ export default function BillingAdjustmentsPanel({
   const [items, setItems] = useState(initialData.items)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
+  const adjErrors = useFormErrors({ amount_usd: 'adj-amount', description: 'adj-description', reference_id: 'adj-reference' })
   const [saving, setSaving] = useState(false)
 
   const totals = useMemo(() => {
@@ -64,6 +67,7 @@ export default function BillingAdjustmentsPanel({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!adjErrors.check({ amount_usd: (String(form.amount_usd).trim() === '' || Number.isNaN(Number(form.amount_usd))) && 'Enter an amount in dollars, like 25.00' })) return
     setSaving(true)
     try {
       if (editingId) {
@@ -78,7 +82,7 @@ export default function BillingAdjustmentsPanel({
       reset()
     } catch (err) {
       console.error(err)
-      toast.error(err instanceof Error ? err.message : 'Failed to save adjustment')
+      adjErrors.fail(err, 'Failed to save adjustment')
     } finally {
       setSaving(false)
     }
@@ -137,7 +141,7 @@ export default function BillingAdjustmentsPanel({
         </div>
 
         {canEdit ? (
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} noValidate className="space-y-3">
             <label className="block text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">Type</span>
               <select
@@ -154,31 +158,34 @@ export default function BillingAdjustmentsPanel({
 
             <label className="block text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">Amount (USD)</span>
-              <input
+              <input id="adj-amount" {...adjErrors.field('amount_usd')}
                 value={form.amount_usd}
                 onChange={(e) => setForm((current) => ({ ...current, amount_usd: e.target.value }))}
                 required
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
+              <FieldError form={adjErrors} name="amount_usd" />
             </label>
 
             <label className="block text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">Description</span>
-              <textarea
+              <textarea id="adj-description" {...adjErrors.field('description')}
                 value={form.description}
                 onChange={(e) => setForm((current) => ({ ...current, description: e.target.value }))}
                 rows={3}
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
+              <FieldError form={adjErrors} name="description" />
             </label>
 
             <label className="block text-sm">
               <span className="font-medium text-slate-700 dark:text-slate-300">Reference</span>
-              <input
+              <input id="adj-reference" autoComplete="off" {...adjErrors.field('reference_id')}
                 value={form.reference_id}
                 onChange={(e) => setForm((current) => ({ ...current, reference_id: e.target.value }))}
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
+              <FieldError form={adjErrors} name="reference_id" />
             </label>
 
             <div className="flex gap-2">

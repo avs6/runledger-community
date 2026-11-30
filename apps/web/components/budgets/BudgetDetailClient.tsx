@@ -11,6 +11,8 @@ import BreachHistoryTable from './BreachHistoryTable'
 import BudgetBurndownChart from './BudgetBurndownChart'
 
 import { RelatedPanel } from '@/components/context/RelatedPanel'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   apiKey: string
@@ -50,6 +52,8 @@ export default function BudgetDetailClient({
   const [breaches] = useState(initialBreaches)
   const [overrides, setOverrides] = useState(initialOverrides)
   const [saving, setSaving] = useState(false)
+  const overrideErrors = useFormErrors({ override_limit_usd: 'override-limit', starts_at: 'override-starts', expires_at: 'override-expires', reason: 'override-reason' })
+  const budgetErrors = useFormErrors({ scope_id: 'budget-edit-scope-id', limit_usd: 'budget-edit-limit', downgrade_to_model: 'budget-edit-downgrade' })
   const [overrideSaving, setOverrideSaving] = useState(false)
   const [form, setForm] = useState({
     scope_type: initialBudget.scope_type,
@@ -71,6 +75,10 @@ export default function BudgetDetailClient({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    if (!budgetErrors.check({
+      limit_usd: !(Number(form.limit_usd) > 0) && 'Enter a limit greater than 0',
+      downgrade_to_model: form.action === 'downgrade' && !String(form.downgrade_to_model ?? '').trim() && 'Enter the model to downgrade to',
+    })) return
     setSaving(true)
     try {
       const updated = await updateBudget(apiKey, budget.id, {
@@ -98,7 +106,7 @@ export default function BudgetDetailClient({
       toast.success('Budget updated')
       router.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update budget')
+      budgetErrors.fail(err, 'Failed to update budget')
       console.error(err)
     } finally {
       setSaving(false)
@@ -107,6 +115,11 @@ export default function BudgetDetailClient({
 
   async function handleCreateOverride(e: React.FormEvent) {
     e.preventDefault()
+    if (!overrideErrors.check({
+      override_limit_usd: !(Number(overrideForm.override_limit_usd) > 0) && 'Enter a temporary limit greater than 0',
+      starts_at: !overrideForm.starts_at && 'Choose when the override starts',
+      expires_at: (!overrideForm.expires_at && 'Choose when the override ends') || (overrideForm.starts_at && overrideForm.expires_at <= overrideForm.starts_at && 'The end must be after the start'),
+    })) return
     setOverrideSaving(true)
     try {
       const created = await createBudgetOverride(apiKey, budget.id, {
@@ -129,7 +142,7 @@ export default function BudgetDetailClient({
       )
       router.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create override')
+      overrideErrors.fail(err, 'Failed to create override')
       console.error(err)
     } finally {
       setOverrideSaving(false)
@@ -196,7 +209,7 @@ export default function BudgetDetailClient({
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <form
-          onSubmit={handleSave}
+          onSubmit={handleSave} noValidate
           className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-950"
         >
           <div>
@@ -233,7 +246,7 @@ export default function BudgetDetailClient({
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Scope value
               </span>
-              <input
+              <input id="budget-edit-scope-id" autoComplete="off" {...budgetErrors.field('scope_id')}
                 value={form.scope_id}
                 onChange={(e) => setForm({ ...form, scope_id: e.target.value })}
                 disabled={form.scope_type === 'workspace'}
@@ -248,6 +261,7 @@ export default function BudgetDetailClient({
                 }
                 className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-800"
               />
+              <FieldError form={budgetErrors} name="scope_id" />
             </label>
 
             <label className="block">
@@ -272,7 +286,7 @@ export default function BudgetDetailClient({
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Limit (USD)
               </span>
-              <input
+              <input id="budget-edit-limit" {...budgetErrors.field('limit_usd')}
                 type="number"
                 min="0.01"
                 step="0.01"
@@ -280,6 +294,7 @@ export default function BudgetDetailClient({
                 onChange={(e) => setForm({ ...form, limit_usd: e.target.value })}
                 className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
+              <FieldError form={budgetErrors} name="limit_usd" />
             </label>
 
             <label className="block">
@@ -303,13 +318,14 @@ export default function BudgetDetailClient({
               <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 Downgrade / fallback model
               </span>
-              <input
+              <input id="budget-edit-downgrade" autoComplete="off" {...budgetErrors.field('downgrade_to_model')}
                 value={form.downgrade_to_model}
                 onChange={(e) => setForm({ ...form, downgrade_to_model: e.target.value })}
                 disabled={form.action !== 'downgrade' && form.action !== 'fallback'}
                 placeholder="gpt-4o-mini"
                 className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-800"
               />
+              <FieldError form={budgetErrors} name="downgrade_to_model" />
             </label>
           </div>
 
@@ -343,12 +359,12 @@ export default function BudgetDetailClient({
                 Scoped to {budget.scope_type.replace('_', ' ')}: {budget.scope_display_name}
               </p>
             )}
-            <form onSubmit={handleCreateOverride} className="mt-4 space-y-4">
+            <form onSubmit={handleCreateOverride} noValidate className="mt-4 space-y-4">
               <label className="block">
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Override limit (USD)
                 </span>
-                <input
+                <input id="override-limit" {...overrideErrors.field('override_limit_usd')}
                   required
                   type="number"
                   min="0.01"
@@ -359,25 +375,27 @@ export default function BudgetDetailClient({
                   }
                   className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
+                <FieldError form={overrideErrors} name="override_limit_usd" />
               </label>
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="block">
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                     Starts at
                   </span>
-                  <input
+                  <input id="override-starts" {...overrideErrors.field('starts_at')}
                     required
                     type="datetime-local"
                     value={overrideForm.starts_at}
                     onChange={(e) => setOverrideForm({ ...overrideForm, starts_at: e.target.value })}
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
+                  <FieldError form={overrideErrors} name="starts_at" />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                     Expires at
                   </span>
-                  <input
+                  <input id="override-expires" {...overrideErrors.field('expires_at')}
                     required
                     type="datetime-local"
                     value={overrideForm.expires_at}
@@ -386,18 +404,20 @@ export default function BudgetDetailClient({
                     }
                     className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                   />
+                  <FieldError form={overrideErrors} name="expires_at" />
                 </label>
               </div>
               <label className="block">
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Reason
                 </span>
-                <input
+                <input id="override-reason" {...overrideErrors.field('reason')}
                   value={overrideForm.reason}
                   onChange={(e) => setOverrideForm({ ...overrideForm, reason: e.target.value })}
                   placeholder="Temporary launch or investigation exception"
                   className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                 />
+                <FieldError form={overrideErrors} name="reason" />
               </label>
               <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
                 <input

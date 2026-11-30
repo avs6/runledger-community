@@ -13,6 +13,8 @@ import { getVectorCollections, createVectorCollection, deleteVectorCollection } 
 import type { VectorCollectionResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 function bytes(n: number) {
   if (n < 1024) return `${n} B`
@@ -80,6 +82,7 @@ export default function VectorStoresPage() {
 
   // Register form
   const [formName, setFormName] = useState('')
+  const storeErrors = useFormErrors({ name: 'vector-stores-collection-name', qdrant_collection: 'vector-stores-qdrant-collection-name' })
   const [formQdrant, setFormQdrant] = useState('')
   const [formDesc, setFormDesc] = useState('')
   const [formPreset, setFormPreset] = useState(0)
@@ -112,7 +115,7 @@ export default function VectorStoresPage() {
   }
 
   async function handleCreate() {
-    if (!formName.trim() || !formQdrant.trim()) { toast.error('Name and Qdrant collection are required'); return }
+    if (!storeErrors.check({ name: !formName.trim() && 'Enter a name for the store', qdrant_collection: !formQdrant.trim() && 'Enter the Qdrant collection name' })) return
     setCreating(true)
     try {
       await createVectorCollection(apiKey, {
@@ -127,7 +130,7 @@ export default function VectorStoresPage() {
       setFormName(''); setFormQdrant(''); setFormDesc('')
       setTab('stores')
       load()
-    } catch { toast.error('Failed to register vector store') }
+    } catch (err) { storeErrors.fail(err, 'Failed to register vector store') }
     finally { setCreating(false) }
   }
 
@@ -313,11 +316,13 @@ export default function VectorStoresPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="vector-stores-collection-name" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Collection name *</label>
-                  <input id="vector-stores-collection-name" value={formName} onChange={e => setFormName(e.target.value)} placeholder="my-knowledge-base" className={inputCls} />
+                  <input autoComplete="off" {...storeErrors.field('name')} id="vector-stores-collection-name" value={formName} onChange={e => setFormName(e.target.value)} placeholder="my-knowledge-base" className={inputCls} />
+                  <FieldError form={storeErrors} name="name" />
                 </div>
                 <div>
                   <label htmlFor="vector-stores-qdrant-collection-name" className="block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">Qdrant collection name *</label>
-                  <input id="vector-stores-qdrant-collection-name" value={formQdrant} onChange={e => setFormQdrant(e.target.value)} placeholder="kb_v1" className={inputCls} />
+                  <input autoComplete="off" {...storeErrors.field('qdrant_collection')} id="vector-stores-qdrant-collection-name" value={formQdrant} onChange={e => setFormQdrant(e.target.value)} placeholder="kb_v1" className={inputCls} />
+                  <FieldError form={storeErrors} name="qdrant_collection" />
                 </div>
               </div>
               <div>

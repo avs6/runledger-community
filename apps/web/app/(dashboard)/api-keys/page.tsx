@@ -22,6 +22,8 @@ import {
 import type { ApiKeyResponse, ApiKeyObserveFootprint, KeyRotationEventResponse } from '@/types/api'
 import ScopePicker, { ScopeBadges } from '@/components/api-keys/ScopePicker'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const EXPIRY_OPTIONS = [
   { value: '30', label: 'Expires in 30 days' },
@@ -59,6 +61,7 @@ export default function ApiKeysPage() {
   const [keySearch, setKeySearch] = useState('')
   const [keyUserFilter, setKeyUserFilter] = useState('')
   const [newKeyName, setNewKeyName] = useState('')
+  const keyForm = useFormErrors({ name: 'api-key-new-name', owner_reference: 'api-key-new-owner' })
   const [newKeyWs, setNewKeyWs] = useState('')
   const [newOwnershipType, setNewOwnershipType] = useState('user')
   const [newOwnerReference, setNewOwnerReference] = useState('')
@@ -122,7 +125,7 @@ export default function ApiKeysPage() {
       toast.success('API key created — save it now')
     } catch (err) {
       console.error(err)
-      toast.error(apiErrorMessage(err, 'Failed to create API key'))
+      keyForm.fail(err, 'Failed to create API key')
     } finally {
       setCreatingKey(false)
     }
@@ -283,7 +286,8 @@ export default function ApiKeysPage() {
         <form onSubmit={handleCreateKey} className="flex flex-wrap gap-2">
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Key name (optional)</span>
-            <input type="text" placeholder="Key name (optional)" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+            <input id="api-key-new-name" autoComplete="off" {...keyForm.field('name')} type="text" placeholder="e.g. ci-pipeline" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} className={inputCls} />
+            <FieldError form={keyForm} name="name" />
           </label>
           <select aria-label="New ownership type" value={newOwnershipType} onChange={(e) => setNewOwnershipType(e.target.value)} className={inputCls}>
             <option value="user">User</option>
@@ -293,7 +297,8 @@ export default function ApiKeysPage() {
           </select>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference (optional)</span>
-            <input type="text" placeholder="Owner reference (optional)" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+            <input id="api-key-new-owner" autoComplete="off" {...keyForm.field('owner_reference')} type="text" placeholder="user id, service or agent name" value={newOwnerReference} onChange={(e) => setNewOwnerReference(e.target.value)} className={inputCls} />
+            <FieldError form={keyForm} name="owner_reference" />
           </label>
           <select value={newExpiryDays} onChange={(e) => setNewExpiryDays(e.target.value)} aria-label="Key expiry" className={inputCls}>
             {EXPIRY_OPTIONS.map((o) => (
@@ -321,17 +326,17 @@ export default function ApiKeysPage() {
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-2">
-            <span className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</span>
+            <label htmlFor="api-keys-created-by" className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</label>
             <div className="relative">
-              <label className="grid min-w-0 gap-1">
-                <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</span>
-                <input
-                  value={keyUserFilter}
-                  onChange={(e) => setKeyUserFilter(e.target.value)}
-                  placeholder="email…"
-                  className={`${inputCls} w-44`}
-                />
-              </label>
+              <input
+                id="api-keys-created-by"
+                type="email"
+                autoComplete="email"
+                value={keyUserFilter}
+                onChange={(e) => setKeyUserFilter(e.target.value)}
+                placeholder="email…"
+                className={`${inputCls} w-44`}
+              />
               {keyUserFilter && (
                 <button aria-label="Clear user filter" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                   <X aria-hidden="true" className="h-3.5 w-3.5" />

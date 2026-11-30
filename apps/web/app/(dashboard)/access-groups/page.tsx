@@ -40,6 +40,8 @@ import { useRole } from '@/components/rbac/useRole'
 import { num } from '@/lib/utils'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
@@ -59,6 +61,7 @@ export default function AccessGroupsPage() {
   const [editingGroup, setEditingGroup] = useState<AccessGroupDashboardItem | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const fe = useFormErrors({ name: 'access-groups-group-name', description: 'access-groups-description' })
   const [guardrailProfile, setGuardrailProfile] = useState('default')
   const [saving, setSaving] = useState(false)
 
@@ -114,7 +117,8 @@ export default function AccessGroupsPage() {
 
   async function handleSaveGroup(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !name.trim() || !canManage) return
+    if (!apiKey || !canManage) return
+    if (!fe.check({ name: !name.trim() && 'Enter a group name' })) return
     setSaving(true)
     try {
       const payload = {
@@ -134,8 +138,7 @@ export default function AccessGroupsPage() {
       resetForm()
       loadData()
     } catch (err) {
-      console.error(err)
-      toast.error('Failed to save access group')
+      fe.fail(err, 'Failed to save access group')
     } finally {
       setSaving(false)
     }
@@ -393,19 +396,22 @@ export default function AccessGroupsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveGroup} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveGroup} noValidate className="mt-4 space-y-4">
               <div>
                 <label htmlFor="access-groups-group-name" className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Group Name *
                 </label>
                 <input id="access-groups-group-name"
+                  {...fe.field('name')}
                   type="text"
+                  autoComplete="off"
                   required
                   placeholder="e.g. Finance Analytics Team"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={inputCls}
                 />
+                <FieldError form={fe} name="name" />
               </div>
 
               <div>

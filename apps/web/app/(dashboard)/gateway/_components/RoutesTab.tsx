@@ -7,9 +7,12 @@ import { inputCls } from './shared'
 import { RouteTestPanel } from './RouteTestPanel'
 import { SectionError } from '@/components/ui/async-card'
 import { useGateway } from './useGatewayState'
+import { FieldError } from '@/components/ui/field-error'
 
 export function RoutesTab() {
   const {
+    routeForm,
+    groupForm,
     sectionErrors,
     loadTabData,
     canManage,
@@ -320,14 +323,16 @@ export function RoutesTab() {
     </div>
 
     {showGroupForm && (
-      <form onSubmit={handleCreateRoutingGroup} className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <form onSubmit={handleCreateRoutingGroup} noValidate className="grid gap-3 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Alias (e.g. gpt-4o)</span>
-          <input value={newGroupAlias} onChange={(e) => setNewGroupAlias(e.target.value)} className={inputCls} placeholder="Alias (e.g. gpt-4o)" required />
+          <input id="group-new-alias" {...groupForm.field('alias')} value={newGroupAlias} onChange={(e) => setNewGroupAlias(e.target.value)} className={inputCls} placeholder="Alias (e.g. gpt-4o)" required />
+          <FieldError form={groupForm} name="alias" />
         </label>
         <label className="grid min-w-0 gap-1">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Group name</span>
-          <input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className={inputCls} placeholder="Group name" required />
+          <input id="group-new-name" autoComplete="off" {...groupForm.field('name')} value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className={inputCls} placeholder="Group name" required />
+          <FieldError form={groupForm} name="name" />
         </label>
         <select aria-label="New group strategy type" value={newGroupStrategyType} onChange={(e) => setNewGroupStrategyType(e.target.value as GatewayRoutingGroupStrategy)} className={inputCls}>
           <option value="manual">manual</option>
@@ -346,11 +351,11 @@ export function RoutesTab() {
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
           <input value={newGroupDescription} onChange={(e) => setNewGroupDescription(e.target.value)} className={inputCls} placeholder="Description" />
         </label>
-        <label className="grid min-w-0 gap-1">
+        <label className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
           <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New group strategy config</span>
-          <textarea value={newGroupStrategyConfig} onChange={(e) => { setNewGroupStrategyConfig(e.target.value); setNewGroupStrategyError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"notes":"optional"}' />
+          <textarea id="group-new-strategy-config" {...groupForm.field('strategy_config')} value={newGroupStrategyConfig} onChange={(e) => { setNewGroupStrategyConfig(e.target.value); setNewGroupStrategyError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder='{"notes":"optional"}' />
+          <FieldError form={groupForm} name="strategy_config" />
         </label>
-        {newGroupStrategyError && <p className="text-xs text-red-500 sm:col-span-2 lg:col-span-3">{newGroupStrategyError}</p>}
         <div className="sm:col-span-2 lg:col-span-3">
           <button type="submit" disabled={creatingGroup} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
             {creatingGroup ? 'Creating…' : 'Create routing group'}
@@ -414,7 +419,7 @@ export function RoutesTab() {
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default tags (csv)</span>
                 <input value={groupEditState.defaultTags} onChange={(e) => setGroupEditState({ ...groupEditState, defaultTags: e.target.value })} className={inputCls} placeholder="Default tags (csv)" />
               </label>
-              <label className="grid min-w-0 gap-1">
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
                 <input value={groupEditState.description} onChange={(e) => setGroupEditState({ ...groupEditState, description: e.target.value })} className={`${inputCls} sm:col-span-2`} placeholder="Description" />
               </label>
@@ -427,7 +432,7 @@ export function RoutesTab() {
                 <input type="checkbox" checked={groupEditState.isActive} onChange={(e) => setGroupEditState({ ...groupEditState, isActive: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                 Group active
               </label>
-              <label className="grid min-w-0 gap-1">
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Strategy config</span>
                 <textarea value={groupEditState.strategyConfigStr} onChange={(e) => { setGroupEditState({ ...groupEditState, strategyConfigStr: e.target.value }); setGroupEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"notes":"optional"}' />
               </label>
@@ -515,14 +520,15 @@ export function RoutesTab() {
 
     {showRouteForm && canManage && (
       <div className="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-4">
-        <form onSubmit={handleCreateRoute} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <form onSubmit={handleCreateRoute} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex flex-col gap-1">
             <label htmlFor="routestab-alias-route-name" className="text-xs text-slate-500 dark:text-slate-400">Alias (route name) *</label>
-            <input id="routestab-alias-route-name" type="text" placeholder="e.g. gpt-4o" value={newRouteAlias} onChange={(e) => setNewRouteAlias(e.target.value)} className={inputCls} required />
+            <input autoComplete="off" {...routeForm.field('alias')} id="routestab-alias-route-name" type="text" placeholder="e.g. gpt-4o" value={newRouteAlias} onChange={(e) => setNewRouteAlias(e.target.value)} className={inputCls} required />
+            <FieldError form={routeForm} name="alias" />
           </div>
           <div className="flex flex-col gap-1 sm:col-span-2">
             <label htmlFor="routestab-provider-amp-model" className="text-xs text-slate-500 dark:text-slate-400">Provider &amp; Model *</label>
-            <select id="routestab-provider-amp-model"
+            <select {...routeForm.field('target_model')} id="routestab-provider-amp-model"
               className={inputCls}
               value={`${newRouteProvider}::${newRouteTargetModel}`}
               onChange={(e) => {
@@ -570,10 +576,12 @@ export function RoutesTab() {
                 </>
               )}
             </select>
+            <FieldError form={routeForm} name="target_model" />
           </div>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Base URL (optional)</span>
-            <input type="text" placeholder="Base URL (optional)" value={newRouteBaseUrl} onChange={(e) => setNewRouteBaseUrl(e.target.value)} className={inputCls} />
+            <input id="route-new-base-url" {...routeForm.field('base_url')} type="text" placeholder="Base URL (optional)" value={newRouteBaseUrl} onChange={(e) => setNewRouteBaseUrl(e.target.value)} className={inputCls} />
+            <FieldError form={routeForm} name="base_url" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">API key env var (e.g. OPENAI_API_KEY)</span>
@@ -593,19 +601,20 @@ export function RoutesTab() {
             <label htmlFor="routestab-provider-config-json-optional-azure-depl" className="text-xs text-slate-500 dark:text-slate-400">
               Provider Config JSON <span className="text-slate-400">(optional — Azure: deployment_name/api_version; Bedrock: region; Vertex: project/location)</span>
             </label>
-            <textarea id="routestab-provider-config-json-optional-azure-depl"
+            <textarea {...routeForm.field('config')} id="routestab-provider-config-json-optional-azure-depl"
               placeholder='e.g. {"deployment_name": "my-gpt4o", "api_version": "2024-02-01"}'
               value={newRouteConfigStr}
               onChange={(e) => { setNewRouteConfigStr(e.target.value); setNewRouteConfigError('') }}
               className={`${inputCls} min-h-[60px] resize-y font-mono text-xs`}
               rows={2}
             />
-            {newRouteConfigError && <p className="text-xs text-red-500">{newRouteConfigError}</p>}
+            <FieldError form={routeForm} name="config" />
           </div>
           <div className="flex items-center gap-2">
-            <label className="grid min-w-0 gap-1">
+            <label className="grid min-w-0 gap-1 w-24">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Priority</span>
-              <input type="number" placeholder="Priority" value={newRoutePriority} onChange={(e) => setNewRoutePriority(e.target.value)} className={`w-24 ${inputCls}`} min={1} max={100} />
+              <input id="route-new-priority" {...routeForm.field('priority')} type="number" placeholder="Priority" value={newRoutePriority} onChange={(e) => setNewRoutePriority(e.target.value)} className={`w-24 ${inputCls}`} min={1} max={100} />
+              <FieldError form={routeForm} name="priority" />
             </label>
           </div>
           <label className="grid min-w-0 gap-1">
@@ -626,15 +635,18 @@ export function RoutesTab() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="flex flex-col gap-1">
                 <label htmlFor="routestab-daily-cost-cap-usd" className="text-xs text-slate-500 dark:text-slate-400">Daily Cost Cap (USD)</label>
-                <input id="routestab-daily-cost-cap-usd" type="number" placeholder="e.g. 10.00" step="0.01" min="0" value={newRouteDailyCap} onChange={(e) => setNewRouteDailyCap(e.target.value)} className={inputCls} />
+                <input {...routeForm.field('daily_cost_limit_usd')} id="routestab-daily-cost-cap-usd" type="number" placeholder="e.g. 10.00" step="0.01" min="0" value={newRouteDailyCap} onChange={(e) => setNewRouteDailyCap(e.target.value)} className={inputCls} />
+                <FieldError form={routeForm} name="daily_cost_limit_usd" />
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="routestab-monthly-cost-cap-usd" className="text-xs text-slate-500 dark:text-slate-400">Monthly Cost Cap (USD)</label>
-                <input id="routestab-monthly-cost-cap-usd" type="number" placeholder="e.g. 100.00" step="0.01" min="0" value={newRouteMonthlyCap} onChange={(e) => setNewRouteMonthlyCap(e.target.value)} className={inputCls} />
+                <input {...routeForm.field('monthly_cost_limit_usd')} id="routestab-monthly-cost-cap-usd" type="number" placeholder="e.g. 100.00" step="0.01" min="0" value={newRouteMonthlyCap} onChange={(e) => setNewRouteMonthlyCap(e.target.value)} className={inputCls} />
+                <FieldError form={routeForm} name="monthly_cost_limit_usd" />
               </div>
               <div className="flex flex-col gap-1">
                 <label htmlFor="routestab-per-user-rpm-limit" className="text-xs text-slate-500 dark:text-slate-400">Per-User RPM Limit</label>
-                <input id="routestab-per-user-rpm-limit" type="number" placeholder="e.g. 60" min="1" value={newRoutePerUserRpm} onChange={(e) => setNewRoutePerUserRpm(e.target.value)} className={inputCls} />
+                <input {...routeForm.field('per_user_rpm_limit')} id="routestab-per-user-rpm-limit" type="number" placeholder="e.g. 60" min="1" value={newRoutePerUserRpm} onChange={(e) => setNewRoutePerUserRpm(e.target.value)} className={inputCls} />
+                <FieldError form={routeForm} name="per_user_rpm_limit" />
               </div>
               <div className="flex flex-col gap-1 sm:col-span-2">
                 <label htmlFor="routestab-fallback-chain-aliases" className="text-xs text-slate-500 dark:text-slate-400">Fallback Chain Aliases</label>
@@ -822,13 +834,13 @@ export function RoutesTab() {
             {newRouteIntelligent && (
               <div className="mt-2 flex flex-col gap-1">
                 <label htmlFor="routestab-routing-config-json-tiers-matrix-classif" className="text-[11px] text-slate-500 dark:text-slate-400">Routing config (JSON) — tiers, matrix, classifier_mode, llm_model, reasoning_effort, on_failure</label>
-                <textarea id="routestab-routing-config-json-tiers-matrix-classif"
+                <textarea {...routeForm.field('routing_config')} id="routestab-routing-config-json-tiers-matrix-classif"
                   rows={12}
                   value={newRouteRoutingConfigStr}
                   onChange={(e) => { setNewRouteRoutingConfigStr(e.target.value); setNewRouteRoutingError('') }}
                   className={`${inputCls} font-mono text-[11px]`}
                 />
-                {newRouteRoutingError && <p className="text-xs text-red-500">{newRouteRoutingError}</p>}
+                <FieldError form={routeForm} name="routing_config" />
               </div>
             )}
           </div>
@@ -922,11 +934,11 @@ export function RoutesTab() {
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Mirror sample %</span>
             <input type="number" min="0" max="100" step="0.1" value={routeEditState.mirrorSamplePct} onChange={(e) => setRouteEditState({ ...routeEditState, mirrorSamplePct: e.target.value })} className={inputCls} placeholder="Mirror sample %" />
           </label>
-          <label className="grid min-w-0 gap-1">
+          <label className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider config JSON</span>
             <textarea value={routeEditState.routeConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routeConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Provider config JSON" />
           </label>
-          <label className="grid min-w-0 gap-1">
+          <label className="grid min-w-0 gap-1 sm:col-span-2 lg:col-span-3">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Routing config JSON</span>
             <textarea value={routeEditState.routingConfigStr} onChange={(e) => { setRouteEditState({ ...routeEditState, routingConfigStr: e.target.value }); setRouteEditError('') }} className={`${inputCls} min-h-[120px] font-mono text-xs sm:col-span-2 lg:col-span-3`} placeholder="Routing config JSON" />
           </label>

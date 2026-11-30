@@ -6,7 +6,9 @@ import { X } from 'lucide-react'
 import { createAgent, listGatewayRoutes, updateAgent } from '@/lib/api'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { AgentResponse } from '@/types/api'
-import { apiErrorMessage, inputCls, useApiKey } from '../../workflows/_components/shared'
+import { inputCls, useApiKey } from '../../workflows/_components/shared'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const TYPES = [
   ['autonomous', 'Autonomous'],
@@ -56,6 +58,7 @@ export function AgentSheet({
   const [lastId, setLastId] = useState(agent?.id)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fe = useFormErrors({ name: 'ag-name', budget_envelope: 'ag-env', default_model: 'ag-model', owner: 'ag-owner', description: 'ag-desc' })
   if (agent?.id !== lastId) {
     setLastId(agent?.id)
     setForm(toForm(agent))
@@ -74,9 +77,13 @@ export function AgentSheet({
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
 
   const save = async () => {
-    if (!apiKey || !form.name.trim() || envelopeInvalid) return
-    setSaving(true)
+    if (!apiKey) return
     setError(null)
+    if (!fe.check({
+      name: !form.name.trim() && 'Enter the agent name your code sends',
+      budget_envelope: envelopeInvalid && 'Enter a number of dollars, 0 or more, or leave it empty',
+    })) return
+    setSaving(true)
     const body = {
       name: form.name.trim(),
       description: form.description || null,
@@ -93,7 +100,7 @@ export function AgentSheet({
       onSaved(saved)
       onOpenChange(false)
     } catch (e) {
-      setError(apiErrorMessage(e))
+      setError(fe.apply(e))
     } finally {
       setSaving(false)
     }
@@ -106,11 +113,12 @@ export function AgentSheet({
           <SheetTitle>{agent ? `Edit ${agent.name}` : 'Register agent'}</SheetTitle>
           <SheetDescription>Runs that name this agent (SDK agent=…, OTLP gen_ai.agent.name) are attributed to it.</SheetDescription>
         </SheetHeader>
-        <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
+        <form noValidate className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); void save() }}>
           <div className="space-y-1">
             <label htmlFor="ag-name" className="text-xs font-medium">Name</label>
-            <input id="ag-name" required className={inputCls} value={form.name} onChange={set('name')} placeholder="triage-bot" />
-            <p className="text-[11px] text-slate-500">Must match the agent name your code sends.</p>
+            <input id="ag-name" required autoComplete="off" {...fe.field('name', 'ag-name-hint')} className={inputCls} value={form.name} onChange={set('name')} placeholder="triage-bot" />
+            <FieldError form={fe} name="name" />
+            <p id="ag-name-hint" className="text-[11px] text-slate-500">Must match the agent name your code sends.</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -130,7 +138,8 @@ export function AgentSheet({
           </div>
           <div className="space-y-1">
             <label htmlFor="ag-env" className="text-xs font-medium">Monthly budget envelope (USD)</label>
-            <input id="ag-env" inputMode="decimal" aria-invalid={envelopeInvalid} className={inputCls} value={form.budget_envelope} onChange={set('budget_envelope')} placeholder="no limit" />
+            <input id="ag-env" inputMode="decimal" {...fe.field('budget_envelope')} className={inputCls} value={form.budget_envelope} onChange={set('budget_envelope')} placeholder="no limit" />
+            <FieldError form={fe} name="budget_envelope" />
             <p className="text-[11px] text-slate-500">When the month&apos;s attributed spend reaches this, the gateway refuses the agent&apos;s requests (429) and the SDK refuses to start its runs. Paused and retired agents are refused too (403).</p>
           </div>
           <div className="space-y-1">
@@ -154,11 +163,13 @@ export function AgentSheet({
           </div>
           <div className="space-y-1">
             <label htmlFor="ag-model" className="text-xs font-medium">Default model</label>
-            <input id="ag-model" className={inputCls} value={form.default_model} onChange={set('default_model')} placeholder="smart" />
+            <input id="ag-model" {...fe.field('default_model')} className={inputCls} value={form.default_model} onChange={set('default_model')} placeholder="smart" />
+            <FieldError form={fe} name="default_model" />
           </div>
           <div className="space-y-1">
             <label htmlFor="ag-owner" className="text-xs font-medium">Owner</label>
-            <input id="ag-owner" className={inputCls} value={form.owner} onChange={set('owner')} />
+            <input id="ag-owner" autoComplete="off" {...fe.field('owner')} className={inputCls} value={form.owner} onChange={set('owner')} />
+            <FieldError form={fe} name="owner" />
           </div>
           <div className="space-y-1">
             <label htmlFor="ag-desc" className="text-xs font-medium">Description</label>
@@ -167,7 +178,7 @@ export function AgentSheet({
           {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700">Cancel</button>
-            <button type="submit" disabled={saving || !form.name.trim() || envelopeInvalid} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {saving ? 'Saving…' : agent ? 'Save' : 'Register'}
             </button>
           </div>

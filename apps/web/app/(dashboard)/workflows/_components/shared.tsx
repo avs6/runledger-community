@@ -9,6 +9,8 @@ import { createWorkflow, updateWorkflow } from '@/lib/api'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import type { WorkflowDefinitionResponse, WorkflowHealth, WorkflowInput } from '@/types/api'
 import { tabPanelProps, tabProps } from '@/components/ui/tablist'
+import { useFormErrors, type FormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 export function useApiKey(): string | undefined {
   const { data: session } = useSession()
@@ -82,23 +84,42 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   )
 }
 
+export type WorkflowField = 'name' | 'feature_tag' | 'gateway_alias' | 'owner' | 'description'
+export const WORKFLOW_FIELD_IDS: Record<WorkflowField, string> = {
+  name: 'wf-name', feature_tag: 'wf-tag', gateway_alias: 'wf-alias', owner: 'wf-owner', description: 'wf-desc',
+}
+const TAG_FORMAT_MESSAGE = 'Letters, digits and . _ : / - only; no spaces.'
+
+/** Client-side checks before create/save; focuses the first bad field (WCAG 3.3.1). */
+export function checkWorkflow(errors: FormErrors<WorkflowField>, v: WorkflowInput): boolean {
+  return errors.check({
+    name: !v.name?.trim() && 'Enter a workflow name',
+    feature_tag: !!v.feature_tag && !TAG_PATTERN.test(v.feature_tag) && TAG_FORMAT_MESSAGE,
+  })
+}
+
 /** Name, tag, alias, owner and description for a workflow. Controlled. */
 export function WorkflowFields({
   value,
   onChange,
   autoTag = false,
+  errors,
 }: {
   value: WorkflowInput
   onChange: (next: WorkflowInput) => void
   autoTag?: boolean
+  errors: FormErrors<WorkflowField>
 }) {
   const tagInvalid = !!value.feature_tag && !TAG_PATTERN.test(value.feature_tag)
+  const tagMessage = errors.errors.feature_tag ?? (tagInvalid ? TAG_FORMAT_MESSAGE : null)
   return (
     <div className="space-y-3">
       <Field id="wf-name" label="Name">
         <input
           id="wf-name"
           required
+          autoComplete="off"
+          {...errors.field('name')}
           className={inputCls}
           value={value.name ?? ''}
           placeholder="Support triage"
@@ -109,6 +130,7 @@ export function WorkflowFields({
             onChange(next)
           }}
         />
+        <FieldError form={errors} name="name" />
       </Field>
       <Field
         id="wf-tag"
@@ -120,10 +142,12 @@ export function WorkflowFields({
           className={`${inputCls} font-mono ${tagInvalid ? 'border-rose-400 focus:ring-rose-500' : ''}`}
           value={value.feature_tag ?? ''}
           placeholder="support-triage"
-          aria-invalid={tagInvalid}
+          autoComplete="off"
+          aria-invalid={tagMessage ? true : undefined}
+          aria-describedby={tagMessage ? errors.errorId('feature_tag') : undefined}
           onChange={(e) => onChange({ ...value, feature_tag: e.target.value || null })}
         />
-        {tagInvalid && <p role="alert" className="text-[11px] text-rose-600">Letters, digits and . _ : / - only; no spaces.</p>}
+        {tagMessage && <p id={errors.errorId('feature_tag')} className="text-xs font-medium text-rose-700 dark:text-rose-300">{tagMessage}</p>}
       </Field>
       <Field id="wf-alias" label="Gateway alias (optional)" hint="Requests to this route alias are attributed to the workflow. Must be an existing route.">
         <input
@@ -131,11 +155,14 @@ export function WorkflowFields({
           className={`${inputCls} font-mono`}
           value={value.gateway_alias ?? ''}
           placeholder="smart"
+          autoComplete="off"
+          {...errors.field('gateway_alias')}
           onChange={(e) => onChange({ ...value, gateway_alias: e.target.value || null })}
         />
+        <FieldError form={errors} name="gateway_alias" />
       </Field>
       <Field id="wf-owner" label="Owner (optional)">
-        <input id="wf-owner" className={inputCls} value={value.owner ?? ''} placeholder="support-eng" onChange={(e) => onChange({ ...value, owner: e.target.value || null })} />
+        <input id="wf-owner" autoComplete="off" {...errors.field('owner')} className={inputCls} value={value.owner ?? ''} placeholder="support-eng" onChange={(e) => onChange({ ...value, owner: e.target.value || null })} />
       </Field>
       <Field id="wf-desc" label="Description (optional)">
         <textarea id="wf-desc" rows={2} className={inputCls} value={value.description ?? ''} onChange={(e) => onChange({ ...value, description: e.target.value || null })} />
@@ -164,6 +191,7 @@ export function WorkflowSheet({
   const [value, setValue] = useState<WorkflowInput>(() => toInput(workflow))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fe = useFormErrors(WORKFLOW_FIELD_IDS)
   const [lastId, setLastId] = useState(workflow?.id)
   if (workflow?.id !== lastId) {
     setLastId(workflow?.id)
@@ -171,9 +199,10 @@ export function WorkflowSheet({
   }
 
   const save = async () => {
-    if (!apiKey || !isValidWorkflowInput(value)) return
-    setSaving(true)
+    if (!apiKey) return
     setError(null)
+    if (!checkWorkflow(fe, value)) return
+    setSaving(true)
     try {
       const body = { ...value, name: value.name!.trim() }
       const saved = workflow ? await updateWorkflow(apiKey, workflow.id, body) : await createWorkflow(apiKey, body)
@@ -183,7 +212,7 @@ export function WorkflowSheet({
       onSaved(saved)
       onOpenChange(false)
     } catch (e) {
-      setError(apiErrorMessage(e))
+      setError(fe.apply(e))
     } finally {
       setSaving(false)
     }
@@ -197,17 +226,18 @@ export function WorkflowSheet({
           <SheetDescription>Link the workflow to the traffic it owns.</SheetDescription>
         </SheetHeader>
         <form
+          noValidate
           className="mt-4 space-y-4"
           onSubmit={(e) => {
             e.preventDefault()
             void save()
           }}
         >
-          <WorkflowFields value={value} onChange={setValue} autoTag={!workflow} />
+          <WorkflowFields value={value} onChange={setValue} autoTag={!workflow} errors={fe} />
           {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700">Cancel</button>
-            <button type="submit" disabled={saving || !isValidWorkflowInput(value)} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
               {saving ? 'Saving…' : workflow ? 'Save' : 'Create'}
             </button>
           </div>

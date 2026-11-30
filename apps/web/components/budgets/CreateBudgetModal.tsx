@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import type { Budget, BudgetSimulateResult } from '@/types/api'
 import { createBudget, getAccessGroups, listApiKeys, simulateBudget } from '@/lib/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 interface Props {
   apiKey: string
@@ -39,6 +41,7 @@ export default function CreateBudgetModal({
   const [downgradeModel, setDowngradeModel] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const budgetErrors = useFormErrors({ limit_usd: 'budget-limit', downgrade_to_model: 'budget-downgrade-model' })
   const [keyFilter, setKeyFilter] = useState('')
   const [simulation, setSimulation] = useState<BudgetSimulateResult | null>(null)
   const [simulating, setSimulating] = useState(false)
@@ -87,6 +90,10 @@ export default function CreateBudgetModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    if (!budgetErrors.check({
+      limit_usd: !(Number(limitUsd) > 0) && 'Enter a limit greater than 0, like 10.00',
+      downgrade_to_model: (action === 'downgrade' || action === 'fallback') && !downgradeModel.trim() && 'Enter the model to switch to',
+    })) return
     setSubmitting(true)
     try {
       const budget = await createBudget(apiKey, {
@@ -102,7 +109,7 @@ export default function CreateBudgetModal({
       onCreated(budget)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create budget')
+      setError(budgetErrors.apply(err, 'Failed to create budget'))
     } finally {
       setSubmitting(false)
     }
@@ -304,9 +311,9 @@ export default function CreateBudgetModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4 px-6 py-5">
           {error && (
-            <p className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
+            <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400">
               {error}
             </p>
           )}
@@ -347,7 +354,7 @@ export default function CreateBudgetModal({
 
           <div>
             <label htmlFor="budget-limit" className={labelCls}>Limit (USD)</label>
-            <input
+            <input {...budgetErrors.field('limit_usd')}
               id="budget-limit"
               type="number"
               step="0.01"
@@ -358,6 +365,7 @@ export default function CreateBudgetModal({
               placeholder="10.00"
               className={fieldCls}
             />
+            <FieldError form={budgetErrors} name="limit_usd" />
           </div>
 
           <div>
@@ -378,7 +386,7 @@ export default function CreateBudgetModal({
               </label>
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model</span>
-                <input
+                <input id="budget-downgrade-model" autoComplete="off" {...budgetErrors.field('downgrade_to_model')}
                   type="text"
                   value={downgradeModel}
                   onChange={(e) => setDowngradeModel(e.target.value)}
@@ -386,6 +394,7 @@ export default function CreateBudgetModal({
                   placeholder="gpt-4o-mini"
                   className={fieldCls}
                 />
+                <FieldError form={budgetErrors} name="downgrade_to_model" />
               </label>
             </div>
           )}

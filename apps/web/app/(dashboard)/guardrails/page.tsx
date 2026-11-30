@@ -65,6 +65,8 @@ import type {
   PartnerGuardrailResponse,
 } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500'
@@ -111,6 +113,9 @@ function emptyPartnerForm(): PartnerFormState {
 export default function GuardrailsPage() {
   const { data: session } = useSession()
   const { confirm, dialog: confirmDialog } = useConfirm()
+  const partnerErrors = useFormErrors({ name: 'gr-partner-name', endpoint_url: 'gr-partner-endpoint', config: 'gr-partner-config', credentials: 'gr-partner-credentials' })
+  const testForm = useFormErrors({ guardrail_rule_id: 'gr-test-rule', name: 'gr-test-name', input_text: 'gr-test-input' })
+  const ruleForm = useFormErrors({ name: 'gr-rule-name', logic: 'gr-rule-logic', config: 'gr-rule-config' })
   const apiKey = (session as any)?.apiKey
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -236,7 +241,8 @@ export default function GuardrailsPage() {
 
   async function handleSaveRule(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !ruleName.trim()) return
+    if (!apiKey) return
+    if (!ruleForm.check({ name: !ruleName.trim() && 'Enter a rule name', config: (() => { try { if (ruleConfigText.trim()) JSON.parse(ruleConfigText); return '' } catch { return 'Must be valid JSON' } })() })) return
     setSavingRule(true)
     try {
       const parsedConfig = ruleConfigText.trim() ? JSON.parse(ruleConfigText) : {}
@@ -248,7 +254,7 @@ export default function GuardrailsPage() {
         toast.success('Guardrail rule created')
       }
       setShowRuleModal(false); resetRuleForm(); await loadData()
-    } catch (err) { toast.error(apiErrorMessage(err, 'Failed to save guardrail rule')) } finally { setSavingRule(false) }
+    } catch (err) { ruleForm.fail(err, 'Failed to save guardrail rule') } finally { setSavingRule(false) }
   }
 
   async function handleDeleteRule(rule: GuardrailRuleResponse) { if (!apiKey || !(await confirm({ title: `Delete "${rule.name}"?`, destructive: true, confirmLabel: 'Delete' }))) return; try { await deleteGuardrailRule(apiKey, rule.id); toast.success('Deleted'); await loadData() } catch { toast.error('Failed to delete') } }
@@ -273,9 +279,14 @@ export default function GuardrailsPage() {
 
   async function handleCreateTestCase(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !testCaseRuleId || !testCaseName.trim() || !testCaseInput.trim()) return
+    if (!apiKey) return
+    if (!testForm.check({
+      guardrail_rule_id: !testCaseRuleId && 'Choose a rule',
+      name: !testCaseName.trim() && 'Enter a test case name',
+      input_text: !testCaseInput.trim() && 'Enter the input text to test',
+    })) return
     setSavingTestCase(true)
-    try { await createGuardrailTestCase(apiKey, { guardrail_rule_id: testCaseRuleId, name: testCaseName.trim(), input_text: testCaseInput.trim(), expected_decision: testCaseExpectedDecision }); toast.success('Test case created'); setTestCaseName(''); setTestCaseInput(''); await loadData() } catch { toast.error('Failed') } finally { setSavingTestCase(false) }
+    try { await createGuardrailTestCase(apiKey, { guardrail_rule_id: testCaseRuleId, name: testCaseName.trim(), input_text: testCaseInput.trim(), expected_decision: testCaseExpectedDecision }); toast.success('Test case created'); setTestCaseName(''); setTestCaseInput(''); await loadData() } catch (err) { testForm.fail(err, 'Failed to create test case') } finally { setSavingTestCase(false) }
   }
 
   async function handleDeleteTestCase(tc: GuardrailTestCaseResponse) { if (!apiKey || !(await confirm({ title: `Delete "${tc.name}"?`, destructive: true, confirmLabel: 'Delete' }))) return; try { await deleteGuardrailTestCase(apiKey, tc.id); toast.success('Deleted'); await loadData() } catch { toast.error('Failed') } }
@@ -288,7 +299,12 @@ export default function GuardrailsPage() {
 
   async function handleSavePartner(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !partnerForm.name.trim()) return
+    if (!apiKey) return
+    if (!partnerErrors.check({
+      name: !partnerForm.name.trim() && 'Enter a name',
+      config: (() => { try { if (partnerForm.config_text.trim()) JSON.parse(partnerForm.config_text); return '' } catch { return 'Must be valid JSON' } })(),
+      credentials: (() => { try { if (partnerForm.credentials_text.trim()) JSON.parse(partnerForm.credentials_text); return '' } catch { return 'Must be valid JSON' } })(),
+    })) return
     setSavingPartner(true)
     try {
       const config = partnerForm.config_text.trim() ? JSON.parse(partnerForm.config_text) : {}
@@ -298,7 +314,7 @@ export default function GuardrailsPage() {
       const payload = { provider: partnerForm.provider, name: partnerForm.name.trim(), mode: partnerForm.mode, endpoint_url: partnerForm.endpoint_url.trim() || undefined, timeout_ms: partnerForm.timeout_ms, fallback_action: partnerForm.fallback_action, priority: partnerForm.priority, status: partnerForm.status, config, ...(partnerForm.id ? typedCredentials : { credentials }) }
       if (partnerForm.id) { await updatePartnerGuardrail(apiKey, partnerForm.id, payload); toast.success('Updated') } else { await createPartnerGuardrail(apiKey, payload); toast.success('Created') }
       setShowPartnerModal(false); setPartnerForm(emptyPartnerForm()); await loadData()
-    } catch (err) { toast.error(err instanceof SyntaxError ? 'Config and credentials must be valid JSON' : err instanceof Error ? err.message : 'Failed') } finally { setSavingPartner(false) }
+    } catch (err) { partnerErrors.fail(err, 'Failed to save partner guardrail') } finally { setSavingPartner(false) }
   }
 
   async function handleDeletePartner(p: PartnerGuardrailResponse) { if (!apiKey || !(await confirm({ title: `Delete "${p.name}"?`, description: 'Its stored credentials are deleted too.', destructive: true, confirmLabel: 'Delete' }))) return; try { await deletePartnerGuardrail(apiKey, p.id); toast.success('Deleted'); await loadData() } catch { toast.error('Failed') } }
@@ -628,12 +644,13 @@ export default function GuardrailsPage() {
                 <Activity className="h-3.5 w-3.5 text-emerald-500" />
                 <h3 className="text-xs font-bold text-slate-900 dark:text-white">Test Cases & Regression</h3>
               </div>
-              <form onSubmit={handleCreateTestCase} className="space-y-2">
+              <form onSubmit={handleCreateTestCase} noValidate className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <select aria-label="Test case rule ID" value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
+                  <select id="gr-test-rule" {...testForm.field('guardrail_rule_id')} aria-label="Test case rule ID" value={testCaseRuleId} onChange={(e) => setTestCaseRuleId(e.target.value)} className={inputCls}>
                     <option value="">Select rule</option>
                     {rules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
+                  <FieldError form={testForm} name="guardrail_rule_id" />
                   <select aria-label="Test case expected decision" value={testCaseExpectedDecision} onChange={(e) => setTestCaseExpectedDecision(e.target.value)} className={inputCls}>
                     <option value="allow">allow</option>
                     <option value="block">block</option>
@@ -642,11 +659,13 @@ export default function GuardrailsPage() {
                 </div>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Test case name</span>
-                  <input value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
+                  <input id="gr-test-name" autoComplete="off" {...testForm.field('name')} value={testCaseName} onChange={(e) => setTestCaseName(e.target.value)} placeholder="Test case name" className={inputCls} />
+                  <FieldError form={testForm} name="name" />
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input text</span>
-                  <textarea value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
+                  <textarea id="gr-test-input" {...testForm.field('input_text')} value={testCaseInput} onChange={(e) => setTestCaseInput(e.target.value)} placeholder="Input text…" className={`${inputCls} min-h-16`} />
+                  <FieldError form={testForm} name="input_text" />
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="submit" disabled={savingTestCase || !testCaseRuleId || !testCaseName.trim() || !testCaseInput.trim()} className="rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-white dark:text-slate-900 hover:bg-slate-700 dark:hover:bg-white disabled:opacity-50">{savingTestCase ? 'Saving…' : 'Add test case'}</button>
@@ -827,10 +846,11 @@ export default function GuardrailsPage() {
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">{editingRule ? 'Edit Rule' : 'Create Rule'}</h2>
               <button aria-label="Close" onClick={() => setShowRuleModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X aria-hidden="true" className="h-4 w-4" /></button>
             </div>
-            <form onSubmit={handleSaveRule} className="p-4 space-y-3">
+            <form onSubmit={handleSaveRule} noValidate className="p-4 space-y-3">
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</span>
-                <input required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
+                <input id="gr-rule-name" autoComplete="off" {...ruleForm.field('name')} required value={ruleName} onChange={(e) => setRuleName(e.target.value)} className={inputCls} placeholder="Rule name" />
+                <FieldError form={ruleForm} name="name" />
               </label>
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span>
@@ -856,14 +876,16 @@ export default function GuardrailsPage() {
               </div>
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Guardrail logic</span>
-                <textarea value={ruleLogic} onChange={(e) => setRuleLogic(e.target.value)} className={`${inputCls} min-h-28 font-mono`} placeholder="Logic (e.g. result = block('Detected secret'))" />
+                <textarea id="gr-rule-logic" {...ruleForm.field('logic')} value={ruleLogic} onChange={(e) => setRuleLogic(e.target.value)} className={`${inputCls} min-h-28 font-mono`} placeholder="Logic (e.g. result = block('Detected secret'))" />
+                <FieldError form={ruleForm} name="logic" />
               </label>
               <p className="text-[10px] text-slate-500 dark:text-slate-400">
                 Guardrail language: a safe Python subset (assignments, if/for, comprehensions, f-strings, common str/list/dict methods, re.search/sub/findall). Inputs: texts, tool_calls, model, metadata… Set <code>result</code> to allow(), block(reason) or modify(texts=…). Other constructs are rejected on save.
               </p>
               <label className="grid min-w-0 gap-1">
                 <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule config</span>
-                <textarea value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
+                <textarea id="gr-rule-config" {...ruleForm.field('config')} value={ruleConfigText} onChange={(e) => setRuleConfigText(e.target.value)} className={`${inputCls} min-h-16 font-mono`} placeholder='Config JSON (e.g. {"threshold": 0.8})' />
+                <FieldError form={ruleForm} name="config" />
               </label>
               <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={ruleSkipSystemMessages} onChange={(e) => setRuleSkipSystemMessages(e.target.checked)} />
@@ -886,14 +908,15 @@ export default function GuardrailsPage() {
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">{partnerForm.id ? 'Edit Partner' : 'Add Partner'}</h2>
               <button aria-label="Close" onClick={() => setShowPartnerModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
             </div>
-            <form onSubmit={handleSavePartner} className="p-4 space-y-3">
+            <form onSubmit={handleSavePartner} noValidate className="p-4 space-y-3">
               <div className="grid gap-2 sm:grid-cols-2">
                 <select aria-label="Provider" value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
                   {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
                 </select>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Name</span>
-                  <input value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
+                  <input id="gr-partner-name" autoComplete="off" {...partnerErrors.field('name')} value={partnerForm.name} onChange={(e) => setPartnerForm((c) => ({ ...c, name: e.target.value }))} className={inputCls} placeholder="Name" />
+                  <FieldError form={partnerErrors} name="name" />
                 </label>
               </div>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -915,7 +938,8 @@ export default function GuardrailsPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
-                  <input value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                  <input id="gr-partner-endpoint" autoComplete="url" {...partnerErrors.field('endpoint_url')} value={partnerForm.endpoint_url} onChange={(e) => setPartnerForm((c) => ({ ...c, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                  <FieldError form={partnerErrors} name="endpoint_url" />
                 </label>
                 <select aria-label="Fallback action" value={partnerForm.fallback_action} onChange={(e) => setPartnerForm((c) => ({ ...c, fallback_action: e.target.value }))} className={inputCls}>
                   <option value="allow">allow</option>
@@ -925,12 +949,14 @@ export default function GuardrailsPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Config JSON</span>
-                  <textarea value={partnerForm.config_text} onChange={(e) => setPartnerForm((c) => ({ ...c, config_text: e.target.value }))} className={`${inputCls} min-h-24 font-mono`} placeholder="Config JSON" />
+                  <textarea id="gr-partner-config" {...partnerErrors.field('config')} value={partnerForm.config_text} onChange={(e) => setPartnerForm((c) => ({ ...c, config_text: e.target.value }))} className={`${inputCls} min-h-24 font-mono`} placeholder="Config JSON" />
+                  <FieldError form={partnerErrors} name="config" />
                 </label>
                 <div className="space-y-1">
-                  <label className="grid min-w-0 gap-1">
+                  <label className="grid min-w-0 gap-1 w-full">
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Credentials JSON</span>
-                    <textarea value={partnerForm.credentials_text} onChange={(e) => setPartnerForm((c) => ({ ...c, credentials_text: e.target.value }))} className={`${inputCls} min-h-24 w-full font-mono`} placeholder="Credentials JSON" />
+                    <textarea id="gr-partner-credentials" {...partnerErrors.field('credentials')} value={partnerForm.credentials_text} onChange={(e) => setPartnerForm((c) => ({ ...c, credentials_text: e.target.value }))} className={`${inputCls} min-h-24 w-full font-mono`} placeholder="Credentials JSON" />
+                    <FieldError form={partnerErrors} name="credentials" />
                   </label>
                   {partnerForm.id && (
                     <p className="text-[10px] text-slate-500">

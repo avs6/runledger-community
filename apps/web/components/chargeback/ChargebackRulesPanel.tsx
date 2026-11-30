@@ -18,6 +18,8 @@ import {
 } from '@/lib/api'
 import type { ChargebackRuleDimension, ChargebackRuleResponse, CostCenter } from '@/types/api'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const RULE_DIMENSIONS: Array<{ value: ChargebackRuleDimension; label: string }> = [
   { value: 'feature_tag', label: 'Workflow tag' },
@@ -85,6 +87,7 @@ export default function ChargebackRulesPanel({
   const [centers, setCenters] = useState<CostCenter[]>([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState<RuleForm>(EMPTY_RULE)
+  const ruleErrors = useFormErrors({ dimension_value: 'cb-rule-value', cost_center_id: 'cb-rule-center' })
   const [editingId, setEditingId] = useState<string | null>(null)
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -151,10 +154,10 @@ export default function ChargebackRulesPanel({
   }
 
   async function saveRule() {
-    if (!form.dimension_value.trim() || !form.cost_center_id) {
-      toast.error('Pick a value and a cost center')
-      return
-    }
+    if (!ruleErrors.check({
+      dimension_value: !form.dimension_value.trim() && 'Enter or pick a value',
+      cost_center_id: !form.cost_center_id && 'Choose a cost center',
+    })) return
     setSaving(true)
     try {
       const weight = form.allocation_type === 'direct' ? '1' : form.weight
@@ -181,7 +184,7 @@ export default function ChargebackRulesPanel({
       setShowForm(false)
       await load()
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to save rule'))
+      ruleErrors.fail(err, 'Failed to save rule')
     } finally {
       setSaving(false)
     }
@@ -331,17 +334,19 @@ export default function ChargebackRulesPanel({
             </label>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-slate-500">Value</span>
-              <input className={inputCls} list="chargeback-values" value={form.dimension_value} placeholder="Type or pick a value with cost this month" onChange={(e) => setForm((f) => ({ ...f, dimension_value: e.target.value }))} />
+              <input id="cb-rule-value" autoComplete="off" {...ruleErrors.field('dimension_value')} className={inputCls} list="chargeback-values" value={form.dimension_value} placeholder="Type or pick a value with cost this month" onChange={(e) => setForm((f) => ({ ...f, dimension_value: e.target.value }))} />
+              <FieldError form={ruleErrors} name="dimension_value" />
               <datalist id="chargeback-values">
                 {valueOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
               </datalist>
             </label>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-slate-500">Cost center</span>
-              <select className={inputCls} value={form.cost_center_id} onChange={(e) => setForm((f) => ({ ...f, cost_center_id: e.target.value }))}>
+              <select id="cb-rule-center" {...ruleErrors.field('cost_center_id')} className={inputCls} value={form.cost_center_id} onChange={(e) => setForm((f) => ({ ...f, cost_center_id: e.target.value }))}>
                 <option value="">Select…</option>
                 {centers.map((c) => <option key={c.id} value={c.id}>{centerName.get(c.id)}</option>)}
               </select>
+              <FieldError form={ruleErrors} name="cost_center_id" />
             </label>
             <label className="block text-xs">
               <span className="mb-1 block font-semibold text-slate-500">Allocation</span>

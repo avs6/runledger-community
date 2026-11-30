@@ -11,6 +11,8 @@ import { listAlertRules, createAlertRule, updateAlertRule, deleteAlertRule, list
 import type { AlertRule, AlertFiring } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500'
@@ -23,6 +25,7 @@ export default function AlertRulesPage() {
 
   const [alertRules, setAlertRules] = useState<AlertRule[]>([])
   const [alertHistory, setAlertHistory] = useState<AlertFiring[]>([])
+  const alertForm = useFormErrors({ name: 'alert-new-name', threshold: 'alert-new-threshold', window_minutes: 'alert-new-window' })
   const [newAlertName, setNewAlertName] = useState('')
   const [newAlertMetric, setNewAlertMetric] = useState('error_rate')
   const [newAlertOperator, setNewAlertOperator] = useState('gt')
@@ -58,7 +61,13 @@ export default function AlertRulesPage() {
 
   async function handleCreateAlert(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newAlertName.trim() || !newAlertThreshold) return
+    if (!apiKey) return
+    const windowMin = parseInt(newAlertWindow, 10)
+    if (!alertForm.check({
+      name: !newAlertName.trim() && 'Enter a rule name',
+      threshold: (newAlertThreshold === '' || Number.isNaN(Number(newAlertThreshold))) && 'Enter a threshold number',
+      window_minutes: (Number.isNaN(windowMin) || windowMin < 5 || windowMin > 1440) && 'Enter a window between 5 and 1440 minutes',
+    })) return
     setCreatingAlert(true)
     try {
       const rule = await createAlertRule(apiKey, {
@@ -75,8 +84,7 @@ export default function AlertRulesPage() {
       setNewAlertEmailEnabled(false)
       toast.success('Alert rule created')
     } catch (err) {
-      console.error(err)
-      toast.error('Failed to create alert rule')
+      alertForm.fail(err, 'Failed to create alert rule')
     } finally {
       setCreatingAlert(false)
     }
@@ -184,10 +192,11 @@ export default function AlertRulesPage() {
 
 
 
-      <form onSubmit={handleCreateAlert} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <form onSubmit={handleCreateAlert} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <label className="grid min-w-0 gap-1">
-          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name (e.g. High error rate)</span>
-          <input className={inputCls} placeholder="Rule name (e.g. High error rate)" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
+          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rule name</span>
+          <input id="alert-new-name" autoComplete="off" {...alertForm.field('name')} className={inputCls} placeholder="e.g. High error rate" value={newAlertName} onChange={(e) => setNewAlertName(e.target.value)} required />
+          <FieldError form={alertForm} name="name" />
         </label>
         <select aria-label="New alert metric" className={inputCls} value={newAlertMetric} onChange={(e) => setNewAlertMetric(e.target.value)}>
           <option value="error_rate">Error Rate</option>
@@ -204,17 +213,18 @@ export default function AlertRulesPage() {
             <option value="gt">&gt; (above)</option>
             <option value="lt">&lt; (below)</option>
           </select>
-          <label className="grid min-w-0 gap-1">
+          <label className="grid min-w-0 gap-1 flex-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Threshold</span>
-            <input className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
+            <input className={`${inputCls} flex-1`} type="number" step="any" min="0" placeholder="Threshold" id="alert-new-threshold" {...alertForm.field('threshold')} value={newAlertThreshold} onChange={(e) => setNewAlertThreshold(e.target.value)} required />
+            <FieldError form={alertForm} name="threshold" />
           </label>
         </div>
         <div className="flex items-center gap-2">
-          <label className="grid min-w-0 gap-1">
-            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">New alert window</span>
-            <input className={`${inputCls} w-24`} type="number" min="5" max="1440" placeholder="60" value={newAlertWindow} onChange={(e) => setNewAlertWindow(e.target.value)} />
+          <label className="grid min-w-0 gap-1 w-24">
+            <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Window (minutes)</span>
+            <input id="alert-new-window" {...alertForm.field('window_minutes')} className={`${inputCls} w-24`} type="number" min="5" max="1440" placeholder="60" value={newAlertWindow} onChange={(e) => setNewAlertWindow(e.target.value)} />
+            <FieldError form={alertForm} name="window_minutes" />
           </label>
-          <span className="text-sm text-slate-600">min window</span>
         </div>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input

@@ -11,6 +11,8 @@ import {
 import { useRole } from '@/components/rbac/useRole'
 import { focusOnMount } from '@/lib/focus'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const apiBase = API_URL // BFF proxy in the browser (review P-06)
 
@@ -325,6 +327,7 @@ export default function WorkspacePage() {
   const [refreshing, setRefreshing] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [newWsName, setNewWsName] = useState('')
+  const wsErrors = useFormErrors({ name: 'workspace-workspace-name' })
   const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const [newlyCreatedWs, setNewlyCreatedWs] = useState<Workspace | null>(null)
@@ -368,7 +371,7 @@ export default function WorkspacePage() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!newWsName.trim()) return
+    if (!wsErrors.check({ name: !newWsName.trim() && 'Enter a workspace name' })) return
     setCreating(true)
     try {
       const res = await fetch(`${apiBase}/org/workspaces`, {
@@ -387,7 +390,7 @@ export default function WorkspacePage() {
       setNewlyCreatedWs(ws)
       toast.success(`Workspace "${ws.name}" created`)
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Failed to create workspace')
+      wsErrors.fail(err, 'Failed to create workspace')
     } finally {
       setCreating(false)
     }
@@ -528,12 +531,12 @@ export default function WorkspacePage() {
           <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">
             Create a new workspace
           </h2>
-          <form onSubmit={handleCreate} className="flex items-end gap-3">
+          <form onSubmit={handleCreate} noValidate className="flex items-end gap-3">
             <div className="flex-1">
               <label htmlFor="workspace-workspace-name" className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
                 Workspace name
               </label>
-              <input id="workspace-workspace-name"
+              <input autoComplete="organization" {...wsErrors.field('name')} id="workspace-workspace-name"
                 className={`${inputCls} w-full`}
                 value={newWsName}
                 onChange={(e) => setNewWsName(e.target.value)}
@@ -541,6 +544,7 @@ export default function WorkspacePage() {
                 ref={focusOnMount}
                 required
               />
+              <FieldError form={wsErrors} name="name" />
             </div>
             <button
               type="submit"

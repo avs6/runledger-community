@@ -7,6 +7,8 @@ import { listGatewayPassThroughEndpoints, createGatewayPassThroughEndpoint, upda
 import type { GatewayPassThroughEndpoint, GatewayPassThroughEndpointStats, GatewayPassThroughTestResult } from '@/types/api'
 import { inputCls, PassThroughEditState } from './shared'
 import { MaskedConfigSecrets } from '@/components/ui/secret-input'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canManage: boolean }) {
   const { confirm, dialog: confirmDialog } = useConfirm()
@@ -17,6 +19,7 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
   const [loading, setLoading] = useState(false)
   const [creating, setCreating] = useState(false)
   const [slug, setSlug] = useState('')
+  const ptForm = useFormErrors({ slug: 'pt-new-slug', path_prefix: 'pt-new-prefix', upstream_base_url: 'pt-new-upstream', timeout_ms: 'pt-new-timeout', rate_limit_rpm: 'pt-new-rpm', cost_per_call_usd: 'pt-new-cost', header_config: 'pt-new-headers', default_query: 'pt-new-query' })
   const [pathPrefix, setPathPrefix] = useState('/')
   const [upstreamBaseUrl, setUpstreamBaseUrl] = useState('')
   const [authType, setAuthType] = useState('')
@@ -55,13 +58,16 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
     e.preventDefault()
     let headerConfig: Record<string, unknown> = {}
     let defaultQuery: Record<string, unknown> = {}
-    try {
-      headerConfig = JSON.parse(headerConfigStr || '{}')
-      defaultQuery = JSON.parse(defaultQueryStr || '{}')
-    } catch {
-      toast.error('Header and query config must be valid JSON')
-      return
-    }
+    let headerError = ''
+    let queryError = ''
+    try { headerConfig = JSON.parse(headerConfigStr || '{}') } catch { headerError = 'Header config must be valid JSON' }
+    try { defaultQuery = JSON.parse(defaultQueryStr || '{}') } catch { queryError = 'Default query must be valid JSON' }
+    if (!ptForm.check({
+      slug: !slug.trim() && 'Enter a slug',
+      upstream_base_url: !/^https?:\/\/\S+$/.test(upstreamBaseUrl.trim()) && 'Enter an http(s) URL',
+      header_config: headerError,
+      default_query: queryError,
+    })) return
     setCreating(true)
     try {
       const created = await createGatewayPassThroughEndpoint(apiKey, {
@@ -86,8 +92,8 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
       setHeaderConfigStr('{}')
       setDefaultQueryStr('{}')
       toast.success('Pass-through endpoint created')
-    } catch {
-      toast.error('Failed to create pass-through endpoint')
+    } catch (err) {
+      ptForm.fail(err, 'Failed to create pass-through endpoint')
     } finally {
       setCreating(false)
     }
@@ -204,18 +210,21 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
       </div>
 
       {canManage && (
-        <form onSubmit={handleCreate} className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2">
+        <form onSubmit={handleCreate} noValidate className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4 sm:grid-cols-2">
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Slug</span>
-            <input value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls} placeholder="slug (search-proxy)" required />
+            <input id="pt-new-slug" autoComplete="off" {...ptForm.field('slug')} value={slug} onChange={(e) => setSlug(e.target.value)} className={inputCls} placeholder="slug (search-proxy)" required />
+            <FieldError form={ptForm} name="slug" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Path prefix</span>
-            <input value={pathPrefix} onChange={(e) => setPathPrefix(e.target.value)} className={inputCls} placeholder="/v1" />
+            <input id="pt-new-prefix" {...ptForm.field('path_prefix')} value={pathPrefix} onChange={(e) => setPathPrefix(e.target.value)} className={inputCls} placeholder="/v1" />
+            <FieldError form={ptForm} name="path_prefix" />
           </label>
           <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Upstream base URL</span>
-            <input value={upstreamBaseUrl} onChange={(e) => setUpstreamBaseUrl(e.target.value)} className={inputCls + ' sm:col-span-2'} placeholder="https://upstream.example.com" required />
+            <input id="pt-new-upstream" autoComplete="url" {...ptForm.field('upstream_base_url')} value={upstreamBaseUrl} onChange={(e) => setUpstreamBaseUrl(e.target.value)} className={inputCls + ' sm:col-span-2'} placeholder="https://upstream.example.com" required />
+            <FieldError form={ptForm} name="upstream_base_url" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
@@ -223,23 +232,28 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Timeout ms</span>
-            <input value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} className={inputCls} placeholder="30000" />
+            <input id="pt-new-timeout" {...ptForm.field('timeout_ms')} value={timeoutMs} onChange={(e) => setTimeoutMs(e.target.value)} className={inputCls} placeholder="30000" />
+            <FieldError form={ptForm} name="timeout_ms" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
-            <input value={rateLimitRpm} onChange={(e) => setRateLimitRpm(e.target.value)} className={inputCls} placeholder="Rate limit RPM" />
+            <input id="pt-new-rpm" {...ptForm.field('rate_limit_rpm')} value={rateLimitRpm} onChange={(e) => setRateLimitRpm(e.target.value)} className={inputCls} placeholder="Rate limit RPM" />
+            <FieldError form={ptForm} name="rate_limit_rpm" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</span>
-            <input value={costPerCallUsd} onChange={(e) => setCostPerCallUsd(e.target.value)} className={inputCls} placeholder="Cost per call USD" />
+            <input id="pt-new-cost" {...ptForm.field('cost_per_call_usd')} value={costPerCallUsd} onChange={(e) => setCostPerCallUsd(e.target.value)} className={inputCls} placeholder="Cost per call USD" />
+            <FieldError form={ptForm} name="cost_per_call_usd" />
           </label>
           <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config</span>
-            <textarea value={headerConfigStr} onChange={(e) => setHeaderConfigStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"x-api-version":"2026-08"}' />
+            <textarea id="pt-new-headers" {...ptForm.field('header_config')} value={headerConfigStr} onChange={(e) => setHeaderConfigStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"x-api-version":"2026-08"}' />
+            <FieldError form={ptForm} name="header_config" />
           </label>
           <label className="grid min-w-0 gap-1 sm:col-span-2">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query</span>
-            <textarea value={defaultQueryStr} onChange={(e) => setDefaultQueryStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"region":"us"}' />
+            <textarea id="pt-new-query" {...ptForm.field('default_query')} value={defaultQueryStr} onChange={(e) => setDefaultQueryStr(e.target.value)} className={inputCls + ' min-h-[96px] sm:col-span-2'} placeholder='{"region":"us"}' />
+            <FieldError form={ptForm} name="default_query" />
           </label>
           <div className="sm:col-span-2">
             <button type="submit" disabled={creating} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
@@ -356,18 +370,18 @@ export function PassThroughPanel({ apiKey, canManage }: { apiKey: string; canMan
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per call USD</span>
                     <input value={editState.costPerCallUsd} onChange={(e) => setEditState({ ...editState, costPerCallUsd: e.target.value })} className={inputCls} placeholder="Cost per call USD" />
                   </label>
-                  <label className="grid min-w-0 gap-1">
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth config (JSON)</span>
                     <textarea value={editState.authConfigStr} onChange={(e) => { setEditState({ ...editState, authConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"token":"secret"}' />
                   </label>
                   <div className="sm:col-span-2">
                     <MaskedConfigSecrets idPrefix={`passthrough-${editState.id}`} json={editState.authConfigStr} onChange={(json) => setEditState({ ...editState, authConfigStr: json })} />
                   </div>
-                  <label className="grid min-w-0 gap-1">
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Header config (JSON)</span>
                     <textarea value={editState.headerConfigStr} onChange={(e) => { setEditState({ ...editState, headerConfigStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"x-api-version":"2026-08"}' />
                   </label>
-                  <label className="grid min-w-0 gap-1">
+                  <label className="grid min-w-0 gap-1 sm:col-span-2">
                     <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Default query (JSON)</span>
                     <textarea value={editState.defaultQueryStr} onChange={(e) => { setEditState({ ...editState, defaultQueryStr: e.target.value }); setEditError('') }} className={`${inputCls} min-h-[96px] font-mono text-xs sm:col-span-2`} placeholder='{"region":"us"}' />
                   </label>

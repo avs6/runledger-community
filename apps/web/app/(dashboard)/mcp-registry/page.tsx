@@ -41,6 +41,8 @@ import McpSetupPanel from '@/components/mcp/McpSetupPanel'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { ModalFrame } from '@/components/ui/modal-frame'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 type Tab = 'setup' | 'servers' | 'tools' | 'calls' | 'policies'
 
@@ -132,6 +134,7 @@ export default function McpRegistryPage() {
   const [showServerForm, setShowServerForm] = useState(false)
   const [editingServerId, setEditingServerId] = useState<string | null>(null)
   const [serverForm, setServerForm] = useState<ServerFormState>(emptyServerForm)
+  const serverErrors = useFormErrors({ name: 'mcp-registry-server-name', command: 'mcp-registry-command', endpoint_url: 'mcp-registry-endpoint-url', env: 'mcp-registry-env-json', auth_config: 'mcp-registry-auth-config-json' })
   const [savingServer, setSavingServer] = useState(false)
   const [activeServerId, setActiveServerId] = useState<string | null>(null)
 
@@ -224,7 +227,12 @@ export default function McpRegistryPage() {
 
   async function handleSaveServer(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !serverForm.name.trim()) return
+    if (!apiKey) return
+    if (!serverErrors.check({
+      name: !serverForm.name.trim() && 'Enter a server name',
+      env: (() => { try { JSON.parse(serverForm.envJson || '{}'); return '' } catch { return 'Must be valid JSON' } })(),
+      auth_config: (() => { try { JSON.parse(serverForm.authConfigJson || '{}'); return '' } catch { return 'Must be valid JSON' } })(),
+    })) return
     setSavingServer(true)
     try {
       const env = JSON.parse(serverForm.envJson || '{}') as Record<string, string>
@@ -250,8 +258,8 @@ export default function McpRegistryPage() {
       }
       resetServerForm()
       await loadData()
-    } catch {
-      toast.error(editingServerId ? 'Failed to update MCP server' : 'Failed to register MCP server')
+    } catch (err) {
+      serverErrors.fail(err, editingServerId ? 'Failed to update MCP server' : 'Failed to register MCP server')
     } finally {
       setSavingServer(false)
     }
@@ -486,17 +494,18 @@ export default function McpRegistryPage() {
               </div>
 
               {showServerForm ? (
-                <form onSubmit={handleSaveServer} className="mt-4 space-y-4">
+                <form onSubmit={handleSaveServer} noValidate className="mt-4 space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <label htmlFor="mcp-registry-server-name" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Server name</label>
-                      <input id="mcp-registry-server-name"
+                      <input autoComplete="off" {...serverErrors.field('name')} id="mcp-registry-server-name"
                         value={serverForm.name}
                         onChange={e => updateServerForm('name', e.target.value)}
                         required
                         className={inputCls}
                         placeholder="GitHub MCP Server"
                       />
+                      <FieldError form={serverErrors} name="name" />
                     </div>
                     <div>
                       <label htmlFor="mcp-registry-transport" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Transport</label>
@@ -527,12 +536,13 @@ export default function McpRegistryPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <div>
                         <label htmlFor="mcp-registry-command" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Command</label>
-                        <input id="mcp-registry-command"
+                        <input {...serverErrors.field('command')} id="mcp-registry-command"
                           value={serverForm.command}
                           onChange={e => updateServerForm('command', e.target.value)}
                           className={inputCls}
                           placeholder="npx"
                         />
+                        <FieldError form={serverErrors} name="command" />
                       </div>
                       <div>
                         <label htmlFor="mcp-registry-args" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Args</label>
@@ -547,33 +557,36 @@ export default function McpRegistryPage() {
                   ) : (
                     <div>
                       <label htmlFor="mcp-registry-endpoint-url" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Endpoint URL</label>
-                      <input id="mcp-registry-endpoint-url"
+                      <input autoComplete="url" {...serverErrors.field('endpoint_url')} id="mcp-registry-endpoint-url"
                         value={serverForm.url}
                         onChange={e => updateServerForm('url', e.target.value)}
                         className={inputCls}
                         placeholder="https://mcp.internal.company.com/http"
                       />
+                      <FieldError form={serverErrors} name="endpoint_url" />
                     </div>
                   )}
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
                       <label htmlFor="mcp-registry-env-json" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Env JSON</label>
-                      <textarea id="mcp-registry-env-json"
+                      <textarea {...serverErrors.field('env')} id="mcp-registry-env-json"
                         value={serverForm.envJson}
                         onChange={e => updateServerForm('envJson', e.target.value)}
                         rows={5}
                         className={`${inputCls} font-mono text-xs`}
                       />
+                      <FieldError form={serverErrors} name="env" />
                     </div>
                     <div>
                       <label htmlFor="mcp-registry-auth-config-json" className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">Auth config JSON</label>
-                      <textarea id="mcp-registry-auth-config-json"
+                      <textarea {...serverErrors.field('auth_config')} id="mcp-registry-auth-config-json"
                         value={serverForm.authConfigJson}
                         onChange={e => updateServerForm('authConfigJson', e.target.value)}
                         rows={5}
                         className={`${inputCls} font-mono text-xs`}
                       />
+                      <FieldError form={serverErrors} name="auth_config" />
                     </div>
                   </div>
 

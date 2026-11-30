@@ -21,6 +21,8 @@ import {
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 import {
   createOrgUser,
   listOrgUsers,
@@ -73,6 +75,7 @@ export default function UsersPage() {
 
   const [showCreate, setShowCreate] = useState(false)
   const [cEmail, setCEmail] = useState('')
+  const createErrors = useFormErrors({ email: 'user-new-email', full_name: 'user-new-name', password: 'users-temporary-password-leave-blank-to-genera' })
   const [cName, setCName] = useState('')
   const [cPassword, setCPassword] = useState('')
   const [cSkipVerify, setCSkipVerify] = useState(false)
@@ -83,6 +86,7 @@ export default function UsersPage() {
 
   const [editing, setEditing] = useState<OrgUser | null>(null)
   const [eName, setEName] = useState('')
+  const editErrors = useFormErrors({ full_name: 'users-full-name', password: 'users-temporary-password-leave-blank-to-keep-t' })
   const [ePassword, setEPassword] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -118,7 +122,7 @@ export default function UsersPage() {
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
-    if (!cEmail.trim()) return
+    if (!createErrors.check({ email: !/^\S+@\S+\.\S+$/.test(cEmail.trim()) && 'Enter an email address, like name@example.com' })) return
     setCreating(true)
     try {
       const u = await createOrgUser(apiKey, {
@@ -146,7 +150,7 @@ export default function UsersPage() {
         `User ${u.email} created${cSelectedGroupIds.length > 0 ? ` and added to ${cSelectedGroupIds.length} Access Group(s)` : ''}.`
       )
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to create user'))
+      createErrors.fail(err, 'Failed to create user')
     } finally {
       setCreating(false)
     }
@@ -171,7 +175,7 @@ export default function UsersPage() {
       setEditing(null)
       toast.success('User updated')
     } catch (err) {
-      toast.error(apiErrorMessage(err, 'Failed to update user'))
+      editErrors.fail(err, 'Failed to update user')
     } finally {
       setSaving(false)
     }
@@ -348,18 +352,21 @@ export default function UsersPage() {
 
       {showCreate && (
         <Modal title="New user" onClose={() => setShowCreate(false)}>
-          <form onSubmit={handleCreate} className="space-y-3">
-            <label className="grid min-w-0 gap-1">
+          <form onSubmit={handleCreate} noValidate className="space-y-3">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Email</span>
-              <input data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="user-new-email" autoComplete="email" {...createErrors.field('email')} data-autofocus type="email" required placeholder="Email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="email" />
             </label>
-            <label className="grid min-w-0 gap-1">
+            <label className="grid min-w-0 gap-1 w-full">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Full name (optional)</span>
-              <input type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+              <input id="user-new-name" autoComplete="name" {...createErrors.field('full_name')} type="text" placeholder="Full name (optional)" value={cName} onChange={(e) => setCName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="full_name" />
             </label>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-genera" className="text-xs text-slate-500">Temporary password (leave blank to generate one)</label>
-              <input id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
+              <input autoComplete="new-password" {...createErrors.field('password')} id="users-temporary-password-leave-blank-to-genera" type="text" value={cPassword} onChange={(e) => setCPassword(e.target.value)} placeholder="Generated automatically" className={`${inputCls} w-full`} />
+              <FieldError form={createErrors} name="password" />
               <p className="mt-1 text-xs text-slate-500">The user must change it at first sign-in.</p>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
@@ -421,14 +428,16 @@ export default function UsersPage() {
 
       {editing && (
         <Modal title={`Edit ${editing.email}`} onClose={() => setEditing(null)}>
-          <form onSubmit={handleSaveEdit} className="space-y-3">
+          <form onSubmit={handleSaveEdit} noValidate className="space-y-3">
             <div>
               <label htmlFor="users-full-name" className="text-xs text-slate-500">Full name</label>
-              <input id="users-full-name" type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
+              <input autoComplete="name" {...editErrors.field('full_name')} id="users-full-name" type="text" value={eName} onChange={(e) => setEName(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={editErrors} name="full_name" />
             </div>
             <div>
               <label htmlFor="users-temporary-password-leave-blank-to-keep-t" className="flex items-center gap-1 text-xs text-slate-500"><KeyRound className="h-3 w-3" /> Temporary password (leave blank to keep). The user is signed out and must change it.</label>
-              <input id="users-temporary-password-leave-blank-to-keep-t" type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <input autoComplete="new-password" {...editErrors.field('password')} id="users-temporary-password-leave-blank-to-keep-t" type="text" placeholder="********" value={ePassword} onChange={(e) => setEPassword(e.target.value)} className={`${inputCls} w-full`} />
+              <FieldError form={editErrors} name="password" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700">Cancel</button>

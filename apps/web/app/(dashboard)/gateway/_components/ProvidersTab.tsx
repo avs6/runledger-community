@@ -12,6 +12,8 @@ import type { ProviderPricingResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import UnpricedUsagePanel from '@/components/monitoring/UnpricedUsagePanel'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -37,6 +39,7 @@ export default function ProvidersTab() {
 
   const [showForm, setShowForm] = useState(false)
   const [newProvider, setNewProvider] = useState('')
+  const pricingForm = useFormErrors({ provider: 'pricing-new-provider', model: 'pricing-new-model', input_cost_per_1m: 'pricing-new-input', output_cost_per_1m: 'pricing-new-output' })
   const [newModel, setNewModel] = useState('')
   const [newInputCost, setNewInputCost] = useState('')
   const [newOutputCost, setNewOutputCost] = useState('')
@@ -84,7 +87,13 @@ export default function ProvidersTab() {
 
   async function handleAddPricing(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !newProvider.trim() || !newModel.trim()) return
+    if (!apiKey) return
+    if (!pricingForm.check({
+      provider: !newProvider.trim() && 'Enter the provider',
+      model: !newModel.trim() && 'Enter the model',
+      input_cost_per_1m: (newInputCost === '' || Number.isNaN(Number(newInputCost))) && 'Enter the input price per 1M tokens',
+      output_cost_per_1m: (newOutputCost === '' || Number.isNaN(Number(newOutputCost))) && 'Enter the output price per 1M tokens',
+    })) return
     setAddingPricing(true)
     try {
       const created = await createProviderPricing(apiKey, {
@@ -98,8 +107,8 @@ export default function ProvidersTab() {
       setNewProvider(''); setNewModel(''); setNewInputCost(''); setNewOutputCost(''); setNewCachedCost('')
       setShowForm(false)
       toast.success('Provider profile added')
-    } catch {
-      toast.error('Failed to add provider profile')
+    } catch (err) {
+      pricingForm.fail(err, 'Failed to add provider profile')
     } finally {
       setAddingPricing(false)
     }
@@ -304,22 +313,26 @@ export default function ProvidersTab() {
 
       {/* ── Add form ─────────────────────────────── */}
       {showForm && canManage && (
-        <form onSubmit={handleAddPricing} className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
+        <form onSubmit={handleAddPricing} noValidate className="grid gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-900/10 p-3 sm:grid-cols-3 lg:grid-cols-6">
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider (e.g. openai)</span>
-            <input type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
+            <input id="pricing-new-provider" autoComplete="off" {...pricingForm.field('provider')} type="text" placeholder="Provider (e.g. openai)" value={newProvider} onChange={(e) => setNewProvider(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="provider" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Model (e.g. gpt-4o)</span>
-            <input type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
+            <input id="pricing-new-model" autoComplete="off" {...pricingForm.field('model')} type="text" placeholder="Model (e.g. gpt-4o)" value={newModel} onChange={(e) => setNewModel(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="model" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Input $/1M</span>
-            <input type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
+            <input id="pricing-new-input" {...pricingForm.field('input_cost_per_1m')} type="number" step="0.0001" placeholder="Input $/1M" value={newInputCost} onChange={(e) => setNewInputCost(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="input_cost_per_1m" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Output $/1M</span>
-            <input type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
+            <input id="pricing-new-output" {...pricingForm.field('output_cost_per_1m')} type="number" step="0.0001" placeholder="Output $/1M" value={newOutputCost} onChange={(e) => setNewOutputCost(e.target.value)} className={inputCls} required />
+            <FieldError form={pricingForm} name="output_cost_per_1m" />
           </label>
           <label className="grid min-w-0 gap-1">
             <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cached $/1M (opt)</span>

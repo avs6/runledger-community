@@ -19,6 +19,8 @@ import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import ReadOnlyNotice from '@/components/rbac/ReadOnlyNotice'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { useFormErrors } from '@/lib/form-errors'
+import { FieldError } from '@/components/ui/field-error'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500'
@@ -115,6 +117,9 @@ export default function ToolGovernancePage() {
     auth_type: '', rate_limit_rpm: '', cost_per_query: '0', is_active: true,
   })
   const [policyForm, setPolicyForm] = useState(defaultPolicyForm)
+  const polErrors = useFormErrors({ name: 'tool-registry-name', tool_name: 'tool-registry-target-tool', condition_config: 'tool-registry-condition-config-json' })
+  const searchErrors = useFormErrors({ name: 'search-tool-name', tool_type: 'search-tool-type', endpoint_url: 'search-tool-endpoint', rate_limit_rpm: 'search-tool-rpm', cost_per_query: 'search-tool-cost' })
+  const regErrors = useFormErrors({ tool_name: 'tool-registry-tool-name' })
   const [saving, setSaving] = useState(false)
 
   const [simToolName, setSimToolName] = useState('query')
@@ -188,7 +193,8 @@ export default function ToolGovernancePage() {
   }
   async function handleSaveRegistry(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !registryForm.tool_name.trim()) return
+    if (!apiKey) return
+    if (!regErrors.check({ tool_name: !registryForm.tool_name.trim() && 'Enter the tool name' })) return
     setSaving(true)
     try {
       if (editingToolName) {
@@ -200,7 +206,7 @@ export default function ToolGovernancePage() {
       }
       resetRegistryForm()
       await load()
-    } catch { toast.error('Failed to save') } finally { setSaving(false) }
+    } catch (err) { regErrors.fail(err, 'Failed to save the tool') } finally { setSaving(false) }
   }
   async function handleDeleteRegistry(toolName: string) {
     if (!apiKey || !(await confirm({ title: `Remove "${toolName}"?`, description: 'Removes the catalog entry and its managed policy.', confirmLabel: 'Remove', destructive: true }))) return
@@ -220,14 +226,20 @@ export default function ToolGovernancePage() {
   }
   async function handleSaveSearch(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !searchForm.name.trim()) return
+    if (!apiKey) return
+    if (!searchErrors.check({
+      name: !searchForm.name.trim() && 'Enter a provider name',
+      tool_type: !searchForm.tool_type.trim() && 'Enter the tool type',
+      rate_limit_rpm: searchForm.rate_limit_rpm.trim() !== '' && !/^\d+$/.test(searchForm.rate_limit_rpm.trim()) && 'Enter a whole number',
+      cost_per_query: String(searchForm.cost_per_query).trim() !== '' && Number.isNaN(Number(searchForm.cost_per_query)) && 'Enter a cost in dollars',
+    })) return
     setSaving(true)
     try {
       const payload = { name: searchForm.name.trim(), description: searchForm.description.trim() || null, tool_type: searchForm.tool_type.trim(), endpoint_url: searchForm.endpoint_url.trim() || null, auth_type: searchForm.auth_type.trim() || null, auth_config: {}, rate_limit_rpm: searchForm.rate_limit_rpm ? Number(searchForm.rate_limit_rpm) : null, cost_per_query: Number(searchForm.cost_per_query || '0'), is_active: searchForm.is_active }
       if (editingSearchId) { await updateSearchTool(apiKey, editingSearchId, payload); toast.success('Updated') } else { await createSearchTool(apiKey, payload); toast.success('Created') }
       resetSearchForm()
       await load()
-    } catch { toast.error('Failed to save') } finally { setSaving(false) }
+    } catch (err) { searchErrors.fail(err, 'Failed to save the search provider') } finally { setSaving(false) }
   }
   async function handleDeleteSearch(toolId: string) {
     if (!apiKey || !(await confirm({ title: 'Deactivate this search provider?', confirmLabel: 'Deactivate', destructive: true }))) return
@@ -243,22 +255,30 @@ export default function ToolGovernancePage() {
   }
   async function handleSavePolicy(e: React.FormEvent) {
     e.preventDefault()
-    if (!apiKey || !policyForm.name.trim() || !policyForm.tool_name.trim()) return
+    if (!apiKey) return
     let condCfg: Record<string, unknown> = {}
-    try { condCfg = JSON.parse(policyForm.condition_config_text || '{}') } catch { toast.error('Invalid JSON'); return }
+    let condError = ''
+    try { condCfg = JSON.parse(policyForm.condition_config_text || '{}') } catch { condError = 'Condition config must be valid JSON' }
+    if (!polErrors.check({
+      name: !policyForm.name.trim() && 'Enter a policy name',
+      tool_name: !policyForm.tool_name.trim() && 'Choose the tool this policy applies to',
+      condition_config: condError,
+    })) return
     const payload = { name: policyForm.name.trim(), description: policyForm.description.trim() || undefined, tool_name: policyForm.tool_name.trim(), action: policyForm.action, condition_type: policyForm.condition_type || undefined, condition_config: condCfg, scope_type: policyForm.scope_type, scope_id: policyForm.scope_id || undefined, priority: Number(policyForm.priority), is_active: policyForm.is_active }
     setSaving(true)
     try {
       if (editingPolicyId) { await updateToolPolicy(apiKey, editingPolicyId, payload); toast.success('Policy updated') } else { await createToolPolicy(apiKey, payload); toast.success('Policy created') }
       resetPolicyForm()
       await load()
-    } catch { toast.error('Failed to save policy') } finally { setSaving(false) }
+    } catch (err) { polErrors.fail(err, 'Failed to save policy') } finally { setSaving(false) }
   }
   /** Policy simulator: replay recent real tool calls against the draft before saving. */
   async function handlePreviewImpact() {
-    if (!apiKey || !policyForm.tool_name.trim()) { toast.error('Pick a target tool first'); return }
+    if (!apiKey) return
     let condCfg: Record<string, unknown> = {}
-    try { condCfg = JSON.parse(policyForm.condition_config_text || '{}') } catch { toast.error('Invalid JSON'); return }
+    let condError = ''
+    try { condCfg = JSON.parse(policyForm.condition_config_text || '{}') } catch { condError = 'Condition config must be valid JSON' }
+    if (!polErrors.check({ tool_name: !policyForm.tool_name.trim() && 'Choose a target tool first', condition_config: condError })) return
     setImpactLoading(true)
     try {
       const res = await simulateToolPolicyImpact(apiKey, {
@@ -419,12 +439,13 @@ export default function ToolGovernancePage() {
           </div>
 
           {showRegistryForm && (
-            <form onSubmit={handleSaveRegistry} className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 space-y-2.5">
+            <form onSubmit={handleSaveRegistry} noValidate className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-cyan-700 dark:text-cyan-300">{editingToolName ? `Edit ${editingToolName}` : 'Register a runtime tool'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-tool-name" className="text-[10px] font-medium text-slate-500">Tool name *</label>
-                  <input id="tool-registry-tool-name" value={registryForm.tool_name} onChange={(e) => setRegistryForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} disabled={Boolean(editingToolName)} required />
+                  <input autoComplete="off" {...regErrors.field('tool_name')} id="tool-registry-tool-name" value={registryForm.tool_name} onChange={(e) => setRegistryForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} disabled={Boolean(editingToolName)} required />
+                  <FieldError form={regErrors} name="tool_name" />
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-policy" className="text-[10px] font-medium text-slate-500">Policy</label>
@@ -505,20 +526,23 @@ export default function ToolGovernancePage() {
           </div>
 
           {showSearchForm && (
-            <form onSubmit={handleSaveSearch} className="rounded-xl border border-violet-500/20 bg-violet-500/5 dark:bg-violet-950/20 p-3 space-y-2.5">
+            <form onSubmit={handleSaveSearch} noValidate className="rounded-xl border border-violet-500/20 bg-violet-500/5 dark:bg-violet-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-violet-700 dark:text-violet-300">{editingSearchId ? 'Edit provider' : 'Create search provider'}</h3>
               <div className="grid gap-2 md:grid-cols-2">
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider name</span>
-                  <input value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
+                  <input id="search-tool-name" autoComplete="off" {...searchErrors.field('name')} value={searchForm.name} onChange={(e) => setSearchForm((p) => ({ ...p, name: e.target.value }))} className={inputCls} placeholder="Provider name *" required />
+                  <FieldError form={searchErrors} name="name" />
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Tool type</span>
-                  <input value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
+                  <input id="search-tool-type" autoComplete="off" {...searchErrors.field('tool_type')} value={searchForm.tool_type} onChange={(e) => setSearchForm((p) => ({ ...p, tool_type: e.target.value }))} className={inputCls} placeholder="Tool type *" required />
+                  <FieldError form={searchErrors} name="tool_type" />
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Endpoint URL</span>
-                  <input value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                  <input id="search-tool-endpoint" autoComplete="url" {...searchErrors.field('endpoint_url')} value={searchForm.endpoint_url} onChange={(e) => setSearchForm((p) => ({ ...p, endpoint_url: e.target.value }))} className={inputCls} placeholder="Endpoint URL" />
+                  <FieldError form={searchErrors} name="endpoint_url" />
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Auth type</span>
@@ -526,11 +550,13 @@ export default function ToolGovernancePage() {
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Rate limit RPM</span>
-                  <input value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
+                  <input id="search-tool-rpm" {...searchErrors.field('rate_limit_rpm')} value={searchForm.rate_limit_rpm} onChange={(e) => setSearchForm((p) => ({ ...p, rate_limit_rpm: e.target.value }))} className={inputCls} placeholder="Rate limit RPM" />
+                  <FieldError form={searchErrors} name="rate_limit_rpm" />
                 </label>
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Cost per query</span>
-                  <input value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
+                  <input id="search-tool-cost" {...searchErrors.field('cost_per_query')} value={searchForm.cost_per_query} onChange={(e) => setSearchForm((p) => ({ ...p, cost_per_query: e.target.value }))} className={inputCls} placeholder="Cost per query" />
+                  <FieldError form={searchErrors} name="cost_per_query" />
                 </label>
                 <div className="md:col-span-2"><label className="grid min-w-0 gap-1"><span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Description</span><input value={searchForm.description} onChange={(e) => setSearchForm((p) => ({ ...p, description: e.target.value }))} className={inputCls} placeholder="Description" /></label></div>
               </div>
@@ -606,23 +632,25 @@ export default function ToolGovernancePage() {
           </div>
 
           {showPolicyForm && (
-            <form onSubmit={handleSavePolicy} className="rounded-xl border border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/20 p-3 space-y-2.5">
+            <form onSubmit={handleSavePolicy} noValidate className="rounded-xl border border-amber-500/20 bg-amber-500/5 dark:bg-amber-950/20 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
                 <ShieldCheck className="h-3.5 w-3.5" /> {editingPolicyId ? 'Edit Policy' : 'New Policy'}
               </h3>
               <div className="grid gap-2 md:grid-cols-3">
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-name" className="text-[10px] font-medium text-slate-500">Name *</label>
-                  <input id="tool-registry-name" value={policyForm.name} onChange={(e) => setPolicyForm((p) => ({ ...p, name: e.target.value }))} required className={inputCls} />
+                  <input autoComplete="off" {...polErrors.field('name')} id="tool-registry-name" value={policyForm.name} onChange={(e) => setPolicyForm((p) => ({ ...p, name: e.target.value }))} required className={inputCls} />
+                  <FieldError form={polErrors} name="name" />
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-target-tool" className="text-[10px] font-medium text-slate-500">Target Tool *</label>
                   {toolOptions.length > 0 ? (
-                    <select id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} required>
+                    <select {...polErrors.field('tool_name')} id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} className={inputCls} required>
                       <option value="">-- Pick --</option><option value="*">* (All)</option>
                       {toolOptions.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
-                  ) : <input aria-label="Tool name" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
+                  ) : <input aria-label="Tool name" {...polErrors.field('tool_name')} id="tool-registry-target-tool" value={policyForm.tool_name} onChange={(e) => setPolicyForm((p) => ({ ...p, tool_name: e.target.value }))} required className={inputCls} />}
+                  <FieldError form={polErrors} name="tool_name" />
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <label htmlFor="tool-registry-action" className="text-[10px] font-medium text-slate-500">Action *</label>
@@ -672,7 +700,8 @@ export default function ToolGovernancePage() {
               </div>
               <div className="flex flex-col gap-0.5">
                 <label htmlFor="tool-registry-condition-config-json" className="text-[10px] font-medium text-slate-500">Condition Config (JSON)</label>
-                <textarea id="tool-registry-condition-config-json" value={policyForm.condition_config_text} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_config_text: e.target.value }))} className={`${inputCls} min-h-16 font-mono`} />
+                <textarea {...polErrors.field('condition_config')} id="tool-registry-condition-config-json" value={policyForm.condition_config_text} onChange={(e) => setPolicyForm((p) => ({ ...p, condition_config_text: e.target.value }))} className={`${inputCls} min-h-16 font-mono`} />
+                <FieldError form={polErrors} name="condition_config" />
               </div>
               <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                 <input type="checkbox" checked={policyForm.is_active} onChange={(e) => setPolicyForm((p) => ({ ...p, is_active: e.target.checked }))} /> Active
