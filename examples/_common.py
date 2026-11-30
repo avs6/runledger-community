@@ -222,6 +222,28 @@ def management() -> Session:
 
 # ── Data plane: the workspace API key ─────────────────────────────────────────
 
+def teammate(role: str = "member") -> Session:
+    """A second signed-in user in this workspace (removed on exit).
+
+    Approvals enforce separation of duties: whoever asks can't approve. Examples use a
+    teammate as the requester and the main user as the reviewer.
+    """
+    s = management()
+    email = f"teammate-{suffix()}@example.com"
+    member = expect(
+        s.post("/org/members/invite", json={"email": email, "role": "org_member", "skip_verification": True})
+    )
+    on_exit(f"remove {email}", lambda: s.delete(f"/org/members/{member['user_id']}"))
+    expect(s.post(f"/org/workspaces/{s.login['workspace_id']}/members", json={"user_id": member["user_id"], "role": role}))
+    first = Session(email, member["temporary_password"])
+    password = f"Example-{uuid.uuid4().hex[:10]}-pw1"
+    expect(first.put("/users/me", json={"current_password": member["temporary_password"], "password": password}))
+    first.close()
+    mate = Session(email, password)
+    on_exit(f"sign out {email}", mate.logout)
+    return mate
+
+
 _api_key: str | None = None
 
 
