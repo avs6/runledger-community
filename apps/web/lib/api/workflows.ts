@@ -1,5 +1,5 @@
 /** Workflows (the product's top-level object) and the agent registry. Runs are a view
- * over agent_runs, attributed at ingest; see docs/workflows.md. */
+ * over agent_runs, attributed at ingest; see docs/agentic/workflows.mdx. */
 import { apiFetch, type Page } from './client'
 
 // ── Agent Registry ─────────────────────────────────────────────────────────
