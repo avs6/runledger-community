@@ -16,9 +16,12 @@ Streamed requests
     (a rule conditioned on the call's arguments, :func:`engine.evaluate_offered`),
     and holds the request before streaming starts. Resubmitting with the approval id
     lets the stream through, and the same approval covers its tool calls at finalize.
-    Still not holdable on streams: a call blocked only by its arguments (recorded as
-    a security event and the run marked blocked, but the stream was already sent),
-    and post-call guardrail blocks on streamed text.
+    A call that could be blocked only by its arguments can't be decided before the
+    model answers, so preflight asks for the stream to be **buffered** instead
+    (:func:`stream_buffer_reason`, Wave 3.5 item 10): gateway-rs calls the provider
+    without streaming, finalize applies the block (451) or hold (202), and only an
+    allowed answer is sent to the client, re-encoded as server-sent events. Post-call
+    guardrails buffer streams the same way (``guardrails.has_response_guardrails``).
 
 Finalize (:func:`govern_response_tool_calls`)
     Each ``tool_call`` the model returned is evaluated too. A blocked tool call fails
@@ -28,6 +31,7 @@ Finalize (:func:`govern_response_tool_calls`)
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
 
@@ -169,6 +173,56 @@ async def govern_request_tools(
     return kept or None
 
 
+def call_arguments(raw: Any) -> dict[str, Any] | None:
+    """A tool call's arguments as a dict. OpenAI-style calls carry them as a JSON
+    string; parse it so ``argument_contains`` rules with a ``key`` can match (they never
+    did before Wave 3.5). Unparseable text is kept under ``raw``."""
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            return {"raw": raw}
+        return parsed if isinstance(parsed, dict) else {"raw": raw}
+    return None
+
+
+async def stream_buffer_reason(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    tools: list[dict[str, Any]] | None,
+    *,
+    api_key_id: uuid.UUID | None,
+    principal_user_id: uuid.UUID | None,
+    end_user_id: str | None,
+    feature_tag: str | None,
+) -> str | None:
+    """Why a streamed request offering ``tools`` must be buffered, or None: some offered
+    tool has a policy that blocks calls by their arguments (``engine.call_time_block``)."""
+    names = engine.tool_names_from_request(tools)
+    if not names:
+        return None
+    rules = await engine.load_rules(db, workspace_id)
+    if not rules:
+        return None
+    groups = await engine.caller_access_group_ids(db, principal_user_id)
+    for name in dict.fromkeys(names):
+        ctx = await _context(
+            db,
+            workspace_id,
+            name,
+            api_key_id=api_key_id,
+            access_group_ids=groups,
+            end_user_id=end_user_id,
+            feature_tag=feature_tag,
+        )
+        rule = engine.call_time_block(rules, ctx)
+        if rule is not None:
+            return f"tool policy '{rule.name}' blocks '{name}' calls by their arguments"
+    return None
+
+
 async def govern_response_tool_calls(
     db: AsyncSession,
     workspace_id: uuid.UUID,
@@ -201,7 +255,7 @@ async def govern_response_tool_calls(
             access_group_ids=groups,
             end_user_id=end_user_id,
             feature_tag=feature_tag,
-            arguments={"raw": raw_args} if isinstance(raw_args, str) else raw_args,
+            arguments=call_arguments(raw_args),
         )
         try:
             await governance.govern_tool_call(

@@ -29,6 +29,7 @@ from runledger_api.services.gateway_decision import (
 from runledger_api.services.gateway_hotpath import is_missing, request_memo, ttl_cache
 from runledger_api.services.gateway_prompts import apply_resolved_prompt, resolve_prompt_ref
 from runledger_api.services.gateway_providers import _is_reasoning_model
+from runledger_api.services.guardrails import has_response_guardrails
 from runledger_api.services.sessions import resolve_principal_user_id
 from runledger_api.services.workflow_attribution import (
     AGENT_ID_KEYS,
@@ -703,6 +704,27 @@ async def _preflight(
         # Streams can't be withheld after the fact: hold before streaming starts.
         stream=bool(body.body.stream),
     )
+    # A rule that can only be enforced on the whole answer buffers a streamed request:
+    # the provider is called without streaming, finalize enforces, then gateway-rs
+    # sends the answer as SSE (Wave 3.5 item 10).
+    buffer_reasons: list[str] = []
+    if body.body.stream:
+        if guardrails_enabled and await has_response_guardrails(db, workspace.id):
+            buffer_reasons.append("post-call guardrails are active")
+        tool_reason = await tool_holds.stream_buffer_reason(
+            db,
+            workspace.id,
+            body.body.tools,
+            api_key_id=api_key.id if api_key is not None else None,
+            principal_user_id=principal_user_id,
+            end_user_id=body.end_user_id,
+            feature_tag=_feature_tag_from(metadata, request_tags),
+        )
+        if tool_reason:
+            buffer_reasons.append(tool_reason)
+    upstream_stream = bool(body.body.stream) and not buffer_reasons
+    if buffer_reasons:
+        trace.guardrail["stream"] = "buffered"
 
     seed_routes = await select_routes(
         db,
@@ -1040,10 +1062,10 @@ async def _preflight(
         )
         timeout_override_ms = (
             body.stream_timeout_ms
-            if body.body.stream
+            if upstream_stream
             else (body.completion_timeout_ms or body.timeout_ms)
         )
-        if rule and rule.get("completion_timeout_ms") is not None and not body.body.stream:
+        if rule and rule.get("completion_timeout_ms") is not None and not upstream_stream:
             timeout_override_ms = int(rule["completion_timeout_ms"])
         selected_route, selected_reason = await choose_route_for_alias(
             db,
@@ -1127,14 +1149,16 @@ async def _preflight(
             step_request["stop"] = step_stop
             step_request["response_format"] = step_response_format
             step_request["tool_choice"] = step_tool_choice
-            if body.body.stream and (route.provider or "").lower() in _STREAM_USAGE_PROVIDERS:
+            # Buffered streams call the provider without streaming (Wave 3.5 item 10).
+            step_request["stream"] = upstream_stream
+            if upstream_stream and (route.provider or "").lower() in _STREAM_USAGE_PROVIDERS:
                 # Ask OpenAI-compatible providers to report token usage in the last
                 # stream chunk, so streamed calls are metered (review G-03).
                 step_request["stream_options"] = {"include_usage": True}
             direct_provider = _runtime_direct_provider_request(
                 route=route,
                 request_body=step_request,
-                stream=body.body.stream,
+                stream=upstream_stream,
             )
             step_entry: dict[str, Any] = {
                 "route_id": route.id,
@@ -1231,6 +1255,8 @@ async def _preflight(
         request_id=request_id,
         decision=trace.as_dict(),
         decision_header=trace.header(),
+        buffer_stream=bool(buffer_reasons),
+        buffer_stream_reason="; ".join(buffer_reasons) or None,
     )
 
 

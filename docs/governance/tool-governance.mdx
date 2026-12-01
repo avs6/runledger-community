@@ -63,12 +63,19 @@ If one could, the request is held (`202`, same body and resume flow as above) **
 streams. The reason says the hold is for a streamed request. Without `stream`, the same request goes
 through, and finalize decides on the real arguments.
 
-What still can't be held on a stream:
+**Buffered streams.** Two rules can only be decided on the whole answer: a tool policy that **blocks**
+a tool by its arguments (`argument_contains`, action `block`), and any active post-call guardrail
+(mode `post_call`, `during_call` or `both`). When a streamed request offers such a tool, or such a
+guardrail is active, preflight marks the request `buffer_stream` (with `buffer_stream_reason`). The
+gateway then calls the provider without streaming, runs finalize first (a blocked call or text gets
+`451`, a held call `202`, exactly as for a non-streamed request), and only then sends the allowed answer
+to the client as server-sent events: one chunk with the whole message, a finish chunk, the usage chunk
+and `[DONE]`. The response carries `X-RunLedger-Stream: buffered` and
+`X-RunLedger-Stream-Buffered-Reason`. The client still receives a valid stream, just not token by token.
+Streams with neither kind of rule are passed through as they are generated.
 
-- a tool call that is **blocked** only because of its arguments. Finalize records it (security event, run
-  marked blocked), but the stream was already delivered. Use a non-streamed request, or a rule without an
-  argument condition (which strips the tool from `tools[]` up front), for tools that must never run.
-- post-call guardrail blocks on streamed text, for the same reason.
+Tool-call arguments are evaluated as the parsed JSON object, so an `argument_contains` rule with a `key`
+matches OpenAI-style calls (whose arguments arrive as a JSON string).
 
 ## Tool registry
 
