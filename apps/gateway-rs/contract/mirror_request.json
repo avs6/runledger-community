@@ -1,0 +1,18 @@
+{
+  "api_key_id": "00000000-0000-4000-8000-000000000003",
+  "end_user_id": null,
+  "model_requested": "gpt-4o-mini",
+  "preferred_region": null,
+  "request_body": {
+    "model": "m"
+  },
+  "request_id": "00000000-0000-4000-8000-000000000004",
+  "request_metadata": {},
+  "request_tags": [],
+  "response_json": {
+    "choices": []
+  },
+  "route_id": "00000000-0000-4000-8000-000000000002",
+  "sampled": true,
+  "workspace_id": "00000000-0000-4000-8000-000000000001"
+}

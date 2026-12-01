@@ -1,0 +1,39 @@
+{
+  "events": [
+    {
+      "cache_hit": false,
+      "completed_at": "2026-12-01T00:00:01+00:00",
+      "decision_reason": "primary",
+      "event_type": "gateway.request.completed",
+      "latency_ms": 120,
+      "model_requested": "gpt-4o-mini",
+      "model_used": "gpt-4o-mini",
+      "provider": "openai",
+      "request_id": "00000000-0000-4000-8000-000000000004",
+      "route_id": "00000000-0000-4000-8000-000000000002",
+      "semantic_cache_hit": false,
+      "started_at": "2026-12-01T00:00:00+00:00",
+      "status": "success",
+      "stream": true,
+      "workspace_id": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "cache_hit": false,
+      "completed_at": "2026-12-01T00:00:01+00:00",
+      "decision_reason": "primary",
+      "event_type": "gateway.request.rejected",
+      "model_requested": "gpt-4o-mini",
+      "model_used": null,
+      "provider": null,
+      "request_id": "00000000-0000-4000-8000-000000000004",
+      "route_id": "00000000-0000-4000-8000-000000000002",
+      "semantic_cache_hit": false,
+      "started_at": "2026-12-01T00:00:00+00:00",
+      "status": "error",
+      "stream": true,
+      "workspace_id": "00000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "source_service": "runledger-gateway-rs",
+  "workspace_id": "00000000-0000-4000-8000-000000000001"
+}

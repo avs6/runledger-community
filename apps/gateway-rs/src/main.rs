@@ -121,6 +121,13 @@ struct RuntimePreflightResponse {
     /// `cache=…; budget=…; guardrail=…`, completed with the served route below.
     #[serde(default)]
     decision_header: Option<String>,
+    /// The client asked for a stream but a rule can only be enforced on the whole answer
+    /// (post-call guardrails, an argument-only tool block): call the provider without
+    /// streaming, finalize (which may 451/202), then send the answer as SSE (W3.5 #10).
+    #[serde(default)]
+    buffer_stream: bool,
+    #[serde(default)]
+    buffer_stream_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -645,6 +652,8 @@ async fn gateway_chat_completions(
     let mut last_failure_transient = true;
     let started_at = Utc::now().to_rfc3339();
     let request_id = preflight.request_id.clone().unwrap_or_else(uuid_like);
+    // A buffered stream runs the provider call like a JSON one; only the reply is SSE.
+    let upstream_stream = stream && !preflight.buffer_stream;
 
     for step in &preflight.execution_steps {
         if !step_runs_after(
@@ -657,28 +666,19 @@ async fn gateway_chat_completions(
         last_route_id = Some(step.route_id.clone());
         let max_attempts = std::cmp::max(1_i64, step.retry_count + 1);
         for attempt in 0..max_attempts {
-            match execute_step(&state, step, stream).await {
+            match execute_step(&state, step, upstream_stream).await {
                 Ok(ProviderSuccess::Stream {
                     response,
                     latency_ms,
                 }) => {
-                    let event = json!({
-                        "event_type": "gateway.request.completed",
-                        "request_id": request_id.clone(),
-                        "workspace_id": preflight.workspace_id,
-                        "route_id": step.route_id,
-                        "model_requested": preflight.model_requested,
-                        "model_used": step.target_model,
-                        "provider": step.provider,
-                        "status": "success",
-                        "decision_reason": step.decision_reason.clone().or(preflight.decision_reason.clone()),
-                        "cache_hit": false,
-                        "semantic_cache_hit": false,
-                        "stream": true,
-                        "latency_ms": latency_ms,
-                        "started_at": started_at,
-                        "completed_at": Utc::now().to_rfc3339()
-                    });
+                    let event = request_completed_event(
+                        &request_id,
+                        &preflight,
+                        step,
+                        latency_ms,
+                        &started_at,
+                        &Utc::now().to_rfc3339(),
+                    );
                     if let Err(err) =
                         emit_runtime_events(&state, &preflight.workspace_id, vec![event]).await
                     {
@@ -757,10 +757,12 @@ async fn gateway_chat_completions(
                                 .clone()
                                 .or(preflight.decision_reason.clone()),
                             end_user_id: end_user_id.clone(),
-                            cache: body
-                                .get("cache")
-                                .and_then(|value| value.as_bool())
-                                .unwrap_or(true),
+                            // Streamed answers (buffered ones too) aren't cached.
+                            cache: !stream
+                                && body
+                                    .get("cache")
+                                    .and_then(|value| value.as_bool())
+                                    .unwrap_or(true),
                             semantic_cache_enabled: preflight.semantic_cache_enabled,
                             guardrails_enabled: preflight.guardrails_enabled,
                             compiler_enabled: preflight.compiler_enabled,
@@ -802,7 +804,14 @@ async fn gateway_chat_completions(
                                     }
                                 });
                             }
-                            let mut ok = (StatusCode::OK, Json(response_json)).into_response();
+                            let mut ok = if stream {
+                                buffered_sse_response(
+                                    &response_json,
+                                    preflight.buffer_stream_reason.as_deref(),
+                                )
+                            } else {
+                                (StatusCode::OK, Json(response_json)).into_response()
+                            };
                             set_decision_header(
                                 &mut ok,
                                 preflight.decision_header.as_deref(),
@@ -831,22 +840,14 @@ async fn gateway_chat_completions(
         }
     }
 
-    let event = json!({
-        "event_type": "gateway.request.rejected",
-        "request_id": request_id.clone(),
-        "workspace_id": preflight.workspace_id,
-        "route_id": last_route_id,
-        "model_requested": preflight.model_requested,
-        "model_used": Value::Null,
-        "provider": Value::Null,
-        "status": "error",
-        "decision_reason": preflight.decision_reason,
-        "cache_hit": false,
-        "semantic_cache_hit": false,
-        "stream": stream,
-        "started_at": started_at,
-        "completed_at": Utc::now().to_rfc3339()
-    });
+    let event = request_rejected_event(
+        &request_id,
+        &preflight,
+        last_route_id.as_deref(),
+        stream,
+        &started_at,
+        &Utc::now().to_rfc3339(),
+    );
     if let Err(err) = emit_runtime_events(&state, &preflight.workspace_id, vec![event]).await {
         error!("runtime error event emit failed: {}", err);
     }
@@ -900,6 +901,103 @@ fn decision_header(base: Option<&str>, step: Option<&RuntimeExecutionStep>) -> O
             })
             .collect(),
     )
+}
+
+/// A finalized chat completion as the server-sent events a streaming client expects:
+/// one chunk per choice with the whole message as its delta, a finish chunk, the usage
+/// chunk (as OpenAI sends with `include_usage`) and `[DONE]` (Wave 3.5 item 10).
+fn completion_to_sse(completion: &Value) -> String {
+    let id = completion
+        .get("id")
+        .cloned()
+        .unwrap_or_else(|| json!(uuid_like()));
+    let model = completion.get("model").cloned().unwrap_or(Value::Null);
+    let created = completion
+        .get("created")
+        .cloned()
+        .unwrap_or_else(|| json!(Utc::now().timestamp()));
+    let chunk = |choices: Value, usage: Option<&Value>| {
+        let mut c = json!({
+            "id": id,
+            "object": "chat.completion.chunk",
+            "created": created,
+            "model": model,
+            "choices": choices,
+        });
+        if let Some(u) = usage {
+            c["usage"] = u.clone();
+        }
+        format!("data: {}\n\n", c)
+    };
+    let mut out = String::new();
+    let choices = completion
+        .get("choices")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    for (pos, choice) in choices.iter().enumerate() {
+        let index = choice.get("index").cloned().unwrap_or_else(|| json!(pos));
+        let message = choice.get("message").cloned().unwrap_or_else(|| json!({}));
+        let role = message
+            .get("role")
+            .cloned()
+            .unwrap_or_else(|| json!("assistant"));
+        let mut delta = json!({ "role": role });
+        if let Some(content) = message.get("content") {
+            delta["content"] = content.clone();
+        }
+        if let Some(calls) = message.get("tool_calls").and_then(|v| v.as_array()) {
+            let indexed: Vec<Value> = calls
+                .iter()
+                .enumerate()
+                .map(|(i, call)| {
+                    let mut call = call.clone();
+                    call["index"] = json!(i);
+                    call
+                })
+                .collect();
+            delta["tool_calls"] = Value::Array(indexed);
+        }
+        let finish = choice
+            .get("finish_reason")
+            .cloned()
+            .unwrap_or_else(|| json!("stop"));
+        out.push_str(&chunk(
+            json!([{"index": index, "delta": delta, "finish_reason": Value::Null}]),
+            None,
+        ));
+        out.push_str(&chunk(
+            json!([{"index": index, "delta": {}, "finish_reason": finish}]),
+            None,
+        ));
+    }
+    if let Some(usage) = completion.get("usage") {
+        out.push_str(&chunk(json!([]), Some(usage)));
+    }
+    out.push_str("data: [DONE]\n\n");
+    out
+}
+
+fn buffered_sse_response(completion: &Value, reason: Option<&str>) -> Response {
+    let mut response = Response::builder()
+        .status(StatusCode::OK)
+        .header("content-type", "text/event-stream")
+        .header("cache-control", "no-cache")
+        .header("x-runledger-stream", "buffered")
+        .body(Body::from(completion_to_sse(completion)))
+        .unwrap_or_else(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({"detail": "failed to build buffered stream"})),
+            )
+                .into_response()
+        });
+    if let Some(value) = reason.and_then(|r| HeaderValue::from_str(r).ok()) {
+        response
+            .headers_mut()
+            .insert("x-runledger-stream-buffered-reason", value);
+    }
+    response
 }
 
 fn set_decision_header(
@@ -1612,6 +1710,62 @@ async fn emit_runtime_events(
     }
 }
 
+/// `gateway.request.completed` runtime event for a streamed call (the API's
+/// `GatewayRuntimeEvent`; pinned by the contract fixtures in `contract/`).
+fn request_completed_event(
+    request_id: &str,
+    preflight: &RuntimePreflightResponse,
+    step: &RuntimeExecutionStep,
+    latency_ms: i64,
+    started_at: &str,
+    completed_at: &str,
+) -> Value {
+    json!({
+        "event_type": "gateway.request.completed",
+        "request_id": request_id,
+        "workspace_id": preflight.workspace_id,
+        "route_id": step.route_id,
+        "model_requested": preflight.model_requested,
+        "model_used": step.target_model,
+        "provider": step.provider,
+        "status": "success",
+        "decision_reason": step.decision_reason.clone().or(preflight.decision_reason.clone()),
+        "cache_hit": false,
+        "semantic_cache_hit": false,
+        "stream": true,
+        "latency_ms": latency_ms,
+        "started_at": started_at,
+        "completed_at": completed_at
+    })
+}
+
+/// `gateway.request.rejected` runtime event when every route failed.
+fn request_rejected_event(
+    request_id: &str,
+    preflight: &RuntimePreflightResponse,
+    route_id: Option<&str>,
+    stream: bool,
+    started_at: &str,
+    completed_at: &str,
+) -> Value {
+    json!({
+        "event_type": "gateway.request.rejected",
+        "request_id": request_id,
+        "workspace_id": preflight.workspace_id,
+        "route_id": route_id,
+        "model_requested": preflight.model_requested,
+        "model_used": Value::Null,
+        "provider": Value::Null,
+        "status": "error",
+        "decision_reason": preflight.decision_reason,
+        "cache_hit": false,
+        "semantic_cache_hit": false,
+        "stream": stream,
+        "started_at": started_at,
+        "completed_at": completed_at
+    })
+}
+
 fn uuid_like() -> String {
     // A real UUID: the control plane validates event request ids as UUIDs, and the
     // old "gw_<hex>" form made every runtime event fail with 400 (review G-03).
@@ -1988,5 +2142,229 @@ mod fallback_tests {
             v(&["content_policy"])
         );
         assert!(classify_error_triggers(Some(500), "context").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod buffered_stream_tests {
+    use super::*;
+
+    fn events(sse: &str) -> Vec<String> {
+        sse.split("\n\n")
+            .filter(|e| !e.is_empty())
+            .map(|e| e.trim_start_matches("data: ").to_string())
+            .collect()
+    }
+
+    #[test]
+    fn completion_becomes_chunks_then_done() {
+        let completion = json!({
+            "id": "chatcmpl-1", "model": "m", "created": 1,
+            "choices": [{"index": 0, "finish_reason": "stop",
+                         "message": {"role": "assistant", "content": "hello"}}],
+            "usage": {"prompt_tokens": 3, "completion_tokens": 1, "total_tokens": 4}
+        });
+        let ev = events(&completion_to_sse(&completion));
+        assert_eq!(ev.len(), 4);
+        let first: Value = serde_json::from_str(&ev[0]).unwrap();
+        assert_eq!(first["object"], "chat.completion.chunk");
+        assert_eq!(first["choices"][0]["delta"]["content"], "hello");
+        assert_eq!(first["choices"][0]["delta"]["role"], "assistant");
+        let finish: Value = serde_json::from_str(&ev[1]).unwrap();
+        assert_eq!(finish["choices"][0]["finish_reason"], "stop");
+        let usage: Value = serde_json::from_str(&ev[2]).unwrap();
+        assert_eq!(usage["usage"]["total_tokens"], 4);
+        assert_eq!(ev[3], "[DONE]");
+    }
+
+    #[test]
+    fn tool_calls_get_stream_indexes() {
+        let completion = json!({
+            "choices": [{"finish_reason": "tool_calls", "message": {"role": "assistant",
+              "content": null, "tool_calls": [
+                {"id": "a", "type": "function", "function": {"name": "x", "arguments": "{}"}},
+                {"id": "b", "type": "function", "function": {"name": "y", "arguments": "{}"}}]}}]
+        });
+        let ev = events(&completion_to_sse(&completion));
+        let first: Value = serde_json::from_str(&ev[0]).unwrap();
+        let calls = first["choices"][0]["delta"]["tool_calls"]
+            .as_array()
+            .unwrap();
+        assert_eq!(calls[1]["index"], 1);
+        assert_eq!(calls[1]["function"]["name"], "y");
+        assert_eq!(ev.last().unwrap(), "[DONE]");
+    }
+
+    #[test]
+    fn buffered_response_is_sse_with_reason() {
+        let r = buffered_sse_response(
+            &json!({"choices": []}),
+            Some("post-call guardrails are active"),
+        );
+        assert_eq!(r.headers()["content-type"], "text/event-stream");
+        assert_eq!(r.headers()["x-runledger-stream"], "buffered");
+        assert_eq!(
+            r.headers()["x-runledger-stream-buffered-reason"],
+            "post-call guardrails are active"
+        );
+    }
+}
+
+/// Contract with the control plane (Wave 3.5 item 28). Every payload gateway-rs sends is
+/// built from its real structs / event builders and compared with the JSON fixtures in
+/// `contract/`; `apps/api/tests/test_contract_gateway_rs.py` validates the same files
+/// against the API's Pydantic schemas, and the API's preflight response fixture must
+/// deserialize here. Regenerate after an intended change with
+/// `UPDATE_CONTRACT=1 cargo test contract`, then run the API test.
+#[cfg(test)]
+mod contract {
+    use super::*;
+    use std::path::PathBuf;
+
+    const WS: &str = "00000000-0000-4000-8000-000000000001";
+    const ROUTE: &str = "00000000-0000-4000-8000-000000000002";
+    const KEY: &str = "00000000-0000-4000-8000-000000000003";
+    const REQ: &str = "00000000-0000-4000-8000-000000000004";
+    const T0: &str = "2026-12-01T00:00:00+00:00";
+    const T1: &str = "2026-12-01T00:00:01+00:00";
+
+    fn fixture_path(name: &str) -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("contract")
+            .join(name)
+    }
+
+    fn check(name: &str, value: Value) {
+        let path = fixture_path(name);
+        let pretty = serde_json::to_string_pretty(&value).unwrap() + "\n";
+        if std::env::var("UPDATE_CONTRACT").is_ok() {
+            std::fs::write(&path, pretty).unwrap();
+            return;
+        }
+        let stored = std::fs::read_to_string(&path).unwrap_or_else(|_| {
+            panic!("missing {name}; run UPDATE_CONTRACT=1 cargo test contract")
+        });
+        let stored: Value = serde_json::from_str(&stored).unwrap();
+        assert_eq!(
+            stored, value,
+            "{name} changed: update the fixture (UPDATE_CONTRACT=1) and the API schema together"
+        );
+    }
+
+    fn preflight() -> RuntimePreflightResponse {
+        let raw = std::fs::read_to_string(fixture_path("preflight_response.json")).unwrap();
+        serde_json::from_str(&raw).expect("the API's preflight response must deserialize")
+    }
+
+    #[test]
+    fn preflight_response_from_the_api_deserializes() {
+        let p = preflight();
+        assert_eq!(p.workspace_id, WS);
+        assert_eq!(p.execution_steps.len(), 1);
+        assert_eq!(p.execution_steps[0].route_id, ROUTE);
+        assert!(p.buffer_stream);
+    }
+
+    #[test]
+    fn preflight_request() {
+        let v = serde_json::to_value(RuntimePreflightRequest {
+            raw_key: "rl_test_contract".into(),
+            body: json!({"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "hi"}], "stream": true}),
+            end_user_id: Some("user-1".into()),
+            tags_header: Some("a,b".into()),
+            region_header: Some("eu".into()),
+            timeout_ms: Some(30000),
+            completion_timeout_ms: Some(30000),
+            stream_timeout_ms: Some(60000),
+            client_ip: Some("10.0.0.1".into()),
+        })
+        .unwrap();
+        check("preflight_request.json", v);
+    }
+
+    #[test]
+    fn finalize_request() {
+        let v = serde_json::to_value(RuntimeFinalizeRequest {
+            workspace_id: WS.into(),
+            route_id: ROUTE.into(),
+            api_key_id: Some(KEY.into()),
+            model_requested: "gpt-4o-mini".into(),
+            prepared_messages: vec![json!({"role": "user", "content": "hi"})],
+            response_json: json!({"choices": [{"message": {"role": "assistant", "content": "ok"}}]}),
+            request_metadata: json!({"feature_tag": "support"}),
+            request_tags: vec!["a".into()],
+            latency_ms: Some(120),
+            total_wall_ms: Some(140),
+            decision_reason: Some("primary".into()),
+            end_user_id: Some("user-1".into()),
+            cache: false,
+            semantic_cache_enabled: false,
+            guardrails_enabled: true,
+            compiler_enabled: false,
+            compiler_config: None,
+            ir_decision: None,
+            cache_key: Some("k".into()),
+            semantic_scope: None,
+            request_id: Some(REQ.into()),
+            decision: Some(json!({"route": {"alias": "gpt-4o-mini"}})),
+        })
+        .unwrap();
+        check("finalize_request.json", v);
+    }
+
+    #[test]
+    fn provider_execute_route_result_and_mirror() {
+        check(
+            "provider_execute_request.json",
+            serde_json::to_value(RuntimeProviderExecuteRequest {
+                route_id: ROUTE.into(),
+                request_body: json!({"model": "m", "messages": []}),
+                stream: false,
+                timeout_ms: Some(30000),
+            })
+            .unwrap(),
+        );
+        check(
+            "route_result_request.json",
+            serde_json::to_value(RuntimeRouteResultRequest {
+                route_id: ROUTE.into(),
+                success: false,
+                transient: true,
+                error_detail: Some("HTTP 503".into()),
+            })
+            .unwrap(),
+        );
+        check(
+            "mirror_request.json",
+            serde_json::to_value(RuntimeMirrorRequest {
+                workspace_id: WS.into(),
+                route_id: ROUTE.into(),
+                model_requested: "gpt-4o-mini".into(),
+                request_body: json!({"model": "m"}),
+                response_json: json!({"choices": []}),
+                request_tags: vec![],
+                preferred_region: None,
+                sampled: true,
+                api_key_id: Some(KEY.into()),
+                end_user_id: None,
+                request_metadata: json!({}),
+                request_id: Some(REQ.into()),
+            })
+            .unwrap(),
+        );
+    }
+
+    #[test]
+    fn runtime_event_batch() {
+        let p = preflight();
+        let completed = request_completed_event(REQ, &p, &p.execution_steps[0], 120, T0, T1);
+        let rejected = request_rejected_event(REQ, &p, Some(ROUTE), true, T0, T1);
+        let batch = serde_json::to_value(RuntimeEventBatch {
+            workspace_id: WS.into(),
+            source_service: "runledger-gateway-rs".into(),
+            events: vec![completed, rejected],
+        })
+        .unwrap();
+        check("runtime_event_batch.json", batch);
     }
 }
