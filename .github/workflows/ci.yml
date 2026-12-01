@@ -207,6 +207,9 @@ jobs:
     env:
       DATABASE_URL: postgresql+asyncpg://runledger:runledger@localhost:5432/runledger
       REDIS_URL: redis://localhost:6379/0
+      # Throwaway CI database and Redis with default credentials: run in development mode
+      # (production mode refuses to start with them, which failed this job on master).
+      ENVIRONMENT: development
       # Fails the job when one preflight issues more SQL or is slower than this (cd:gw-perf).
       GATEWAY_BENCH_MAX_SQL: "20"
       GATEWAY_BENCH_MAX_P99_MS: "250"
