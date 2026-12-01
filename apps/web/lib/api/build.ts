@@ -615,15 +615,11 @@ export async function comparePlaygroundModels(
   })
 }
 
-export async function seedDefaultPlugins(apiKey: string): Promise<{ status: string; plugins_added: number; total: number }> {
-  return apiFetch<{ status: string; plugins_added: number; total: number }>('/plugins/seed-defaults', apiKey, { method: 'POST' })
-}
-
 // ── Plugins ──────────────────────────────────────────────────────────────
 
 export async function createPlugin(
   apiKey: string,
-  data: { name: string; plugin_type: string; hooks?: string[]; config?: Record<string, unknown>; priority?: number; version?: string; author?: string; description?: string }
+  data: { name: string; plugin_type?: 'webhook'; hooks: Array<'on_approval_required' | 'on_guardrail_violation'>; config: { url: string } & Record<string, unknown>; priority?: number; version?: string; author?: string; description?: string }
 ): Promise<import('@/types/api').PluginResponse> {
   return apiFetch<import('@/types/api').PluginResponse>('/plugins', apiKey, { method: 'POST', body: JSON.stringify(data) })
 }
