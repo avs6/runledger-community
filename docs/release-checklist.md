@@ -1,21 +1,29 @@
-# Release Checklist
+---
+title: "Release checklist"
+description: "What to check before tagging a RunLedger release."
+---
 
 Use this checklist for every tagged RunLedger Community release.
 
-The current beta baseline is `v1beta1`.
+The version scheme is in the [versioning policy](/versioning-policy); the next release is `1.0.0-beta.2`.
 
 ## 1. Source control
 
 - Confirm the working tree is clean.
 - Confirm the intended branch is pushed.
-- Confirm the release version matches the [versioning policy](./versioning-policy.md).
+- Confirm every product version field matches the release version (the table in the
+  [versioning policy](/versioning-policy)), and that `uv.lock`, `apps/web/package-lock.json` and
+  `apps/gateway-rs/Cargo.lock` were updated with them.
 - Create or verify the annotated git tag for the release.
 
 ## 2. Validation
 
 - Run backend tests that cover the changed areas.
 - Run frontend typecheck and any relevant UI validation.
-- Run targeted script validation for changed simulator or operational flows.
+- Run the end-to-end checks against a throwaway stack: `make verify` (live) and `make verify-inproc`.
+- Regenerate the API reference (`python docs/_tools/gen_api_reference.py --api-url …`) and run
+  `python docs/_tools/check_docs.py`, then Mintlify's own checks from `docs/`:
+  `npx mint@4.3.102 validate` and `npx mint@4.3.102 broken-links`.
 - Verify migrations compile and are ready to apply.
 
 ## 3. Documentation
@@ -23,12 +31,11 @@ The current beta baseline is `v1beta1`.
 - Update `README.md` for any high-level feature or deployment changes.
 - Update the relevant docs pages for operator or user-visible behavior.
 - Add or update the `CHANGELOG.md` entry for the release.
-- Confirm demo docs still match the seeded product story if demo behavior changed.
 
 ## 4. Artifacts
 
-- Build Docker images with the release tag.
-- Push Docker images with the release tag.
+- Let CI build and push the images for the tag (`.github/workflows/images.yml`), or build them locally
+  with `make build-push TAG=<version>`.
 - Do not deploy automatically unless the release step explicitly includes deployment.
 
 ## 5. Release notes
@@ -49,9 +56,8 @@ These are common examples, not a substitute for judgment:
 
 ```bash
 git status --short
-git tag -a v1beta1 -m "Release v1beta1"
-git push origin master --tags
-make build-push TAG=v1beta1
+git tag -a v1.0.0-beta.2 -m "Release 1.0.0-beta.2"
+git push origin master --tags      # CI's images workflow builds and pushes the 1.0.0-beta.2 images
 ```
 
 On this repository, avoid `deploy` unless you explicitly intend to recreate running containers.

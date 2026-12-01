@@ -3,7 +3,9 @@ title: "Organization Console"
 description: "Org-admin console for the active organization."
 ---
 
-**Organization Console** is the active organization's self-service page. It is visible to org admins, org managers, and platform admins when they are operating inside an organization.
+**Where it lives:** **Admin › Organization** (`/organization`), with **Organization**, **Destinations**,
+**Email** and **Slack** tabs. It is the active organization's self-service page, visible to org admins, org
+managers, and platform admins when they are operating inside an organization.
 
 Use Organization Console when you want to manage the organization you are currently working in, not the full platform-wide organization lifecycle.
 
@@ -16,9 +18,9 @@ Use Organization Console when you want to manage the organization you are curren
 - Configure org-owned destinations such as workspace S3 overrides and Kafka export targets.
 - Review email delivery status and update org notification preferences.
 - Run Slack and email smoke tests for org-level notifications.
-- Review cross-workspace financial posture before handing off to Budgets, Billing, Chargeback, or Compliance.
-- Review cross-workspace runtime posture (routes, providers, guardrails, rate limits) before handing off to Gateway surfaces.
-- Review cross-workspace observability posture (runs, requests, models, errors, alert rules) before handing off to Observe surfaces.
+- Review the Financial, Runtime, Observability and Safety & Governance posture panels: cross-workspace
+  summaries (budgets and spend; routes, providers, guardrails and rate limits; runs, models, errors and alert
+  rules; policies and approvals) with links to the pages that own them.
 - Confirm which organization the top bar breadcrumb is showing.
 
 After a rename, the dashboard session updates `tenant_name`, so the top bar breadcrumb reflects the new name immediately.

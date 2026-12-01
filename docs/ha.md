@@ -1,4 +1,7 @@
-# High-Availability Deployment Guide
+---
+title: "High availability"
+description: "Autoscaling, pod disruption budgets, pluggable stores and topology for production clusters."
+---
 
 This guide covers running RunLedger in a production-grade HA configuration — multiple API replicas behind a load balancer, autoscaling workers, and Redis/Postgres failover.
 
@@ -129,7 +132,7 @@ stores:
 
 `kg` and `skill-registry` embed their store on a PVC, so they run as single-replica StatefulSets rather
 than autoscaling. Availability comes from standard Kubernetes primitives — replicas, HPA, PDB, and
-anti-affinity — there is no bespoke HA component. See [helm.md](./helm.md) for the full values reference.
+anti-affinity — there is no bespoke HA component. See [helm.md](/helm) for the full values reference.
 
 ## Redis HA
 

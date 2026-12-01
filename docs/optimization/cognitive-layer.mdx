@@ -47,21 +47,17 @@ at any embedding model you've pulled), and the agent LLM via `LETTA_MODEL` (set 
 to use Letta's hosted inference instead). No internet required.
 </Note>
 
-```
-POST /memory  { workspace, kind, text }        → store
-POST /recall  { workspace, query, k }          → top-k relevant memories
-```
+Clients use it through the MCP tools `memory_store` and `memory_recall` ([below](#over-mcp)). The memory
+service's own HTTP API (port 8211) is internal: only the MCP gateway and the API call it. Per-agent
+key/value memory is a separate, public API under `/agents/{agent_id}/memory` (see [Agents](/agentic/agents)).
 
 ## Knowledge graph (Kùzu)
 
 An embedded **Kùzu** graph of entities + relationships, scoped by workspace — so you can ask what a
 service depends on, who owns a component, or how facts connect.
 
-```
-POST /entities   { workspace, id, type, name }
-POST /relations  { workspace, from_id, to_id, type }
-GET  /neighbors  ?workspace=&entity=
-```
+Clients use it through the MCP tools `kg_add_entity`, `kg_add_relation` and `kg_neighbors`; the graph
+service's HTTP API (port 8212) is internal.
 
 ## Skill registry
 
@@ -128,4 +124,4 @@ relevant facts for the current question and injects a compact "Relevant memory" 
 | `runledger-skill-registry` | 8213 | Skill registry |
 
 See [`examples/37_cognitive_layer.py`](https://github.com/avs6/runledger-community/blob/master/examples/37_cognitive_layer.py)
-and the [overview](/optimization).
+and the [overview](/optimization/overview).

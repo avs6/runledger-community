@@ -15,7 +15,7 @@ RunLedger auto-generates runbooks for agent runs that are expensive, failed, or 
 - **Get and delete** — `GET /runbooks`, `GET /runbooks/{id}` and `DELETE /runbooks/{id}`. Runbooks are
   derived from a run (`POST /runs/{run_id}/runbook`), so there is no update: regenerate instead.
 - **Generate from run ID** — create a runbook for any specific run on demand.
-- **Linked navigation** — jump to the run in [Request Explorer](/observability/request-explorer) or view the full run detail.
+- **Linked navigation** — jump to the run in [Runs › Requests](/observability/runs#requests-tab) or view the full run detail.
 
 ## Runbook contents
 
@@ -34,7 +34,7 @@ Each runbook includes:
   <Card title="Run Explorer" icon="list" href="/observability/runs">
     Browse and filter all agent runs.
   </Card>
-  <Card title="Request Explorer" icon="search" href="/observability/request-explorer">
+  <Card title="Runs › Requests" icon="search" href="/observability/runs#requests-tab">
     Filterable request log linked from runbooks.
   </Card>
 </CardGroup>

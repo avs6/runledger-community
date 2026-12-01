@@ -33,7 +33,7 @@ global catalogue.
 ## Import a pricing catalog (YAML)
 
 A fresh install starts with an **empty** catalog. Load your models in one shot from the dashboard:
-open **Provider Profiles -> Import YAML** instead of adding them one at a time.
+open **Gateway › Model Gateway › Providers & Pricing → Import YAML** (`/gateway?tab=providers`) instead of adding them one at a time.
 
 The YAML import writes the **global** catalog that prices every organization's spend, so it is **platform-admin only** (`POST /providers/pricing/import`). Org admins add, edit and delete workspace-specific rates, which take precedence over global rows for their workspace.
 
@@ -70,7 +70,7 @@ seeded automatically — import it (or your own) from the GUI.
 
 ## Sync the deployment's catalog
 
-`POST /providers/pricing/sync` (platform admins; **Sync catalog** on Provider Profiles) re-loads the pricing
+`POST /providers/pricing/sync` (platform admins; **Sync catalog** on Providers & Pricing) re-loads the pricing
 file shipped with the deployment (`PRICING_FILE`, `config/pricing.yml` by default) into the global catalog,
 with the same idempotent rules as an import. Updating that file and syncing is how operators refresh
 prices; nothing is fetched from the internet. Send `{"dry_run": true}` to validate the file without writing.
@@ -79,12 +79,12 @@ Every pricing change (create, edit, retire, re-price, import, sync) is recorded 
 ## Tags
 
 Each model can carry freeform **tags** — `reasoning`, `coding`, `embedding`, `vision`, `local`, `cheap`, or
-anything you invent. They render as chips on the Provider Profiles page and make a large catalog easy to
+anything you invent. They render as chips on the Providers & Pricing tab and make a large catalog easy to
 scan and filter.
 
 ## Add or edit one model
 
-You can still add or edit a single model directly on the Provider Profiles page (workspace-scoped
+You can still add or edit a single model directly on the Providers & Pricing tab (workspace-scoped
 overrides), including its tags — handy for a negotiated rate on one model.
 
 Workspace rates are versioned:

@@ -39,7 +39,7 @@ flowchart LR
 #    auto-approval policies and notifications apply)
 curl -X POST $API/prompts/support-reply/promotion-requests -H "Authorization: Bearer $KEY" \
   -d '{"source_environment": "staging", "reason": "friendlier tone"}'
-# 2. An approver approves it in Approvals (or POST /approvals/{id}/approve)
+# 2. An approver approves it in Approvals (or PUT /approvals/{id}/approve)
 # 3. Promote with that approval
 curl -X POST $API/prompts/support-reply/promote -H "Authorization: Bearer $KEY" \
   -d '{"source_environment": "staging", "target_environment": "production", "approval_id": "<id>"}'

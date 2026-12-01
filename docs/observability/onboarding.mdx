@@ -1,10 +1,15 @@
 ---
 title: "Onboarding"
-description: "A four-step first-run checklist computed from real data, the broader 19-check readiness model, and integration-specific connection paths for 9 agent tools."
+description: "A four-step first-run checklist computed from real data, the broader 19-check readiness model, connection guides for 9 agent tools, and the plugin API behind them."
 ---
 
-The **Onboarding** page (`/onboarding`) opens with a short first-run checklist, then a broader
-readiness model ("Go further"), then connection guides for each integration.
+**Where it lives:** **Admin › Onboarding** (`/onboarding`), for workspace admins. It opens with a short
+first-run checklist, then a broader readiness model ("Go further"), then connection guides for each
+integration (`/onboarding?section=connections`; the old `/plugins` and `/integrations` URLs redirect there).
+
+A new deployment starts at `/setup`, which creates the first organization and admin; Onboarding is where
+that admin goes next. Sample traffic is not part of the product: to fill a local stack with demo data, use
+the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository (see [Quickstart](/quickstart#optional-demo-data)).
 
 ## First-run checklist
 
@@ -50,7 +55,7 @@ The `GET /settings/onboarding-status` endpoint returns a machine-readable readin
 
 ```bash
 curl -H "Authorization: Bearer $API_KEY" \
-  https://api.runledger.app/settings/onboarding-status
+  http://localhost:8201/settings/onboarding-status
 ```
 
 ### Response fields
@@ -80,26 +85,35 @@ curl -H "Authorization: Bearer $API_KEY" \
 | `total` | — | Total steps (19) |
 | `pct` | — | Completion percentage |
 
-## Wizard sections
+## Page sections
 
-1. **Lay The Foundation** — Organization, workspace, API key, first run, gateway route, budget, and alert rule.
-2. **FinOps Readiness** — Budget notifications and billing periods.
-3. **Gateway** — Providers & pricing, guardrails, and rate limits (tabs of Model Gateway).
-4. **Observe & Monitor** — Links to workspace dashboard, analytics overview, and monitoring.
-5. **Governance** — MCP registry, search tools, tool policies, approvals, data capture, security, and tags.
-6. **Choose A Connection Path** — Integration-specific setup for 9 tools.
-7. **Connect To RunLedger** — Step-by-step instructions and copyable config snippets.
-8. **Demo Mode And Labs** — Full simulator, quick seed, and manual labs.
+1. **Foundation**: organization, workspace, API key, first traffic, gateway route, budget and alert rule.
+2. **FinOps Readiness**: budget notifications and billing periods.
+3. **Gateway & Routing**: providers and pricing, guardrails and rate limits (tabs of Model Gateway).
+4. **Safety & Governance**: MCP registry, search tools, tool policies, approvals, data capture, security and tags.
+5. **Connections**: a guide for each of 9 tools, grouped as desktop agents and MCP clients (Claude Code,
+   Codex, Cursor, Windsurf, Devin), gateway-routed clients (LiteLLM, Open WebUI, OpenHands) and framework
+   hooks (LangGraph). Each has three setup steps and copyable config snippets.
+6. **Try it with sample traffic**: RunLedger seeds no demo data. Send your own traffic, or run the
+   separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository, which drives traffic through the gateway, SDKs, ingest, OTLP and
+   MCP and never writes to the database.
 
-## Key features
+Every readiness step shows a live Done / Set up now badge, and every open step links to the page that owns it.
 
-- **19-step readiness model** — covers Foundation, FinOps, Gateway, Observe, and Safety.
-- **9 integration paths** — LiteLLM, Open WebUI, OpenHands, LangGraph, Claude Code, Codex, Cursor, Windsurf, and Devin.
-- **Step-by-step instructions** — each integration has 3 focused setup steps.
-- **Copyable config snippets** — ready-to-paste configuration for each integration.
-- **Health badges** — live Done/Set up now status on each setup step.
-- **Set up now links** — every uncompleted step links to the owning surface.
-- **Progress bar** — tracks completion across all 19 steps.
+## Plugins
+
+Plugins are workspace-scoped integrations with hooks (`on_run_complete`, `on_alert_fired`, …). They have
+no page of their own: discovery and setup are the Connections section above. The API is live:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` / `POST` | `/plugins` | List / install |
+| `GET` / `PUT` / `DELETE` | `/plugins/{plugin_id}` | Read / update / uninstall (deactivate) |
+| `GET` | `/plugins/{plugin_id}/executions` | Execution log of the plugin's hooks |
+| `POST` | `/plugins/seed-defaults` | Install the standard integrations for the workspace |
+
+Plugin hooks are subject to [tool policies](/governance/tool-governance), and their execution log is the
+audit trail for what they ran.
 
 ## Related
 
@@ -107,7 +121,7 @@ curl -H "Authorization: Bearer $API_KEY" \
   <Card title="Quickstart" icon="rocket" href="/quickstart">
     Fastest path to a running RunLedger stack.
   </Card>
-  <Card title="MCP integrations" icon="plug" href="/integration-options-mcp">
-    MCP-based integration options.
+  <Card title="Connect agents over MCP" icon="plug" href="/integrations/mcp">
+    Claude, Codex, Cursor and Windsurf setup, and how to check the connection.
   </Card>
 </CardGroup>

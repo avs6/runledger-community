@@ -80,17 +80,17 @@ stores are pluggable — in-cluster or managed. See [Helm deployment](/helm), [h
 
 ## Measuring savings
 
-The `scripts/bench` harness runs the same workload under different profiles and reports tokens, cache
+The `scripts/ops/bench` harness runs the same workload under different profiles and reports tokens, cache
 hits, decision reasons, and latency:
 
 ```bash
 # Baseline
-python scripts/bench/run_benchmark.py --api-key $RL_KEY --alias my-route --profile baseline --repeat 5
+python scripts/ops/bench/run_benchmark.py --api-key $RL_KEY --alias my-route --profile baseline --repeat 5
 # With the optimizers on
-python scripts/bench/run_benchmark.py --api-key $RL_KEY --alias my-route --profile optimized \
+python scripts/ops/bench/run_benchmark.py --api-key $RL_KEY --alias my-route --profile optimized \
     --semantic-cache --context-compiler --repeat 5
 # Compare
-python scripts/bench/report.py --api-key $RL_KEY --alias my-route
+python scripts/ops/bench/report.py --api-key $RL_KEY --alias my-route
 ```
 
 The invariant across every stage: **cost reduction subject to a quality floor**. Optimizations are

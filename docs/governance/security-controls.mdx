@@ -88,7 +88,7 @@ The gateway applies IP ACLs to every request, including cache hits and OIDC-auth
 - gateway-rs and the MCP gateway each use their own internal secret (`GATEWAY_INTERNAL_TOKEN`,
   `MCP_INTERNAL_TOKEN`) instead of the shared admin secret, and Caddy refuses `/gateway/runtime/internal/*`.
 
-Verify everything on this page end to end with `python scripts/run_demo.py verify-secrets`.
+Verify everything on this page end to end with `uv run pytest tests/e2e/test_secrets.py`.
 
 ## Notes
 

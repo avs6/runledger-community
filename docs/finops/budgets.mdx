@@ -135,8 +135,8 @@ and `budget_breach_count` (breaches in the alert window).
 
 See [`examples/180_workflow_budget_gateway.py`](https://github.com/avs6/runledger-community/blob/master/examples/180_workflow_budget_gateway.py) for a workflow budget enforced by the gateway. To verify counting, breaches and enforcement end to end against a running stack:
 
-```powershell
-python scripts/run_demo.py verify-budgets
+```bash
+uv run pytest tests/e2e/test_budgets.py -v
 ```
 
 ## Per-user spend breakdown
@@ -181,10 +181,10 @@ This is the same mapping the gateway uses for access-group guardrail profiles. A
 
 Typical workflow:
 
-1. Create the access group in **Organization → Access Groups** (or `POST /access-groups`).
+1. Create the access group in **Admin › Access Groups** (`/access-groups`, or `POST /access-groups`).
 2. Create a budget with `scope_type: access_group` and the group's UUID as `scope_id`.
 3. Members are evaluated against the budget automatically on the gateway hot path.
-4. View the **Org & Access Scope Context** card on the budget detail page to see group membership, workspace-level spend, and AI Hub model usage.
+4. Open the budget and use **Related** (`GET /context?entity=budget&id=…`) to see the runs, spend and policies behind it.
 
 Overrides also support access-group scoping — the override inherits the parent budget's scope, so a temporary limit bump applies to the same member cohort.
 
@@ -199,7 +199,7 @@ Typical workflow:
 1. Create the API key in **Organization → API Keys** (or `POST /settings/api-keys`).
 2. Create a budget with `scope_type: api_key` and the key's UUID as `scope_id`.
 3. All traffic bearing that key is metered against the budget.
-4. The budget detail page shows key-level context (name, prefix, ownership type) in the **Org & Access Scope Context** card.
+4. The budget detail page shows the key it is scoped to; **Related** (`GET /context?entity=budget`) lists its runs, spend and policies.
 
 See [`examples/48_api_key_budget_scope.py`](https://github.com/avs6/runledger-community/blob/master/examples/48_api_key_budget_scope.py).
 

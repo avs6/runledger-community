@@ -24,14 +24,14 @@ RunLedger now exposes a first-class **Performance And Benchmarking** view in the
 
 ## Benchmarking workflow
 
-1. Drive traffic through the gateway with `scripts/bench/run_benchmark.py`.
+1. Drive traffic through the gateway with `scripts/ops/bench/run_benchmark.py`.
 2. Optionally compare the same workload against a direct provider endpoint.
-3. Review aggregate results in the dashboard or with `scripts/bench/report.py`.
+3. Review aggregate results in the dashboard or with `scripts/ops/bench/report.py`.
 
 Example:
 
 ```bash
-python scripts/bench/run_benchmark.py \
+python scripts/ops/bench/run_benchmark.py \
   --base-url http://localhost:8201 \
   --api-key rl_... \
   --alias chat \
@@ -42,7 +42,7 @@ python scripts/bench/run_benchmark.py \
   --provider-auth-value "Bearer sk-..." \
   --provider-model gpt-4o-mini
 
-python scripts/bench/report.py \
+python scripts/ops/bench/report.py \
   --base-url http://localhost:8201 \
   --api-key rl_... \
   --days 7
@@ -103,13 +103,12 @@ Preflight is the control-plane half of every gateway call. It keeps its SQL smal
 - **Sidecars** — pooled HTTP client for the semantic cache; context-compiler timeout default 5 s (was 25 s);
   the router sidecar keeps its 3 s timeout. All fail open.
 
-CI runs `scripts/core/verify_gateway_runtime.py --bench` against Postgres and Redis and fails when one
+CI's gateway-bench job runs `pytest tests/e2e -m inproc --bench` against Postgres and Redis and fails when one
 preflight issues more than `GATEWAY_BENCH_MAX_SQL` (20) statements or its p99 exceeds
 `GATEWAY_BENCH_MAX_P99_MS`. On a laptop: 14 statements, p50 ≈ 25 ms, p99 ≈ 75 ms (cache off, 2 aliases,
 1 guardrail). Run it locally:
 
 ```bash
-cd apps/api
-DATABASE_URL=… REDIS_URL=… uv run python ../../scripts/run_demo.py verify-gateway-runtime --bench
+DATABASE_URL=… REDIS_URL=… uv run pytest tests/e2e -m inproc --bench
 ```
 

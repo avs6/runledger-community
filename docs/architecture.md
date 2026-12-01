@@ -1,8 +1,9 @@
-# Architecture
+---
+title: "Architecture"
+description: "How the control plane, the Rust gateway, workers, stores and optimization services fit together."
+---
 
 RunLedger Community is a self-hosted AI operations control plane with an optional inline gateway.
-
-This document describes the practical system architecture as of Friday, August 7, 2026.
 
 ## System personalities
 
@@ -24,7 +25,7 @@ flowchart LR
     otlp["OTLP / OpenInference"]
     gatewayClients["OpenAI-compatible clients"]
     mcp["MCP-aware tools"]
-    webhooks["Webhook producers"]
+    webhooks["Ingest API (signed or keyed)"]
   end
 
   subgraph gateway["Optional gateway data plane"]
@@ -107,8 +108,8 @@ flowchart TD
 ## 1. Web application
 
 - Next.js dashboard under `apps/web`
-- provides operator, governance, analytics, and demo-mode surfaces
-- talks to the API using workspace-scoped or privileged auth flows
+- six areas (Workflows, Runs, Gateway, Governance, FinOps, Admin), defined in `apps/web/lib/nav.ts`
+- talks to the API through its own backend-for-frontend (`/api/proxy`), with a 15-minute session key it refreshes
 
 ## 2. API service
 
@@ -121,72 +122,48 @@ flowchart TD
 - Celery worker and beat process async jobs
 - background work includes rollups, alert evaluation, email/report jobs, backup operations, and export workflows
 
-## 4. Gateway and optimization sidecars
+## 4. Gateway (gateway-rs)
 
-The product can call into specialized services for optimization-heavy paths, including:
+- Rust service under `apps/gateway-rs`, the data plane for `/gateway/chat/completions` (port 8210)
+- asks the API for a **preflight** decision (route, budgets, tier limits, tool policy, guardrails, cache
+  profile) and reports a **finalize** event after the provider call, over `/gateway/runtime/internal/*`
+  authenticated with `GATEWAY_INTERNAL_TOKEN`
+- also does complexity × risk routing (the former `router` sidecar is retired)
+- scales independently; the API stays the single source of truth for routes, policy, pricing and scope
 
-- embedding service
-- semantic cache service
-- context compiler
-- reranker
-- compression service
-- router
-- memory service
-- knowledge graph service
-- skill registry
-- flywheel service
+## 5. Optimization and agentic services
 
-These are profile-aware in local deployment and can be brought up only when needed.
-
-## Target architecture evolution
-
-The current architecture is still heavily centered on the Python API service, even when the gateway path becomes performance-sensitive.
-
-The planned target state is a cleaner split between:
-
-- a **Python control plane** for management, analytics, governance, and operator workflows
-- a **dedicated high-performance gateway service** for hot-path routing, cache, runtime enforcement, and budget checks
-- a **future pipeline studio** that visualizes and eventually authors execution paths from ingest through final reporting
+Optional services the gateway and API call, all fail-open and internal (`X-Internal-Token`):
+embedding, semantic cache, context compiler, reranker, compression, memory (Letta), knowledge graph (Kùzu),
+skill registry and flywheel, plus the MCP gateway (8206). See the
+[optimization overview](/optimization/overview).
 
 ```mermaid
 flowchart LR
-  subgraph control["Control plane"]
-    web["Next.js UI"]
-    api["Python API"]
-    docs["Embedded docs/help"]
-    workers["Workers / exports / rollups"]
-  end
-
-  subgraph dataplane["Future data plane"]
-    rust["Rust gateway service"]
-    cache["Cache / routing / runtime enforcement"]
-  end
-
-  subgraph studio["Future flow experience"]
-    flow["Pipeline studio / flow builder"]
-  end
-
-  subgraph inputs["Ingress paths"]
+  subgraph inputs["Ingress"]
     sdk["SDK"]
     otlp["OTLP"]
     mcp["MCP"]
     gw["OpenAI-compatible clients"]
   end
-
-  inputs --> rust
+  subgraph control["Control plane"]
+    web["Next.js dashboard"]
+    api["FastAPI API"]
+    workers["Celery workers + beat"]
+  end
+  subgraph dataplane["Data plane"]
+    rust["gateway-rs"]
+    side["Optimization services"]
+  end
   gw --> rust
   sdk --> api
   otlp --> api
   mcp --> api
-  rust --> cache
   web --> api
-  docs --> web
-  flow --> api
-  api --> rust
+  rust -- preflight / finalize --> api
+  rust --> side
   api --> workers
 ```
-
-This split should let the gateway scale independently while preserving one control-plane source of truth for routing definitions, policy, pricing, and workspace scope.
 
 ## Storage model
 
@@ -210,7 +187,7 @@ RunLedger intentionally supports multiple adoption paths:
 - `OTLP/OpenInference`: best when you already have telemetry infrastructure and want low-friction ingest
 - `Gateway`: best when you want inline routing, cache, and enforcement without changing every app
 - `MCP`: best for desktop agents, coding tools, and tool-governed workflows
-- `Webhook`: best for systems that cannot adopt SDK, OTLP, or MCP directly
+- `Ingest API`: plain (`/ingest/v1/batch` with a workspace key) or HMAC-signed (`/ingest/v1/signed`) for systems that cannot adopt an SDK, OTLP or MCP
 
 ## Deployment profiles
 
@@ -226,13 +203,14 @@ local HTTPS proxy. Compose profiles:
 - Postgres is the source of truth for product state.
 - Kafka/export streaming is fanout, not authoritative storage.
 - Optional services can be disabled without removing the core control plane.
-- Demo and lab tooling exercise the public API instead of writing directly to the database.
-- Docs, scripts, and demo mode are expected to stay aligned so local evaluation is replayable.
+- The product seeds no sample data. Demo traffic comes from the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository,
+  which uses only public surfaces (gateway, SDKs, ingest, OTLP, MCP) and never writes to the database.
+- Behaviour is verified end to end by `tests/e2e/` (`make verify` against a running stack).
 
 ## Related documents
 
-- [Core concepts](./concepts.mdx)
-- [Docker Compose deployment](./deployment/docker-compose.mdx)
-- [High availability](./ha.md)
-- [Backup and restore](./backup-restore.md)
-- [Infra hardening](./infra-hardening.md)
+- [Core concepts](/concepts)
+- [Docker Compose deployment](/deployment/docker-compose)
+- [High availability](/ha)
+- [Backup and restore](/backup-restore)
+- [Infra hardening](/infra-hardening)

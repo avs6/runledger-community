@@ -1,4 +1,7 @@
-# Email Delivery And Reporting
+---
+title: "Email delivery"
+description: "SMTP transport, notification preferences, test sends and the delivery log."
+---
 
 RunLedger includes platform-admin email controls for:
 
@@ -72,5 +75,4 @@ Use the template selector in Settings before sending a test report.
 
 ## Related docs
 
-- [Backup and Restore](../backup-restore.md)
-- [Demo runbook](../demo-runbook.md)
+- [Backup and Restore](/backup-restore)

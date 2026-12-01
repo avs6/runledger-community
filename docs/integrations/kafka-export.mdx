@@ -159,29 +159,25 @@ Use this when Kafka is shared with broader analytics or security systems and you
 
 Kafka is optional. The core stack does not require it to boot.
 
-For a local demo on Friday, August 7, 2026:
+To try it locally:
 
-1. start the bundled Redpanda broker (the `streaming` compose profile; set `COMPOSE_PROFILES=streaming` in `.env` to keep it on):
+1. Start the bundled Redpanda broker (the `streaming` compose profile; set `COMPOSE_PROFILES=streaming`
+   in `.env` to keep it on):
 
 ```bash
 docker compose --profile streaming up -d runledger-redpanda runledger-redpanda-console
 ```
 
-2. optionally seed streaming exports automatically:
+2. Create an export config (the API call above) with `"bootstrap_servers": "runledger-redpanda:9092"`
+   (the broker's address inside the compose network) and `"single_topic_mode": true,
+   "single_topic_name": "runledger.events"` so every event goes to one topic (otherwise run events go
+   to `runledger.runs`, gateway events to `runledger.gateway`, and so on).
+3. Send some traffic: any gateway, SDK or ingest call produces events.
+4. Consume the stream (runs `rpk` inside the Redpanda container):
 
 ```bash
-uv run python scripts/full_simulate.py --no-clean --streaming-demo
+python scripts/ops/kafka_consumer.py --topic runledger.events --offset start
 ```
 
-3. or configure an export in the dashboard
-4. consume the stream:
-
-```bash
-python scripts/streaming/kafka_consumer.py --topic runledger.events --offset start
-```
-
-```bash
-uv run python scripts/full_simulate.py --no-clean --traffic-multiplier 2 --streaming-demo
-```
-
-This will generate enough run and operational activity to exercise delivery logs quickly.
+The Redpanda console at `http://localhost:19091` shows the topic and its messages, and the export's
+delivery log in the dashboard shows each batch.

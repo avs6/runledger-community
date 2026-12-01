@@ -1,32 +1,65 @@
-# Versioning Policy
+---
+title: "Versioning policy"
+description: "How the product and the SDKs are versioned, and what counts as a breaking change."
+---
 
-RunLedger Community uses semantic-style release tags with explicit pre-stable channels.
+RunLedger has **one product version** and **independent SDK versions**.
 
-## Current channel
+## Product version
 
-The project is currently in the `beta` channel. The current beta baseline is `v1beta1`; the alpha series ran from `v1alpha1` through `v1alpha7`.
+One SemVer version covers everything that ships as the product: the API, workers and beat, the web app,
+gateway-rs, the optimization services, the Helm chart (`version` and `appVersion`) and what
+**Admin › System Status** reports (`RUNLEDGER_VERSION`). The current version is **`1.0.0-beta.2`**
+(unreleased; it covers Waves 0–3 of the review, see the CHANGELOG).
 
-## Tag format
+| Where | Field | Form |
+|---|---|---|
+| `apps/web/package.json`, `apps/gateway-rs/Cargo.toml`, `infra/helm/runledger/Chart.yaml` | `version`, `appVersion` | `1.0.0-beta.2` |
+| `pyproject.toml`, `apps/api/pyproject.toml` | `version` | `1.0.0b2` (the same version in PEP 440 spelling) |
+| `apps/api/runledger_api/core/config.py` | `runledger_version` default (also the OpenAPI `info.version`) | `1.0.0-beta.2` |
+| `apps/api/Dockerfile`, `docker-compose.yml` | `RUNLEDGER_VERSION` build default | `1.0.0-beta.2` |
+| optimization services (`apps/*/app.py`) | FastAPI `version` | `1.0.0-beta.2` |
 
-Release tags use one of these forms:
+Release tags are `v` plus the version (`v1.0.0-beta.2`). CI builds images for a `v*` tag with the version as
+the image tag (`1.0.0-beta.2`) and bakes it into `RUNLEDGER_VERSION`; every other build is tagged
+`sha-<git sha>`. Nothing is tagged `latest`.
 
-- `v1alpha6`, `v1alpha7`
-- `v1beta1`, `v1beta2`
-- `v1rc1`
-- `v1.0.0`
-- `v1.0.1`
+### Image tags already published
 
-## Meaning of each channel
+The images on Docker Hub today are tagged **`v1beta1`** (the channel name used before this scheme;
+it corresponds to `1.0.0-beta.1`). Compose defaults to `RUNLEDGER_TAG=v1beta1` so existing deployments keep
+pulling them, and those tags are not renamed. The Helm chart's default image tag is its `appVersion`, which
+has no published image until `v1.0.0-beta.2` is tagged: set `image.tag` (and `webImage.tag`) explicitly,
+for example `v1beta1` or a `sha-…` tag.
+
+## SDK versions
+
+The SDKs follow SemVer on their own release cycle and are published independently
+([Publishing the SDKs](/sdk-publishing)):
+
+| SDK | Package | Version |
+|---|---|---|
+| Python | `runledger-sdk` (`packages/sdk`) | `0.8.0` (unreleased; 0.7.0 was the last version before the review) |
+| TypeScript | `@runledger/sdk` (`packages/ts-sdk`) | `0.7.0` (unreleased; 0.6.0 before the review) |
+
+An SDK release bumps the minor version for new features (for example a new CLI command) and the patch
+version for fixes. SDKs talk to the API over HTTP, so any SDK works with any product version that serves
+the endpoints it calls.
+
+## Pre-release channels
+
+Before `1.0.0`, product versions carry a pre-release label:
+
 
 - `alpha`: feature velocity is high, APIs and operational defaults may still change, and release notes should call out rough edges clearly.
 - `beta`: major product surfaces are expected to exist, but compatibility and operational polish may still evolve.
 - `rc`: release candidate. Only targeted bug fixes, docs updates, and release blockers should land here.
-- `stable`: semantic versioning applies in the usual `MAJOR.MINOR.PATCH` form.
+- `stable` (`1.0.0` and later): semantic versioning applies in the usual `MAJOR.MINOR.PATCH` form.
 
 ## Compatibility expectations
 
-- Before `v1.0.0`, backward compatibility is a goal but not a guarantee.
-- Starting at `v1.0.0`, breaking API or deployment changes require a major version bump.
+- Before `1.0.0`, backward compatibility is a goal but not a guarantee.
+- Starting at `1.0.0`, breaking API or deployment changes require a major version bump.
 - New backwards-compatible features require a minor version bump.
 - Backwards-compatible fixes, documentation updates, and low-risk operational improvements require a patch version bump.
 
@@ -45,7 +78,7 @@ Treat these as potentially breaking and call them out in release notes:
 Every tagged release should have:
 
 - a `CHANGELOG.md` entry
-- a completed [release checklist](./release-checklist.md)
+- a completed [release checklist](/release-checklist)
 - updated docs for any user-visible behavior change
 - a pushed git tag that matches the release version
-- matching Docker image tags for the released services
+- Docker images tagged with the release version

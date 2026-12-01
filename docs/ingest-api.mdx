@@ -92,6 +92,6 @@ global-secret format get 401 until updated.
 
 ## Verify end to end
 
-```powershell
-python scripts/run_demo.py verify-ingestion
+```bash
+uv run pytest tests/e2e/test_ingestion.py -v
 ```

@@ -1,4 +1,7 @@
-# Publishing the SDKs
+---
+title: "Publishing the SDKs"
+description: "How the Python and TypeScript SDKs are versioned and published."
+---
 
 The Python SDK (`runledger-sdk` on PyPI) and the TypeScript SDK (`@runledger/sdk` on npm) are
 released by `.github/workflows/publish-sdks.yml`. Until the first release, install from the
@@ -33,11 +36,12 @@ Before publishing, the job checks that the tag version equals `packages/sdk/pypr
 ## Releasing
 
 ```bash
-# Python: bump packages/sdk/pyproject.toml and add the CHANGELOG section, commit, then
-git tag sdk-py-v0.7.0 && git push origin sdk-py-v0.7.0
+# Python: bump packages/sdk/pyproject.toml and runledger_sdk/__init__.py, turn the CHANGELOG's
+# [Unreleased] section into the version, commit, then
+git tag sdk-py-v0.8.0 && git push origin sdk-py-v0.8.0
 
 # TypeScript: bump packages/ts-sdk/package.json and add the CHANGELOG section, commit, then
-git tag sdk-ts-v0.6.0 && git push origin sdk-ts-v0.6.0
+git tag sdk-ts-v0.7.0 && git push origin sdk-ts-v0.7.0
 ```
 
 The first publish of each package is run by the owner (the workflow needs the accounts above).

@@ -45,7 +45,7 @@ OLLAMA_EMBED_ENDPOINT = os.getenv(
 ).rstrip("/")
 TIMEOUT = float(os.getenv("MEMORY_TIMEOUT_SECONDS", "30"))
 
-app = FastAPI(title="RunLedger Memory Service", version="0.1.0")
+app = FastAPI(title="RunLedger Memory Service", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

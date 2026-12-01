@@ -1,4 +1,7 @@
-# OTLP/HTTP Ingestion
+---
+title: "OTLP ingestion"
+description: "Send OpenTelemetry traces and metrics to RunLedger over OTLP/HTTP."
+---
 
 RunLedger accepts traces, metrics, and logs from any OpenTelemetry-compatible
 sender over OTLP/HTTP, as **protobuf** (the default of OpenTelemetry HTTP exporters)
@@ -23,7 +26,7 @@ already emits OTel signals can point its exporter at RunLedger directly.
 | `GET`  | `/providers/pricing/unpriced` | Model calls with no price, by provider and model |
 
 Auth: `Authorization: Bearer <RunLedger API key>` on all routes. Use a key with the
-`ingest` scope (see [API key scopes](administration/api-keys.mdx)). Spans are attributed
+`ingest` scope (see [API key scopes](/administration/api-keys)). Spans are attributed
 to the key that sent them.
 
 ## What becomes a run
@@ -229,10 +232,9 @@ On success, the endpoint returns the OTLP-spec partial success response:
 ## Runnable example
 
 ```bash
-# Clone and run the demo
 cd examples
-pip install httpx python-dotenv
-RUNLEDGER_API_KEY=rl_your_key python 22_otlp_ingest.py
+pip install -r requirements.txt
+RUNLEDGER_API_KEY=rl_your_key python 14_otlp_openinference.py
 ```
 
 The example sends two traces:

@@ -57,7 +57,7 @@ resp = client.chat.completions.create(
 | Endpoint | Purpose |
 |---|---|
 | `POST /gateway/chat/completions` | OpenAI-compatible gateway proxy |
-| `POST/GET/PUT/DELETE /gateway/routes` | Manage model routes |
+| `GET`/`POST /gateway/routes`, `PUT`/`DELETE /gateway/routes/{route_id}` | Manage model routes |
 | `POST/GET/PUT/DELETE /gateway/passthrough/{id}` | Manage pass-through endpoints (`{id}` is the endpoint's UUID) |
 | `ANY /gateway/passthrough/{slug}/…` | Call a pass-through endpoint. Slugs are lower-case letters, digits, `-` and `_`, unique per workspace (409), and can't be `stats`, `test`, `new`, `list` or a UUID (422) |
 | `GET /gateway/routes/{id}`, `/gateway/policies/{id}`, `/gateway/routing-groups/{id}` | Read one route, policy or routing group |

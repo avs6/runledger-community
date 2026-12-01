@@ -1,4 +1,7 @@
-# OTel Collector Integration
+---
+title: "OTel Collector"
+description: "Run the bundled OpenTelemetry Collector in front of RunLedger's OTLP ingest."
+---
 
 This guide shows how to configure an OpenTelemetry Collector to forward traces,
 metrics, and logs to RunLedger while deriving span metrics, enforcing collector
@@ -203,7 +206,7 @@ processors:
         action: upsert
 ```
 
-Full list of RunLedger attributes: see [openinference.md#runledger-helper-attributes](./openinference.md#runledger-helper-attributes).
+Full list of RunLedger attributes: see [openinference.md#runledger-helper-attributes](/openinference#runledger-helper-attributes).
 
 Recommended resource attributes for correlation:
 
@@ -337,5 +340,5 @@ curl -H "Authorization: Bearer $RL_KEY" \
 | `413` from RunLedger | Payload too large | Reduce `send_batch_size` or enable `compression: gzip` |
 | `415` from RunLedger | Wrong content type | Use `otlphttp` exporter, not `otlp/grpc` |
 | Spans appear but no runs | Trace has no root span | Ensure at least one span has no parent |
-| Runs missing token counts | Wrong attribute convention | See [openinference.md](./openinference.md) for supported attrs |
+| Runs missing token counts | Wrong attribute convention | See [openinference.md](/openinference) for supported attrs |
 | No cost in analytics | Missing token attrs or model not in pricing table | Add `llm.cost.total` or check pricing config |

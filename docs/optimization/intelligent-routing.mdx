@@ -31,7 +31,8 @@ with a 3-second limit (`ROUTER_LLM_TIMEOUT_SECONDS`) and fall back to the heuris
 classification fails, the request routes to the alias it was sent to (or the `on_failure` tier). When the
 chosen tier has no entry in `tiers`, the request keeps its alias.
 
-To use an external classifier instead, set `ROUTER_SVC_URL` (it must serve `POST /classify`; timeout
+To use an external classifier instead, set `ROUTER_SVC_URL` (an internal service of your own that
+answers `POST /classify`; it is not part of the RunLedger API; timeout
 `ROUTER_TIMEOUT_SECONDS`, default 3); on failure the built-in heuristic answers. The former
 `runledger-router` sidecar is deprecated.
 
@@ -93,4 +94,4 @@ future cost × quality flywheel.
 | local LLM (Ollama / vLLM) | external | `llm` / `hybrid` classifier |
 
 See [`examples/36_intelligent_routing.py`](https://github.com/avs6/runledger-community/blob/master/examples/36_intelligent_routing.py)
-and the [overview](/optimization).
+and the [overview](/optimization/overview).

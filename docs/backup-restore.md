@@ -1,8 +1,11 @@
-# Backup and Restore
+---
+title: "Backup and restore"
+description: "Platform-managed backups, restore drills and scheduled infrastructure backups for the control-plane database and auxiliary stores."
+---
 
-RunLedger now has two practical backup stories:
+RunLedger has two backup paths:
 
-- **platform-managed backup operations** exposed in Settings for manual runs, history, connectivity checks, and restore drills
+- **platform-managed backup operations** under **Admin › Platform Settings › Backup & Restore** (`/settings?tab=backup`) for manual runs, history, connectivity checks, and restore drills
 - **infrastructure-level scheduled backups** for Helm, MinIO/S3, and restore automation
 
 This document covers both.
@@ -23,7 +26,7 @@ Redis and model caches are generally treated as rebuildable.
 
 ## Product-managed backup operations
 
-The Settings page includes backup operations for platform admins:
+**Admin › Platform Settings › Backup & Restore** gives platform admins:
 
 - saved S3-compatible target configuration
 - scheduled backup cadence, hour, and retention settings
@@ -32,19 +35,23 @@ The Settings page includes backup operations for platform admins:
 - snapshot inventory with checksum and artifact metadata
 - **Test backup connectivity**
 - **Run restore drill**
-- checksum and artifact metadata capture for LocalAI/MinIO helper runs
+- checksum and artifact metadata for every run
 
 These flows are backed by the `backup_runs` table and the backup operations service in the API.
 
 ### Local helper path
 
-For local development and demos, RunLedger ships a generic S3-compatible helper:
+For operators without the dashboard, `scripts/ops/backup.py` runs the same backup code
+(`runledger_api.services.pg_backup`: network `pg_dump` / `pg_restore` against `DATABASE_URL` and
+`MEMORY_DB_URL`) against any S3-compatible store:
 
 ```bash
-python scripts/localai/localai_s3_backup.py ensure-bucket
-python scripts/localai/localai_s3_backup.py backup
-python scripts/localai/localai_s3_backup.py list
-python scripts/localai/localai_s3_backup.py restore --confirm-restore
+cd apps/api
+export DATABASE_URL=postgresql://runledger:...@localhost:5432/runledger
+uv run python ../../scripts/ops/backup.py ensure-bucket
+uv run python ../../scripts/ops/backup.py backup
+uv run python ../../scripts/ops/backup.py list
+uv run python ../../scripts/ops/backup.py restore --confirm-restore
 ```
 
 The backup helper emits structured summary metadata, including:
@@ -153,7 +160,7 @@ Restore drills (`POST /settings/backups/restore-drill`) and the restore command 
 For local restore using the bundled helper (needs `DATABASE_URL` and `BACKUP_ENABLED=true`):
 
 ```bash
-python scripts/localai/localai_s3_backup.py restore --confirm-restore
+cd apps/api && uv run python ../../scripts/ops/backup.py restore --confirm-restore
 ```
 
 Restart API, worker, and beat after restore so all processes reload state.
@@ -205,11 +212,11 @@ Use managed database PITR where available. Scheduled dumps are useful, but point
 |---|---|
 | Single service restart | restart the service |
 | DB failover with managed Postgres | prefer provider failover / PITR |
-| Local demo reset | use `scripts/cleanup.py` or demo-mode reset |
+| Reset a local Compose stack | `docker compose down -v` (deletes every volume), then `docker compose up -d` and `/setup` |
 | Full environment recovery | restore Postgres first, then durable auxiliary stores |
 
 ## Related docs
 
-- [scripts/README.md](../scripts/README.md)
-- [Demo runbook](./demo-runbook.md)
-- [Helm](./helm.md)
+- [Helm](/helm) (scheduled backup CronJob)
+- [High availability](/ha)
+- `scripts/ops/README.md` in the repository (operator tools)

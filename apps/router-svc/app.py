@@ -68,7 +68,7 @@ DEFAULT_MATRIX = {
 DEFAULT_TIERS = {"cheap": "gpt-4o-mini", "mid": "gpt-4o", "frontier": "o1"}
 EFFORT_BY_COMPLEXITY = {"simple": "low", "medium": "medium", "complex": "high"}
 
-app = FastAPI(title="RunLedger Router Service", version="0.1.0")
+app = FastAPI(title="RunLedger Router Service", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

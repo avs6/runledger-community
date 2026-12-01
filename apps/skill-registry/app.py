@@ -30,7 +30,7 @@ from pydantic import BaseModel, Field
 
 DATA_DIR = Path(os.getenv("SKILLS_DATA_DIR", "/data/skills"))
 
-app = FastAPI(title="RunLedger Skill Registry", version="0.1.0")
+app = FastAPI(title="RunLedger Skill Registry", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

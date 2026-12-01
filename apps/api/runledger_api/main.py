@@ -80,7 +80,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 app = FastAPI(
     title="RunLedger API",
-    version="0.1.0",
+    version=settings.runledger_version,
     description="Agent FinOps Control Plane — billing-grade observability for AI agents.",
     lifespan=lifespan,
 )

@@ -43,8 +43,8 @@ and defaults off. Full details, tuning, and the vector pipeline are in
 
 ## Cache profile
 
-Each workspace has **one** cache profile (Settings → Response cache, `POST/PUT/DELETE /response-cache`;
-a second `POST` returns 409). The gateway enforces it:
+Each workspace has **one** cache profile (**Gateway › Model Gateway › Cache** tab, `/gateway?tab=cache`; API `POST /response-cache`,
+`PUT`/`DELETE /response-cache/{config_id}`; a second `POST` returns 409). The gateway enforces it:
 
 | Field | Effect |
 |---|---|

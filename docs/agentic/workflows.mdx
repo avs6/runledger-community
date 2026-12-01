@@ -123,9 +123,8 @@ call. There is no separate step ledger to drift.
 
 ## Migrating from workflow runs and steps
 
-Before the `workflows_spine` migration, runs were posted by hand to
-`POST /workflows/{id}/runs` and `/workflows/runs/{id}/steps` with their own cost fields.
-Those endpoints are gone. The migration drops the record-only `workflow_runs` and
+Before the `workflows_spine` migration, runs were posted by hand with their own cost fields; those
+endpoints (`POST /workflows/{id}/runs`, `/workflows/runs/{id}/steps`) were removed. The migration drops the record-only `workflow_runs` and
 `workflow_steps` tables (they were never connected to real traffic), links workflows to the
 `feature_tag` in their `config` when there was one, and back-fills `agent_runs.workflow_id`
 from feature tags. To keep reporting a workflow, set its feature tag and send traffic with

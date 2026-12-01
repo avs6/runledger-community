@@ -1,11 +1,14 @@
-# Helm Chart Deployment
+---
+title: "Helm chart"
+description: "Deploy RunLedger to Kubernetes with the Helm chart: values, secrets, images, backups."
+---
 
 RunLedger ships an official Helm chart for production Kubernetes deployments. The chart deploys the full stack — the control plane (API, Celery worker, Celery beat, Next.js web) and the optimization layer (the stateless microservices, each with an HPA + PDB, plus the pluggable stateful stores) — along with an optional pre-install migration Job and a multi-store backup CronJob.
 
 Two modes, one chart:
 
 - **Self-hosted / dev** — leave the stores in-cluster; a single `helm install` brings up everything (including optional in-cluster Postgres + Redis), no external dependencies.
-- **Production / HA** — set each store `external: true` with a managed URL; the stateless services still autoscale in-cluster. See [ha.md](./ha.md) for the scaling model.
+- **Production / HA** — set each store `external: true` with a managed URL; the stateless services still autoscale in-cluster. See [ha.md](/ha) for the scaling model.
 
 Every image (api, web, gateway-rs and the optimization microservices) is built and pushed to `docker.io/abijith13/runledger-<name>` by the `Build & Push Images` workflow with immutable tags: `sha-<git sha>` on every build and `<version>` for a `v*` tag. Nothing is tagged `latest`; the chart uses its `appVersion` unless you pin `image.tag`, and refuses `latest`. Override `optimization.imageRegistry` / `optimization.imageTag` to use your own registry.
 
@@ -159,7 +162,7 @@ backup:
     skills:   { enabled: true }   # tar the skill-registry PVC
 ```
 
-The backup pod uses the `postgres:16-alpine` image and requires AWS credentials. Use IRSA (EKS) or a `kube2iam` annotation on the ServiceAccount. See [backup-restore.md](./backup-restore.md) for the store matrix and restore procedures (`scripts/restore.sh`).
+The backup pod uses the `postgres:16-alpine` image and requires AWS credentials. Use IRSA (EKS) or a `kube2iam` annotation on the ServiceAccount. See [backup-restore.md](/backup-restore) for the store matrix and restore procedures (`scripts/ops/restore.sh`).
 
 ## Migrations
 
@@ -170,7 +173,7 @@ migrations:
   enabled: false
 ```
 
-See [upgrade.md](./upgrade.md) for zero-downtime migration strategy.
+See [upgrade.md](/upgrade) for zero-downtime migration strategy.
 
 ## Monitoring
 
@@ -197,13 +200,13 @@ Prometheus scrape config:
     credentials: <METRICS_TOKEN>
 ```
 
-Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](./ha.md) for the full Grafana setup).
+Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](/ha) for the full Grafana setup).
 
 ## Values reference
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `environment` | `production` | `ENVIRONMENT` for api/worker/beat: production runs the startup validation (refuses default secrets, passwordless Redis, `*` CORS) and seeds no demo account |
+| `environment` | `production` | `ENVIRONMENT` for api/worker/beat: production runs the startup validation (refuses default secrets, passwordless Redis, `*` CORS) and seeds no account (the development bootstrap admin exists only in `development`) |
 | `image.repository` | `docker.io/abijith13/runledger-api` | API, worker and beat image (one image, so they can't skew) |
 | `image.tag` | `""` (chart `appVersion`) | Immutable tag from CI: a release version or `sha-<git sha>`. `latest` is refused at render time |
 | `webImage.repository` / `webImage.tag` | `docker.io/abijith13/runledger-web` / `""` | Dashboard image, same tag rules |

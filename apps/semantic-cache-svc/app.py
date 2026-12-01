@@ -41,7 +41,7 @@ DEFAULT_THRESHOLD = float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.95"))
 DEFAULT_TTL_SECONDS = int(os.getenv("SEMANTIC_CACHE_TTL_SECONDS", str(24 * 3600)))
 VECTOR_DIM = int(os.getenv("EMBEDDING_DIM", "384"))  # bge-small-en-v1.5
 
-app = FastAPI(title="RunLedger Semantic Cache", version="0.1.0")
+app = FastAPI(title="RunLedger Semantic Cache", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

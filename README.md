@@ -28,7 +28,7 @@ RunLedger is the operations layer between your AI agents and every model provide
 </td>
 <td width="50%">
 
-**As an out-of-band control plane** — ingest telemetry via SDK, OTLP, MCP, or webhooks for observability and governance without touching the request path.
+**As an out-of-band control plane** — ingest telemetry via SDK, OTLP, MCP, or the ingest API for observability and governance without touching the request path.
 
 </td>
 </tr>
@@ -52,8 +52,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 - [TypeScript SDK](docs/instrumentation/typescript-sdk.mdx)
 - [OTLP / OpenTelemetry](docs/otlp.md)
 - [OpenInference](docs/openinference.md)
-- [MCP integrations](docs/integration-options-mcp.md)
-- [Desktop agent setup](docs/integrations/desktop-agent-setup.md)
+- [MCP: connect Claude, Codex, Cursor, Windsurf](docs/integrations/mcp.mdx)
 - Publishable [skills](skills/) for Claude, Codex, Cursor, Devin
 
 </td>
@@ -86,7 +85,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 <td width="33%" valign="top">
 
 ### Token Optimization
-- [Optimization overview](docs/optimization.mdx)
+- [Optimization overview](docs/optimization/overview.mdx)
 - [Semantic cache](docs/optimization/semantic-cache.mdx)
 - [Context compiler](docs/optimization/context-compiler.mdx)
 - [Prompt compression](docs/optimization/prompt-compression.mdx)
@@ -104,7 +103,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 - [RBAC and multi-tenancy](docs/governance/rbac.mdx)
 - [Alerts](docs/governance/alerts.mdx)
 - [Data retention](docs/governance/retention.mdx)
-- [Policy dry-run](docs/governance/policy-dry-run.mdx)
+- [Tool governance](docs/governance/tool-governance.mdx), with dry run and policy simulator
 - [Governance audit pack](docs/governance/governance-audit-pack.mdx)
 - [Data capture studio](docs/governance/data-capture-studio.mdx)
 
@@ -112,16 +111,14 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 <td width="33%" valign="top">
 
 ### Observability
-- [AI Ops dashboards](docs/observability/ai-ops-dashboards.mdx)
-- [Analytics](docs/observability/analytics.mdx)
-- [Runs](docs/observability/runs.mdx) / [Sessions](docs/observability/sessions.mdx)
-- [Request flow](docs/observability/request-flow.mdx) / [Request explorer](docs/observability/request-explorer.mdx)
-- [Dashboard navigation](docs/reference/navigation.mdx): the six areas and where old URLs go
-- [Engineering (a Model Usage tab)](docs/observability/engineering.mdx)
-- [Model usage](docs/observability/model-usage.mdx) / [Model scorecards](docs/observability/model-scorecards.mdx)
-- [Optimization simulator](docs/observability/optimization-simulator.mdx)
-- [Runbooks](docs/observability/runbooks.mdx) / [Replay lab](docs/observability/replay-lab.mdx)
+- [Overview dashboard](docs/observability/analytics.mdx) (workspace, org, platform)
+- [Runs](docs/observability/runs.mdx): runs, sessions and requests / [Sessions](docs/observability/sessions.mdx)
+- [Request flow](docs/observability/request-flow.mdx)
+- [Model usage](docs/observability/model-usage.mdx): usage, scorecards and engineering
+- [Optimization › Simulator](docs/observability/optimization-simulator.mdx)
+- [Runbooks](docs/observability/runbooks.mdx)
 - [Onboarding](docs/observability/onboarding.mdx) / [Product tour](docs/observability/product-tour.mdx)
+- [Dashboard navigation](docs/reference/navigation.mdx): the six areas and where old URLs go
 
 </td>
 </tr>
@@ -131,6 +128,7 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 ### Agentic
 - [Agents](docs/agentic/agents.mdx)
 - [Workflows](docs/agentic/workflows.mdx)
+- [Evaluations and replay experiments](docs/governance/evaluations.mdx)
 - [Vector stores](docs/agentic/vector-stores.mdx)
 - [API playground](docs/agentic/playground.mdx)
 
@@ -139,7 +137,8 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 
 ### Administration
 - [MCP registry](docs/administration/mcp-registry.mdx)
-- [Model catalog (Gateway tab, formerly AI Hub)](docs/administration/ai-hub.mdx)
+- [Model catalog](docs/gateway/model-catalog.mdx) (Gateway › Model Gateway tab)
+- [Platform settings](docs/administration/platform-settings.mdx)
 - [Backup and restore](docs/backup-restore.md)
 - [Email delivery](docs/administration/email-delivery.md)
 - Tags, search tools, tool policies, access groups, security settings
@@ -149,10 +148,9 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 
 ### Resources
 - [Full documentation](docs/introduction.mdx)
-- [Product/data contract](docs/product-data-alignment.md)
-- [Demo runbook](docs/demo-runbook.md)
-- [Demo script](docs/demo-script.md)
-- [Demo asset bundle](docs/demo-asset-bundle.md)
+- [API reference](docs/reference/api.mdx) / [Endpoint index](docs/reference/endpoints.mdx)
+- [Upgrade guide](docs/upgrade.md) / [Changelog](CHANGELOG.md)
+- Sample traffic: the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository
 
 </td>
 </tr>
@@ -240,7 +238,7 @@ flowchart LR
     sdk["Python / TS SDK\n(out-of-band)"]
     otlp["OTLP / OpenInference\n(passive)"]
     mcp["MCP tools\n(control plane)"]
-    wh["Webhooks\n(external)"]
+    wh["Ingest API\n(keyed or signed)"]
   end
 
   subgraph normalize["Normalization"]
@@ -284,8 +282,9 @@ curl -s -X POST http://localhost:8201/admin/bootstrap \
   -d '{"email":"admin@example.com","password":"<12+ chars with a letter and a digit>","full_name":"Admin","org_name":"My Org"}'
 ```
 
-Bootstrap works once. Production has no default account; `ENVIRONMENT=development` seeds a local
-demo admin instead (see [Docker Compose](docs/deployment/docker-compose.mdx)).
+Bootstrap works once. Production has no default account; `ENVIRONMENT=development` seeds the
+development bootstrap admin (`admin@runledger.local` / `runledger`, refused outside development) instead
+(see [Docker Compose](docs/deployment/docker-compose.mdx)).
 
 | URL | Purpose |
 |---|---|

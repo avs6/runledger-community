@@ -36,7 +36,7 @@ DEFAULT_MODEL = os.getenv("COMPRESSION_MODEL", "bert-base-multilingual")
 # Tokens/punctuation always kept, so structure and instructions survive compression.
 FORCE_TOKENS = ["\n", ".", "?", "!", ":"]
 
-app = FastAPI(title="RunLedger Compression Service", version="0.1.0")
+app = FastAPI(title="RunLedger Compression Service", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

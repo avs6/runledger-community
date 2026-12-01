@@ -1,4 +1,7 @@
-# LiteLLM Integration
+---
+title: "LiteLLM"
+description: "Send LiteLLM proxy or SDK traffic to RunLedger, or route LiteLLM through the RunLedger gateway."
+---
 
 RunLedger integrates with [LiteLLM](https://github.com/BerriAI/litellm) in three
 complementary patterns.  Choose the one that matches your architecture, or
@@ -234,7 +237,7 @@ curl -X POST http://localhost:8201/gateway/policies \
   }'
 ```
 
-See the [Gateway documentation](./deployment.md#model-gateway) for the full
+See [Routing](/gateway/routing) for the full
 list of routing strategies: `manual`, `cost_optimized`, `latency_optimized`,
 `quality_optimized`, `weighted`, `canary`, `budget_aware`, `complexity_based`.
 
@@ -292,8 +295,8 @@ alongside its own pricing-engine calculation.  You can compare both in the
 
 | File | Description |
 |------|-------------|
-| [`examples/31_litellm_basic.py`](../examples/31_litellm_basic.py) | SDK instrumentation, multi-model calls, async, cost comparison |
-| [`examples/32_litellm_proxy.py`](../examples/32_litellm_proxy.py) | All three patterns side-by-side with a live LiteLLM Proxy |
+| [`examples/31_litellm_basic.py`](https://github.com/avs6/runledger-community/blob/master/examples/31_litellm_basic.py) | SDK instrumentation, multi-model calls, async, cost comparison |
+| [`examples/32_litellm_proxy.py`](https://github.com/avs6/runledger-community/blob/master/examples/32_litellm_proxy.py) | All three patterns side-by-side with a live LiteLLM Proxy |
 
 ---
 

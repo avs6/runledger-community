@@ -35,8 +35,8 @@ restarted after an upgrade. Redeploy api, workers and beat together.
 ## Verify
 
 ```bash
-cd apps/api && uv run python ../../scripts/run_demo.py verify-platform
+uv run pytest tests/e2e/test_platform.py -v
 ```
 
 It asserts the health semantics, the status page's access control and contents, the bootstrap and
-demo-account rules, rate-limit headers, logout revocation and the dashboard BFF.
+development-admin rules, rate-limit headers, logout revocation and the dashboard BFF.

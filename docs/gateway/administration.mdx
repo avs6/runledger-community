@@ -34,7 +34,7 @@ curl -s "$RUNLEDGER_URL/gateway/role-matrix" -H "Authorization: Bearer $RUNLEDGE
 
 Every change writes one audit event, in the same transaction as the change, with the acting user and a
 before/after snapshot of the fields that changed. Secret values (partner credentials) are recorded as key
-names only. Find the events under **Audit Log** or with `GET /audit`.
+names only. Find the events under **Governance › Audit Log** (`/audit`) or with `GET /audit/events`.
 
 | Area | Actions |
 |---|---|

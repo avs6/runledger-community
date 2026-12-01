@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 DB_PATH = os.getenv("KUZU_DB_PATH", "/data/kg")
 
-app = FastAPI(title="RunLedger Knowledge Graph", version="0.1.0")
+app = FastAPI(title="RunLedger Knowledge Graph", version="1.0.0-beta.2")
 
 
 # ── Internal access control ──────────────────────────────────────────────────

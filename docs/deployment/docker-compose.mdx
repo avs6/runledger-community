@@ -38,12 +38,12 @@ curl -s -X POST http://localhost:8201/admin/bootstrap \
 ```
 
 Bootstrap works only while no platform admin exists (409 afterwards). For a local development stack,
-set `ENVIRONMENT=development`: the API then seeds a demo admin (`admin@runledger.local` /
-`runledger`), which is refused at sign-in in any other environment.
+set `ENVIRONMENT=development`: the API then seeds a development admin (`admin@runledger.local` /
+`runledger`), which is refused at sign-in in any other environment. `SEED_DEV_ADMIN=false` skips it.
 
 Api, workers and beat run one image (`runledger-api:${RUNLEDGER_TAG}`), so they can't drift onto
 different builds. Platform admins can check workers, queues, beat, migrations, backups and versions
-on **Platform → System Status** in the dashboard (`GET /system/status`).
+on **Admin › System Status** in the dashboard (`/system-status`) (`GET /system/status`).
 
 | URL | What it is |
 |---|---|
@@ -64,35 +64,22 @@ Every service starts by default except:
   Skip it if you don't export to Kafka or export to your own brokers.
 - `deprecated` → retired services kept only for reference; never needed.
 
-## Load demo data (optional)
+## Demo data (optional)
 
-A fresh install has empty dashboards. To fill the whole cluster with realistic data — multiple orgs
-and workspaces, gateway routes, runs, budgets, outcomes, scores, and alerts — run the simulator. It
-drives the **REST API** exactly as a client would (no direct database writes):
-
-```bash
-# from the repo root, with the stack running
-uv run python scripts/full_simulate.py
-```
-
-By default it **resets to a blank slate first** (truncates all data), then bootstraps an admin and runs
-every scenario under `scripts/scenarios/`. Useful variants:
-
-```bash
-uv run python scripts/full_simulate.py --hard-clean   # wipe every volume first (Qdrant, memory, etc.)
-uv run python scripts/full_simulate.py --no-clean     # add on top of existing data
-uv run python scripts/cleanup.py                      # just reset (truncate + flush Redis)
-uv run python scripts/cleanup.py --hard               # full reset: down -v + up
-```
-
-Each scenario is a self-contained Python module in `scripts/scenarios/` — copy one to add your own.
-Cost enrichment and rollups run on Celery, so give analytics ~60s to populate. The
+A fresh install has empty dashboards, and the product never seeds sample data. To see every page with
+realistic traffic (several orgs and workspaces, gateway routes, runs, budgets, outcomes, scores and
+alerts), use the separate **[`runledger-demo`](https://github.com/avs6/runledger-demo)** repository. It drives the stack only through public
+surfaces (the gateway, SDKs, ingest, OTLP and MCP), signs in like any user, and never writes to the
+database or calls internal endpoints. Follow its README against the stack you just started. Cost
+enrichment and rollups run on Celery, so give analytics about a minute to fill in. The
 [Product Tour](/observability/product-tour) shows what each page looks like with data.
 
-<Note>
-`full_simulate.py` **truncates existing data by default** so every run is reproducible. Pass `--no-clean`
-to keep what's there.
-</Note>
+To start again from an empty stack, remove the volumes and run `/setup` again:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
 
 ## Common commands
 
@@ -103,8 +90,7 @@ A `Makefile` wraps the everyday tasks so you don't memorize the underlying comma
 | `make dev` / `make dev-d` | Start the full stack (foreground / detached) |
 | `make ps` / `make logs` / `make logs-api` | Status · all logs · API logs (shows the first API key) |
 | `make migrate` | Apply database migrations (`alembic upgrade head`) |
-| `make simulate` / `make simulate-hard` | Reset + populate the cluster with demo data (`--hard` wipes volumes) |
-| `make clean-data` / `make reset` | Truncate data / full `down -v` reset |
+| `make verify` | Run the end-to-end checks in `tests/e2e/` against the running stack (they create and delete their own data; use a stack you own) |
 | `make build` | Rebuild images from source |
 | `make down` / `make down-volumes` | Stop containers / stop **and wipe** the database |
 
@@ -168,7 +154,7 @@ The optimization microservices also require `X-Internal-Token` (`INTERNAL_SERVIC
 | `runledger-caddy` | 3443 / 8443 | Local HTTPS reverse proxy (web / API) |
 
 Local LLM runtimes (Ollama / vLLM) stay **external** — point `OLLAMA_BASE_URL` / `VLLM_BASE_URL` at them.
-See the [Token Optimization overview](/optimization) for the full service map.
+See the [optimization overview](/optimization/overview) for the full service map.
 
 The API exposes `/health/live` plus `/health/ready`, and the optimization sidecars expose
 `/health/ready` as a consistent readiness path for local probes and container healthchecks.

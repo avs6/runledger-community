@@ -1,15 +1,22 @@
 ---
-title: "Run Explorer"
-description: "Filter and inspect agent runs — an interactive DAG viewer, per-step cost, and CSV export."
+title: "Runs"
+description: "Filter and inspect agent runs and the requests inside them: DAG viewer, per-step cost, request-level investigation and CSV export."
 ---
 
 **Where it lives:** **Runs › Runs** (`/runs`), with Overview, Runs, Sessions and Requests tabs. Lists use the shared table: sort, search, column chooser and CSV, with filters in the URL.
 
-The Run Explorer is where you inspect individual agent runs: filter and paginate, open the execution DAG,
-and see exactly where the time and money went.
+The Runs page is where you inspect individual agent runs: filter and paginate, open the execution DAG,
+and see exactly where the time and money went. Its four tabs:
 
-<Frame caption="Run Explorer — filter runs, open the DAG viewer, export CSV.">
-  <img src="/images/runs.png" alt="Run Explorer" />
+| Tab | What it lists |
+|---|---|
+| **Overview** | Hero tiles and charts for the filtered runs |
+| **Runs** | Agent runs (cursor paging, "Load more") |
+| **Sessions** | Multi-turn conversations ([Sessions](/observability/sessions)); old `/sessions` redirects here |
+| **Requests** | Individual provider calls with runtime evidence ([below](#requests-tab)); old `/request-explorer` redirects here with its filters |
+
+<Frame caption="Runs — filter runs, open the DAG viewer, export CSV.">
+  <img src="/images/runs.png" alt="Runs page" />
 </Frame>
 
 ## Key features
@@ -24,7 +31,7 @@ and see exactly where the time and money went.
   cost, tokens, average and p95 duration) over every matching run, not the loaded page.
 - **Saved views and pinned filters** — name the current filters, reapply them later, and pin
   favourites as one-click chips (per user, stored by the
-  [preferences API](/observability/power-user#preferences-api); also on Request Explorer and Sessions).
+  [preferences API](/observability/power-user#preferences-api); also on the Requests and Sessions tabs).
 - **DAG viewer and trace waterfall** — the run's `AgentRun → Span → ProviderCall / ToolCall`
   tree, plus a waterfall on a shared time axis with copyable run and span ids.
 - **Compare two runs** — `/runs/compare?a=&b=` (or “Compare with…” on a run) shows cost,
@@ -54,15 +61,46 @@ flowchart TB
 Every run is trace-linked to its metering, so the DAG doubles as a cost breakdown — the basis for
 [cost attribution](/finops/attribution) and [unit economics](/finops/attribution#unit-economics).
 
+## Requests tab
+
+**Runs › Runs › Requests** (`/runs?tab=requests`) is the request-level drill-down: individual
+provider calls with enough runtime evidence to investigate cost outliers, latency spikes, routing
+surprises, cache behaviour and unexpected model usage. Clicking a row opens its run.
+
+- **Free-text search** over run id, user, model, provider and related fields.
+- **Status**: `succeeded`/`failed` (run words) or `success`/`error`/`timeout`/`blocked`
+  (provider-call words); both map to the provider-call status. Anything else is a 422.
+- **Workflow and intent**: `feature_tag` filters the workflow; `intent` filters the run's intent
+  classification.
+- **Suggestions** for model, provider and workflow come from `GET /runs/facets` (what this
+  workspace recorded in the last 30 days).
+- **Access-group scope**: `access_group_id` keeps the list, the request detail and run drill-ins
+  inside an [access group](/administration/access-groups) investigation.
+- Errors are shown: an API failure or a rejected filter shows the error, never an empty list.
+
+```
+GET /analytics/request-explorer?from=&to=&q=&status=&model=&provider=&intent=&feature_tag=
+    &api_key_id=&end_user_id=&optimization=&access_group_id=&tag=&tool_name=
+    &security_event_only=&page=1&page_size=50
+```
+
+`page_size` is 1-100 (default 50). The response is `RequestExplorerResponse`: `items`, `total`,
+`page`, `page_size`. Budgets, billing periods and policies related to a run open on demand in the
+Related drawer (`GET /context`).
+
 ## Related
 
 <CardGroup cols={2}>
   <Card title="Sessions" icon="comments" href="/observability/sessions">
     Group runs into conversations.
   </Card>
-  <Card title="Analytics" icon="chart-mixed" href="/observability/analytics">
+  <Card title="Request Flow" icon="route" href="/observability/request-flow">
+    Routing causality; each edge links to the requests behind it.
+  </Card>
+  <Card title="Model Usage" icon="cpu" href="/observability/model-usage">
+    Latency, errors and cache across models (Engineering tab).
+  </Card>
+  <Card title="Overview" icon="chart-mixed" href="/observability/analytics">
     Aggregate across runs.
   </Card>
 </CardGroup>
-
-See [`examples/10_replay_experiment.py`](https://github.com/avs6/runledger-community/blob/master/examples/10_replay_experiment.py).

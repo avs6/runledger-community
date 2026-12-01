@@ -59,7 +59,7 @@ class Settings(BaseSettings):
     runledger_mode: str = "community"
     # Build identity, baked into images by CI (RUNLEDGER_VERSION / RUNLEDGER_BUILD_SHA).
     # The system status page compares it across api, workers and beat (cd:S-06).
-    runledger_version: str = "0.1.0"
+    runledger_version: str = "1.0.0-beta.2"
     runledger_build_sha: str = "dev"
     # Development bootstrap admin (review P-01). Seeded only when ENVIRONMENT=development and
     # SEED_DEV_ADMIN is true; never in production, where /admin/bootstrap or the
