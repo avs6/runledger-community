@@ -145,8 +145,9 @@ async def observed_rates(
 ) -> dict[str, float | int | None]:
     """Cache hit rate and compression savings this workspace actually achieved.
 
-    * ``cache_hit_rate``: share of gateway requests served from cache on routes that
-      have caching enabled (exact or semantic), over the window.
+    * ``cache_hit_rate``: share of all gateway requests in the window that were served
+      from a cache (exact or semantic). Hits and misses come from the same population;
+      counting every hit but only some misses made the rate approach 100 %.
     * ``compression_savings_pct``: savings / baseline cost on provider calls that
       recorded a compression or context-compiler optimization.
 
@@ -156,12 +157,8 @@ async def observed_rates(
     from sqlalchemy import case, func  # noqa: PLC0415
 
     from runledger_api.models.events import ProviderCall  # noqa: PLC0415
-    from runledger_api.models.gateway import GatewayRequest, GatewayRoute  # noqa: PLC0415
+    from runledger_api.models.gateway import GatewayRequest  # noqa: PLC0415
 
-    cache_routes = select(GatewayRoute.id).where(
-        GatewayRoute.workspace_id == workspace_id,
-        GatewayRoute.semantic_cache_enabled.is_(True),
-    )
     total, hits = (
         await db.execute(
             select(
@@ -170,7 +167,6 @@ async def observed_rates(
             ).where(
                 GatewayRequest.workspace_id == workspace_id,
                 GatewayRequest.created_at >= since,
-                (GatewayRequest.route_id.in_(cache_routes)) | (GatewayRequest.cache_hit.is_(True)),
             )
         )
     ).one()

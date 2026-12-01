@@ -23,7 +23,12 @@ from runledger_api.services.gateway_prompts import parse_prompt_ref, render_prom
 def test_prompt_ref_forms() -> None:
     assert parse_prompt_ref("triage").environment is None
     assert parse_prompt_ref("triage@prod").environment == "production"
-    assert parse_prompt_ref("triage@dev").environment == "development"
+    # Environments are stored as production|staging|dev (schemas/prompts.py), so every
+    # alias must resolve to one of those or the ref never matches a version.
+    assert parse_prompt_ref("triage@dev").environment == "dev"
+    assert parse_prompt_ref("triage@development").environment == "dev"
+    assert parse_prompt_ref("triage@stage").environment == "staging"
+    assert parse_prompt_ref("triage@production").environment == "production"
     assert parse_prompt_ref("triage@canary").environment == "canary"
     assert parse_prompt_ref("triage@3").version == 3
     assert parse_prompt_ref("triage@v7").version == 7

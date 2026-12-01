@@ -43,7 +43,6 @@ async def simulate_optimization(
         func.avg(ProviderCall.latency_ms).label("avg_lat"),
         func.sum(ProviderCall.input_tokens).label("in_tok"),
         func.sum(ProviderCall.output_tokens).label("out_tok"),
-        func.sum(case((ProviderCall.cached_input_tokens > 0, 1), else_=0)).label("cached"),
     ).where(*filters)
 
     row = (await db.execute(q)).one()
@@ -51,7 +50,6 @@ async def simulate_optimization(
     affected = row.total or 0
     current_cost = Decimal(str(row.cost or 0))
     current_lat = float(row.avg_lat) if row.avg_lat else None
-    cached_count = row.cached or 0
 
     if affected == 0:
         return SimulationResult(
@@ -111,14 +109,16 @@ async def simulate_optimization(
     from runledger_api.services.optimization import observed_rates  # noqa: PLC0415
 
     observed = await observed_rates(db, workspace.id, t_from)
-    current_cache_rate = cached_count / affected if affected > 0 else 0
-    target_cache_rate = current_cache_rate
+    # The matched provider calls all reached a provider, so none of them is a gateway
+    # cache hit today. Enabling the cache is projected to serve the share of requests
+    # this workspace's gateway actually served from cache; a hit costs nothing.
+    # (cached_input_tokens is the provider's own prompt caching: a different lever.)
+    target_cache_rate = 0.0
     cache_savings_pct = Decimal(0)
     observed_cache = observed["cache_hit_rate"]
     if body.enable_cache and observed_cache is not None:
-        target_cache_rate = max(current_cache_rate, float(observed_cache))
-        # A cache hit costs nothing, so each extra hit saves that call's cost.
-        cache_savings_pct = Decimal(str(round(target_cache_rate - current_cache_rate, 4)))
+        target_cache_rate = float(observed_cache)
+        cache_savings_pct = Decimal(str(round(target_cache_rate, 4)))
 
     observed_comp = observed["compression_savings_pct"]
     compression_pct = (
@@ -166,12 +166,10 @@ async def simulate_optimization(
         impacts.append(
             SimulationImpact(
                 label="Cache policy",
-                current_value=f"{round(cached_count / affected * 100)}% hit rate"
-                if affected > 0
-                else "0%",
+                current_value="not cached (these calls reached a provider)",
                 projected_value=(
-                    f"~{round(target_cache_rate * 100)}% hit rate "
-                    f"(observed on {observed['cache_sample']} cached-route requests)"
+                    f"~{round(target_cache_rate * 100)}% served from cache "
+                    f"(observed across {observed['cache_sample']} gateway requests)"
                     if observed_cache is not None
                     else "no observed cache traffic to project from"
                 ),

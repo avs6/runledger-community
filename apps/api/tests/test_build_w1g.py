@@ -4,7 +4,7 @@ diff, runbook export (review B-02, B-03, B-05, B-07, B-08, B-09, B-12, B-13)."""
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -454,3 +454,55 @@ async def test_observed_rates_none_without_data() -> None:
     rates = await observed_rates(db, uuid.uuid4(), datetime.now(UTC))
     assert rates["cache_hit_rate"] is None
     assert rates["compression_savings_pct"] is None
+
+
+# ── Simulator cache rate on real data (Wave 3 integration fix) ────────────────
+
+_SIM_DB_URL = __import__("os").environ.get("RUNLEDGER_TEST_DATABASE_URL")
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not _SIM_DB_URL, reason="RUNLEDGER_TEST_DATABASE_URL not set")
+async def test_observed_cache_rate_counts_hits_and_misses_from_the_same_requests() -> None:
+    """43 exact-cache hits among 932 gateway requests is ~4.6 %, not 100 %.
+
+    The old query counted every hit but only misses on semantic-cache routes, so a
+    workspace with exact-cache hits and no semantic routes reported a 100 % hit rate
+    and the simulator projected 100 % savings.
+    """
+    from runledger_api.models.gateway import GatewayRequest
+    from runledger_api.services.optimization import observed_rates
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    assert _SIM_DB_URL
+    engine = create_async_engine(_SIM_DB_URL, poolclass=NullPool)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    tenant, ws = uuid.uuid4(), uuid.uuid4()
+    try:
+        async with factory() as s:
+            await s.execute(
+                text("INSERT INTO tenants(id, slug, name) VALUES (:id, :slug, 'T')"),
+                {"id": tenant, "slug": f"t-{tenant.hex[:12]}"},
+            )
+            await s.execute(
+                text("INSERT INTO workspaces(id, tenant_id, name) VALUES (:id, :t, 'W')"),
+                {"id": ws, "t": tenant},
+            )
+            s.add_all(
+                GatewayRequest(workspace_id=ws, model_requested="chat", cache_hit=i < 43)
+                for i in range(932)
+            )
+            await s.commit()
+        async with factory() as s:
+            rates = await observed_rates(s, ws, datetime.now(UTC) - timedelta(days=1))
+        assert rates["cache_sample"] == 932
+        assert rates["cache_hit_rate"] == pytest.approx(43 / 932)
+    finally:
+        async with factory() as s:
+            await s.execute(text("DELETE FROM gateway_requests WHERE workspace_id = :w"), {"w": ws})
+            await s.execute(text("DELETE FROM workspaces WHERE id = :id"), {"id": ws})
+            await s.execute(text("DELETE FROM tenants WHERE id = :id"), {"id": tenant})
+            await s.commit()
+        await engine.dispose()

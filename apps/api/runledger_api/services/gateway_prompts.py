@@ -37,8 +37,10 @@ _ENV_ALIASES = {
     "production": "production",
     "stage": "staging",
     "staging": "staging",
-    "dev": "development",
-    "development": "development",
+    # Prompt versions store the development environment as "dev" (schemas/prompts.py
+    # allows production|staging|dev), so both spellings resolve to that.
+    "dev": "dev",
+    "development": "dev",
 }
 _VAR_RE = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*\}\}")
 _REF_RE = re.compile(r"^(?P<name>[^@\s]+)(?:@(?P<sel>[^@\s]+))?$")
