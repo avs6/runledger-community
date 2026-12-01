@@ -328,7 +328,10 @@ def test_budget_item_text() -> None:
     )
     assert alert_only["title"] == "Budget breached: Workspace"
     assert alert_only["body"] == "Spend crossed the $50.00 monthly limit; action: alert."
-    assert alert_only["severity"] == "warning" and alert_only["href"] == "/budgets?scope_type=workspace"
+    assert (
+        alert_only["severity"] == "warning"
+        and alert_only["href"] == "/budgets?scope_type=workspace"
+    )
 
 
 async def test_feed_includes_guardrail_alerts_and_budget_breaches() -> None:

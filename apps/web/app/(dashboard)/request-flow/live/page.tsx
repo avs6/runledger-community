@@ -445,9 +445,9 @@ export default function LivePipelinePage() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [modelFilter, setModelFilter] = useState<string>('all')
   // Live over SSE: no COUNT polling; the stream closes while the tab is hidden (O-07).
-  const { runs, state: streamState, error: streamError, lastEvent: lastUpdated } = useRunStream(apiKey, {}, paused)
+  const { runs, state: streamState, error: streamError, lastEvent: lastUpdated, loaded } = useRunStream(apiKey, {}, paused)
   const loading = streamState === 'connecting' && runs.length === 0
-  const newRunsMessage = useNewItemsMessage(runs.map(r => r.id), ['run', 'runs'], paused)
+  const newRunsMessage = useNewItemsMessage(runs.map(r => r.id), ['run', 'runs'], paused, loaded)
   const streamLabel =
     streamState === 'live' ? 'Live (server-sent events)'
       : streamState === 'paused' ? 'Paused'

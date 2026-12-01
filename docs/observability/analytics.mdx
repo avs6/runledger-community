@@ -20,8 +20,17 @@ The page only offers the scopes your role can use (`allowed_scopes` from `GET /a
 
 ## What it shows
 
-- **KPI tiles**: spend, calls, tokens, runs, success rate, savings, against the previous period.
-- **Spend over time** and **spend by model / feature (workflow)**, for the same slice as the tiles.
+- **KPI tiles**: spend, runs (with the model calls they made), tokens, success rate, savings, against
+  the previous period.
+- **Spend over time** and **spend by model / feature (workflow)**, for the same slice and window as the tiles.
+
+One time picker: the **24h / 7d / 30d / 90d** tabs at the top (`?range=`, so the window is in the URL)
+drive the tiles and every chart below them. The charts have no window control of their own.
+
+Units are labelled everywhere and kept apart: a **run** is one execution of a workflow or agent, a
+**model call** is one provider call inside a run, and a **request** is one call that reached the
+gateway (it can be served from cache or blocked, so it isn't always a model call). Each chart shows
+one unit; the call count for the spend chart is in its table view.
 - **Top intents**: which workflows drive demand and cost.
 - **Model mix** and **recent activity**.
 - **Drill-downs** into [Runs](/observability/runs) (including the Requests tab),

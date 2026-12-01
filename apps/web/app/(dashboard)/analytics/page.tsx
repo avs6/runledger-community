@@ -15,7 +15,7 @@ import {
 import { authOptions } from '@/lib/auth'
 import { getAccessGroupDashboard, getOrgDashboard, getRuns, getScopedSummary } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
-import { formatAge, formatCost, formatTokens, truncateId, num } from '@/lib/utils'
+import { formatAge, formatCost, formatTokens, truncateId } from '@/lib/utils'
 import AnalyticsBreakdownClient from '@/components/dashboard/AnalyticsBreakdownClient'
 import { getDashboardWindow, type DashboardRange } from '@/lib/dashboard-window'
 import { RelatedPanel } from '@/components/context/RelatedPanel'

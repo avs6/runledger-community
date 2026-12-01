@@ -166,10 +166,10 @@ function KpiStrip({ summary, prev }: { summary: AnalyticsSummary; prev?: Analyti
       sub: prev ? `prev: ${fmt$(prev.total_cost_usd)}` : undefined,
       color: 'teal',
     },
-    { label: 'Runs', value: summary.run_count.toLocaleString(), color: 'violet', sub: `${summary.call_count.toLocaleString()} LLM calls` },
+    { label: 'Runs', value: summary.run_count.toLocaleString(), color: 'violet', sub: `${summary.call_count.toLocaleString()} model calls` },
     { label: 'Tokens', value: fmtTokens(totalTokens), color: 'blue', sub: `I/O ratio: ${ioRatio}:1` },
     { label: 'Avg Cost/Run', value: fmt$(avgCost), color: 'cyan' },
-    { label: 'LLM Calls', value: summary.call_count.toLocaleString(), color: 'amber' },
+    { label: 'Model calls', value: summary.call_count.toLocaleString(), color: 'amber' },
     { label: 'Input Tokens', value: fmtTokens(summary.total_input_tokens), color: 'emerald', sub: `${fmtTokens(summary.total_output_tokens)} output` },
   ]
 
@@ -345,7 +345,7 @@ function ModelChart({ data }: { data: SpendByModel }) {
               <th scope="col" className="pb-1.5 text-left font-medium">Model</th>
               <th scope="col" className="pb-1.5 text-right font-medium">Cost</th>
               <th scope="col" className="pb-1.5 text-right font-medium">Tokens</th>
-              <th scope="col" className="pb-1.5 text-right font-medium">Calls</th>
+              <th scope="col" className="pb-1.5 text-right font-medium">Model calls</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
@@ -379,7 +379,7 @@ function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetr
     output: m.output_tokens,
     color: modelColor(m.model),
   }))
-  const metricLabel = metric === 'cost' ? 'Cost' : metric === 'tokens' ? 'Tokens' : 'Calls'
+  const metricLabel = metric === 'cost' ? 'Cost' : metric === 'tokens' ? 'Tokens' : 'Model calls'
   type Row = (typeof bars)[number]
   return (
     <ChartFrame
@@ -389,7 +389,7 @@ function ModelCostBars({ data, metric }: { data: SpendByModel; metric: ModelMetr
         { key: 'name', header: 'Model', value: (r: Row) => r.name },
         { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
         { key: 'tokens', header: 'Tokens', numeric: true, value: (r: Row) => fmtCount(r.tokens) },
-        { key: 'calls', header: 'Calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+        { key: 'calls', header: 'Model calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
       ]}
       rows={bars}
     >
@@ -417,7 +417,7 @@ function FeatureChart({ data, metric }: { data: SpendByFeature; metric: FeatureM
   const bars = data.items
     .filter(f => f.feature_tag)
     .map(f => ({ name: f.feature_tag!, cost: parseFloat(f.cost_usd), runs: f.run_count, calls: f.call_count }))
-  const metricLabel = metric === 'cost' ? 'Cost' : metric === 'runs' ? 'Runs' : 'Calls'
+  const metricLabel = metric === 'cost' ? 'Cost' : metric === 'runs' ? 'Runs' : 'Model calls'
   type Row = (typeof bars)[number]
   return (
     <ChartFrame
@@ -427,7 +427,7 @@ function FeatureChart({ data, metric }: { data: SpendByFeature; metric: FeatureM
         { key: 'name', header: 'Feature tag', value: (r: Row) => r.name },
         { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
         { key: 'runs', header: 'Runs', numeric: true, value: (r: Row) => fmtCount(r.runs) },
-        { key: 'calls', header: 'Calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+        { key: 'calls', header: 'Model calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
       ]}
       rows={bars}
     >
@@ -714,7 +714,7 @@ function ModelRadar({ data, runs }: { data: SpendByModel; runs: RunListItem[] })
   const radarData = [
     { axis: 'Cost', ...Object.fromEntries(top.map(m => [m.model, Math.round((parseFloat(m.cost_usd) / maxCost) * 100)])) },
     { axis: 'Tokens', ...Object.fromEntries(top.map(m => [m.model, Math.round(((m.input_tokens + m.output_tokens) / maxTokens) * 100)])) },
-    { axis: 'Calls', ...Object.fromEntries(top.map(m => [m.model, Math.round((m.call_count / maxCalls) * 100)])) },
+    { axis: 'Model calls', ...Object.fromEntries(top.map(m => [m.model, Math.round((m.call_count / maxCalls) * 100)])) },
     { axis: 'Input', ...Object.fromEntries(top.map(m => [m.model, Math.round((m.input_tokens / maxInput) * 100)])) },
     { axis: 'Output', ...Object.fromEntries(top.map(m => [m.model, Math.round((m.output_tokens / maxOutput) * 100)])) },
     { axis: 'Speed', ...Object.fromEntries(top.map(m => {
@@ -887,7 +887,7 @@ function ParallelCoordinates({ data, runs }: { data: SpendByModel; runs: RunList
     modelDurations[key].push(r.duration_ms)
   }
 
-  const axes = ['Cost', 'Input Tokens', 'Output Tokens', 'Calls', 'Avg Latency']
+  const axes = ['Cost', 'Input Tokens', 'Output Tokens', 'Model calls', 'Avg Latency']
   const rawValues = top.map(m => {
     const durations = modelDurations[m.model.toLowerCase()] ?? []
     const avgLat = durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0
@@ -1536,7 +1536,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
         <Card title="Run Health" sub="Success vs failure across all runs" icon={Activity} controls={<>{periodControl}{modelControl}{featureControl}</>}>
           {filteredRuns.length > 0 ? <StatusDonut runs={filteredRuns} /> : runsLoading ? <Skeleton className="h-[200px] w-full rounded-lg" /> : <EmptyState label="No runs" />}
         </Card>
-        <Card title="Response Times" sub="How fast are your LLM calls completing" icon={Clock} controls={<>{periodControl}{modelControl}{featureControl}{statusControl}</>}>
+        <Card title="Response Times" sub="How fast model calls complete" icon={Clock} controls={<>{periodControl}{modelControl}{featureControl}{statusControl}</>}>
           {filteredRuns.length > 0 ? <LatencyDistribution runs={filteredRuns} /> : runsLoading ? <Skeleton className="h-[160px] w-full rounded-lg" /> : <EmptyState label="No data" />}
         </Card>
       </div>
@@ -1585,7 +1585,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
                   <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Cost</th>
                   <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Input Tokens</th>
                   <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Output Tokens</th>
-                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Calls</th>
+                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Model calls</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">

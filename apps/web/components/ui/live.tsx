@@ -44,7 +44,7 @@ export function LiveToggle({
 
 export function LiveAnnouncer({ message }: { message: string }) {
   return (
-    <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+    <p role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-live-announcer="">
       {message}
     </p>
   )
@@ -53,14 +53,24 @@ export function LiveAnnouncer({ message }: { message: string }) {
 /**
  * Returns a polite message when ids not seen before appear. A zero-width toggle makes
  * screen readers re-read a repeated message ("1 new request" twice in a row).
+ *
+ * `ready` must stay false until the first load has finished: the ids present at that point
+ * are the baseline and are never announced. Without it, the empty list a page renders before
+ * its first fetch would be the baseline, and every item already in the feed would be read out
+ * as new on page load (found with real gateway traffic, review W3.5 #25).
  */
-export function useNewItemsMessage(ids: readonly string[], noun: [singular: string, plural: string], paused = false): string {
+export function useNewItemsMessage(
+  ids: readonly string[],
+  noun: [singular: string, plural: string],
+  paused = false,
+  ready = true,
+): string {
   const seen = useRef<Set<string> | null>(null)
   const flip = useRef(false)
   const [message, setMessage] = useState('')
   const key = ids.join('|')
   useEffect(() => {
-    if (paused) return
+    if (paused || !ready) return
     if (seen.current === null) {
       seen.current = new Set(ids)
       return
@@ -72,6 +82,6 @@ export function useNewItemsMessage(ids: readonly string[], noun: [singular: stri
       setMessage(`${fresh.length} new ${fresh.length === 1 ? noun[0] : noun[1]}${flip.current ? '​' : ''}`)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, paused])
+  }, [key, paused, ready])
   return message
 }

@@ -15,7 +15,6 @@ import { applyFlywheelRecommendation, dismissFlywheelRecommendation, getOptimiza
 import type { OptimizationOpportunity, SimulationResult } from '@/types/api'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useRole } from '@/components/rbac/useRole'
-import { num } from '@/lib/utils'
 import { formatCurrency, formatPercent } from '@/lib/format'
 
 type ViewTab = 'opportunities' | 'simulator'

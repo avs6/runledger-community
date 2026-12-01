@@ -32,6 +32,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("DELETE FROM notification_reads WHERE kind IN ('guardrail', 'budget')")
     op.drop_constraint(CONSTRAINT, "notification_reads", type_="check")
-    op.create_check_constraint(
-        CONSTRAINT, "notification_reads", "kind IN ('alert', 'approval')"
-    )
+    op.create_check_constraint(CONSTRAINT, "notification_reads", "kind IN ('alert', 'approval')")

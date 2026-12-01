@@ -27,7 +27,6 @@ import {
   type SavingsCategoryPoint,
 } from '@/components/dashboard/FinOpsCharts'
 import type { BudgetRollupResponse, BudgetRollupWorkspace, RunFlowRecord, SavingsResponse } from '@/types/api'
-import { num } from '@/lib/utils'
 import { seriesColor } from '@/lib/tokens'
 import { formatCurrency, formatPercent } from '@/lib/format'
 

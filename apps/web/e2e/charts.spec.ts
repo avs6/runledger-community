@@ -124,3 +124,53 @@ test('live views have a Pause control', async ({ page }) => {
   await page.goto('/request-flow/live', { waitUntil: 'domcontentloaded' })
   await expect(page.getByRole('button', { name: /Pause live updates/ })).toBeVisible()
 })
+
+// Pipeline Designer feed announcer with real gateway traffic (review W3.5 #25). Requests already
+// in the feed when the page opens must not be announced; requests that arrive while it is open
+// are announced once, politely; nothing is announced while paused, and what arrived meanwhile is
+// announced on Resume. Needs gateway-rs and the mock provider (E2E_GATEWAY_URL), like the seed.
+test('the Pipeline feed announces only requests that arrive while it is open', async ({ page, playwright }) => {
+  test.skip(!process.env.E2E_GATEWAY_URL, 'needs E2E_GATEWAY_URL (gateway-rs + mock provider)')
+  test.setTimeout(120_000)
+  const api = await playwright.request.newContext({ baseURL: process.env.E2E_API_URL ?? 'http://localhost:8201' })
+  const gw = await playwright.request.newContext({ baseURL: process.env.E2E_GATEWAY_URL })
+  const login = await api.post('/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  const session = { Authorization: `Bearer ${(await login.json()).api_key}` }
+  const created = await api.post('/settings/api-keys', { headers: session, data: { name: `e2e-feed-${Date.now()}`, scopes: ['gateway'] } })
+  expect(created.status(), await created.text()).toBeLessThan(300)
+  const key = await created.json()
+  const send = async (n: number) => {
+    for (let i = 0; i < n; i++) {
+      const r = await gw.post('/gateway/chat/completions', {
+        headers: { Authorization: `Bearer ${key.key}` },
+        data: { model: 'support-bot', messages: [{ role: 'user', content: `feed check ${Date.now()} ${i}` }], cache: false },
+      })
+      expect(r.status(), await r.text()).toBe(200)
+    }
+  }
+  try {
+    await send(1) // the feed has at least one request before the page opens
+    await page.goto('/pipeline', { waitUntil: 'networkidle' })
+    const announcer = page.locator('[data-live-announcer]').first()
+    const feedCount = page.getByText(/\d+ requests · (5s poll|paused)/)
+    await expect(feedCount).not.toHaveText(/^0 requests/)
+    // One more poll with nothing new: still silent about what was already there.
+    await page.waitForTimeout(6_000)
+    await expect(announcer, 'existing requests are not announced on load').toHaveText('')
+
+    await send(2)
+    await expect(announcer).toHaveText(/^2 new requests/, { timeout: 15_000 })
+
+    await page.getByRole('button', { name: /Pause live request feed/ }).click()
+    const before = await announcer.textContent()
+    await send(1)
+    await page.waitForTimeout(6_000)
+    await expect(announcer, 'nothing is announced while paused').toHaveText(before ?? '')
+    await page.getByRole('button', { name: /Resume live request feed/ }).click()
+    await expect(announcer).toHaveText(/^1 new request/, { timeout: 15_000 })
+  } finally {
+    await api.delete(`/settings/api-keys/${key.id}`, { headers: session })
+    await api.dispose()
+    await gw.dispose()
+  }
+})

@@ -13,7 +13,6 @@ import { comparePlaygroundModels, getPlaygroundHistory, sendPlaygroundRequest } 
 import { SessionsBar } from './_components/SessionsBar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { routes } from '@/lib/routes'
-import { num } from '@/lib/utils'
 import { formatCurrency } from '@/lib/format'
 
 function money(v: number | null | undefined) {

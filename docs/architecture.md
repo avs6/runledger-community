@@ -109,7 +109,29 @@ flowchart TD
 
 - Next.js dashboard under `apps/web`
 - six areas (Workflows, Runs, Gateway, Governance, FinOps, Admin), defined in `apps/web/lib/nav.ts`
-- talks to the API through its own backend-for-frontend (`/api/proxy`), with a 15-minute session key it refreshes
+- talks to the API through its own backend-for-frontend (`/api/rl/*`), with a 15-minute session key it refreshes
+- the same role matrix drives the sidebar and page access: a page a role can't open shows an explicit 403 page
+  (`components/rbac/PageAccessGate.tsx`), see [RBAC](/governance/rbac)
+
+### Data fetching: no React Query (decision, review G-18, Wave 3.5)
+
+The dashboard fetches with the BFF client (`apiFetch` / `apiFetchPage` in `lib/api/`) and the kit's own
+states (`AsyncCard`, `SectionError`, `LoadStatus`, `DataTable` server paging). We considered adopting
+React Query (TanStack Query) for the Gateway page and decided not to, for now:
+
+- **The problems G-18 named are fixed without it.** The Gateway page loads only the open tab's data, once,
+  keeps it while you switch tabs, shows each section's failure on that section with a Retry, and reloads
+  everything on Refresh or after a change (`gateway/_components/useGatewayState.tsx`). 32 calls on mount
+  became 4 core calls plus the tab's own.
+- **One pattern beats two.** About 70 pages use the same fetch-and-state pattern. Adopting a query cache on
+  one page would add a second, parallel way to load data (and a dependency) that every contributor has to
+  know, which the cohesion rule in `AGENTS.md` asks us to avoid. Adopting it everywhere is a large migration
+  with no user-visible gap to justify it today.
+- **Server components do much of the loading.** Many pages (Overview, Budgets, Billing, Request Flow) load
+  on the server, where a client query cache doesn't apply.
+
+Revisit if pages start needing shared cached data across routes, background refetch on focus, or
+optimistic updates in many places; then adopt it app-wide in one change, not page by page.
 
 ## 2. API service
 

@@ -33,6 +33,25 @@ flowchart TB
 
 Roles gate management actions and data visibility. Platform admins manage the deployment itself; org admins manage org-wide Gateway and Control Plane features; workspace admins manage workspace-scoped API keys, budgets, approvals, and audit; members are read-only.
 
+## Pages a role can't open
+
+The dashboard uses one role matrix for the sidebar and for page access (`apps/web/lib/nav.ts`).
+A page your role can't use is hidden from the sidebar, and if you open its URL anyway (a
+bookmark, a shared link) you get an explicit **403** page instead of a redirect or an empty
+screen. It says which page it is, which role it needs, the role you have, and who can change it
+(a workspace admin or org admin, in Admin › Users). The API refuses the same data with 403, so
+the page and the API agree.
+
+| Pages | Who can open them |
+|---|---|
+| Model Gateway, Guardrails, API Keys, Tool Governance, MCP Registry, Data Capture, Security, Approvals, Alert Rules, Tags, Onboarding | Workspace admin, org admin or manager |
+| Cost & Savings, Budgets, Billing, Economics | Workspace admin, org billing admin, org admin or manager |
+| Chargeback | The above |
+| Audit Log, Audit Pack | Workspace admin, org auditor, org admin or manager |
+| Organization, Users, Workspaces, Access Groups | Org admin or manager |
+| All Organizations, System Status, Platform Settings, Design System | Platform admin |
+| Everything else (Workflows, Runs, Overview, Prompts, …) | Every workspace member; viewers read only |
+
 ## Isolation is a security property
 
 Workspace isolation isn't just organization — it's enforced everywhere:

@@ -236,8 +236,7 @@ def run(args: argparse.Namespace) -> int:
         other = api.call("GET", f"/budgets/check?feature_tag=other-{suffix}", raw_key).json()
         check(other.get("allowed") is True, "another workflow is still allowed", other)
 
-        print("
-→ breach in the notification centre (W3.5-C)")
+        print("\n→ breach in the notification centre (W3.5-C)")
         if items:
             nid = f"budget:{items[0]['id']}"
             feed = api.call("GET", "/notifications", session_key).json()
