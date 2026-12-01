@@ -3,7 +3,8 @@ Gateway runtime control checks.
 
   check_cost_cap        — daily/monthly USD spend vs route limits (429 on breach); token
                           totals come from Redis counters seeded from Postgres
-  note_route_usage      — adds a recorded request's tokens to those counters
+  queue_route_usage /   — add a committed request's tokens to those counters
+  apply_route_usage
   key_tier_breach       — the API key's budget tier spend limit (checked in preflight
                           through services.budgets.check_request_budgets)
   enforce_runaway_hold  — 429 for a run or session the runaway detector holds
@@ -117,31 +118,51 @@ def _next_month(month_start: Any) -> Any:
 # A route's daily and monthly token totals live in two Redis hashes ({in, out}). The
 # first check after a miss seeds a hash from Postgres (the durable record: the
 # gateway_requests rows); every recorded request then adds its tokens, but only to a
-# hash that is already seeded, so a counter never starts from zero. Seeds expire after
-# an hour, which bounds any drift (a request recorded between the seed query and the
-# seed write, a lost increment) to one hour before Postgres re-anchors the counter.
+# hash that is already seeded, so a counter never starts from zero.
+#
+# The seed is exact (Wave 3.5 item 13). Increments are applied only after the row's
+# transaction commits (``queue_route_usage`` + ``apply_route_usage``), and an increment
+# that finds its hash unseeded bumps a version key instead. The seeder reads that
+# version before its Postgres query and writes the seed only if the version is
+# unchanged, in one Lua script. So a request committed while the seed was being
+# computed either is in the Postgres sum (committed before the query) or bumps the
+# version and the seed is dropped (this check uses the Postgres totals and the next one
+# seeds again). Seeds still expire after an hour as a backstop for lost increments.
 
 COST_CAP_SEED_TTL_S = 3600
 
-# KEYS = hashes to bump; ARGV = {input_tokens, output_tokens}. Unseeded keys are skipped.
+# KEYS = hashes to bump; ARGV = {input_tokens, output_tokens, version_ttl}. An unseeded
+# hash is not created; its version key ("<hash>:v") is bumped instead, which tells a
+# seeder that is computing that hash right now to drop its result.
 _INCR_IF_SEEDED = """
 for i = 1, #KEYS do
   if redis.call('EXISTS', KEYS[i]) == 1 then
     redis.call('HINCRBY', KEYS[i], 'in', ARGV[1])
     redis.call('HINCRBY', KEYS[i], 'out', ARGV[2])
+  else
+    local v = KEYS[i] .. ':v'
+    redis.call('INCR', v)
+    redis.call('EXPIRE', v, tonumber(ARGV[3]))
   end
 end
 return 1
 """
 
-# KEYS[1] = hash; ARGV = {in, out, ttl}. Seeds only when absent; returns the stored totals.
-_SEED_IF_ABSENT = """
+# KEYS = {hash, version key}; ARGV = {in, out, ttl, version read before the Postgres
+# query}. Seeds only when the hash is absent and no increment arrived since that read.
+# Returns {in, out} as stored, or {false, false} when the seed was dropped.
+_SEED_IF_UNCHANGED = """
 if redis.call('EXISTS', KEYS[1]) == 0 then
+  if (redis.call('GET', KEYS[2]) or '') ~= ARGV[4] then
+    return {false, false}
+  end
   redis.call('HSET', KEYS[1], 'in', ARGV[1], 'out', ARGV[2])
   redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3]))
 end
 return redis.call('HMGET', KEYS[1], 'in', 'out')
 """
+
+_PENDING_USAGE_KEY = "rl_costcap_pending"
 
 
 def cost_cap_counter_keys(
@@ -150,6 +171,38 @@ def cost_cap_counter_keys(
     """(daily, monthly) Redis hash keys for a route's token totals at ``when`` (UTC)."""
     base = f"rl:costcap:{workspace_id}:{route_id}"
     return f"{base}:d:{when:%Y%m%d}", f"{base}:m:{when:%Y%m}"
+
+
+def queue_route_usage(
+    db: AsyncSession,
+    workspace_id: uuid.UUID | str,
+    route_id: uuid.UUID | str | None,
+    input_tokens: int | None,
+    output_tokens: int | None,
+    *,
+    status: str | None = None,
+    when: datetime | None = None,
+) -> None:
+    """Remember a recorded request's tokens until its transaction commits.
+
+    Call ``apply_route_usage(db)`` right after ``db.commit()``. Applying increments only
+    after commit is what makes the seed exact (see the section comment) and means a
+    rolled-back request never counts."""
+    if route_id is None or status == "cache_hit":
+        return
+    if not int(input_tokens or 0) and not int(output_tokens or 0):
+        return
+    pending = db.sync_session.info.setdefault(_PENDING_USAGE_KEY, [])
+    pending.append((workspace_id, route_id, input_tokens, output_tokens, when))
+
+
+async def apply_route_usage(db: AsyncSession, *, redis: Any = None) -> None:
+    """Add the usage queued on this session (``queue_route_usage``) to the counters."""
+    pending = db.sync_session.info.pop(_PENDING_USAGE_KEY, None) or []
+    for workspace_id, route_id, tokens_in, tokens_out, when in pending:
+        await note_route_usage(
+            workspace_id, route_id, tokens_in, tokens_out, when=when, redis=redis
+        )
 
 
 async def note_route_usage(
@@ -162,11 +215,12 @@ async def note_route_usage(
     when: datetime | None = None,
     redis: Any = None,
 ) -> None:
-    """Add one recorded request's tokens to its route's cost-cap counters.
+    """Add one committed request's tokens to its route's cost-cap counters.
 
-    Called wherever a gateway_requests row gains tokens. Cache hits don't count (the
-    cap query never counted them). Redis errors are logged and ignored: the next seed
-    from Postgres corrects the counter."""
+    Only call this once the request's row is committed (use ``queue_route_usage`` /
+    ``apply_route_usage`` from inside a transaction). Cache hits don't count (the cap
+    query never counted them). Redis errors are logged and ignored: the next seed from
+    Postgres corrects the counter."""
     if route_id is None or status == "cache_hit":
         return
     tokens_in, tokens_out = int(input_tokens or 0), int(output_tokens or 0)
@@ -180,7 +234,9 @@ async def note_route_usage(
         day_key, month_key = cost_cap_counter_keys(
             workspace_id, route_id, when or datetime.now(UTC)
         )
-        await redis.eval(_INCR_IF_SEEDED, 2, day_key, month_key, tokens_in, tokens_out)
+        await redis.eval(
+            _INCR_IF_SEEDED, 2, day_key, month_key, tokens_in, tokens_out, COST_CAP_SEED_TTL_S
+        )
     except Exception:  # noqa: BLE001
         log.warning("gateway_cost_cap_counter_incr_failed", route_id=str(route_id))
 
@@ -195,12 +251,16 @@ async def _route_token_totals(
     key: str,
 ) -> Any:
     """``total_input`` / ``total_output`` for a route since ``since``: from the Redis
-    hash when seeded, else from Postgres (then seeding the hash)."""
+    hash when seeded, else from Postgres (then seeding the hash if nothing was recorded
+    while the sum ran)."""
+    version = ""
     if redis is not None:
         try:
             cached = await redis.hmget(key, "in", "out")
             if cached and cached[0] is not None and cached[1] is not None:
                 return SimpleNamespace(total_input=int(cached[0]), total_output=int(cached[1]))
+            # Read before the Postgres query: the seed is dropped if it changes.
+            version = str(await redis.get(f"{key}:v") or "")
         except Exception:  # noqa: BLE001
             log.warning("gateway_cost_cap_counter_read_failed", route_id=str(route_id))
             redis = None
@@ -223,16 +283,20 @@ async def _route_token_totals(
     if redis is not None:
         try:
             stored = await redis.eval(
-                _SEED_IF_ABSENT,
-                1,
+                _SEED_IF_UNCHANGED,
+                2,
                 key,
+                f"{key}:v",
                 totals.total_input,
                 totals.total_output,
                 COST_CAP_SEED_TTL_S,
+                version,
             )
             # Another request may have seeded first; its totals are the shared truth.
             if stored and stored[0] is not None and stored[1] is not None:
                 totals = SimpleNamespace(total_input=int(stored[0]), total_output=int(stored[1]))
+            else:
+                log.info("gateway_cost_cap_seed_dropped", route_id=str(route_id))
         except Exception:  # noqa: BLE001
             log.warning("gateway_cost_cap_counter_seed_failed", route_id=str(route_id))
     return totals

@@ -327,10 +327,11 @@ async def ingest_gateway_runtime_events(
                 )
                 db.add(request_row)
                 from runledger_api.services.gateway_controls import (  # noqa: PLC0415
-                    note_route_usage,
+                    queue_route_usage,
                 )
 
-                await note_route_usage(
+                queue_route_usage(
+                    db,
                     workspace_id,
                     request_row.route_id,
                     request_row.input_tokens,
@@ -404,4 +405,7 @@ async def ingest_gateway_runtime_events(
             accepted += 1
 
     await db.commit()
+    from runledger_api.services.gateway_controls import apply_route_usage  # noqa: PLC0415
+
+    await apply_route_usage(db)
     return accepted

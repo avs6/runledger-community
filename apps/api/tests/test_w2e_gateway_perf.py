@@ -256,7 +256,9 @@ async def test_cost_cap_seeds_from_postgres_then_counts_in_redis(redis, monkeypa
 async def test_note_route_usage_never_starts_an_unseeded_counter(redis):
     ws, route = uuid.uuid4(), uuid.uuid4()
     await gateway_controls.note_route_usage(ws, route, 10, 5, status="success", redis=redis)
-    assert await redis.keys("rl:costcap:*") == []
+    # Only the version keys move (Wave 3.5 item 13); no counter hash is created.
+    keys = await redis.keys("rl:costcap:*")
+    assert keys and all(k.endswith(":v") for k in keys)
 
 
 # ── cd:gw-perf: guardrail events in one INSERT ─────────────────────────────────
