@@ -506,6 +506,11 @@ async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
         json={},
     )
     check("exhausted workflow budget → 429", over.status_code == 429, over.text[:200])
+    check(
+        "budget refusal names its spend control (W3.5 #26)",
+        over.headers.get("x-runledger-spend-control") == "budget",
+        dict(over.headers),
+    )
     async with AsyncSessionLocal() as db:
         pt = (
             (

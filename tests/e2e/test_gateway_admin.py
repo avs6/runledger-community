@@ -169,7 +169,8 @@ def _live_calls(
     capped = chat(10)
     check(
         capped.status_code == 429
-        and capped.headers.get("x-cost-cap-reason") == "daily_limit_exceeded",
+        and capped.headers.get("x-cost-cap-reason") == "daily_limit_exceeded"
+        and capped.headers.get("x-runledger-spend-control") == "route_cap",
         "the route's daily cost cap refuses the next call (429 daily_limit_exceeded)",
         f"{capped.status_code} {dict(capped.headers).get('x-cost-cap-reason')} {capped.text[:120]}",
     )

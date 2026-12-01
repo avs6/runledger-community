@@ -108,10 +108,10 @@ async def _route_alias_for_model(
 
 
 def _budget_exceeded(budget_id: str | None, detail: str) -> HTTPException:
-    headers = {"X-Cost-Cap-Reason": "budget_exceeded"}
-    if budget_id:
-        headers["X-Budget-Id"] = budget_id
-    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail, headers=headers)
+    """A budget-row refusal (spend control ``budget``; Wave 3.5 item 26)."""
+    from runledger_api.services.gateway_controls import spend_refusal  # noqa: PLC0415
+
+    return spend_refusal("budget", detail, reason="budget_exceeded", budget_id=budget_id)
 
 
 # Request fields that change the model's answer; part of the cache key (review G-07).
@@ -291,10 +291,11 @@ async def _enforce_request_budgets(
     if check.allowed and not check.throttled:
         return route_alias, None
     if check.action == "block":
-        raise _budget_exceeded(
-            check.budget_id,
-            f"Budget limit reached ({check.reason})" if check.reason else "Budget limit reached",
+        from runledger_api.services.gateway_controls import (  # noqa: PLC0415
+            budget_check_refusal,
         )
+
+        raise budget_check_refusal(check, "Budget limit reached")
     if check.action in {"downgrade", "fallback"}:
         target = check.downgrade_model or check.fallback_model
         alias = (

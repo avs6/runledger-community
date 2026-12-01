@@ -1619,7 +1619,7 @@ fn classify_error_triggers(status_code: Option<u16>, body: &str) -> Vec<String> 
 
 /// Control-plane response headers that tell a client why it was refused and when to
 /// retry; forwarded with the status and body (review G-13).
-const FORWARDED_REFUSAL_HEADERS: [&str; 6] = [
+const FORWARDED_REFUSAL_HEADERS: [&str; 7] = [
     "retry-after",
     "x-cost-cap-reason",
     "x-budget-id",
@@ -1627,6 +1627,8 @@ const FORWARDED_REFUSAL_HEADERS: [&str; 6] = [
     "x-runledger-approval-id",
     // Budget-tier refusals (allowed_models, tier_rpm, tier_tpm; review G-02).
     "x-runledger-limit-reason",
+    // Which spend control refused: budget, key_tier or route_cap (Wave 3.5 item 26).
+    "x-runledger-spend-control",
 ];
 
 async fn response_from_upstream(resp: reqwest::Response) -> Response {

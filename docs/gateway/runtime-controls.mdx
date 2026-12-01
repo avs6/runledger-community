@@ -10,8 +10,8 @@ a runaway agent is throttled or blocked before it ever reaches (and bills) the p
 
 Set a daily and/or monthly USD ceiling per route (values must be 0 or more). When the route's spend crosses
 the cap, the gateway tries the next eligible route; if no route is left, the request is rejected with
-**429**, an `X-Cost-Cap-Reason` header (`daily_limit_exceeded`, `monthly_limit_exceeded` or
-`budget_exceeded`) and a `Retry-After` (seconds until the window resets), so clients can tell a spend
+**429**, `X-RunLedger-Spend-Control: route_cap`, an `X-Cost-Cap-Reason` header (`daily_limit_exceeded` or
+`monthly_limit_exceeded`) and a `Retry-After` (seconds until the window resets), so clients can tell a spend
 stop from an outage.
 
 Spend is priced from the route's provider and model using the same provider pricing as the ledger (this
@@ -23,8 +23,9 @@ guessed price: saving a cap on a route whose model has no price returns **422** 
 
 The route's daily and monthly token totals are kept as Redis counters, so the hot path doesn't sum
 `gateway_requests` on every call. Postgres stays the record. The first check after a miss seeds a counter
-from Postgres, each recorded request adds its tokens, and seeds expire after an hour, so any drift is
-corrected within the hour. Cache hits don't count. A decision is also reused for up to
+from Postgres, and each request adds its tokens once its row is committed. The seed is exact: it is written only
+if no request was recorded while the Postgres sum ran (a version check in one Lua script), otherwise that check
+uses the Postgres total and the next one seeds again. Seeds expire after an hour as a backstop. Cache hits don't count. A decision is also reused for up to
 `RUNLEDGER_GATEWAY_HOTPATH_TTL_S` seconds (default 5). If Redis is down, the check sums Postgres directly.
 
 ```json
@@ -63,7 +64,8 @@ gateway checks the tier before choosing a route:
 
 `max_spend_usd` is the tier's spend cap: the key's own tier (or the default tier) against the key's spend in
 the tier's period, across every route. A key over it is refused with **429**,
-`X-Cost-Cap-Reason: budget_exceeded` and a detail naming the tier (`budget_tier:<name>`). Like the per-user limit, the rate checks fail open if Redis is
+`X-RunLedger-Spend-Control: key_tier`, `X-Cost-Cap-Reason: budget_tier_exceeded` and a detail naming the tier
+(`budget_tier:<name>`). Like the per-user limit, the rate checks fail open if Redis is
 unavailable. On edit, sending `null` clears a limit; deleting a tier deactivates it, removes default status
 and unassigns it from its keys.
 

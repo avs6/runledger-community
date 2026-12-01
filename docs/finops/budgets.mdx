@@ -69,8 +69,31 @@ Each call is counted at most once (`budget_spend_calls`), so ingest retries, re-
 
 When a counter crosses 80% of the limit, a `budget.threshold_crossed` event is published. When it reaches the limit, a breach is recorded and budget notifications are sent. Both happen once per budget per period, for every action including `notify`.
 
-### Gateway enforcement
+### Spend controls: one model
 
+RunLedger has one spend model. **Budgets** are the spend control: one row per scope (workspace, end user,
+workflow/feature tag, app, API key, access group, model, provider profile) with a period, a limit and an
+action. Two narrower limits sit next to them, and each has a job a budget scope can't do:
+
+| Control | Where you set it | What it limits | Why it isn't a budget scope |
+|---|---|---|---|
+| **Budget** | FinOps › Budgets | Priced spend of everything the scope matches | — |
+| **Key tier spend cap** (`max_spend_usd`) | Gateway › Advanced › API Key Quota Tiers | Each key's own spend, for every key on the tier | A tier is a template for many keys (with its allowed models, RPM and TPM); one budget per key would drift from it |
+| **Route cost cap** | Gateway › Routes (daily / monthly) | One route's provider spend | It is a circuit breaker: an exhausted route is skipped so traffic falls back to the next route |
+
+The gateway checks them in one fixed order, and the first refusal wins:
+
+1. budgets that match the request (any action: block, throttle, downgrade, fallback, notify);
+2. the key's tier spend cap;
+3. for each candidate route: its cost cap, then `model` and `provider_profile` budgets. These skip the route;
+   the request is refused only when no route is left.
+
+Every spend refusal is a `429` with `X-RunLedger-Spend-Control` naming the control that decided
+(`budget`, `key_tier` or `route_cap`) and `X-Cost-Cap-Reason` with the detail. Use a budget for any spend
+limit you'd report on; use a tier cap to give each key of a class the same allowance; use a route cap to
+protect one provider route. Don't model the same limit twice.
+
+\1
 Before routing, the gateway checks every budget that matches the request: `workspace`, `end_user`, `feature_tag` (from `metadata.feature_tag`/`workflow` or the first request tag), `api_key` and `access_group`. Then it checks the key's **budget tier**: the key's assigned tier (or the workspace default tier) caps the key's spend across all routes for the tier's period; over it the request gets `429` with the reason `budget_tier:<name>`. `provider_profile` and `model` budgets are checked per candidate route, so an exhausted one skips that route and the request falls through to the next one.
 
 If both Redis and Postgres are unavailable, the check fails open and the request proceeds.
@@ -84,7 +107,7 @@ If both Redis and Postgres are unavailable, the check fails open and the request
 | **Block** | The gateway rejects requests with `429` until the period resets or the limit is raised. |
 | **Downgrade** / **Fallback** | The gateway reroutes to `downgrade_to_model`, given as a route alias or as a route's target model. If no active route serves it, the request is rejected with `429`. |
 
-Rejected requests carry `X-Cost-Cap-Reason: budget_exceeded` and `X-Budget-Id`. Rerouted and throttled requests record `budget_downgrade:<id>` or `budget_throttle:<id>` in the request's decision reason.
+Rejected requests carry `X-RunLedger-Spend-Control: budget`, `X-Cost-Cap-Reason: budget_exceeded` and `X-Budget-Id`. Rerouted and throttled requests record `budget_downgrade:<id>` or `budget_throttle:<id>` in the request's decision reason.
 
 `POST /policies/check` and `GET /budgets/check` report the same five actions: `fallback` is
 reported as a model switch (like `downgrade`), `throttle` as allowed but throttled.

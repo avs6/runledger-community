@@ -161,3 +161,65 @@ async def test_legacy_plugin_types_are_skipped_not_faked() -> None:
     plugin = MagicMock(plugin_type="transformer", config={}, name="old")
     status, err, _ = await plugin_runner._run_plugin(plugin, "on_guardrail_violation", {})
     assert status == "skipped" and "only webhook" in (err or "")
+
+
+# ── Item 26: one spend model, one refusal shape ──────────────────────────────
+
+
+def test_spend_refusals_name_the_control() -> None:
+    from types import SimpleNamespace
+
+    from runledger_api.services.gateway_controls import (
+        SPEND_CONTROL_HEADER,
+        budget_check_refusal,
+        spend_refusal,
+    )
+
+    exc = spend_refusal("route_cap", "x", reason="daily_limit_exceeded", retry_after="5")
+    assert exc.status_code == 429
+    assert exc.headers == {
+        "X-Cost-Cap-Reason": "daily_limit_exceeded",
+        SPEND_CONTROL_HEADER: "route_cap",
+        "Retry-After": "5",
+    }
+    tier = budget_check_refusal(SimpleNamespace(reason="budget_tier:gold", budget_id=None), "x")
+    assert tier.headers[SPEND_CONTROL_HEADER] == "key_tier"
+    assert tier.headers["X-Cost-Cap-Reason"] == "budget_tier_exceeded"
+    assert "budget_tier:gold" in tier.detail
+    row = budget_check_refusal(SimpleNamespace(reason=None, budget_id="b1"), "Budget limit reached")
+    assert row.headers[SPEND_CONTROL_HEADER] == "budget"
+    assert row.headers["X-Budget-Id"] == "b1"
+    with pytest.raises(AssertionError):
+        spend_refusal("fourth_path", "x", reason="r")
+
+
+@pytest.mark.asyncio
+async def test_route_cost_cap_refusal_is_route_cap(monkeypatch) -> None:
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+    from runledger_api.services import gateway_controls
+
+    async def rates(*_a, **_k):
+        return Decimal("1"), Decimal("1")
+
+    async def cost(*_a, **_k):
+        return Decimal("5")
+
+    monkeypatch.setattr(gateway_controls, "_lookup_model_rates", rates)
+    monkeypatch.setattr(gateway_controls, "_route_cost", cost)
+    db = AsyncMock()
+    res = MagicMock()
+    res.one.return_value = SimpleNamespace(total_input=1, total_output=1)
+    db.execute = AsyncMock(return_value=res)
+    route = SimpleNamespace(
+        id=uuid.uuid4(),
+        daily_cost_limit_usd=Decimal("1"),
+        monthly_cost_limit_usd=None,
+        provider="openai",
+        target_model="m",
+    )
+    with pytest.raises(HTTPException) as exc:
+        await gateway_controls.check_cost_cap(db, route, uuid.uuid4(), None)
+    assert exc.value.headers["X-RunLedger-Spend-Control"] == "route_cap"

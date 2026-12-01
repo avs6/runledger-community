@@ -9,6 +9,21 @@ Gateway runtime control checks.
                           through services.budgets.check_request_budgets)
   enforce_runaway_hold  — 429 for a run or session the runaway detector holds
   check_per_user_rpm    — atomic Redis sliding window per (workspace, end user or key, route)
+  spend_refusal         — the one 429 every spend control answers with
+
+Spend controls (Wave 3.5 item 26). There is one spend model, with three controls checked
+in a fixed order in preflight (docs/finops/budgets.mdx, "Spend controls"):
+
+  1. budgets that match the request (workspace, end_user, feature_tag, app, api_key,
+     access_group): block / throttle / downgrade / fallback / notify;
+  2. the key's budget-tier spend cap (a per-key cap set by the tier template): block;
+  3. per candidate route: the route's daily/monthly cost cap, then model and
+     provider_profile budgets. These skip the route, so traffic falls back; 429 only
+     when no route is left.
+
+Every refusal is a 429 with ``X-RunLedger-Spend-Control`` naming the control that
+decided (``budget`` / ``key_tier`` / ``route_cap``) next to the detailed
+``X-Cost-Cap-Reason``.
 """
 
 from __future__ import annotations
@@ -28,6 +43,50 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 
 log = structlog.get_logger()
+
+SPEND_CONTROL_HEADER = "X-RunLedger-Spend-Control"
+SPEND_CONTROLS = ("budget", "key_tier", "route_cap")
+
+
+def spend_refusal(
+    control: str,
+    detail: str,
+    *,
+    reason: str,
+    budget_id: str | None = None,
+    retry_after: str | None = None,
+) -> HTTPException:
+    """The 429 for a spend control (see the module docstring). ``reason`` is the
+    ``X-Cost-Cap-Reason`` value (``budget_exceeded``, ``budget_tier_exceeded``,
+    ``daily_limit_exceeded``, …)."""
+    assert control in SPEND_CONTROLS, control
+    headers = {"X-Cost-Cap-Reason": reason, SPEND_CONTROL_HEADER: control}
+    if budget_id:
+        headers["X-Budget-Id"] = budget_id
+    if retry_after:
+        headers["Retry-After"] = retry_after
+    return HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail, headers=headers)
+
+
+def budget_check_refusal(check: Any, detail: str, retry_after: str | None = None) -> HTTPException:
+    """``spend_refusal`` for a failed ``check_request_budgets`` result: a key-tier breach
+    (reason ``budget_tier:<name>``) or a budget row."""
+    tier = str(getattr(check, "reason", "") or "")
+    if tier.startswith("budget_tier:"):
+        return spend_refusal(
+            "key_tier",
+            f"Key budget tier spend cap reached ({tier})",
+            reason="budget_tier_exceeded",
+            retry_after=retry_after,
+        )
+    return spend_refusal(
+        "budget",
+        detail,
+        reason="budget_exceeded",
+        budget_id=getattr(check, "budget_id", None),
+        retry_after=retry_after,
+    )
+
 
 # Providers that run on your own hardware: with no pricing row they cost nothing, so
 # their calls don't count toward cost caps. Hosted models are never given an invented
@@ -362,13 +421,11 @@ async def check_cost_cap(
                 daily_cost=str(daily_cost),
                 limit=str(route.daily_cost_limit_usd),
             )
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Daily cost cap reached for this route",
-                headers={
-                    "X-Cost-Cap-Reason": "daily_limit_exceeded",
-                    "Retry-After": _seconds_until(today_start + timedelta(days=1), now),
-                },
+            raise spend_refusal(
+                "route_cap",
+                "Daily cost cap reached for this route",
+                reason="daily_limit_exceeded",
+                retry_after=_seconds_until(today_start + timedelta(days=1), now),
             )
 
     if has_monthly:
@@ -382,13 +439,11 @@ async def check_cost_cap(
                 monthly_cost=str(monthly_cost),
                 limit=str(route.monthly_cost_limit_usd),
             )
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Monthly cost cap reached for this route",
-                headers={
-                    "X-Cost-Cap-Reason": "monthly_limit_exceeded",
-                    "Retry-After": _seconds_until(_next_month(month_start), now),
-                },
+            raise spend_refusal(
+                "route_cap",
+                "Monthly cost cap reached for this route",
+                reason="monthly_limit_exceeded",
+                retry_after=_seconds_until(_next_month(month_start), now),
             )
 
 
