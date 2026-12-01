@@ -15,7 +15,7 @@ from typing import Annotated, Any
 import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.config import settings as app_settings
@@ -48,6 +48,7 @@ from runledger_api.schemas.backup_ops import (
     BackupTargetConfigResponse,
     BackupTargetConfigUpdate,
 )
+from runledger_api.schemas.bulk import ApiKeyBulkAction, BulkFailure, BulkResult
 from runledger_api.schemas.email_prefs import (
     EmailLogList,
     EmailPreferenceResponse,
@@ -518,25 +519,66 @@ async def delete_capture_policy_scope(
     await db.commit()
 
 
+# Server-side sort keys for the API Keys table (review Wave 3.5 #30).
+API_KEY_SORTS: dict[str, Any] = {
+    "created_at": ApiKey.created_at,
+    "name": ApiKey.name,
+    "key_prefix": ApiKey.key_prefix,
+    "last_used_at": ApiKey.last_used_at,
+    "expires_at": ApiKey.expires_at,
+    "ownership_type": ApiKey.ownership_type,
+}
+
+
+def _like(text: str) -> str:
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 @router.get("/api-keys", response_model=list[ApiKeyResponse])
 async def list_api_keys(
-    auth: WorkspaceAdminDep, db: DbDep, page: PageDep, response: Response
+    auth: WorkspaceAdminDep,
+    db: DbDep,
+    page: PageDep,
+    response: Response,
+    q: Annotated[
+        str | None, Query(max_length=200, description="Part of the key name or prefix")
+    ] = None,
+    sort: Annotated[str | None, Query(description="Sort key: " + ", ".join(API_KEY_SORTS))] = None,
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
 ) -> list[dict[str, Any]]:
-    """List keys across ALL workspaces in the caller's org (org-admin only)."""
+    """Live workload keys: every workspace in the org for org admins, the current
+    workspace for workspace admins. ``q`` matches the name or prefix (trigram-indexed),
+    ``sort``/``dir`` order the whole list; paging uses ``limit``/``offset`` and
+    ``X-Total-Count`` like every list."""
     workspace, _user, workspace_membership = auth
-    ws = await _key_visible_workspaces(db, workspace, workspace_membership)
-    keys = await paginate(
-        db,
-        select(ApiKey)
-        .where(
-            ApiKey.workspace_id.in_(list(ws.keys())),
-            ApiKey.revoked_at.is_(None),
-            ApiKey.is_session.is_(False),
+    if sort is not None and sort not in API_KEY_SORTS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown sort {sort!r}; allowed: {', '.join(API_KEY_SORTS)}",
         )
-        .order_by(ApiKey.created_at.desc(), ApiKey.id),
-        page,
-        response,
+    ws = await _key_visible_workspaces(db, workspace, workspace_membership)
+    stmt = select(ApiKey).where(
+        ApiKey.workspace_id.in_(list(ws.keys())),
+        ApiKey.revoked_at.is_(None),
+        ApiKey.is_session.is_(False),
     )
+    if q and q.strip():
+        pattern = _like(q.strip())
+        stmt = stmt.where(
+            or_(
+                ApiKey.name.ilike(pattern, escape="\\"),
+                ApiKey.key_prefix.ilike(pattern, escape="\\"),
+            )
+        )
+    if sort is None:
+        stmt = stmt.order_by(ApiKey.created_at.desc(), ApiKey.id)
+    else:
+        col = API_KEY_SORTS[sort]
+        stmt = stmt.order_by(
+            col.asc().nulls_last() if direction == "asc" else col.desc().nulls_last(), ApiKey.id
+        )
+    keys = await paginate(db, stmt, page, response)
     return [
         {
             "id": k.id,
@@ -626,6 +668,53 @@ async def create_api_key(body: ApiKeyCreate, auth: WorkspaceAdminDep, db: DbDep)
         "last_used_at": api_key.last_used_at,
         "key": raw_key,
     }
+
+
+@router.post(
+    "/api-keys/bulk",
+    response_model=BulkResult,
+    dependencies=[Depends(management_rate_limit)],
+)
+async def bulk_api_keys(body: ApiKeyBulkAction, auth: WorkspaceAdminDep, db: DbDep) -> BulkResult:
+    """Revoke several workload keys at once (review Wave 3.5 #18).
+
+    Same rules as ``DELETE /settings/api-keys/{id}`` for each id: the key must be a live
+    workload key in a workspace the caller manages; each revocation is audited. Ids that
+    are unknown, out of scope or session keys fail on their own. Revocation can't be
+    undone, so the UI asks first and offers no undo.
+    """
+    workspace, user, workspace_membership = auth
+    visible = await _key_visible_workspaces(db, workspace, workspace_membership)
+    rows = {
+        k.id: k for k in (await db.execute(select(ApiKey).where(ApiKey.id.in_(body.ids)))).scalars()
+    }
+    now = datetime.now(UTC)
+    updated: list[uuid.UUID] = []
+    failed: list[BulkFailure] = []
+    for key_id in dict.fromkeys(body.ids):
+        key = rows.get(key_id)
+        if key is None or key.is_session:
+            failed.append(BulkFailure(id=key_id, detail="API key not found"))
+            continue
+        if key.workspace_id not in visible:
+            failed.append(BulkFailure(id=key_id, detail="API key is outside your API key scope"))
+            continue
+        if key.revoked_at is None:
+            key.revoked_at = now
+            await emit_audit_event(
+                db,
+                key.workspace_id,
+                "api_key.revoked",
+                actor_user_id=user.id,
+                target_type="api_key",
+                target_id=str(key.id),
+                before={"name": key.name, "key_prefix": key.key_prefix},
+                after={"bulk": True},
+            )
+        updated.append(key_id)
+    await db.commit()
+    log.info("api_keys_bulk_revoked", revoked=len(updated), failed=len(failed), by=user.email)
+    return BulkResult(action=body.action, updated=updated, failed=failed)
 
 
 @router.get("/api-keys/{key_id}", response_model=ApiKeyResponse)

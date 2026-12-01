@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
@@ -88,7 +88,8 @@ async def _grouped_sessions(f: SessionFilters, workspace: Workspace, db: AsyncSe
     if f.q and f.q.strip():
         q_like = f"%{f.q.strip()}%"
         where.append(
-            or_(cast(AgentRun.session_id, String).ilike(q_like), AgentRun.end_user_id.ilike(q_like))
+            # Plain columns (no cast) so the w35b_search_trgm trigram indexes apply.
+            or_(AgentRun.session_id.ilike(q_like), AgentRun.end_user_id.ilike(q_like))
         )
     if f.end_user_id:
         where.append(AgentRun.end_user_id == f.end_user_id)
@@ -137,6 +138,20 @@ async def _avg_scores(
     return {sid: Decimal(str(round(float(avg), 4))) for sid, avg in rows.all() if avg is not None}
 
 
+# Server-side sort keys for the Sessions table (review Wave 3.5 #17): aggregates over
+# the session's runs. Default: most recently active first.
+SESSION_SORTS: dict[str, Any] = {
+    "last_active": func.max(AgentRun.started_at),
+    "started_at": func.min(AgentRun.started_at),
+    "ended_at": func.max(AgentRun.ended_at),
+    "run_count": func.count(AgentRun.id),
+    "total_cost_usd": func.coalesce(func.sum(AgentRun.total_cost_usd), Decimal("0")),
+    "duration": func.max(AgentRun.ended_at) - func.min(AgentRun.started_at),
+    "end_user_id": func.max(AgentRun.end_user_id),
+    "session_id": AgentRun.session_id,
+}
+
+
 @router.get("", response_model=SessionList)
 async def list_sessions(
     workspace: WorkspaceDep,
@@ -145,13 +160,25 @@ async def list_sessions(
     response: Response,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
+    sort: str | None = Query(
+        None, description="Sort key: " + ", ".join(SESSION_SORTS) + " (default last_active)"
+    ),
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
 ) -> SessionList:
+    if sort is not None and sort not in SESSION_SORTS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown sort {sort!r}; allowed: {', '.join(SESSION_SORTS)}",
+        )
+    key = SESSION_SORTS[sort or "last_active"]
+    order = key.asc().nulls_last() if direction == "asc" else key.desc().nulls_last()
     grouped = await _grouped_sessions(filters, workspace, db)
     total = (await db.execute(select(func.count()).select_from(grouped.subquery()))).scalar_one()
     response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Has-More"] = "true" if page * page_size < total else "false"
     rows = (
         await db.execute(
-            grouped.order_by(func.max(AgentRun.started_at).desc(), AgentRun.session_id)
+            grouped.order_by(order, AgentRun.session_id)
             .offset((page - 1) * page_size)
             .limit(page_size)
         )

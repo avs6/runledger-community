@@ -147,6 +147,7 @@ def _apply_run_filters(
     tag: str | None = None,
     tool_name: str | None = None,
     security_event_only: bool = False,
+    q: str | None = None,
 ) -> Any:
     stmt = stmt.where(
         AgentRun.workspace_id == workspace_id,
@@ -160,7 +161,9 @@ def _apply_run_filters(
     if end_user_id:
         stmt = stmt.where(AgentRun.end_user_id == end_user_id)
     if search:
-        stmt = stmt.where(func.cast(AgentRun.id, sa.Text()).like(f"{search}%"))
+        stmt = stmt.where(run_id_text().ilike(_prefix_pattern(search), escape="\\"))
+    if q and q.strip():
+        stmt = stmt.where(run_search_clause(q.strip()))
     if from_dt:
         stmt = stmt.where(AgentRun.started_at >= from_dt)
     if to_dt:
@@ -193,6 +196,33 @@ def _apply_run_filters(
             )
         )
     return stmt
+
+
+def _like_escape(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _prefix_pattern(text: str) -> str:
+    return f"{_like_escape(text)}%"
+
+
+def run_id_text() -> Any:
+    """``CAST(agent_runs.id AS VARCHAR)``: the expression the ``w35b_search_trgm``
+    trigram index is built on, so prefix and substring searches on run ids use it."""
+    return sa.cast(AgentRun.id, sa.String)
+
+
+def run_search_clause(text: str) -> Any:
+    """Free-text run search (review Wave 3.5 #17, #19): run id prefix, or a substring
+    of the workflow (feature tag), session id or end user. Each column has a pg_trgm
+    GIN index, so this is an index BitmapOr, not a scan, on large run tables."""
+    like = f"%{_like_escape(text)}%"
+    return sa.or_(
+        run_id_text().ilike(_prefix_pattern(text), escape="\\"),
+        AgentRun.feature_tag.ilike(like, escape="\\"),
+        AgentRun.session_id.ilike(like, escape="\\"),
+        AgentRun.end_user_id.ilike(like, escape="\\"),
+    )
 
 
 def _clean_label(value: Any, fallback: str) -> str:
@@ -338,6 +368,7 @@ class RunFilterParams:
     tag: str | None
     tool_name: str | None
     security_event_only: bool
+    q: str | None = None
 
 
 def run_filter_params(
@@ -357,6 +388,11 @@ def run_filter_params(
     tag: str | None = Query(None, description="Governance or request tag"),
     tool_name: str | None = Query(None, description="Runs that called this tool"),
     security_event_only: bool = Query(False, description="Only runs with security events"),
+    q: str | None = Query(
+        None,
+        max_length=200,
+        description="Free text: run id prefix, or part of the workflow, session or end user",
+    ),
 ) -> RunFilterParams:
     normalize_run_status(status_filter)  # 422 on an unknown status (review O-10)
     return RunFilterParams(
@@ -374,6 +410,7 @@ def run_filter_params(
         tag=tag,
         tool_name=tool_name,
         security_event_only=security_event_only,
+        q=q,
     )
 
 
@@ -399,6 +436,7 @@ async def _filtered(stmt: Any, f: RunFilterParams, workspace: Workspace, db: Asy
         tag=f.tag,
         tool_name=f.tool_name,
         security_event_only=f.security_event_only,
+        q=f.q,
     )
 
 
@@ -436,6 +474,21 @@ def _list_item(r: AgentRun, primary_model: str | None) -> RunListItem:
     )
 
 
+# Server-side sort keys for the Runs table (review Wave 3.5 #17). The DataTable sends the
+# column key; anything not listed here is a 422, so a typo never silently falls back.
+RUN_SORTS: dict[str, Any] = {
+    "started_at": AgentRun.started_at,
+    "ended_at": AgentRun.ended_at,
+    "status": AgentRun.status,
+    "feature_tag": AgentRun.feature_tag,
+    "end_user_id": AgentRun.end_user_id,
+    "total_cost_usd": func.coalesce(AgentRun.total_cost_usd, 0),
+    "tokens": func.coalesce(AgentRun.total_input_tokens, 0)
+    + func.coalesce(AgentRun.total_output_tokens, 0),
+    "duration_ms": AgentRun.ended_at - AgentRun.started_at,
+}
+
+
 @router.get("", response_model=RunListResponse)
 async def list_runs(
     workspace: WorkspaceDep,
@@ -444,11 +497,37 @@ async def list_runs(
     response: Response,
     limit: int = Query(50, ge=1, le=200),
     cursor: str | None = Query(None, description="Opaque cursor from next_cursor"),
+    offset: int = Query(
+        0, ge=0, le=100_000, description="Rows to skip (offset paging; not with cursor)"
+    ),
+    sort: str | None = Query(
+        None, description=f"Sort key: {', '.join(RUN_SORTS)} (default: newest first)"
+    ),
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
     include_total: bool = Query(
         True, description="Set false to skip the COUNT (live views, deep paging)"
     ),
 ) -> RunListResponse:
-    """Runs, newest first, keyset-paged on (started_at, id) so ties are never skipped."""
+    """Runs matching the filters (and ``q``), one page at a time.
+
+    Two ways to page, over the same filters:
+
+    * **Cursor** (default order, newest first): keyset on ``(started_at, id)`` so ties are
+      never skipped; follow ``next_cursor``. Cheapest for live views and deep paging.
+    * **Offset** with ``sort``/``dir``: what the Runs table uses so sorting and search cover
+      every matching run, not just the loaded page. ``next_cursor`` is only returned in the
+      default order; a ``cursor`` can't be combined with ``sort`` or ``offset``.
+    """
+    if sort is not None and sort not in RUN_SORTS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown sort {sort!r}; allowed: {', '.join(RUN_SORTS)}",
+        )
+    if cursor and (sort is not None or offset):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "cursor can't be combined with sort or offset; use one paging style",
+        )
     total: int | None = None
     if include_total:
         count_stmt = await _filtered(
@@ -457,8 +536,16 @@ async def list_runs(
         total = int((await db.execute(count_stmt)).scalar_one())
         response.headers["X-Total-Count"] = str(total)
 
+    if sort is None:
+        order = [AgentRun.started_at.desc(), AgentRun.id.desc()]
+    else:
+        key = RUN_SORTS[sort]
+        if direction == "asc":
+            order = [key.asc().nulls_last(), AgentRun.id.asc()]
+        else:
+            order = [key.desc().nulls_last(), AgentRun.id.desc()]
     stmt = await _filtered(
-        select(AgentRun).order_by(AgentRun.started_at.desc(), AgentRun.id.desc()).limit(limit + 1),
+        select(AgentRun).order_by(*order).limit(limit + 1).offset(offset),
         filters,
         workspace,
         db,
@@ -468,7 +555,13 @@ async def list_runs(
     runs = list((await db.execute(stmt)).scalars().all())
     has_more = len(runs) > limit
     runs = runs[:limit]
-    next_cursor = encode_cursor(runs[-1].started_at, runs[-1].id) if (has_more and runs) else None
+    if total is not None:
+        response.headers["X-Has-More"] = "true" if has_more else "false"
+    next_cursor = (
+        encode_cursor(runs[-1].started_at, runs[-1].id)
+        if (has_more and runs and sort is None)
+        else None
+    )
     models = await _primary_models(db, [r.id for r in runs])
     return RunListResponse(
         items=[_list_item(r, models.get(r.id)) for r in runs],
