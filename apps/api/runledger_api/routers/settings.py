@@ -71,7 +71,6 @@ from runledger_api.schemas.privacy import (
 from runledger_api.services import backup_ops
 from runledger_api.services.audit import emit_audit_event
 from runledger_api.services.auth import generate_api_key
-from runledger_api.services.demo_mode import launch_demo_process, read_demo_state
 from runledger_api.services.email import send_email
 from runledger_api.services.email_utils import get_workspace_admin_users
 from runledger_api.services.gateway_redact import redact_text
@@ -1165,36 +1164,3 @@ async def onboarding_status(
         "total": len(steps),
         "pct": round(completed / len(steps) * 100),
     }
-
-
-# ── Demo seed ────────────────────────────────────────────────────────────────
-
-
-@router.get("/demo-status")
-async def get_demo_status(auth: PlatformAdminDep) -> dict[str, Any]:
-    """Return the most recent demo-mode task state."""
-    _workspace = auth[0]
-    return read_demo_state()
-
-
-@router.post("/demo-seed")
-async def trigger_demo_seed(
-    auth: PlatformAdminDep,
-    profile: str = Query(default="full"),
-) -> dict[str, Any]:
-    """Trigger the demo data seeder (platform admin only)."""
-    _workspace = auth[0]
-    try:
-        return launch_demo_process("seed", profile=profile)
-    except ValueError as exc:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
-
-
-@router.post("/demo-reset")
-async def trigger_demo_reset(auth: PlatformAdminDep) -> dict[str, Any]:
-    """Reset demo data to a clean slate (platform admin only)."""
-    _workspace = auth[0]
-    try:
-        return launch_demo_process("reset")
-    except ValueError as exc:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc

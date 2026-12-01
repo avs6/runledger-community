@@ -19,7 +19,7 @@ echo "" | tee -a "$LOG"
 
 # ── Seed (capture output so we can extract the API key) ───────────────────────
 
-# The seed creates a demo admin and dev key, so it only runs in development (P-01).
+# The seed creates the dev admin and a dev key, so it only runs in development (P-01).
 echo "→ Seeding database (development only; idempotent)..." | tee -a "$LOG"
 SEED_OUTPUT=$(python /app/scripts/seed.py 2>&1)
 # Full output (including a newly created API key) goes to the console only; the

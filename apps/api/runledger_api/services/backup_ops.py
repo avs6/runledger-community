@@ -24,16 +24,10 @@ from runledger_api.services.kafka_export import encrypt_secret_value, resolve_se
 log = structlog.get_logger()
 
 
-def _discover_repo_root() -> Path:
-    current = Path(__file__).resolve()
-    for parent in current.parents:
-        if (parent / "pyproject.toml").exists() and (parent / "scripts").exists():
-            return parent
-    return current.parents[2]
-
-
-REPO_ROOT = _discover_repo_root()
-API_ROOT = REPO_ROOT / "apps" / "api" if (REPO_ROOT / "apps" / "api").exists() else REPO_ROOT
+# Backup commands run from the directory that holds the runledger_api package, so the
+# default `python -m runledger_api.services.pg_backup` resolves in the image (/app) and
+# in a source checkout (apps/api) alike. BACKUP_WORKDIR overrides it for custom commands.
+BACKUP_WORKDIR = settings.backup_workdir.strip() or str(Path(__file__).resolve().parents[2])
 
 
 def _make_engine_and_factory() -> tuple[Any, async_sessionmaker[AsyncSession]]:
@@ -117,7 +111,7 @@ async def _run_command(
 ) -> tuple[int, str, str, bool]:
     proc = await asyncio.create_subprocess_shell(
         command,
-        cwd=str(REPO_ROOT),
+        cwd=BACKUP_WORKDIR,
         env=env,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,

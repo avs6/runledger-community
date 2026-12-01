@@ -79,12 +79,13 @@ def evaluate_infra_posture() -> dict[str, Any]:
 
     add_check(
         "tls",
-        "local_tls_demo",
+        "local_tls",
         "pass" if settings.local_tls_enabled else "warn",
         (
-            "Local TLS demo profile is enabled."
+            "Local TLS is enabled (Caddy terminates HTTPS on :3443 and :8443)."
             if settings.local_tls_enabled
-            else "Local TLS demo is off; use the tls-demo profile when you need realistic customer demos."
+            else "Local TLS is off; set LOCAL_TLS_ENABLED=true when Caddy terminates HTTPS "
+            "for this stack."
         ),
     )
 

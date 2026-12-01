@@ -312,8 +312,8 @@ async def bootstrap_platform_admin(body: BootstrapRequest, db: DbDep) -> Bootstr
     Protected by X-Admin-Secret. Call once after a fresh production deployment (the
     dashboard's /setup page calls it too). Refused with 409 once any platform admin
     exists, so a leaked admin secret can't mint or promote further admins (review P-01).
-    Outside development the password must meet the password policy (the local demo
-    simulator bootstraps the development demo admin with its short password).
+    Outside development the password must meet the password policy; development
+    stacks are exempt so local and test bootstraps can use short throwaway passwords.
     """
     from runledger_api.services.auth import generate_api_key as _gen_key  # noqa
     from runledger_api.services.passwords import validate_password_policy  # noqa: PLC0415

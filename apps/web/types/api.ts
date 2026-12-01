@@ -2945,34 +2945,6 @@ export interface OnboardingStatus {
   pct: number
 }
 
-export interface DemoModeStatus {
-  status: 'idle' | 'queued' | 'running' | 'completed' | 'failed' | 'busy'
-  action: 'seed' | 'reset' | null
-  profile: 'full' | 'quick' | 'manual' | null
-  message: string
-  pid: number | null
-  started_at: string | null
-  finished_at: string | null
-  updated_at: string
-  runbook_path: string
-  available_profiles: DemoProfileOption[]
-}
-
-export interface DemoProfileOption {
-  id: 'full' | 'quick' | 'manual'
-  label: string
-  kind: 'automated' | 'manual'
-  description: string
-  entrypoint: string
-  runbook_path: string
-}
-
-export interface DemoModeTriggerResponse {
-  status: string
-  message: string
-  state: DemoModeStatus
-}
-
 // ── Phase 13: Chargeback Reports ────────────────────────────────────────────
 
 export interface ChargebackReport {
