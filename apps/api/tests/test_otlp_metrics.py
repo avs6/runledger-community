@@ -1,7 +1,7 @@
 """OTLP metrics → daily rollups: parsing, series bounding, token classification.
 
 Rollup arithmetic against Postgres (delta vs cumulative, carry-over across batches) is
-exercised end to end by ``scripts/core/verify_ingestion.py``.
+exercised end to end by ``tests/e2e/test_ingestion.py``.
 """
 
 from __future__ import annotations

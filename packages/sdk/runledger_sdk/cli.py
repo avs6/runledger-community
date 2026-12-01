@@ -6,6 +6,7 @@ Commands
   validate    Send a synthetic test event and confirm acceptance.
   runs        List recent agent runs for a workspace.
   status      Check API, database, and Redis connectivity.
+  mcp-bridge  Serve RunLedger's MCP endpoint to clients that only launch stdio servers.
 
 All commands read ``--api-key`` from the ``RUNLEDGER_API_KEY`` env var if
 the flag is not passed explicitly.
@@ -685,6 +686,46 @@ def pricing_timeline(
         )
 
     console.print(table)
+
+
+# ── mcp-bridge ────────────────────────────────────────────────────────────────
+
+
+@app.command(name="mcp-bridge")
+def mcp_bridge(
+    api_key: ApiKeyOpt = None,
+    base_url: BaseUrlOpt = _DEFAULT_BASE_URL,
+    host_header: Annotated[
+        str | None,
+        typer.Option(
+            "--host-header",
+            envvar="RUNLEDGER_MCP_HOST_HEADER",
+            help="Host header to send, e.g. localhost:8201 when RunLedger runs on "
+            "another machine (the MCP server only accepts localhost Host headers).",
+        ),
+    ] = None,
+    timeout: Annotated[
+        float, typer.Option("--timeout", help="Seconds per request")
+    ] = 30.0,
+) -> None:
+    """Bridge a stdio MCP client to RunLedger's streamable-HTTP MCP endpoint.
+
+    Point an IDE or desktop agent that only launches local MCP servers at
+    ``runledger mcp-bridge`` (with RUNLEDGER_BASE_URL and a workspace RUNLEDGER_API_KEY).
+    stdout carries only JSON-RPC; diagnostics go to stderr.
+    """
+    import sys  # noqa: PLC0415
+
+    from runledger_sdk.mcp_bridge import McpBridge  # noqa: PLC0415
+
+    key = _require_api_key(api_key)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
+    bridge = McpBridge(base_url, key, host_header=host_header, timeout=timeout)
+    try:
+        bridge.run(sys.stdin, sys.stdout)
+    finally:
+        bridge.close()
 
 
 # ── entry point ───────────────────────────────────────────────────────────────

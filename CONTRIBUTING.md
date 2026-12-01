@@ -114,6 +114,8 @@ runledger/
 │   ├── src/
 │   └── tests/
 ├── examples/               # Runnable example scripts
+├── tests/e2e/              # End-to-end verification per product area (make verify)
+├── scripts/ops/            # Operator tools: backup, restore, gateway bench, MCP, Kafka
 ├── docs/                   # Integration guides
 └── infra/                  # Docker Compose + OTel Collector config
 ```
@@ -144,6 +146,14 @@ cd apps/api && uv run pytest --cov=runledger_api --cov-report=term-missing
 
 ```bash
 cd packages/sdk && uv run pytest
+```
+
+**End-to-end verification** ([tests/e2e](tests/e2e/README.md)), against a stack you own:
+
+```bash
+make verify                                   # live: API, worker, web, gateway
+uv run pytest tests/e2e/test_budgets.py -v    # one area
+DATABASE_URL=... REDIS_URL=... make verify-inproc   # gateway runtime, in process
 ```
 
 **TypeScript SDK tests** (vitest):

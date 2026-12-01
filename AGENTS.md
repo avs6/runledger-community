@@ -39,12 +39,11 @@ The expected order is:
 2. Update the UI second.
 3. Provide complete CRUD where CRUD is appropriate.
 4. Review the docs and update them for accuracy and cohesion.
-5. Review the Postman collection/assets and update or generate the relevant API coverage.
-6. Review the scripts directory and add or update end-to-end simulation coverage.
-7. Add or update examples.
-8. Ensure the feature is fully finished, not partially implemented.
+5. Add or update end-to-end verification in `tests/e2e/`.
+6. Add or update examples.
+7. Ensure the feature is fully finished, not partially implemented.
 
-"Done" does not mean a model, route, or page exists in isolation. "Done" means the backend, UI, docs, Postman assets, scripts, and examples are aligned.
+"Done" does not mean a model, route, or page exists in isolation. "Done" means the backend, UI, docs, end-to-end verification, and examples are aligned.
 
 ## Backend-First Rule
 
@@ -110,26 +109,18 @@ This includes:
 
 Docs should describe what actually exists now, not what was planned earlier.
 
-## Postman Rule
-
-After backend API changes:
-
-- review the `postman/` directory
-- add or update requests, folders, examples, and generated API assets as needed
-- remove stale or unnecessary Postman artifacts tied to deleted or obsolete endpoints
-
-Postman assets should reflect the current API, not abandoned feature branches.
-
-## Scripts Rule
+## Verification Rule
 
 After feature work:
 
-- review `scripts/`
-- add or update end-to-end simulation or verification coverage for the feature
-- prefer realistic workflow-oriented simulations over isolated seed-only behavior
-- avoid leaving demo-only scripts with no assertions when verification is practical
+- add or update the area's module in `tests/e2e/` (one pytest module per area, e.g. `test_budgets.py`) so the feature is replayed end to end through the public API, web app and gateway, with an assert for every step
+- mark it `live` (needs a running stack, `make verify`) or `inproc` (runs the API in process against a throwaway database, `make verify-inproc`)
+- create throwaway data and remove it at the end; never seed, truncate or write to the database directly
+- run it against a stack you own (development mode, the bootstrap admin), never a shared or production one
 
-The goal is that a feature can be replayed and demonstrated end-to-end.
+The goal is that a feature can be replayed and verified end to end, and CI can run it.
+
+`scripts/` holds operator tools only (`scripts/ops/`: backup, restore, bench, MCP, Kafka). Do not add demo, seeding or simulation scripts to this repository: demo scenarios, labs and traffic generators live in the separate `runledger-demo` repository, which drives a normal install through public APIs only.
 
 ## Examples Rule
 
@@ -148,9 +139,8 @@ A feature is incomplete if any of these are true:
 
 - backend exists but UI does not
 - UI exists but runtime enforcement does not
-- routes exist but Postman is stale
 - docs still describe old behavior
-- scripts do not cover the change
+- `tests/e2e/` does not cover the change
 - examples are missing for externally usable functionality
 - cleanup of replaced behavior was skipped
 
@@ -180,7 +170,7 @@ When choosing between alternatives, prefer the option that:
 - reduces duplicate concepts and parallel systems
 - removes legacy surface area
 - makes the backend and UI easier to understand together
-- improves replayability through docs, Postman, scripts, and examples
+- improves replayability through docs, end-to-end verification, and examples
 
 ## Instruction Priority
 

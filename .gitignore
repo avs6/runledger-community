@@ -48,13 +48,10 @@ RUNLEDGER-TODO.md
 SCRIPT-NORMALIZATION-PLAN.local.md
 TODO_ITEMS/
 
-# Local integration state with generated API keys
-scripts/.localai-runledger.json
-scripts/.localai-runledger.env
-scripts/.homelab-runledger.json
-scripts/localai/*.local.md
-scripts/localai/*.local.json
-scripts/localai/*.local.env
+# Local demo state with generated API keys. The demo tools moved to runledger-demo;
+# kept as a safety net for state files left in old checkouts.
+scripts/.*-runledger.json
+scripts/.*-runledger.env
 
 # TypeScript incremental build info
 apps/web/tsconfig.tsbuildinfo

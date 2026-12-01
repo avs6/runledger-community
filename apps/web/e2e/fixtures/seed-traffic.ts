@@ -19,7 +19,7 @@
 //   E2E_SEED_TRAFFIC=1 E2E_API_URL=http://127.0.0.1:8295 E2E_GATEWAY_URL=http://127.0.0.1:8296 \
 //   E2E_BASE_URL=http://127.0.0.1:3295 npx playwright test
 //
-// The gateway's OLLAMA_BASE_URL must point at scripts/core/mock_openai_provider.py.
+// The gateway's OLLAMA_BASE_URL must point at tests/e2e/helpers/mock_openai_provider.py.
 // Re-running is safe: existing names (409) are reused and new runs get new ids.
 
 const EMAIL = process.env.E2E_EMAIL ?? 'admin@runledger.local'
