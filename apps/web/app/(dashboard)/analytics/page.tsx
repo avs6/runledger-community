@@ -258,9 +258,9 @@ export default async function AnalyticsOverviewPage({
       <AnalyticsBreakdownClient embedded initialPreset={win.range} apiKey={session.apiKey} scope={scope} accessGroupId={accessGroupId} />
 
       {/* Grid: Recent activity + Top intents + Top models */}
-      <div className="grid gap-3 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         {/* Recent Activity */}
-        <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Recent Runs</p>
             <Link href="/runs" className="text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400">All runs</Link>
@@ -284,7 +284,7 @@ export default async function AnalyticsOverviewPage({
         </div>
 
         {/* Top Intents */}
-        <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Top Intents</p>
             <Link href={`/request-flow?scope=${scope}&mode=request-intent-model-result&metric=requests`} className="text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400">Trace</Link>
@@ -304,7 +304,7 @@ export default async function AnalyticsOverviewPage({
         </div>
 
         {/* Top Models */}
-        <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
+        <div className="min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/85">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Top Models</p>
             <Link href="/model-usage" className="text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400">All models</Link>

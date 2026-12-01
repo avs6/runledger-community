@@ -89,6 +89,14 @@
 }
 
 @layer base {
+  /* A grid with only breakpoint column classes (e.g. "grid xl:grid-cols-3") falls back
+     to one implicit column sized to its widest content, so long values widen phone
+     layouts. Give such grids one shrinkable column. :where() keeps specificity at zero,
+     so any grid-cols-* utility (including breakpoint variants) still wins. */
+  :where(.grid:not([class^="grid-cols-"]):not([class*=" grid-cols-"])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   :root {
     /* ── Light ───────────────────────────────────── */
     --background: 210 30% 96%;
