@@ -124,37 +124,36 @@ check-regression:
 	uv run runledger check-regression --threshold 20.0
 
 # ── Samples ────────────────────────────────────────────────────────────────────
-# The examples/ directory in this repo is the canonical source.
-# runledger-samples is a standalone repo for users who just want the examples.
+# examples/ holds one runnable journey per feature area (see examples/README.md).
 #
-# Usage (from repo root):
+# Usage (from repo root, with a stack running):
 #   make samples-env          # create examples/.env from .env.example
-#   make samples-setup        # create venv + install deps inside examples/
-#   cd examples && source .venv/bin/activate && python 01_openai_basic.py
+#   make samples-setup        # venv in examples/.venv + Python and TypeScript deps
+#   make samples-run          # run every Python journey (TS too: make samples-run TS=1)
+#   cd examples && .venv/bin/python 10_workflow_spine.py
+
+.PHONY: samples-run
+
+# The venv's python, on macOS/Linux or Windows (Git Bash).
+SAMPLES_PY = $(if $(wildcard examples/.venv/Scripts/python.exe),examples/.venv/Scripts/python.exe,examples/.venv/bin/python)
 
 ## Copy examples/.env.example → examples/.env (skip if already exists)
 samples-env:
-	@if [ -f examples/.env ]; then \
-		echo "examples/.env already exists — skipping. Edit it directly."; \
-	else \
-		cp examples/.env.example examples/.env; \
-		echo "Created examples/.env — fill in RUNLEDGER_API_KEY and OPENAI_API_KEY."; \
-	fi
+	@if [ -f examples/.env ]; then 		echo "examples/.env already exists — skipping. Edit it directly."; 	else 		cp examples/.env.example examples/.env; 		echo "Created examples/.env — set RUNLEDGER_EMAIL / RUNLEDGER_PASSWORD (and the URLs if not local)."; 	fi
 
-## Create a Python venv in examples/ and install all sample dependencies
-## SDK examples (01-06) also need the runledger-sdk installed from this repo.
+## Create examples/.venv with everything the Python examples need, and install the TS examples' deps
 samples-setup: samples-env
 	python -m venv examples/.venv
-	examples/.venv/bin/pip install --upgrade pip
-	examples/.venv/bin/pip install httpx python-dotenv openai langchain langchain-openai langgraph
-	examples/.venv/bin/pip install -e "packages/sdk[all]"
+	$(SAMPLES_PY) -m pip install --upgrade pip
+	cd examples && $(abspath $(SAMPLES_PY)) -m pip install -r requirements.txt
+	cd examples/ts && npm install --no-audit --no-fund
 	@echo ""
-	@echo "Venv ready. Activate with:"
-	@echo "  source examples/.venv/bin/activate   (macOS/Linux)"
-	@echo "  examples\\.venv\\Scripts\\activate      (Windows)"
-	@echo ""
-	@echo "Then run any example:"
-	@echo "  cd examples && python 01_openai_basic.py"
+	@echo "Ready. Run one:   cd examples && .venv/bin/python 10_workflow_spine.py"
+	@echo "Run them all:     make samples-run"
+
+## Run every example against the stack in examples/.env (TS=1 adds examples/ts)
+samples-run:
+	$(SAMPLES_PY) examples/run_examples.py $(if $(TS),--ts,)
 
 # ── Docker ─────────────────────────────────────────────────────────────────────
 

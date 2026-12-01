@@ -1,0 +1,30 @@
+# Everything the Python examples need. Run from inside examples/ (the SDK path is relative):
+#   cd examples && python -m venv .venv
+#   .venv/bin/pip install -r requirements.txt        (Windows: .venv\Scripts\pip)
+#
+# The RunLedger SDK is installed from this checkout so the examples always match it.
+# Outside the repo, replace the line below with: runledger-sdk
+-e ../packages/sdk
+
+# HTTP + config (every example)
+httpx>=0.27
+python-dotenv>=1.0
+
+# 11_openai_sdk, 16_agents_mcp_tools
+openai>=1.40
+# 12_langchain_langgraph
+langchain-core>=0.3
+langchain-openai>=0.2
+langgraph>=0.2
+# 13_litellm
+litellm>=1.50
+# 14_otlp_openinference
+opentelemetry-sdk>=1.25
+opentelemetry-exporter-otlp-proto-http>=1.25
+# 16_agents_mcp_tools
+mcp>=1.10,<2  # the examples use the v1 API (FastMCP, ClientSession)
+# 17_fastapi_service
+fastapi>=0.110
+uvicorn>=0.29
+# 18_anthropic_sdk
+anthropic>=0.34

@@ -93,6 +93,66 @@ jobs:
       - name: Test
         run: cd packages/ts-sdk && npm test
 
+  examples-smoke:
+    name: Examples smoke (every example against a fresh stack)
+    runs-on: ubuntu-latest
+    needs: [api]
+    # Report-only until it has run green in CI a few times. Each example creates what it
+    # needs, cleans up and exits non-zero on failure; run_examples.py times each one out.
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write CI .env
+        run: |
+          {
+            echo "ADMIN_SECRET=ci-admin-secret-0123456789abcdef"
+            echo "SECRET_KEY=ci-secret-key-0123456789abcdef0123456789"
+            echo "REDIS_PASSWORD=ci-redis-password-0123456789"
+            # Development mode seeds the bootstrap admin the examples sign in with.
+            echo "ENVIRONMENT=development"
+            # Model calls go to the mock provider below, through an ollama route.
+            echo "OLLAMA_BASE_URL=http://host.docker.internal:11990/v1"
+          } > .env
+      - name: Start the mock OpenAI-compatible provider
+        run: |
+          nohup python3 tests/e2e/helpers/mock_openai_provider.py --host 0.0.0.0 --port 11990 > mock-provider.log 2>&1 &
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:11990/v1/models && exit 0; sleep 1; done; exit 1
+      - name: Start the stack
+        run: >-
+          docker compose up -d --build runledger-postgres runledger-redis runledger-api
+          runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs
+      - name: Wait for the API and the gateway
+        run: |
+          for i in $(seq 1 60); do curl -fs http://localhost:8201/health/ready && curl -fs http://localhost:8210/health/ready && exit 0; sleep 5; done
+          docker compose logs runledger-api runledger-gateway-rs | tail -150; exit 1
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Install the examples' Python dependencies
+        run: cd examples && uv venv .venv && uv pip install --python .venv -r requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: examples/ts/package-lock.json
+      - name: Install the TypeScript examples' dependencies
+        run: cd examples/ts && npm ci
+      - name: Run every example
+        env:
+          RUNLEDGER_BASE_URL: http://localhost:8201
+          RUNLEDGER_GATEWAY_URL: http://localhost:8210
+          RUNLEDGER_EMAIL: admin@runledger.local
+          RUNLEDGER_PASSWORD: runledger
+          # Direct-to-provider parts (11, ts/01, ts/02) use the same mock.
+          OPENAI_API_KEY: mock
+          OPENAI_BASE_URL: http://127.0.0.1:11990/v1
+          EXAMPLE_TIMEOUT: "180"
+        run: examples/.venv/bin/python examples/run_examples.py --ts
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --tail 200 runledger-api runledger-worker runledger-gateway-rs; cat mock-provider.log
+
   migrations:
     name: Migrations (Postgres)
     runs-on: ubuntu-latest
