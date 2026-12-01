@@ -28,6 +28,7 @@ from runledger_api.services.gateway_decision import (
 )
 from runledger_api.services.gateway_hotpath import is_missing, request_memo, ttl_cache
 from runledger_api.services.gateway_prompts import apply_resolved_prompt, resolve_prompt_ref
+from runledger_api.services.gateway_providers import _is_reasoning_model
 from runledger_api.services.sessions import resolve_principal_user_id
 from runledger_api.services.workflow_attribution import (
     AGENT_ID_KEYS,
@@ -129,6 +130,21 @@ _CACHE_PARAM_FIELDS = (
     "logit_bias",
     "parallel_tool_calls",
 )
+
+
+def _router_reasoning_for_route(
+    value: str | None, *, from_router: bool, target_model: str | None
+) -> str | None:
+    """reasoning_effort to send to one route.
+
+    A level the caller or a policy rule set explicitly is always sent (local thinking
+    models use ``"none"`` to turn thinking off). A level intelligent routing added is
+    sent only to reasoning models: others, such as Ollama models without thinking,
+    reject the request with a 400.
+    """
+    if from_router and value and not _is_reasoning_model(target_model or ""):
+        return None
+    return value
 
 
 def _cache_params(request: Any) -> dict[str, Any]:
@@ -871,6 +887,8 @@ async def _preflight(
 
     route_alias = body.body.model
     effective_reasoning_effort = body.body.reasoning_effort
+    # True when intelligent routing chose the level (not the caller or a policy rule).
+    reasoning_from_router = False
     ir_decision: dict[str, Any] | None = None
     ir_enabled = body.body.intelligent_routing
     routing_config: dict[str, Any] | None = None
@@ -883,6 +901,7 @@ async def _preflight(
             route_alias = str(ir_decision["alias"])
             if ir_decision.get("reasoning_effort") and effective_reasoning_effort is None:
                 effective_reasoning_effort = str(ir_decision["reasoning_effort"])
+                reasoning_from_router = True
         elif routing_config:
             on_fail = routing_config.get("on_failure")
             if isinstance(on_fail, str) and on_fail != "passthrough":
@@ -1015,6 +1034,10 @@ async def _preflight(
         step_reasoning_effort = _override_value(
             effective_reasoning_effort, rule, "reasoning_effort"
         )
+        # A policy rule's explicit level is the rule's choice, not the router's.
+        step_reasoning_from_router = (
+            reasoning_from_router and step_reasoning_effort == effective_reasoning_effort
+        )
         timeout_override_ms = (
             body.stream_timeout_ms
             if body.body.stream
@@ -1089,7 +1112,11 @@ async def _preflight(
                 route=route,
                 messages=step_forward_messages,
                 tools=step_tools,
-                reasoning_effort=step_reasoning_effort,
+                reasoning_effort=_router_reasoning_for_route(
+                    step_reasoning_effort,
+                    from_router=step_reasoning_from_router,
+                    target_model=route.target_model,
+                ),
             )
             step_request["temperature"] = step_temperature
             step_request["max_tokens"] = step_max_tokens

@@ -122,7 +122,7 @@ from runledger_api.services.gateway_controls import (  # noqa: F401
     check_cost_cap,
     check_per_user_rpm,
 )
-from runledger_api.services.gateway_providers import VertexAdapter, _is_reasoning_model
+from runledger_api.services.gateway_providers import VertexAdapter
 from runledger_api.services.gateway_redact import redact_messages  # noqa: F401
 from runledger_api.services.gateway_runtime import (  # noqa: F401
     build_gateway_runtime_snapshot,
@@ -388,12 +388,7 @@ def _runtime_request_body(
     payload["model"] = route.target_model
     payload["messages"] = messages
     payload["tools"] = tools
-    # Same gate as the Python adapters (gateway_providers._is_reasoning_model): only
-    # reasoning models accept reasoning_effort; others (e.g. most Ollama models) reject
-    # the request with a 400, which broke intelligent routing's reasoning tiers.
-    payload["reasoning_effort"] = (
-        reasoning_effort if reasoning_effort and _is_reasoning_model(route.target_model) else None
-    )
+    payload["reasoning_effort"] = reasoning_effort
     return payload
 
 
