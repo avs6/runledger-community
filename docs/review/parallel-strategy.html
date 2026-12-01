@@ -84,7 +84,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card stat"><b>60 / 63</b><span>Wave 1 card items done; 3 open (G-18 React Query, streamed holds, plugins) plus one owner action (I-28)</span></div>
 <div class="card stat"><b>5 / 5</b><span>Wave 2 streams merged (plus the W2-B2/W2-B3 follow-up); their partials are in Wave 3.5</span></div>
 <div class="card stat"><b>4 / 4</b><span>Wave 3 clean-up streams merged, plus the SDK streaming fix and 6 integration bug fixes</span></div>
-<div class="card stat"><b>~40 / ~440</b><span>register findings tagged in <code>runledger-review.html</code>; reconciling it is the first Wave 3.5 task</span></div>
+<div class="card stat"><b>451 / 534</b><span>register rows resolved (33 partial, 21 open, 29 moot); feature register 207 of 214, code-deep 39 of 40. Reconciled in Wave 3.5 step 1</span></div>
 </div>
 <p class="note"><b>ID collision:</b> the code-deep register reuses prefixes (its <code>B-</code> = budget, <code>G-</code> = gateway, <code>S-</code> = security) that mean something else in the feature register. In this plan, code-deep items are written <code>cd:B-05</code> and so on. Agents must quote the section as well as the ID when reporting.</p>
 
@@ -104,7 +104,7 @@ p.legend{font-size:13px;color:var(--mute)}
 <div class="card"><span class="tag w1">Wave 1 · parallel</span> <span class="sb ok">done · 60 of 63 items; 3 open (Wave 3.5)</span><h3>Nine domain streams</h3>Each fixes every finding in its area, back end to UI, and adopts the new primitives on its own pages. <b>9 agents.</b></div>
 <div class="card"><span class="tag w2">Wave 2 · parallel</span> <span class="sb ok">done</span><h3>UX enhancements</h3>Navigation redesign, merging duplicate pages, a11y, and the good-to-have features. <b>3–4 agents.</b></div>
 <div class="card"><span class="tag w3">Wave 3 · audit, then parallel</span> <span class="sb ok">done</span><h3>Audit and clean up</h3>Audit demo seeding, scripts, examples and docs; remove demo seeding, move demo scenarios to their own repo, rebuild examples and docs. <b>1 + 4 agents.</b></div>
-<div class="card"><span class="tag w3">Wave 3.5 · review, then parallel</span> <span class="sb pt">next</span><h3>Close the gaps</h3>Reconcile the review register, then finish everything still open from Waves 1–3, the audit and integration, before new work starts. <b>1 + 3 agents, plus owner actions.</b></div>
+<div class="card"><span class="tag w3">Wave 3.5 · review, then parallel</span> <span class="sb pt">next</span><h3>Close the gaps</h3>Register reconciled (451 of 534 rows resolved); now finish the 36 items still open from Waves 1–3, the audit and integration, before new work starts. <b>1 + 3 agents, plus owner actions.</b></div>
 <div class="card"><span class="tag w4">Wave 4 · spike, then parallel</span><h3>Headroom token saving</h3>Benchmark Headroom, then add it to the gateway as a Context Compiler stage with recorded savings. <b>1 + 4 agents.</b></div>
 <div class="card"><span class="tag w5">Wave 5 · measure, then parallel</span><h3>Rust hot path</h3>Move the gateway's per-request decisions and non-OpenAI provider adapters into gateway-rs from a read-only snapshot, with shadow mode and shared decision tests. <b>1 + 4–5 agents.</b></div>
 <div class="card"><span class="tag w6">Wave 6 · serial</span><h3>Integrate and close out</h3>Merge, run E2E on Docker, tag the review. <b>1 agent.</b></div>
@@ -311,8 +311,9 @@ Verified after merge on the rebuilt stack: 1210 API tests, Python SDK 142, TS SD
 <h2 id="w35"><span class="tag w3">Wave 3.5</span> Close the gaps <span class="sb pt">next · added 2026-12-01</span></h2>
 <p>Everything still open after Waves 0–3, collected from the stream reports and hand-over notes, the audit, the W2-B accessibility checklist, the carry-over table and the integration runs. Nothing here is decorative: each item is either a product gap, an owner action or a check that hasn't run. Wave 3.5 runs before Wave 4 so new work starts from a known baseline.</p>
 
-<h3>Step 1 · Reconcile the review register (one agent, single writer)</h3>
+<h3>Step 1 · Reconcile the review register (one agent, single writer) <span class="sb ok">done 2026-12-01 · e21a558</span></h3>
 <p><code>docs/review/runledger-review.html</code> has about 440 findings, but only about 40 are tagged (all from before Wave 1). The resolved IDs from every stream report since then (Waves 1–3, recorded in this plan) haven't been applied, so the true list of open findings isn't known. Tag every resolved row with its wave and commit, re-run the tag-balance check, and produce the verified open list. Anything open that isn't below gets added to step 2. This is the Wave 6 task, pulled forward.</p>
+<div class="status"><b>Result:</b> 325 rows tagged with the wave and merge commit that resolved them, 29 removed surfaces marked "Moot (removed)", and a status banner (<code>#status-w35</code>) in the register. Feature register: 207 resolved, 2 partial (G-18, P-13), 1 open (I-28), 4 moot, of 214. Code-deep register: 39 resolved, 1 partial (cd:S-05), of 40. All tracked rows: 451 resolved, 33 partial, 21 open, 29 moot, of 534. The 54 open or partial rows map to the items below; the reconciliation found 12 the table didn't have (items 26–37), and none of the listed items were already resolved (#9, #14, #15, #16, #22 re-checked in code).</div>
 
 <h3>Step 2 · Open items</h3>
 <div class="wrap"><table><thead><tr><th>#</th><th>Item</th><th>From</th><th>What's needed</th><th>Owner</th></tr></thead><tbody>
@@ -344,14 +345,27 @@ Verified after merge on the rebuilt stack: 1210 API tests, Python SDK 142, TS SD
 <tr><td>23</td><td>Design-system page</td><td>W2-C</td><td><code>/design-system</code> doesn't show the newer kit (command palette, copy-ID, time, undo, bulk actions, ChartFrame, ScrollRegion, FieldError, LoadStatus).</td><td>stream</td></tr>
 <tr><td>24</td><td>Gateway in-place edit errors</td><td>W2-B3</td><td>Route, group, policy, cache and API-key rename edit rows show their own error text, not linked to the field (<code>useFormErrors</code>).</td><td>stream</td></tr>
 <tr><td>25</td><td>Live feed announcer with data</td><td>W2-B2</td><td>The Pipeline Designer feed announcer was checked only with an empty feed; verify with gateway traffic. (Recharts tooltips not closing on Escape is a library limitation covered by the table view.)</td><td>stream</td></tr>
+<tr><td colspan="5"><b>Found by the register reconciliation</b></td></tr>
+<tr><td>26</td><td>Three separate spend-cap controls</td><td>Register (top #10, parallel systems)</td><td>Budgets, budget-tier caps and route cost caps are still separate controls. Unify on budget scopes, or document one model and when each applies.</td><td>W3.5-A</td></tr>
+<tr><td>27</td><td>Frontend ↔ OpenAPI contract test</td><td>Register (tests to add)</td><td>A test that every path in <code>apps/web/lib/api/*</code> exists in the backend's OpenAPI. It would have caught item 9.</td><td>W3.5-A</td></tr>
+<tr><td>28</td><td>Rust runtime-event contract test</td><td>Register (cd tests to add)</td><td>A contract test that gateway-rs's preflight/finalize/runtime-event payloads match the API's schemas.</td><td>W3.5-A</td></tr>
+<tr><td>29</td><td>Budget sync per scope test</td><td>Register (cd tests to add)</td><td>Seed two feature tags, run the sync, compare the per-scope counters (only a unit test of the scope filters exists).</td><td>W3.5-A</td></tr>
+<tr><td>30</td><td>API Keys and Alert Rules tables; capability matrix</td><td>Register (ui-matrix)</td><td>Move both to <code>DataTable</code>, then re-check the 18 capability-matrix rows the reconciliation left partial.</td><td>W3.5-B</td></tr>
+<tr><td>31</td><td>Explicit 403 page</td><td>Register (tr-gui)</td><td>Pages a role can't see should say so with a 403 page, not redirect or show an empty state.</td><td>W3.5-C</td></tr>
+<tr><td>32</td><td>Consistent units</td><td>Register (tr-gui)</td><td>Pages mix runs, model calls and requests; label the unit everywhere and use one per chart.</td><td>W3.5-C</td></tr>
+<tr><td>33</td><td>Time pickers and number formatting</td><td>Register (tr-gui)</td><td><code>/analytics</code> has two time pickers; add one shared currency/number/percent formatter.</td><td>W3.5-C</td></tr>
+<tr><td>34</td><td>Unused web dependencies</td><td>Register (hygiene)</td><td><code>firebase</code> and <code>bcryptjs</code> are in <code>apps/web/package.json</code> but never imported; remove them.</td><td>W3.5-C</td></tr>
+<tr><td>35</td><td>Backups off by default</td><td>Register (top #11)</td><td>Decide whether production turns scheduled backups on by default (Helm and compose).</td><td><b>owner</b></td></tr>
+<tr><td>36</td><td>Internationalisation</td><td>Register (themes)</td><td>No i18n. Decide whether it's in scope for this release or a roadmap item.</td><td><b>owner</b></td></tr>
+<tr><td>37</td><td>gateway-rs serves only chat completions</td><td>Register (top #9, roadmap)</td><td>No embeddings, responses or messages endpoints in the Rust data plane. Belongs with the Rust hot path.</td><td>→ <a href="#w5">Wave 5</a></td></tr>
 </tbody></table></div>
 
 <h3>Proposed streams (after step 1)</h3>
 <div class="grid">
-<div class="card"><h3>W3.5-A · Platform and governance</h3>Items 8, 9, 10, 11, 13, 14, 15: CI green on GitHub, the missing policy endpoints, streamed holds, plugins, the seed race, schema drift, stale code doc links. Backend first; tests and e2e for each.</div>
-<div class="card"><h3>W3.5-B · Data and lists</h3>Items 12, 17, 18, 19: tenant-scoped ledger, Runs server-side sort/search, bulk actions and <code>&lt;Time&gt;</code> on the other lists, search indexes.</div>
-<div class="card"><h3>W3.5-C · UX polish</h3>Items 16, 20–25: React Query decision, empty states, notification coverage, the duplicate Prompts tab, the design-system page, in-place edit errors, the feed announcer.</div>
-<div class="card"><h3>Owner</h3>Items 1–7. Item 1 (revoke the leaked keys) is urgent.</div>
+<div class="card"><h3>W3.5-A · Platform and governance</h3>Items 8, 9, 10, 11, 13, 14, 15, 26–29: CI green on GitHub, the missing policy endpoints, streamed holds, plugins, the seed race, schema drift, stale code doc links, the spend-cap model, and the contract and budget-sync tests. Backend first; tests and e2e for each.</div>
+<div class="card"><h3>W3.5-B · Data and lists</h3>Items 12, 17, 18, 19, 30: tenant-scoped ledger, Runs server-side sort/search, bulk actions and <code>&lt;Time&gt;</code> on the other lists, search indexes, API Keys and Alert Rules on DataTable and the capability-matrix re-check.</div>
+<div class="card"><h3>W3.5-C · UX polish</h3>Items 16, 20–25, 31–34: React Query decision, empty states, notification coverage, the duplicate Prompts tab, the design-system page, in-place edit errors, the feed announcer, a 403 page, consistent units, one time picker and formatter, unused dependencies.</div>
+<div class="card"><h3>Owner</h3>Items 2–7, 35, 36 (item 1 done: keys revoked).</div>
 </div>
 <p>Same rules as Waves 1–3: own worktree per stream, cut from master; one migration each, re-chained at merge; no runs against the shared stack; merge order A → B → C; verify on the rebuilt stack (API suite, <code>tests/e2e</code>, all examples, Playwright) before Wave 4.</p>
 
@@ -431,7 +445,7 @@ Verified after merge on the rebuilt stack: 1210 API tests, Python SDK 142, TS SD
 <li class="done">Merge streams into <code>review/integration</code> in this order: A → I → D → B → C → F → E → G → H, then Wave 2. Re-chain migrations at each merge and run the full test suite after each one.<span class="left">Wave 1 done on 2026-11-24: merged on <code>review/base</code> (A last), re-chained, fast-forwarded to master and pushed; stream branches and worktrees removed. Repeat for Wave 2.</span></li>
 <li class="done">Rebuild the local Docker stack; run <code>verify_api_health.py</code>, every <code>scripts/</code> E2E, and the Playwright smoke suite.<span class="left">Done for Wave 1 (all 14 verify scripts, Playwright 5/5); the optional <code>--gateway-url</code> paths are still to run.</span></li>
 <li>Delivery (<span class="ids">tr-delivery, A-23, G-27, top</span>): moved to <a href="#w3">Wave 3</a> (docs, examples, scripts, repo hygiene). Wave 6 checks the result on the rebuilt stack.</li>
-<li>Tag every resolved row in <code>runledger-review.html</code> (single writer), re-run the tag-balance check, and add a final status banner.<span class="left">Pulled forward into <a href="#w35">Wave 3.5</a> so the remaining work is known before Waves 4–5; Wave 6 re-checks it.</span></li>
+<li>Tag every resolved row in <code>runledger-review.html</code> (single writer), re-run the tag-balance check, and add a final status banner.<span class="left">Done for Waves 0–3 in <a href="#w35">Wave 3.5</a> step 1 (e21a558); Wave 6 tags what Waves 3.5–5 resolve.</span></li>
 <li>Open one PR per wave, or one integration PR, as the user prefers. Never deploy to the X230 unless asked.</li>
 </ul>
 
