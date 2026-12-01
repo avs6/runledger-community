@@ -14,6 +14,7 @@ import { routes } from '@/lib/routes'
 import type { AgentResponse } from '@/types/api'
 import { StatusBadge, apiErrorMessage, money, useApiKey } from '../workflows/_components/shared'
 import { AgentSheet } from './_components/AgentSheet'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 function AgentsInner() {
   const apiKey = useApiKey()
@@ -103,6 +104,7 @@ function AgentsInner() {
       </div>
       <DataTable key={`${status}-${version}`} label="Agents" urlPrefix="ag_" columns={columns} rowKey={(a) => a.id} fetchPage={fetchPage}
         searchPlaceholder="Search agents…" csvFileName="agents.csv" emptyTitle="No agents" emptyDescription="Register an agent, then pass its name from the SDK (agent=…) or OTLP (gen_ai.agent.name)."
+        empty={status === 'active' || status === 'all' ? <EntityEmptyState kind="agents" compact canCreate={canWrite} onCreate={() => { setEditing(null); setOpen(true) }} /> : undefined}
         onRowClick={(a) => router.push(routes.agentsAgentId(a.id))} />
       <AgentSheet open={open} onOpenChange={setOpen} agent={editing} onSaved={() => setVersion((v) => v + 1)} />
     </div>

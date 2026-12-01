@@ -6,20 +6,23 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
-  FlaskConical, Database, BookText, Plus, Trash2, Play, CheckCircle, Loader2, Star, Sparkles, Pencil,
+  FlaskConical, Database, Plus, Trash2, Play, CheckCircle, Loader2, Star, Sparkles, Pencil,
 } from 'lucide-react'
 import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
-import { listEvalDatasets, listEvalExperiments, listPrompts, createPrompt, deletePrompt, listEvaluators, createEvaluator, deleteEvaluator, runEvaluator, getCostQuality, getBestValueModels } from '@/lib/api'
-import type { EvalDataset, EvalExperiment, PromptResponse, EvaluatorResponse, CostQualityPoint, BestValueModel } from '@/types/api'
+import { listEvalDatasets, listEvalExperiments, listEvaluators, createEvaluator, deleteEvaluator, runEvaluator, getCostQuality, getBestValueModels } from '@/lib/api'
+import type { EvalDataset, EvalExperiment, EvaluatorResponse, CostQualityPoint, BestValueModel } from '@/types/api'
 import QualityScoresTab from '@/components/evaluation/QualityScoresTab'
 import { EvaluatorEditDialog } from './_components/EvaluatorEditDialog'
 import ExperimentsView from './_components/ExperimentsView'
 import DatasetsView from './_components/DatasetsView'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
-type Tab = 'scores' | 'experiments' | 'datasets' | 'prompts' | 'evaluators'
+// Prompts live on /prompts (the one prompt registry); the old ?tab=prompts URL redirects there
+// (next.config.mjs and the effect below). Review W3.5 #22.
+type Tab = 'scores' | 'experiments' | 'datasets' | 'evaluators'
 
 function SkeletonRows({ cols, rows = 3 }: { cols: number; rows?: number }) {
   return (
@@ -41,141 +44,6 @@ const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500'
 
 const labelCls = 'block text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5'
-
-const PAGE_SIZE = 20
-
-function Pagination({ page, totalPages, total, onPageChange }: { page: number; totalPages: number; total: number; onPageChange: (p: number) => void }) {
-  if (totalPages <= 1) return null
-  const from = page * PAGE_SIZE + 1
-  const to = Math.min((page + 1) * PAGE_SIZE, total)
-  return (
-    <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-2 mt-2">
-      <span className="text-[10px] text-slate-400">{from}–{to} of {total}</span>
-      <div className="flex gap-1">
-        <button onClick={() => onPageChange(page - 1)} disabled={page === 0} className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">Prev</button>
-        <button onClick={() => onPageChange(page + 1)} disabled={page >= totalPages - 1} className="rounded px-2 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30">Next</button>
-      </div>
-    </div>
-  )
-}
-
-// ── Prompts tab ───────────────────────────────────────────────────────────────
-
-function PromptsTab({
-  prompts, loading, onRefresh, canWrite,
-}: {
-  prompts: PromptResponse[]
-  loading: boolean
-  onRefresh: () => void
-  canWrite: boolean
-}) {
-  const router = useRouter()
-  const { data: session } = useSession()
-  const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
-  const { confirm: confirmDialog, dialog: confirmEl } = useConfirm()
-  const [name, setName] = useState('')
-  const promptForm = useFormErrors({ name: 'evaluation-name' })
-  const [description, setDescription] = useState('')
-  const [defaultEnv, setDefaultEnv] = useState('dev')
-  const [creating, setCreating] = useState(false)
-  const [showForm, setShowForm] = useState(false)
-  const [page, setPage] = useState(0)
-
-  const totalPages = Math.ceil(prompts.length / PAGE_SIZE)
-  const paged = prompts.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault()
-    if (!promptForm.check({ name: !name.trim() && 'Enter a prompt name' })) return
-    setCreating(true)
-    try {
-      await createPrompt(apiKey, { name: name.trim(), description: description.trim() || null, default_environment: defaultEnv })
-      toast.success(`Prompt "${name}" created`)
-      setName(''); setDescription(''); setDefaultEnv('dev'); setShowForm(false)
-      onRefresh()
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (msg.includes('409')) promptForm.check({ name: 'A prompt with that name already exists' })
-      else promptForm.fail(err, 'Could not create the prompt')
-    } finally { setCreating(false) }
-  }
-
-  async function handleDelete(promptName: string) {
-    if (!(await confirmDialog({ title: `Delete prompt "${promptName}"?`, description: 'All its versions are deleted. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
-    try {
-      await deletePrompt(apiKey, promptName)
-      toast.success('Prompt deleted')
-      onRefresh()
-    } catch { toast.error('Failed to delete prompt') }
-  }
-
-  return (
-    <div className="space-y-3">
-      {confirmEl}
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Version-controlled prompt templates with variable substitution.</p>
-        {canWrite && (
-          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1 rounded-lg bg-violet-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-violet-700">
-            <Plus className="h-3.5 w-3.5" /> New Prompt
-          </button>
-        )}
-      </div>
-
-      {showForm && canWrite && (
-        <div className="rounded-xl border border-violet-300 dark:border-violet-800/40 bg-violet-50 dark:bg-violet-950/20 p-4">
-          <form onSubmit={handleCreate} noValidate className="grid grid-cols-3 gap-3">
-            <div><label htmlFor="evaluation-name" className={labelCls}>Name *</label><input autoComplete="off" {...promptForm.field('name')} id="evaluation-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="support-agent" className={inputCls} /><FieldError form={promptForm} name="name" /></div>
-            <div><label htmlFor="evaluation-description" className={labelCls}>Description</label><input id="evaluation-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Optional" className={inputCls} /></div>
-            <div>
-              <label htmlFor="evaluation-default-env" className={labelCls}>Default Env</label>
-              <select id="evaluation-default-env" value={defaultEnv} onChange={(e) => setDefaultEnv(e.target.value)} className={inputCls}>
-                <option value="production">production</option><option value="staging">staging</option><option value="dev">dev</option>
-              </select>
-            </div>
-            <div className="col-span-3 flex gap-2">
-              <button type="submit" disabled={creating} className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50">{creating ? 'Creating…' : 'Create'}</button>
-              <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700">Cancel</button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      <div role="region" aria-label="Prompts (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80">
-        <table aria-label="Prompts" className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Description</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Env</th>
-              <th className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Created</th>
-              <th className="px-3 py-1.5" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {loading ? <SkeletonRows cols={5} /> :
-             paged.length === 0 ? (
-              <tr><td colSpan={5} className="px-3 py-8 text-center text-xs text-slate-400">No prompts yet.</td></tr>
-            ) : paged.map((p) => (
-              <tr key={p.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 cursor-pointer"
-                onClick={() => router.push(`/prompts/${encodeURIComponent(p.name)}`)}>
-                <td className="px-3 py-1.5 font-mono font-medium text-violet-700 dark:text-violet-400">{p.name}</td>
-                <td className="px-3 py-1.5 max-w-xs truncate text-slate-500 dark:text-slate-400">{p.description ?? '—'}</td>
-                <td className="px-3 py-1.5"><span className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">{p.default_environment}</span></td>
-                <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400">{new Date(p.created_at).toLocaleDateString()}</td>
-                {canWrite && (
-                  <td className="px-3 py-1.5 text-right">
-                    <button aria-label={`Delete prompt ${p.name}`} onClick={(e) => { e.stopPropagation(); handleDelete(p.name) }} className="rounded p-0.5 text-slate-400 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3.5 w-3.5" /></button>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <Pagination page={page} totalPages={totalPages} total={prompts.length} onPageChange={setPage} />
-      </div>
-    </div>
-  )
-}
 
 // ── Evaluators tab ────────────────────────────────────────────────────────────
 
@@ -280,7 +148,7 @@ function EvaluatorsTab({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {loading ? <SkeletonRows cols={6} /> :
              evaluators.length === 0 ? (
-              <tr><td colSpan={6} className="px-3 py-8 text-center text-xs text-slate-400">No evaluators yet.</td></tr>
+              <tr><td colSpan={6} className="px-3 py-2"><EntityEmptyState kind="evaluators" compact /></td></tr>
             ) : evaluators.map((ev) => (
               <tr key={ev.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                 <td className="px-3 py-1.5 font-medium text-slate-800 dark:text-slate-100">{ev.name}</td>
@@ -388,7 +256,7 @@ export default function EvaluationPage() {
   const parseTab = useCallback((value: string | null): Tab => {
     // Replay Lab was merged into experiments (mode = replay, review B-07).
     if (value === 'replay') return 'experiments'
-    if (value === 'scores' || value === 'experiments' || value === 'datasets' || value === 'prompts' || value === 'evaluators') return value
+    if (value === 'scores' || value === 'experiments' || value === 'datasets' || value === 'evaluators') return value
     return 'experiments'
   }, [])
 
@@ -397,7 +265,6 @@ export default function EvaluationPage() {
 
   const [experiments, setExperiments] = useState<EvalExperiment[]>([])
   const [datasets, setDatasets] = useState<EvalDataset[]>([])
-  const [prompts, setPrompts] = useState<PromptResponse[]>([])
   const [evaluators, setEvaluators] = useState<EvaluatorResponse[]>([])
   const [costQuality, setCostQuality] = useState<CostQualityPoint[]>([])
   const [bestValue, setBestValue] = useState<BestValueModel[]>([])
@@ -409,17 +276,15 @@ export default function EvaluationPage() {
     }
     setLoading(true)
     try {
-      const [exp, ds, pr, evs, cq, bv] = await Promise.all([
+      const [exp, ds, evs, cq, bv] = await Promise.all([
         listEvalExperiments(apiKey),
         listEvalDatasets(apiKey),
-        listPrompts(apiKey),
         listEvaluators(apiKey),
         getCostQuality(apiKey).catch(() => ({ items: [] })),
         getBestValueModels(apiKey).catch(() => ({ items: [] })),
       ])
       setExperiments(exp.items)
       setDatasets(ds.items)
-      setPrompts(pr.items)
       setEvaluators(evs.items)
       setCostQuality(cq.items)
       setBestValue(bv.items)
@@ -434,9 +299,14 @@ export default function EvaluationPage() {
   }, [refresh])
 
   useEffect(() => {
+    // Old in-app links to the removed Prompts tab land on the prompt registry.
+    if (searchParams.get('tab') === 'prompts') {
+      router.replace('/prompts')
+      return
+    }
     const next = parseTab(searchParams.get('tab'))
     setTab((current) => (current === next ? current : next))
-  }, [parseTab, searchParams])
+  }, [parseTab, router, searchParams])
 
   function handleTabChange(next: Tab) {
     setTab(next)
@@ -459,7 +329,6 @@ export default function EvaluationPage() {
     { id: 'scores', label: 'Scores', icon: <Star className="h-3.5 w-3.5" /> },
     { id: 'experiments', label: 'Experiments', icon: <FlaskConical className="h-3.5 w-3.5" />, count: experiments.length },
     { id: 'datasets', label: 'Datasets', icon: <Database className="h-3.5 w-3.5" />, count: datasets.length },
-    { id: 'prompts', label: 'Prompts', icon: <BookText className="h-3.5 w-3.5" />, count: prompts.length },
     { id: 'evaluators', label: 'Evaluators', icon: <CheckCircle className="h-3.5 w-3.5" />, count: evaluators.length },
   ]
 
@@ -473,11 +342,12 @@ export default function EvaluationPage() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Evaluation Studio</h1>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Compare models, manage datasets & prompts, run evaluator pipelines.</p>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Compare models, manage datasets, run evaluator pipelines. Prompts live in the prompt registry.</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {[
+            { label: 'Prompts', href: '/prompts' },
             { label: 'Playground', href: '/playground' },
             { label: 'Agents', href: '/agents' },
             { label: 'Workflows', href: '/workflows' },
@@ -493,9 +363,8 @@ export default function EvaluationPage() {
         {[
           { label: 'Experiments', value: experiments.length },
           { label: 'Datasets', value: datasets.length },
-          { label: 'Prompts', value: prompts.length },
           { label: 'Evaluators', value: evaluators.length },
-          { label: 'Scores', value: bestValue.length > 0 ? bestValue.reduce((a, b) => a + b.run_count, 0) : '—' },
+          { label: 'Scored runs', value: bestValue.length > 0 ? bestValue.reduce((a, b) => a + b.run_count, 0) : '—' },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-lg border border-slate-200/80 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40 px-2.5 py-2 text-center">
             <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{label}</p>
@@ -534,9 +403,6 @@ export default function EvaluationPage() {
       {tab === 'scores' && <QualityScoresTab apiKey={apiKey} />}
       {tab === 'experiments' && <ExperimentsView />}
       {tab === 'datasets' && <DatasetsView />}
-      {tab === 'prompts' && (
-        <PromptsTab prompts={prompts} loading={loading} onRefresh={refresh} canWrite={canWrite} />
-      )}
       {tab === 'evaluators' && (
         <EvaluatorsTab evaluators={evaluators} costQuality={costQuality} bestValue={bestValue} loading={loading} onCreate={handleCreateEvaluator} onDelete={handleDeleteEvaluator} onRun={handleRunEvaluator} onEdited={() => void refresh()} canWrite={canWrite} />
       )}

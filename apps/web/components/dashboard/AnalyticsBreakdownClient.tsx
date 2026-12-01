@@ -215,13 +215,13 @@ function SpendChart({ data }: { data: SpendOverTime }) {
   return (
     <ChartFrame
       label="Spend over time"
-      summary={describeMultiSeries('Spend and LLM calls', points, (r) => r.date, [
+      summary={describeMultiSeries('Spend', points, (r) => r.date, [
         { name: 'Spend', value: (r) => r.cost },
-      ]) + ` ${fmtCount(points.reduce((s, p) => s + p.calls, 0))} LLM calls in total.`}
+      ]) + ` ${fmtCount(points.reduce((s, p) => s + p.calls, 0))} model calls in total (see the table view).`}
       columns={[
         { key: 'date', header: 'Period', value: (r: Row) => r.date },
         { key: 'cost', header: 'Cost', numeric: true, value: (r: Row) => fmtUsd(r.cost) },
-        { key: 'calls', header: 'LLM calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
+        { key: 'calls', header: 'Model calls', numeric: true, value: (r: Row) => fmtCount(r.calls) },
       ]}
       rows={points}
     >
@@ -232,21 +232,15 @@ function SpendChart({ data }: { data: SpendOverTime }) {
             <stop offset="5%" stopColor={PALETTE.teal600} stopOpacity={0.3} />
             <stop offset="95%" stopColor={PALETTE.teal600} stopOpacity={0} />
           </linearGradient>
-          <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={PALETTE.violet600} stopOpacity={0.2} />
-            <stop offset="95%" stopColor={PALETTE.violet600} stopOpacity={0} />
-          </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-700" />
         <XAxis dataKey="date" tick={{ fontSize: 10, fill: CHART_UI.axis }} minTickGap={compact ? 28 : 12} interval="preserveStartEnd" />
         <YAxis yAxisId="cost" tick={{ fontSize: 10, fill: CHART_UI.axis }} tickFormatter={v => `$${v}`} width={compact ? 44 : 60} />
-        <YAxis yAxisId="calls" orientation="right" tick={{ fontSize: 10, fill: CHART_UI.axis }} width={compact ? 32 : 60} />
         <Tooltip
           contentStyle={{ backgroundColor: 'rgba(15,23,42,0.95)', border: '1px solid rgba(100,116,139,0.3)', borderRadius: '10px', fontSize: '11px', color: PALETTE.slate200 }}
-          formatter={(v: unknown, name: unknown) => { const n = Number(v); return [String(name) === 'cost' ? `$${n.toFixed(4)}` : n.toLocaleString(), String(name) === 'cost' ? 'Cost' : 'LLM Calls'] }}
+          formatter={(v: unknown) => [fmtUsd(Number(v)), 'Spend']}
         />
         <Area yAxisId="cost" type="monotone" dataKey="cost" stroke={PALETTE.teal600} strokeWidth={2} fill="url(#g1)" />
-        <Area yAxisId="calls" type="monotone" dataKey="calls" stroke={PALETTE.violet600} strokeWidth={1.5} fill="url(#g2)" strokeDasharray="4 2" />
       </AreaChart>
     </ResponsiveContainer>
     </ChartFrame>
@@ -1345,7 +1339,9 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
         items: byFeature.items.filter(item => featureFilter === 'all' || (item.feature_tag ?? 'untagged') === featureFilter),
       }
     : null
-  const periodControl = <PeriodControl value={preset} onChange={setPreset} />
+  // Embedded on /analytics, the page's range tabs (URL ?range=) are the one time picker: they
+  // drive the KPIs above and these charts alike, so no second picker here (review W3.5 #33).
+  const periodControl = embedded ? null : <PeriodControl value={preset} onChange={setPreset} />
   const modelControl = (
     <SelectControl
       label="Model"
@@ -1384,7 +1380,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
       options={[
         { value: 'cost', label: 'Cost' },
         { value: 'tokens', label: 'Tokens' },
-        { value: 'calls', label: 'Calls' },
+        { value: 'calls', label: 'Model calls' },
       ]}
     />
   )
@@ -1396,7 +1392,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
       options={[
         { value: 'cost', label: 'Cost' },
         { value: 'runs', label: 'Runs' },
-        { value: 'calls', label: 'Calls' },
+        { value: 'calls', label: 'Model calls' },
       ]}
     />
   )
@@ -1460,18 +1456,21 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
         </div>
       )}
 
-      {/* Period selector */}
-      <div className="flex flex-wrap items-center gap-2">
-        {embedded && (
+      {/* Period selector (standalone use only; embedded, the host page owns the window) */}
+      {embedded ? (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Refresh"
+            aria-label="Refresh charts"
             onClick={load}
-            className="mr-1 flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-500 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+            className="flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-500 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
           >
             <RefreshCw aria-hidden="true" className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
           </button>
-        )}
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Charts follow the page window: last {preset}</span>
+        </div>
+      ) : (
+      <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400" />
         <span className="mr-1 text-xs font-medium uppercase tracking-wide text-slate-400">Period</span>
         <div className="flex flex-wrap overflow-hidden rounded-lg border border-slate-200 bg-white text-sm shadow-sm dark:border-slate-700 dark:bg-slate-900">
@@ -1490,6 +1489,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
           ))}
         </div>
       </div>
+      )}
 
       {/* KPI strip */}
       {summaryLoading && !summary ? (

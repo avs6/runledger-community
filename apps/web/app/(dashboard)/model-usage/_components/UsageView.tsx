@@ -32,6 +32,7 @@ import {
 import { MODEL_FAMILY_COLORS, classifyModel as classifyModelFamily } from '@/lib/modelColors'
 import type { BestValueModel, RunFlowRecord } from '@/types/api'
 import { num } from '@/lib/utils'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 type FlowScope = 'workspace' | 'org' | 'platform'
 
@@ -71,15 +72,11 @@ function parseMoney(value: string | null | undefined) {
 }
 
 function money(value: number) {
-  if (!Number.isFinite(value)) return '$0'
-  if (Math.abs(num(value)) >= 1) return `$${num(value).toFixed(2)}`
-  if (Math.abs(num(value)) >= 0.001) return `$${num(value).toFixed(4)}`
-  return `$${num(value).toFixed(6)}`
+  return formatCurrency(value, { empty: '$0.00' })
 }
 
 function percent(value: number) {
-  if (!Number.isFinite(value)) return '0%'
-  return `${num(value).toFixed(0)}%`
+  return formatPercent(value, { digits: 0, empty: '0%' })
 }
 
 function formatLatency(ms: number | null) {
@@ -373,7 +370,7 @@ export default async function UsageView({
       {/* KPI strip */}
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
         {[
-          { title: 'Requests', value: requests.toLocaleString(), sub: `${items.length.toLocaleString()} sampled`, icon: Activity, color: 'text-blue-600 dark:text-blue-400' },
+          { title: 'Model calls', value: requests.toLocaleString(), sub: `${items.length.toLocaleString()} sampled`, icon: Activity, color: 'text-blue-600 dark:text-blue-400' },
           { title: 'Model Spend', value: money(totalCost), sub: `${money(totalSavings)} saved`, icon: Cpu, color: 'text-emerald-600 dark:text-emerald-400' },
           { title: 'Avg Latency', value: formatLatency(avgLatency), icon: Clock, color: 'text-blue-600 dark:text-blue-400' },
           { title: 'Cache Rate', value: percent(cacheHitRate), icon: Sparkles, color: 'text-purple-600 dark:text-purple-400' },

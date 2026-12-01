@@ -11,7 +11,9 @@ Replays what a workflow owner does and asserts every step:
   4. Waits for the pipeline worker, then asserts each budget counted exactly $0.06.
   5. Re-sends the same batch and asserts nothing is double counted.
   6. Asserts the feature-tag budget recorded one breach, and that
-     GET /budgets/check now blocks that workflow but allows another one.
+     GET /budgets/check now blocks that workflow but allows another one. The breach
+     shows up unread in the notification centre (GET /notifications), links to its
+     budget scope, and its read state can be set and cleared.
   7. Scope validation: a duplicate active scope is refused (409), malformed scopes 422.
   8. Model budget (scope_type=model, one key): a new priced call counts against it and
      /budgets/check?model= blocks that model for the key but not another model.
@@ -233,6 +235,38 @@ def run(args: argparse.Namespace) -> int:
         )
         other = api.call("GET", f"/budgets/check?feature_tag=other-{suffix}", raw_key).json()
         check(other.get("allowed") is True, "another workflow is still allowed", other)
+
+        print("
+→ breach in the notification centre (W3.5-C)")
+        if items:
+            nid = f"budget:{items[0]['id']}"
+            feed = api.call("GET", "/notifications", session_key).json()
+            check("budget" in feed.get("sources", []), "budget breaches are a feed source", feed)
+            entry = next((i for i in feed.get("items", []) if i["id"] == nid), None)
+            check(entry is not None and not entry["read"], "breach is in the feed, unread", nid)
+            check(
+                entry is not None
+                and entry["href"] == f"/budgets?scope_type=feature_tag&scope_id={feature}"
+                and entry["severity"] == "critical",
+                "breach links to its budget scope and is critical (block)",
+                entry,
+            )
+            before = api.call("GET", "/notifications/unread-count", session_key).json()["unread"]
+            marked = api.call("POST", "/notifications/read", session_key, {"ids": [nid]})
+            check(
+                marked.status_code == 200 and marked.json()["unread"] == before - 1,
+                "marking the breach read lowers the unread count",
+                marked.text[:200],
+            )
+            unread = api.call(
+                "GET", "/notifications?unread_only=true&limit=200", session_key
+            ).json()
+            check(
+                nid not in {i["id"] for i in unread.get("items", [])},
+                "read breach leaves the unread-only view",
+            )
+            again = api.call("DELETE", f"/notifications/{nid}/read", session_key)
+            check(again.status_code == 204, "breach marked unread again", again.status_code)
 
         print("\n→ scope validation (F-12)")
         dup = api.call(

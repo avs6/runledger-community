@@ -15,6 +15,7 @@ import { num } from '@/lib/utils'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const inputCls =
   'w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500'
@@ -265,10 +266,7 @@ export default function DatasetsView() {
               <div key={i} className="h-16 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-800" />
             ))
           ) : datasets.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 p-8 text-center">
-              <TableProperties className="mx-auto h-8 w-8 text-gray-300 dark:text-gray-600" />
-              <p className="mt-2 text-sm text-gray-500">No datasets yet</p>
-            </div>
+            <EntityEmptyState kind="datasets" compact icon={TableProperties} />
           ) : (
             datasets.map(ds => (
               <div

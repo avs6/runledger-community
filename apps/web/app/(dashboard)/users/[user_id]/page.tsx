@@ -4,13 +4,10 @@ import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import { authOptions } from '@/lib/auth'
 import { getUserFinance, getUserGovernance } from '@/lib/api'
+import { formatCurrency } from '@/lib/format'
 
 function money(value: string | null | undefined) {
-  if (!value) return '$0.00'
-  return `$${Number.parseFloat(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+  return formatCurrency(value || 0, { digits: 2 })
 }
 
 export default async function UserDetailPage({

@@ -8,6 +8,7 @@ import AreaNav from '@/components/layout/AreaNav'
 import { Suspense } from 'react'
 import SessionProvider from '@/components/layout/SessionProvider'
 import PasswordChangeGate from '@/components/layout/PasswordChangeGate'
+import { PageAccessGate } from '@/components/rbac/PageAccessGate'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { Toaster } from 'sonner'
 
@@ -66,7 +67,7 @@ export default async function DashboardLayout({
                 <Suspense fallback={null}>
                   <AreaNav />
                 </Suspense>
-                {children}
+                <PageAccessGate>{children}</PageAccessGate>
               </div>
             </main>
           </div>

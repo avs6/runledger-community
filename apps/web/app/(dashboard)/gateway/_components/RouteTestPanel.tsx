@@ -8,11 +8,10 @@ import { SectionError } from '@/components/ui/async-card'
 import { parseCsvTags } from './shared'
 import { useGateway } from './useGatewayState'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { formatCurrency } from '@/lib/format'
 
 function usd(value: string | null): string {
-  if (value == null) return 'unpriced'
-  const n = parseFloat(value)
-  return n < 0.01 ? `$${n.toFixed(6)}` : `$${n.toFixed(4)}`
+  return formatCurrency(value, { empty: 'unpriced' })
 }
 
 /**

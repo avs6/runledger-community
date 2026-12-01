@@ -17,6 +17,7 @@ import {
   getPeriodBreakdown,
   reopenBillingPeriod,
 } from '@/lib/api'
+import { formatCurrency } from '@/lib/format'
 
 interface Props {
   items: BillingPeriod[]
@@ -46,8 +47,7 @@ function downloadBlob(content: string, filename: string, mimeType: string) {
 }
 
 function money(value: string | null) {
-  if (value == null) return '--'
-  return `$${Number.parseFloat(value).toFixed(4)}`
+  return formatCurrency(value, { digits: 4, empty: '--' })
 }
 
 export default function BillingPeriodTable({ items, apiKey, onClosed, accessGroupId }: Props) {

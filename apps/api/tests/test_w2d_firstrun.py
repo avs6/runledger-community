@@ -136,7 +136,9 @@ def test_parse_id() -> None:
     sid = uuid.uuid4()
     assert nc.parse_id(f"alert:{sid}") == ("alert", sid)
     assert nc.parse_id(f"approval:{sid}") == ("approval", sid)
-    for bad in ("budget:" + str(sid), str(sid), "alert:not-a-uuid", "alert"):
+    assert nc.parse_id(f"guardrail:{sid}") == ("guardrail", sid)
+    assert nc.parse_id(f"budget:{sid}") == ("budget", sid)
+    for bad in ("breach:" + str(sid), str(sid), "alert:not-a-uuid", "alert"):
         with pytest.raises(ValueError):
             nc.parse_id(bad)
 
@@ -194,11 +196,11 @@ def test_approval_item_text() -> None:
 @pytest.mark.parametrize(
     ("platform", "org_role", "ws_role", "expected"),
     [
-        (True, None, None, ["alert", "approval"]),
-        (False, "org_admin", None, ["alert", "approval"]),
-        (False, None, WorkspaceRoleEnum.workspace_admin, ["approval"]),
-        (False, None, WorkspaceRoleEnum.viewer, []),
-        (False, None, None, []),
+        (True, None, None, ["alert", "approval", "guardrail", "budget"]),
+        (False, "org_admin", None, ["alert", "approval", "guardrail", "budget"]),
+        (False, None, WorkspaceRoleEnum.workspace_admin, ["approval", "guardrail", "budget"]),
+        (False, None, WorkspaceRoleEnum.viewer, ["guardrail", "budget"]),
+        (False, None, None, ["guardrail", "budget"]),
     ],
 )
 async def test_audience_mirrors_source_roles(
@@ -257,6 +259,95 @@ async def test_empty_audience_runs_no_source_queries() -> None:
     )
     assert out == {"items": [], "total": 0, "unread": 0, "sources": []}
     assert db.execute.await_count == 1  # only the read-state lookup
+
+
+def _galert(**kw: Any) -> SimpleNamespace:
+    base = dict(
+        id=uuid.uuid4(),
+        alert_type="block_rate_spike",
+        severity="warning",
+        title="Block rate spike",
+        description=None,
+        metric_value=0.42,
+        threshold_value=0.2,
+        guardrail_name="PII filter",
+        status="active",
+        created_at=NOW - timedelta(minutes=30),
+    )
+    base.update(kw)
+    return SimpleNamespace(**base)
+
+
+def _budget(**kw: Any) -> SimpleNamespace:
+    base = dict(
+        id=uuid.uuid4(),
+        scope_type="feature_tag",
+        scope_id="support bot",
+        limit_usd=Decimal("50"),
+        period_type="monthly",
+    )
+    base.update(kw)
+    return SimpleNamespace(**base)
+
+
+def _breach(**kw: Any) -> SimpleNamespace:
+    base = dict(
+        id=uuid.uuid4(),
+        occurred_at=NOW - timedelta(hours=3),
+        spend_at_breach_usd=Decimal("51.2"),
+        action_taken="block",
+    )
+    base.update(kw)
+    return SimpleNamespace(**base)
+
+
+def test_guardrail_item_text() -> None:
+    a = _galert()
+    item = nc.guardrail_item(a)
+    assert item["id"] == f"guardrail:{a.id}" and item["kind"] == "guardrail"
+    assert item["title"] == "Guardrail alert: Block rate spike"
+    assert item["body"] == "PII filter: block rate spike at 0.42 (threshold 0.2)"
+    assert item["severity"] == "warning" and item["href"] == "/guardrails?tab=alerts"
+    assert nc.guardrail_item(_galert(severity="critical"))["severity"] == "critical"
+    assert nc.guardrail_item(_galert(status="acknowledged"))["severity"] == "resolved"
+    described = nc.guardrail_item(_galert(description="New pattern seen", guardrail_name=None))
+    assert described["body"] == "New pattern seen"
+
+
+def test_budget_item_text() -> None:
+    b, bud = _breach(), _budget()
+    item = nc.budget_item(b, bud)
+    assert item["id"] == f"budget:{b.id}" and item["kind"] == "budget"
+    assert item["title"] == "Budget breached: Feature tag support bot"
+    assert item["body"] == "Spend $51.20 crossed the $50.00 monthly limit; action: block."
+    assert item["severity"] == "critical"
+    assert item["href"] == "/budgets?scope_type=feature_tag&scope_id=support%20bot"
+    alert_only = nc.budget_item(
+        _breach(action_taken="alert", spend_at_breach_usd=None),
+        _budget(scope_type="workspace", scope_id=None),
+    )
+    assert alert_only["title"] == "Budget breached: Workspace"
+    assert alert_only["body"] == "Spend crossed the $50.00 monthly limit; action: alert."
+    assert alert_only["severity"] == "warning" and alert_only["href"] == "/budgets?scope_type=workspace"
+
+
+async def test_feed_includes_guardrail_alerts_and_budget_breaches() -> None:
+    galert, breach, bud = _galert(), _breach(), _budget()
+    db = AsyncMock()
+    db.execute.side_effect = [
+        _scalars([galert]),
+        _all([(breach, bud)]),
+        _all([("budget", breach.id, NOW)]),
+    ]
+    out = await nc.list_notifications(
+        db,
+        uuid.uuid4(),
+        uuid.uuid4(),
+        nc.Audience(alerts=False, approvals=False, guardrails=True, budgets=True),
+    )
+    assert [i["id"] for i in out["items"]] == [f"guardrail:{galert.id}", f"budget:{breach.id}"]
+    assert [i["read"] for i in out["items"]] == [False, True]
+    assert out["unread"] == 1 and out["sources"] == ["guardrail", "budget"]
 
 
 async def test_mark_read_dedupes_and_skips_empty() -> None:
@@ -399,8 +490,16 @@ async def pg() -> AsyncGenerator[Any]:
         yield SimpleNamespace(factory=factory, ws=ws, user=user)
     finally:
         async with factory() as s:
+            await s.execute(
+                text(
+                    "DELETE FROM budget_breaches WHERE budget_id IN "
+                    "(SELECT id FROM budgets WHERE workspace_id = :w)"
+                ),
+                {"w": ws},
+            )
             for table in (
                 "notification_reads",
+                "guardrail_alerts",
                 "alert_firings",
                 "alert_rules",
                 "approvals",
@@ -506,3 +605,50 @@ async def test_pg_feed_and_read_state(pg: Any) -> None:
         # Approvals-only audience never sees alert firings.
         out = await nc.list_notifications(s, pg.ws, pg.user, nc.Audience(False, True))
         assert {i["kind"] for i in out["items"]} == {"approval"}
+
+
+@needs_db
+async def test_pg_guardrail_alerts_and_budget_breaches_keep_read_state(pg: Any) -> None:
+    """The w35c_notification_kinds migration lets read state be stored for both kinds."""
+    from runledger_api.models.budgets import Budget, BudgetBreach
+    from runledger_api.models.guardrails import GuardrailAlert
+
+    async with pg.factory() as s:
+        galert = GuardrailAlert(
+            workspace_id=pg.ws,
+            alert_type="block_rate_spike",
+            severity="critical",
+            title="Block rate spike",
+            metric_value=0.5,
+            threshold_value=0.2,
+        )
+        budget = Budget(
+            workspace_id=pg.ws,
+            scope_type="workspace",
+            period_type="monthly",
+            limit_usd=Decimal("10"),
+            action="block",
+        )
+        s.add_all([galert, budget])
+        await s.flush()
+        breach = BudgetBreach(
+            budget_id=budget.id, spend_at_breach_usd=Decimal("10.5"), action_taken="block"
+        )
+        s.add(breach)
+        await s.commit()
+
+        aud = nc.Audience(alerts=False, approvals=False, guardrails=True, budgets=True)
+        out = await nc.list_notifications(s, pg.ws, pg.user, aud)
+        assert {i["id"] for i in out["items"]} == {
+            f"guardrail:{galert.id}",
+            f"budget:{breach.id}",
+        }
+        assert out["unread"] == 2
+
+        await nc.mark_read(s, pg.ws, pg.user, [("guardrail", galert.id), ("budget", breach.id)])
+        out = await nc.list_notifications(s, pg.ws, pg.user, aud)
+        assert out["unread"] == 0 and all(i["read"] for i in out["items"])
+
+        # A member-only audience (no alerts, no approvals) still gets both sources.
+        out = await nc.list_notifications(s, pg.ws, pg.user, nc.Audience(False, False))
+        assert out["items"] == []

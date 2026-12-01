@@ -1,7 +1,8 @@
 """Per-user read state for the in-app notification centre (W2-D).
 
 Notifications themselves are not stored: the feed is built on request from the
-records that already exist (``alert_firings`` and pending ``approvals``). This table
+records that already exist (``alert_firings``, pending ``approvals``,
+``guardrail_alerts`` and ``budget_breaches``). This table
 only remembers which of those a user has marked read, keyed on the source record.
 """
 
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from runledger_api.core.db import Base
 
-NOTIFICATION_KINDS = ("alert", "approval")
+NOTIFICATION_KINDS = ("alert", "approval", "guardrail", "budget")
 
 
 class NotificationRead(Base):
@@ -24,7 +25,10 @@ class NotificationRead(Base):
     __table_args__ = (
         sa.UniqueConstraint("user_id", "kind", "source_id", name="uq_notification_reads_source"),
         sa.Index("ix_notification_reads_workspace_user", "workspace_id", "user_id"),
-        sa.CheckConstraint("kind IN ('alert', 'approval')", name="ck_notification_reads_kind"),
+        sa.CheckConstraint(
+            "kind IN ('alert', 'approval', 'guardrail', 'budget')",
+            name="ck_notification_reads_kind",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(

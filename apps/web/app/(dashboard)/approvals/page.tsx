@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/ui/page-header'
@@ -430,6 +431,7 @@ function Approvals() {
               csvFileName="approvals.csv"
               emptyTitle="No approvals found"
               emptyDescription="Requests from budgets, prompts, tools and clients appear here."
+              empty={statusFilter === 'pending' ? <EntityEmptyState kind="approvals" compact /> : undefined}
             />
           )}
         </div>

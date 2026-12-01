@@ -14,13 +14,10 @@ import { SessionsBar } from './_components/SessionsBar'
 import { EmptyState } from '@/components/ui/empty-state'
 import { routes } from '@/lib/routes'
 import { num } from '@/lib/utils'
+import { formatCurrency } from '@/lib/format'
 
 function money(v: number | null | undefined) {
-  if (!v) return '$0.00'
-  const n = num(v)
-  if (n >= 1) return `$${n.toFixed(2)}`
-  if (n >= 0.001) return `$${n.toFixed(4)}`
-  return `$${n.toFixed(6)}`
+  return formatCurrency(v ?? 0)
 }
 
 function statusCls(s: string) {

@@ -15,6 +15,7 @@ import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { formatCurrency } from '@/lib/format'
 
 function bytes(n: number) {
   if (n < 1024) return `${n} B`
@@ -23,10 +24,7 @@ function bytes(n: number) {
 }
 
 function money(v: number | null | undefined) {
-  if (!v) return '$0.00'
-  if (num(v) >= 1) return `$${num(v).toFixed(2)}`
-  if (num(v) >= 0.001) return `$${num(v).toFixed(4)}`
-  return `$${num(v).toFixed(6)}`
+  return formatCurrency(v ?? 0)
 }
 
 function timeAgo(dt: string | null) {

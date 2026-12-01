@@ -8,7 +8,9 @@ Asserts against a running stack, as a workspace admin:
   2. Steps follow real data: creating a gateway route, a budget and a tool policy
      makes their steps done; deleting them again puts each back where it was.
      Nothing in the API lets a step be ticked by hand.
-  3. Notification centre: a new approval request shows up unread in
+  3. Notification centre: the admin's feed covers alert firings, approvals, guardrail
+     alerts and budget breaches (the breach flow is in test_budgets.py); a new
+     approval request shows up unread in
      GET /notifications and the unread count; marking it read (by id), marking it
      unread again, and "mark all read" all change the count; ids the user can't see
      are ignored; bad ids are 422; cancelling the approval drops it from the feed.
@@ -198,10 +200,19 @@ def run(args: argparse.Namespace) -> int:
         feed = call("GET", "/notifications", admin)
         check(feed.status_code == 200, "GET /notifications", feed.text[:200])
         check(
-            set(feed.json().get("sources", [])) == {"alert", "approval"},
-            "admin sees alerts and approvals",
+            set(feed.json().get("sources", [])) == {"alert", "approval", "guardrail", "budget"},
+            "admin sees alerts, approvals, guardrail alerts and budget breaches",
             feed.json().get("sources"),
         )
+        # Every guardrail alert from the last 30 days is in the feed (W3.5-C).
+        galerts = call("GET", "/guardrails/alerts", admin, params={"limit": 20})
+        if galerts.status_code == 200 and galerts.json().get("items"):
+            feed_ids = {
+                i["id"]
+                for i in call("GET", "/notifications", admin, params={"limit": 200}).json()["items"]
+            }
+            newest = galerts.json()["items"][0]["id"]
+            check(f"guardrail:{newest}" in feed_ids, "newest guardrail alert is in the feed")
         base_unread = call("GET", "/notifications/unread-count", admin).json()["unread"]
 
         appr = call(
@@ -265,7 +276,7 @@ def run(args: argparse.Namespace) -> int:
             )
 
             check(
-                call("POST", "/notifications/read", admin, {"ids": ["budget:123"]}).status_code
+                call("POST", "/notifications/read", admin, {"ids": ["breach:123"]}).status_code
                 == 422,
                 "bad id is 422",
             )

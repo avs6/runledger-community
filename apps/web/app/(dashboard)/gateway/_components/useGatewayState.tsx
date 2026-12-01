@@ -56,6 +56,12 @@ export function useGatewayState() {
   const groupForm = useFormErrors({ alias: 'group-new-alias', name: 'group-new-name', strategy_config: 'group-new-strategy-config' })
   const policyForm = useFormErrors({ alias: 'policy-new-alias', config: 'policy-new-config' })
   const cacheForm = useFormErrors({ name: 'cache-new-name', ttl_seconds: 'cache-new-ttl', max_entries: 'cache-new-max-entries', similarity_threshold: 'cache-new-similarity', config: 'cache-new-config' })
+  // In-place edit rows (review W2-B3, W3.5 #24): errors sit under the field they belong to and
+  // are linked with aria-describedby; only errors no field owns go to the row's alert or a toast.
+  const routeEditForm = useFormErrors({ alias: 'route-edit-alias', target_model: 'route-edit-target-model', base_url: 'route-edit-base-url', priority: 'route-edit-priority', region: 'route-edit-region', daily_cost_limit_usd: 'route-edit-daily-cap', monthly_cost_limit_usd: 'route-edit-monthly-cap', per_user_rpm_limit: 'route-edit-rpm', mirror_sample_pct: 'route-edit-mirror-pct', config: 'route-edit-config', routing_config: 'route-edit-routing-config' })
+  const groupEditForm = useFormErrors({ alias: 'group-edit-alias', name: 'group-edit-name', strategy_config: 'group-edit-strategy-config' })
+  const policyEditForm = useFormErrors({ config: 'policy-edit-config' })
+  const cacheEditForm = useFormErrors({ name: 'cache-edit-name', ttl_seconds: 'cache-edit-ttl', max_entries: 'cache-edit-max-entries', similarity_threshold: 'cache-edit-similarity', config: 'cache-edit-config' })
   const [newRouteDailyCap, setNewRouteDailyCap] = useState('')
   const [newRouteMonthlyCap, setNewRouteMonthlyCap] = useState('')
   const [newRoutePiiRedaction, setNewRoutePiiRedaction] = useState(false)
@@ -119,7 +125,6 @@ export function useGatewayState() {
   const [newGroupStrategyError, setNewGroupStrategyError] = useState('')
   const [groupEditState, setGroupEditState] = useState<RoutingGroupEditState | null>(null)
   const [savingGroupEdit, setSavingGroupEdit] = useState(false)
-  const [groupEditError, setGroupEditError] = useState('')
 
   const [routingPolicies, setRoutingPolicies] = useState<RoutingPolicy[]>([])
   const [policyAlias, setPolicyAlias] = useState('')
@@ -130,7 +135,6 @@ export function useGatewayState() {
   const [showPolicyForm, setShowPolicyForm] = useState(false)
   const [policyEditState, setPolicyEditState] = useState<RoutingPolicyEditState | null>(null)
   const [savingPolicyEdit, setSavingPolicyEdit] = useState(false)
-  const [policyEditError, setPolicyEditError] = useState('')
   const [policyAnalysis, setPolicyAnalysis] = useState<Record<string, RoutingPolicyAnalysis>>({})
   const [loadingPolicyAnalysis, setLoadingPolicyAnalysis] = useState<Record<string, boolean>>({})
 
@@ -150,7 +154,6 @@ export function useGatewayState() {
   const [creatingCacheConfig, setCreatingCacheConfig] = useState(false)
   const [cacheEditState, setCacheEditState] = useState<CacheConfigEditState | null>(null)
   const [savingCacheEdit, setSavingCacheEdit] = useState(false)
-  const [cacheConfigError, setCacheConfigError] = useState('')
   const [expandedCacheId, setExpandedCacheId] = useState<string | null>(null)
   const [cacheDetails, setCacheDetails] = useState<Record<string, ResponseCacheConfigResponse>>({})
   const [loadingCacheDetail, setLoadingCacheDetail] = useState<Record<string, boolean>>({})
@@ -317,7 +320,7 @@ export function useGatewayState() {
     setRouteEditState(null)
     setGroupEditState(null)
     setPolicyEditState(null)
-    setCacheConfigError('')
+    cacheEditForm.clear()
     setCacheEditState({
       id: config.id,
       name: config.name,
@@ -336,6 +339,7 @@ export function useGatewayState() {
     setGroupEditState(null)
     setPolicyEditState(null)
     setRouteEditError('')
+    routeEditForm.clear()
     setRouteEditState({
       id: route.id,
       alias: route.alias,
@@ -382,7 +386,6 @@ export function useGatewayState() {
       config: configError,
     })) return
     setCreatingCacheConfig(true)
-    setCacheConfigError('')
     try {
       const created = await createResponseCacheConfig(apiKey, {
         name: newCacheName.trim(),
@@ -441,11 +444,14 @@ export function useGatewayState() {
     try {
       config = JSON.parse(cacheEditState.configStr || '{}')
     } catch {
-      setCacheConfigError('Cache config must be valid JSON')
-      return
+      if (!cacheEditForm.check({ config: 'Cache config must be valid JSON' })) return
     }
+    const sim = parseFloat(cacheEditState.similarityThreshold)
+    if (!cacheEditForm.check({
+      name: !cacheEditState.name.trim() && 'Enter a profile name',
+      similarity_threshold: cacheEditState.similarityThreshold !== '' && !(sim >= 0 && sim <= 1) && 'Enter a number between 0 and 1',
+    })) return
     setSavingCacheEdit(true)
-    setCacheConfigError('')
     try {
       const updated = await updateResponseCacheConfig(apiKey, cacheEditState.id, {
         name: cacheEditState.name.trim(),
@@ -463,8 +469,8 @@ export function useGatewayState() {
       setCacheEditState(null)
       toast.success('Response cache profile updated')
       await load()
-    } catch {
-      toast.error('Failed to update response cache profile')
+    } catch (err) {
+      cacheEditForm.fail(err, 'Failed to update response cache profile')
     } finally {
       setSavingCacheEdit(false)
     }
@@ -536,13 +542,22 @@ export function useGatewayState() {
     if (!original) return
     let routeConfig: Record<string, unknown> | null = null
     let routingConfig: Record<string, unknown> | null = null
-    try {
-      routeConfig = routeEditState.routeConfigStr.trim() ? JSON.parse(routeEditState.routeConfigStr) : null
-      routingConfig = routeEditState.routingConfigStr.trim() ? JSON.parse(routeEditState.routingConfigStr) : null
-    } catch {
-      setRouteEditError('Route config and routing config must be valid JSON')
-      return
+    const parseJson = (raw: string): [Record<string, unknown> | null, boolean] => {
+      if (!raw.trim()) return [null, true]
+      try { return [JSON.parse(raw), true] } catch { return [null, false] }
     }
+    const [rc, rcOk] = parseJson(routeEditState.routeConfigStr)
+    const [rtc, rtcOk] = parseJson(routeEditState.routingConfigStr)
+    const pct = parseFloat(routeEditState.mirrorSamplePct)
+    if (!routeEditForm.check({
+      alias: !routeEditState.alias.trim() && 'Enter an alias',
+      target_model: !routeEditState.targetModel.trim() && 'Enter a target model',
+      mirror_sample_pct: routeEditState.mirrorSamplePct !== '' && !(pct >= 0 && pct <= 100) && 'Enter a percentage between 0 and 100',
+      config: !rcOk && 'Provider config must be valid JSON',
+      routing_config: !rtcOk && 'Routing config must be valid JSON',
+    })) return
+    routeConfig = rc
+    routingConfig = rtc
     const body = buildRouteEditBody(original, routeEditState, routeConfig, routingConfig)
     setSavingRouteEdit(true)
     setRouteEditError('')
@@ -556,7 +571,7 @@ export function useGatewayState() {
       pendingRouteBody.current = body
       setRouteDiff(preview)
     } catch (err) {
-      setRouteEditError(apiErrorMessage(err, 'This change was rejected'))
+      setRouteEditError(routeEditForm.apply(err, 'This change was rejected') ?? '')
     } finally {
       setSavingRouteEdit(false)
     }
@@ -589,7 +604,7 @@ export function useGatewayState() {
   function beginGroupEdit(group: GatewayRoutingGroup) {
     setRouteEditState(null)
     setPolicyEditState(null)
-    setGroupEditError('')
+    groupEditForm.clear()
     setGroupEditState({
       id: group.id,
       alias: group.alias,
@@ -606,14 +621,18 @@ export function useGatewayState() {
   async function handleSaveGroupEdit() {
     if (!apiKey || !groupEditState) return
     let strategyConfig: Record<string, unknown> | null = null
+    let strategyOk = true
     try {
       strategyConfig = groupEditState.strategyConfigStr.trim() ? JSON.parse(groupEditState.strategyConfigStr) : null
     } catch {
-      setGroupEditError('Strategy config must be valid JSON')
-      return
+      strategyOk = false
     }
+    if (!groupEditForm.check({
+      alias: !groupEditState.alias.trim() && 'Enter an alias',
+      name: !groupEditState.name.trim() && 'Enter a group name',
+      strategy_config: !strategyOk && 'Strategy config must be valid JSON',
+    })) return
     setSavingGroupEdit(true)
-    setGroupEditError('')
     try {
       await updateGatewayRoutingGroup(apiKey, groupEditState.id, {
         alias: groupEditState.alias.trim(),
@@ -628,8 +647,8 @@ export function useGatewayState() {
       setGroupEditState(null)
       toast.success('Routing group updated')
       await load()
-    } catch {
-      toast.error('Failed to update routing group')
+    } catch (err) {
+      groupEditForm.fail(err, 'Failed to update routing group')
     } finally {
       setSavingGroupEdit(false)
     }
@@ -638,7 +657,7 @@ export function useGatewayState() {
   function beginPolicyEdit(policy: RoutingPolicy) {
     setRouteEditState(null)
     setGroupEditState(null)
-    setPolicyEditError('')
+    policyEditForm.clear()
     setPolicyEditState({
       id: policy.id,
       policyType: policy.policy_type,
@@ -653,11 +672,11 @@ export function useGatewayState() {
     try {
       config = JSON.parse(policyEditState.configStr || '{}')
     } catch {
-      setPolicyEditError('Policy config must be valid JSON')
+      policyEditForm.check({ config: 'Policy config must be valid JSON' })
       return
     }
+    policyEditForm.clear()
     setSavingPolicyEdit(true)
-    setPolicyEditError('')
     try {
       const updated = await updateRoutingPolicy(apiKey, policyEditState.id, {
         policy_type: policyEditState.policyType,
@@ -667,8 +686,8 @@ export function useGatewayState() {
       setRoutingPolicies((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
       setPolicyEditState(null)
       toast.success('Routing policy updated')
-    } catch {
-      toast.error('Failed to update policy')
+    } catch (err) {
+      policyEditForm.fail(err, 'Failed to update policy')
     } finally {
       setSavingPolicyEdit(false)
     }
@@ -1068,6 +1087,10 @@ export function useGatewayState() {
     groupForm,
     policyForm,
     cacheForm,
+    routeEditForm,
+    groupEditForm,
+    policyEditForm,
+    cacheEditForm,
     can,
     canView,
     roleMatrix,
@@ -1201,8 +1224,6 @@ export function useGatewayState() {
     setGroupEditState,
     savingGroupEdit,
     setSavingGroupEdit,
-    groupEditError,
-    setGroupEditError,
     routingPolicies,
     setRoutingPolicies,
     policyAlias,
@@ -1221,8 +1242,6 @@ export function useGatewayState() {
     setPolicyEditState,
     savingPolicyEdit,
     setSavingPolicyEdit,
-    policyEditError,
-    setPolicyEditError,
     policyAnalysis,
     setPolicyAnalysis,
     loadingPolicyAnalysis,
@@ -1253,8 +1272,6 @@ export function useGatewayState() {
     setCacheEditState,
     savingCacheEdit,
     setSavingCacheEdit,
-    cacheConfigError,
-    setCacheConfigError,
     expandedCacheId,
     setExpandedCacheId,
     cacheDetails,

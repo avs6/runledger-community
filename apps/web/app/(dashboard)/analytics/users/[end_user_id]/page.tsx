@@ -83,7 +83,7 @@ export default async function UserSpendPage({ params, searchParams }: PageProps)
         {[
           { label: 'Total Spend', value: fmt$$(detail.cost_usd) },
           { label: 'Runs', value: detail.run_count.toLocaleString() },
-          { label: 'Calls', value: detail.call_count.toLocaleString() },
+          { label: 'Model calls', value: detail.call_count.toLocaleString() },
           { label: 'Avg / Run', value: fmt$$(detail.avg_cost_per_run) },
         ].map(({ label, value }) => (
           <div key={label} className="rounded-xl border bg-card p-4 shadow-sm">

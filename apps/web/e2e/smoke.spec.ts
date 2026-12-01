@@ -67,6 +67,8 @@ test('old URLs redirect to the merged page, keeping the tab and the query string
     ['/analytics/breakdown', '/analytics', {}],
     ['/team-models', '/gateway', { tab: 'providers' }],
     ['/projects', '/workspace', {}],
+    // Evaluation's Prompts tab duplicated /prompts and was removed (W3.5 #22).
+    ['/evaluation?tab=prompts', '/prompts', {}],
   ]
   for (const [from, path, query] of cases) {
     await page.goto(from)

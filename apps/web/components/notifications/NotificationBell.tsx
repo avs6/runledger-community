@@ -3,35 +3,45 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { AlertTriangle, Bell, CheckCheck, CheckCircle2, ClipboardCheck, Loader2 } from 'lucide-react'
+import { AlertTriangle, Bell, CheckCheck, CheckCircle2, ClipboardCheck, Loader2, ShieldAlert, Wallet } from 'lucide-react'
 import {
   getUnreadNotificationCount,
   listNotifications,
   markNotificationsRead,
   type NotificationItem,
 } from '@/lib/api'
+import { Time } from '@/components/ui/time'
 
 const POLL_MS = 60_000
 
-function relTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const m = Math.round(diff / 60_000)
-  if (m < 1) return 'just now'
-  if (m < 60) return `${m}m ago`
-  const h = Math.round(m / 60)
-  if (h < 24) return `${h}h ago`
-  return `${Math.round(h / 24)}d ago`
+const SOURCE_LABELS: Record<string, string> = {
+  alert: 'alert firings',
+  approval: 'pending approvals',
+  guardrail: 'guardrail alerts',
+  budget: 'budget breaches',
+}
+
+function describeSources(sources: string[]): string {
+  const names = sources.map((s) => SOURCE_LABELS[s] ?? s)
+  if (names.length === 0) return ''
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  const windowed = sources.some((s) => s !== 'approval')
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)}${windowed ? ' from the last 30 days' : ''} show up here.`
 }
 
 function ItemIcon({ item }: { item: NotificationItem }) {
   if (item.kind === 'approval') return <ClipboardCheck className="h-4 w-4 text-indigo-500" aria-hidden="true" />
   if (item.severity === 'resolved') return <CheckCircle2 className="h-4 w-4 text-status-success" aria-hidden="true" />
-  return <AlertTriangle className="h-4 w-4 text-status-warning" aria-hidden="true" />
+  const tone = item.severity === 'critical' ? 'text-status-error' : 'text-status-warning'
+  if (item.kind === 'guardrail') return <ShieldAlert className={`h-4 w-4 ${tone}`} aria-hidden="true" />
+  if (item.kind === 'budget') return <Wallet className={`h-4 w-4 ${tone}`} aria-hidden="true" />
+  return <AlertTriangle className={`h-4 w-4 ${tone}`} aria-hidden="true" />
 }
 
 /**
- * Notification centre in the top bar: alert firings and pending approvals
- * (GET /notifications). Hidden for roles that can see neither source.
+ * Notification centre in the top bar: alert firings, guardrail alerts, budget breaches and
+ * pending approvals (GET /notifications), each filtered by role on the API. Read state is
+ * per user. Hidden only when the API reports no source for this user.
  */
 export function NotificationBell() {
   const { data: session } = useSession()
@@ -159,9 +169,7 @@ export function NotificationBell() {
             ) : items.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 <p className="font-medium text-slate-700 dark:text-slate-200">You&apos;re all caught up</p>
-                <p className="mt-1">
-                  {sources.includes('alert') ? 'Alert firings from the last 30 days and pending approvals show up here.' : 'Pending approvals show up here.'}
-                </p>
+                <p className="mt-1">{describeSources(sources)}</p>
               </div>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -175,7 +183,7 @@ export function NotificationBell() {
                           <span className="truncate text-sm font-medium text-slate-900 dark:text-white">{item.title}</span>
                         </span>
                         <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{item.body}</span>
-                        <span className="mt-0.5 block text-[11px] text-slate-400">{relTime(item.created_at)}</span>
+                        <Time iso={item.created_at} className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400" />
                       </span>
                     </button>
                   </li>

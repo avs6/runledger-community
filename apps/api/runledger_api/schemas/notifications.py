@@ -11,11 +11,11 @@ from pydantic import BaseModel, Field
 
 class NotificationItem(BaseModel):
     id: str = Field(description='"<kind>:<source uuid>", e.g. "approval:9b1d…".')
-    kind: Literal["alert", "approval"]
+    kind: Literal["alert", "approval", "guardrail", "budget"]
     source_id: uuid.UUID
     title: str
     body: str
-    severity: Literal["warning", "resolved", "action"]
+    severity: Literal["critical", "warning", "resolved", "action"]
     href: str
     created_at: datetime
     read: bool

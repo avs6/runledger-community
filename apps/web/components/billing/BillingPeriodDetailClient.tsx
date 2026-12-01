@@ -16,6 +16,7 @@ import {
 } from '@/lib/api'
 import BreakdownTable from '@/components/billing/BreakdownTable'
 import BillingAdjustmentsPanel from '@/components/billing/BillingAdjustmentsPanel'
+import { formatCurrency } from '@/lib/format'
 
 interface Props {
   apiKey: string
@@ -30,8 +31,7 @@ interface Props {
 type Tab = 'summary' | 'reconciliation' | 'breakdown' | 'adjustments' | 'exports'
 
 function money(value: string | null) {
-  if (!value) return '--'
-  return `$${Number.parseFloat(value).toFixed(4)}`
+  return formatCurrency(value, { digits: 4, empty: '--' })
 }
 
 function downloadBlob(content: string, filename: string, mimeType: string) {

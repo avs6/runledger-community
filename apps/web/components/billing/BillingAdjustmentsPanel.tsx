@@ -12,6 +12,7 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import type { BillingAdjustmentList, BillingAdjustment } from '@/types/api'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { formatCurrency } from '@/lib/format'
 
 interface Props {
   apiKey: string
@@ -30,7 +31,7 @@ const EMPTY_FORM = {
 }
 
 function money(value: string) {
-  return `$${Number.parseFloat(value).toFixed(4)}`
+  return formatCurrency(value, { digits: 4 })
 }
 
 export default function BillingAdjustmentsPanel({

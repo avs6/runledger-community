@@ -5,6 +5,7 @@ import { getVectorCollection, getVectorCollectionStats, getVectorQueries } from 
 import type { VectorCollectionStats, VectorQueryResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import { SearchTestPanel } from './_components/SearchTestPanel'
+import { formatCurrency } from '@/lib/format'
 
 function bytes(n: number) {
   if (n < 1024) return `${n} B`
@@ -13,10 +14,7 @@ function bytes(n: number) {
 }
 
 function money(v: number | null | undefined) {
-  if (!v) return '$0.00'
-  if (num(v) >= 1) return `$${num(v).toFixed(2)}`
-  if (num(v) >= 0.001) return `$${num(v).toFixed(4)}`
-  return `$${num(v).toFixed(6)}`
+  return formatCurrency(v ?? 0)
 }
 
 function timeAgo(iso: string | null) {

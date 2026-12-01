@@ -3,14 +3,16 @@
 Prefix: /notifications
 Auth: dashboard session (read state is per user)
 
-GET    /notifications                 Alert firings + pending approvals, newest first
+GET    /notifications                 Alert firings, guardrail alerts, budget breaches and
+                                      pending approvals, newest first
 GET    /notifications/unread-count    Badge count for the bell
 POST   /notifications/read            Mark ids (or all) read
 DELETE /notifications/{id}/read       Mark one unread again
 
-Items are not stored: they are built from ``alert_firings`` and pending ``approvals``
-and filtered by role (alerts: org admins; approvals: workspace admins and above). A
-member or viewer gets an empty feed with ``sources: []``. Creating or deleting
+Items are not stored: they are built from ``alert_firings``, pending ``approvals``,
+``guardrail_alerts`` and ``budget_breaches`` and filtered by role (alerts: org admins;
+approvals: workspace admins and above; guardrail alerts and budget breaches: every
+workspace member, the same audience as their own list endpoints). Creating or deleting
 notifications is not offered on purpose: they come and go with the records they
 describe (an approval leaves the feed once decided).
 """

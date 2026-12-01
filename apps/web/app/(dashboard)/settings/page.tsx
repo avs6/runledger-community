@@ -510,7 +510,7 @@ export default function SettingsPage() {
                     <tr>
                       <th className="px-4 py-2 text-left">Date</th>
                       <th className="px-4 py-2 text-right">Total Cost</th>
-                      <th className="px-4 py-2 text-right">Calls</th>
+                      <th className="px-4 py-2 text-right">Model calls</th>
                       <th className="px-4 py-2 text-left">Hash</th>
                       <th className="px-4 py-2 text-left">Off-box anchor</th>
                       <th className="px-4 py-2 text-left">Integrity</th>

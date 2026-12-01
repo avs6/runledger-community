@@ -12,6 +12,7 @@ import RequestFlowSankey, {
 import ContextAccordion from './ContextAccordion'
 import type { RunFlowResponse } from '@/types/api'
 import { num } from '@/lib/utils'
+import { formatCurrency } from '@/lib/format'
 
 interface PageProps {
   searchParams: {
@@ -71,9 +72,7 @@ function pct(value: number, total: number) {
 }
 
 function money(value: number) {
-  if (num(value) >= 1) return `$${num(value).toFixed(2)}`
-  if (num(value) >= 0.001) return `$${num(value).toFixed(4)}`
-  return `$${num(value).toFixed(6)}`
+  return formatCurrency(num(value))
 }
 
 export default async function RequestFlowPage({ searchParams }: PageProps) {

@@ -30,11 +30,11 @@ export function getOnboardingChecklist(apiKey: string): Promise<OnboardingCheckl
 
 export interface NotificationItem {
   id: string
-  kind: 'alert' | 'approval'
+  kind: 'alert' | 'approval' | 'guardrail' | 'budget'
   source_id: string
   title: string
   body: string
-  severity: 'warning' | 'resolved' | 'action'
+  severity: 'critical' | 'warning' | 'resolved' | 'action'
   href: string
   created_at: string
   read: boolean
@@ -45,7 +45,10 @@ export interface NotificationList {
   items: NotificationItem[]
   total: number
   unread: number
-  /** Sources this user's role can see ('alert', 'approval'); empty for members/viewers. */
+  /**
+   * Sources this user's role can see: 'alert' (org admins), 'approval' (workspace admins),
+   * 'guardrail' and 'budget' (every workspace member).
+   */
   sources: string[]
 }
 

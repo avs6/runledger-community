@@ -21,6 +21,7 @@ import CostCenterReportPanel from '@/components/chargeback/CostCenterReportPanel
 import { exportChargebackReport, getChargebackReport, listChargebackRules } from '@/lib/api'
 import type { ChargebackReport, ChargebackRuleResponse } from '@/types/api'
 import { num } from '@/lib/utils'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 type Tab = 'overview' | 'rules' | 'cost-centers' | 'allocations' | 'exceptions' | 'exports'
 
@@ -49,14 +50,11 @@ function buildLast12Months(): string[] {
 }
 
 function money(value: string) {
-  return `$${Number.parseFloat(value).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+  return formatCurrency(value, { digits: 2 })
 }
 
 function pct(value: string) {
-  return `${Number.parseFloat(value).toFixed(1)}%`
+  return formatPercent(value)
 }
 
 const inputCls =
