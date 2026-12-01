@@ -3479,7 +3479,7 @@
      "analytics"
     ],
     "summary": "Request Explorer",
-    "description": "Paginated request explorer with filtering by run, user, status, model, provider, intent, and optimization.",
+    "description": "Paginated request explorer with filtering by run, user, status, model, provider, intent, and optimization.\n\n``sort``/``dir`` order every matching request on the server (review Wave 3.5 #17);\nthe total is also sent as ``X-Total-Count`` for the shared DataTable.",
     "operationId": "request_explorer_analytics_request_explorer_get",
     "security": [
      {
@@ -3744,6 +3744,35 @@
        "minimum": 1,
        "default": 50,
        "title": "Page Size"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key (default newest first)",
+       "title": "Sort"
+      },
+      "description": "Sort key (default newest first)"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -4450,7 +4479,7 @@
      "runs"
     ],
     "summary": "List Runs",
-    "description": "Runs, newest first, keyset-paged on (started_at, id) so ties are never skipped.",
+    "description": "Runs matching the filters (and ``q``), one page at a time.\n\nTwo ways to page, over the same filters:\n\n* **Cursor** (default order, newest first): keyset on ``(started_at, id)`` so ties are\n  never skipped; follow ``next_cursor``. Cheapest for live views and deep paging.\n* **Offset** with ``sort``/``dir``: what the Runs table uses so sorting and search cover\n  every matching run, not just the loaded page. ``next_cursor`` is only returned in the\n  default order; a ``cursor`` can't be combined with ``sort`` or ``offset``.",
     "operationId": "list_runs_runs_get",
     "security": [
      {
@@ -4487,6 +4516,49 @@
        "title": "Cursor"
       },
       "description": "Opaque cursor from next_cursor"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100000,
+       "minimum": 0,
+       "description": "Rows to skip (offset paging; not with cursor)",
+       "default": 0,
+       "title": "Offset"
+      },
+      "description": "Rows to skip (offset paging; not with cursor)"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: started_at, ended_at, status, feature_tag, end_user_id, total_cost_usd, tokens, duration_ms (default: newest first)",
+       "title": "Sort"
+      },
+      "description": "Sort key: started_at, ended_at, status, feature_tag, end_user_id, total_cost_usd, tokens, duration_ms (default: newest first)"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
+      }
      },
      {
       "name": "include_total",
@@ -4745,6 +4817,25 @@
        "title": "Security Event Only"
       },
       "description": "Only runs with security events"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Free text: run id prefix, or part of the workflow, session or end user",
+       "title": "Q"
+      },
+      "description": "Free text: run id prefix, or part of the workflow, session or end user"
      }
     ],
     "responses": {
@@ -5030,6 +5121,25 @@
        "title": "Security Event Only"
       },
       "description": "Only runs with security events"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Free text: run id prefix, or part of the workflow, session or end user",
+       "title": "Q"
+      },
+      "description": "Free text: run id prefix, or part of the workflow, session or end user"
      }
     ],
     "responses": {
@@ -5397,6 +5507,25 @@
        "title": "Security Event Only"
       },
       "description": "Only runs with security events"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Free text: run id prefix, or part of the workflow, session or end user",
+       "title": "Q"
+      },
+      "description": "Free text: run id prefix, or part of the workflow, session or end user"
      }
     ],
     "responses": {
@@ -5692,6 +5821,25 @@
        "title": "Security Event Only"
       },
       "description": "Only runs with security events"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Free text: run id prefix, or part of the workflow, session or end user",
+       "title": "Q"
+      },
+      "description": "Free text: run id prefix, or part of the workflow, session or end user"
      }
     ],
     "responses": {
@@ -11422,6 +11570,229 @@
     }
    }
   },
+  "/ledger/tenant/snapshots": {
+   "get": {
+    "tags": [
+     "ledger"
+    ],
+    "summary": "List Tenant Snapshots",
+    "description": "Sealed daily snapshots for every workspace in the caller's ledger scope, newest\nfirst. 403 for a ``workspace_id`` outside the scope.",
+    "operationId": "list_tenant_snapshots_ledger_tenant_snapshots_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "uuid"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "One workspace in your scope",
+       "title": "Workspace Id"
+      },
+      "description": "One workspace in your scope"
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "anchored",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "true: anchored off-box; false: not yet",
+       "title": "Anchored"
+      },
+      "description": "true: anchored off-box; false: not yet"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000,
+       "minimum": 1,
+       "description": "Max rows to return",
+       "default": 200,
+       "title": "Limit"
+      },
+      "description": "Max rows to return"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Rows to skip",
+       "default": 0,
+       "title": "Offset"
+      },
+      "description": "Rows to skip"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TenantLedgerSnapshotList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/ledger/tenant/anchor-status": {
+   "get": {
+    "tags": [
+     "ledger"
+    ],
+    "summary": "Tenant Anchor Status",
+    "description": "Seal and off-box anchor coverage per workspace in the caller's scope, so an org\nadmin can see at a glance which workspaces have unanchored days or no backup target.",
+    "operationId": "tenant_anchor_status_ledger_tenant_anchor_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerAnchorStatus"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/ledger/tenant/verify/{workspace_id}/{snapshot_date}": {
+   "get": {
+    "tags": [
+     "ledger"
+    ],
+    "summary": "Verify Tenant Snapshot",
+    "description": "Re-verify one workspace's sealed day (HMAC, chain, row digests, off-box anchor),\nfor any workspace in the caller's ledger scope. Read-only.",
+    "operationId": "verify_tenant_snapshot_ledger_tenant_verify__workspace_id___snapshot_date__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "workspace_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Workspace Id"
+      }
+     },
+     {
+      "name": "snapshot_date",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Snapshot Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerVerifyResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/tools/check/{tool_name}": {
    "get": {
     "tags": [
@@ -12300,7 +12671,7 @@
      "settings"
     ],
     "summary": "List Api Keys",
-    "description": "List keys across ALL workspaces in the caller's org (org-admin only).",
+    "description": "Live workload keys: every workspace in the org for org admins, the current\nworkspace for workspace admins. ``q`` matches the name or prefix (trigram-indexed),\n``sort``/``dir`` order the whole list; paging uses ``limit``/``offset`` and\n``X-Total-Count`` like every list.",
     "operationId": "list_api_keys_settings_api_keys_get",
     "security": [
      {
@@ -12308,6 +12679,54 @@
      }
     ],
     "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the name, prefix, creator or owner",
+       "title": "Q"
+      },
+      "description": "Part of the name, prefix, creator or owner"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, name, key_prefix, last_used_at, expires_at, ownership_type",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, name, key_prefix, last_used_at, expires_at, ownership_type"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
+      }
+     },
      {
       "name": "limit",
       "in": "query",
@@ -12407,6 +12826,53 @@
       }
      }
     }
+   }
+  },
+  "/settings/api-keys/bulk": {
+   "post": {
+    "tags": [
+     "settings"
+    ],
+    "summary": "Bulk Api Keys",
+    "description": "Revoke several workload keys at once (review Wave 3.5 #18).\n\nSame rules as ``DELETE /settings/api-keys/{id}`` for each id: the key must be a live\nworkload key in a workspace the caller manages; each revocation is audited. Ids that\nare unknown, out of scope or session keys fail on their own. Revocation can't be\nundone, so the UI asks first and offers no undo.",
+    "operationId": "bulk_api_keys_settings_api_keys_bulk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApiKeyBulkAction"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BulkResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/settings/api-keys/{key_id}": {
@@ -15133,6 +15599,73 @@
       }
      },
      {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(active|inactive|all)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Overrides include_inactive",
+       "title": "Status"
+      },
+      "description": "Overrides include_inactive"
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the name or metric",
+       "title": "Q"
+      },
+      "description": "Part of the name or metric"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, name, metric, threshold, window_minutes, is_active",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, name, metric, threshold, window_minutes, is_active"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
+      }
+     },
+     {
       "name": "limit",
       "in": "query",
       "required": false,
@@ -15182,6 +15715,53 @@
       }
      }
     }
+   }
+  },
+  "/alerts/rules/bulk": {
+   "post": {
+    "tags": [
+     "alerts"
+    ],
+    "summary": "Bulk Alert Rules",
+    "description": "Enable, disable or delete several rules (review Wave 3.5 #18).\n\nEach id succeeds or fails on its own (unknown ids and other workspaces' rules fail\nwith \"not found\"). Enable and disable are each other's inverse, so the UI applies\nthem at once with undo; delete is permanent and confirmed first. Every change is\nwritten to the audit log in the same transaction.",
+    "operationId": "bulk_alert_rules_alerts_rules_bulk_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertRuleBulkAction"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BulkResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
    }
   },
   "/alerts/rules/{rule_id}": {
@@ -20270,6 +20850,35 @@
        "minimum": 1,
        "default": 50,
        "title": "Page Size"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: last_active, started_at, ended_at, run_count, total_cost_usd, duration, end_user_id, session_id (default last_active)",
+       "title": "Sort"
+      },
+      "description": "Sort key: last_active, started_at, ended_at, run_count, total_cost_usd, duration, end_user_id, session_id (default last_active)"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      },
      {
@@ -38020,6 +38629,32 @@
     ],
     "title": "AlertHistoryList"
    },
+   "AlertRuleBulkAction": {
+    "properties": {
+     "ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Ids"
+     },
+     "action": {
+      "type": "string",
+      "pattern": "^(enable|disable|delete)$",
+      "title": "Action"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ids",
+     "action"
+    ],
+    "title": "AlertRuleBulkAction",
+    "description": "Enable, disable (both reversible: the UI offers undo) or delete alert rules."
+   },
    "AlertRuleCreate": {
     "properties": {
      "name": {
@@ -38668,6 +39303,32 @@
      "acknowledged"
     ],
     "title": "AnomalySummary"
+   },
+   "ApiKeyBulkAction": {
+    "properties": {
+     "ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Ids"
+     },
+     "action": {
+      "type": "string",
+      "pattern": "^revoke$",
+      "title": "Action",
+      "default": "revoke"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ids"
+    ],
+    "title": "ApiKeyBulkAction",
+    "description": "Revoke several API keys. Revocation is permanent, so the UI confirms first."
    },
    "ApiKeyCreate": {
     "properties": {
@@ -43348,6 +44009,55 @@
      "pct_of_total"
     ],
     "title": "BudgetUserBreakdownEntry"
+   },
+   "BulkFailure": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "format": "uuid",
+      "title": "Id"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "detail"
+    ],
+    "title": "BulkFailure"
+   },
+   "BulkResult": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "updated": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Updated"
+     },
+     "failed": {
+      "items": {
+       "$ref": "#/components/schemas/BulkFailure"
+      },
+      "type": "array",
+      "title": "Failed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action",
+     "updated",
+     "failed"
+    ],
+    "title": "BulkResult"
    },
    "CapturePolicyResponse": {
     "properties": {
@@ -56896,6 +57606,28 @@
     "type": "object",
     "title": "LDAPProviderUpdate"
    },
+   "LedgerAnchorStatus": {
+    "properties": {
+     "scope": {
+      "type": "string",
+      "title": "Scope"
+     },
+     "workspaces": {
+      "items": {
+       "$ref": "#/components/schemas/LedgerWorkspaceAnchorStatus"
+      },
+      "type": "array",
+      "title": "Workspaces"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "workspaces"
+    ],
+    "title": "LedgerAnchorStatus",
+    "description": "Per-workspace seal and anchor coverage for the caller's ledger scope."
+   },
    "LedgerBackupEvidenceSummary": {
     "properties": {
      "id": {
@@ -57441,6 +58173,84 @@
      "match"
     ],
     "title": "LedgerVerifyResult"
+   },
+   "LedgerWorkspaceAnchorStatus": {
+    "properties": {
+     "workspace_id": {
+      "type": "string",
+      "title": "Workspace Id"
+     },
+     "workspace_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Workspace Name"
+     },
+     "snapshot_count": {
+      "type": "integer",
+      "title": "Snapshot Count"
+     },
+     "sealed_count": {
+      "type": "integer",
+      "title": "Sealed Count"
+     },
+     "anchored_count": {
+      "type": "integer",
+      "title": "Anchored Count"
+     },
+     "unanchored_count": {
+      "type": "integer",
+      "title": "Unanchored Count"
+     },
+     "locked_count": {
+      "type": "integer",
+      "title": "Locked Count"
+     },
+     "latest_snapshot_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latest Snapshot Date"
+     },
+     "latest_anchored_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latest Anchored At"
+     },
+     "backup_target_configured": {
+      "type": "boolean",
+      "title": "Backup Target Configured"
+     }
+    },
+    "type": "object",
+    "required": [
+     "workspace_id",
+     "snapshot_count",
+     "sealed_count",
+     "anchored_count",
+     "unanchored_count",
+     "locked_count",
+     "backup_target_configured"
+    ],
+    "title": "LedgerWorkspaceAnchorStatus"
    },
    "LifecycleStage": {
     "properties": {
@@ -71673,6 +72483,163 @@
      "admin_password"
     ],
     "title": "TenantCreate"
+   },
+   "TenantLedgerSnapshot": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "workspace_id": {
+      "type": "string",
+      "title": "Workspace Id"
+     },
+     "snapshot_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Snapshot Date"
+     },
+     "total_cost_usd": {
+      "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+      "title": "Total Cost Usd"
+     },
+     "model_breakdown": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Model Breakdown"
+     },
+     "call_count": {
+      "type": "integer",
+      "title": "Call Count"
+     },
+     "hash": {
+      "type": "string",
+      "title": "Hash"
+     },
+     "key_id": {
+      "type": "string",
+      "title": "Key Id"
+     },
+     "prev_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prev Hash"
+     },
+     "entry_count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entry Count"
+     },
+     "sealed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sealed At"
+     },
+     "anchor_uri": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor Uri"
+     },
+     "anchored_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchored At"
+     },
+     "anchor_locked": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Anchor Locked"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "workspace_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Workspace Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "workspace_id",
+     "snapshot_date",
+     "total_cost_usd",
+     "model_breakdown",
+     "call_count",
+     "hash",
+     "key_id",
+     "created_at"
+    ],
+    "title": "TenantLedgerSnapshot"
+   },
+   "TenantLedgerSnapshotList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TenantLedgerSnapshot"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "TenantLedgerSnapshotList"
    },
    "TenantMemberResponse": {
     "properties": {

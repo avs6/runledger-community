@@ -7,10 +7,13 @@ Sessions, Outcomes and Analytics report for it:
   2. Ingests three runs for a unique workflow (feature tag) in one session:
      two succeeded, one failed; records two SDK outcomes on the first run.
   3. Runs: unknown status → 422; the (started_at, id) cursor walks every run once;
-     /runs/stats reports a 2/3 success rate; export carries the same filters.
+     /runs/stats reports a 2/3 success rate; export carries the same filters. Server-side
+     table paging (Wave 3.5 #17): sort + offset walks every run in order, q finds runs by
+     session and run-id prefix, cursor + sort and an unknown sort are 422.
   4. Explorer: status=failed matches the error call, status=succeeded the two others,
      and the workflow filter is a real feature_tag filter.
-  5. Sessions: the session lists three turns; detail and cost-over-turns agree.
+  5. Sessions: the session lists three turns; detail and cost-over-turns agree; sort is
+     validated (unknown → 422) and orders on the server.
   6. Outcomes: SDK outcomes are visible in /outcomes (one table) and the run's cost is
      counted once even with two outcomes on it.
   7. Flow: savings are recorded savings only (zero here); the outcome comes from outcomes.
@@ -248,6 +251,62 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
         rows = list(csv.DictReader(io.StringIO(export.text))) if export.status_code == 200 else []
         check([r["run_id"] for r in rows] == [r3], "export honours the list filters", rows)
 
+        print("\n→ runs: server-side sort, search and offset paging (Wave 3.5 #17)")
+        walked: list[str] = []
+        for offset in range(4):
+            page_resp = api.call(
+                "GET",
+                "/runs",
+                sk,
+                params={
+                    "feature_tag": feature,
+                    "sort": "started_at",
+                    "dir": "asc",
+                    "limit": 1,
+                    "offset": offset,
+                    **window,
+                },
+            )
+            items = page_resp.json().get("items", [])
+            if offset == 0:
+                check(page_resp.headers.get("x-total-count") == "3", "X-Total-Count is 3")
+                check(page_resp.json().get("next_cursor") is None, "no cursor in sorted mode")
+            walked += [i["id"] for i in items]
+        check(walked == [r1, r2, r3], "sort=started_at asc + offset walks oldest first", walked)
+
+        def _status_order(direction: str) -> list[str]:
+            resp = api.call(
+                "GET",
+                "/runs",
+                sk,
+                params={"feature_tag": feature, "sort": "status", "dir": direction, **window},
+            )
+            return [i["status"] for i in resp.json().get("items", [])]
+
+        asc, desc = _status_order("asc"), _status_order("desc")
+        check(
+            len(asc) == 3 and asc == desc[::-1] and asc[0] != asc[-1],
+            "sort=status orders the whole match set (asc is desc reversed)",
+            (asc, desc),
+        )
+        found = api.call("GET", "/runs", sk, params={"q": session_id, **window}).json()
+        check(
+            sorted(i["id"] for i in found.get("items", [])) == sorted([r1, r2, r3]),
+            "q matches the session id (trigram-indexed search)",
+            found.get("total"),
+        )
+        by_prefix = api.call("GET", "/runs", sk, params={"q": r2[:8], **window}).json()
+        check(
+            r2 in [i["id"] for i in by_prefix.get("items", [])],
+            "q matches a run id prefix",
+        )
+        q_stats = api.call("GET", "/runs/stats", sk, params={"q": session_id, **window}).json()
+        check(q_stats.get("total") == 3, "q applies to /runs/stats too", q_stats.get("total"))
+        mixed = api.call("GET", "/runs", sk, params={"sort": "started_at", "cursor": "abc"})
+        check(mixed.status_code == 422, "cursor + sort is a 422", mixed.status_code)
+        bad_sort = api.call("GET", "/runs", sk, params={"sort": "nonsense"})
+        check(bad_sort.status_code == 422, "unknown sort is a 422", bad_sort.status_code)
+
         facets = api.call("GET", "/runs/facets", sk).json()
         check(
             "gpt-4o-mini" in facets.get("models", []),
@@ -274,6 +333,32 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
             params={"feature_tag": feature, "status": "succeeded", **window},
         ).json()
         check(ok.get("total") == 2, "status=succeeded matches the two successes", ok.get("total"))
+        sorted_req = api.call(
+            "GET",
+            "/analytics/request-explorer",
+            sk,
+            params={
+                "feature_tag": feature,
+                "sort": "status",
+                "dir": "asc",
+                "page_size": 1,
+                **window,
+            },
+        )
+        check(
+            sorted_req.headers.get("x-total-count") == "3",
+            "request explorer sends X-Total-Count for the table",
+            sorted_req.headers.get("x-total-count"),
+        )
+        check(
+            [i["status"] for i in sorted_req.json().get("items", [])] == ["error"],
+            "sort=status asc puts the error call first, server-side",
+            sorted_req.json().get("items"),
+        )
+        bad_req_sort = api.call(
+            "GET", "/analytics/request-explorer", sk, params={"sort": "nonsense"}
+        )
+        check(bad_req_sort.status_code == 422, "request explorer: unknown sort is a 422")
         check(
             all(i.get("feature_tag") == feature for i in ok.get("items", [])),
             "workflow filter is a feature_tag filter (O-02)",
@@ -283,6 +368,16 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
         listing = api.call("GET", "/sessions", sk, params={"q": session_id}).json()
         match = [s for s in listing.get("items", []) if s["session_id"] == session_id]
         check(bool(match) and match[0]["run_count"] == 3, "session lists three turns", match)
+        by_turns = api.call(
+            "GET", "/sessions", sk, params={"q": session_id, "sort": "run_count", "dir": "desc"}
+        )
+        check(
+            by_turns.status_code == 200 and by_turns.json()["items"][0]["session_id"] == session_id,
+            "sessions sort on the server (run_count desc)",
+            by_turns.text[:200],
+        )
+        bad_sess = api.call("GET", "/sessions", sk, params={"sort": "nonsense"})
+        check(bad_sess.status_code == 422, "sessions: unknown sort is a 422")
         detail = api.call("GET", f"/sessions/{session_id}", sk).json()
         turns = api.call("GET", f"/sessions/{session_id}/cost-over-turns", sk).json()
         check(len(detail.get("runs", [])) == 3, "session detail has three runs")

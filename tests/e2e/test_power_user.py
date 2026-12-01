@@ -11,7 +11,10 @@ Replays what the ⌘K palette, saved views, display toggles and bulk actions do:
   5. Preferences: saved view upsert + rename + delete, pinned filter, settings
      (density, time format) with validation, recent items capped and cleared, and
      preferences refused to workload keys.
-  6. Bulk: archive both workflows, undo (restore), with per-item results.
+  6. Bulk: archive both workflows, undo (restore), with per-item results. Alert rules
+     (Wave 3.5 #18): disable + enable (the Undo) and delete, per-item results, another
+     workspace's rule fails alone; the list's q/status/sort filters. API keys: search by
+     name, bulk revoke (the revoked key stops working), unknown ids fail per item.
 
 Everything created is removed at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 Needs the API, Redis and the Celery pipeline worker running (the run is ingested).
@@ -286,6 +289,107 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
             "per-item result for an unknown id",
             mixed,
         )
+
+        print("\n→ bulk alert rules and API keys (Wave 3.5 #18)")
+        rule_ids: list[str] = []
+        for i in (1, 2):
+            rule = api.call(
+                "POST",
+                "/alerts/rules",
+                sk,
+                {
+                    "name": f"{marker} rule {i}",
+                    "metric": "error_rate",
+                    "operator": "gt",
+                    "threshold": 0.5,
+                },
+            )
+            check(rule.status_code == 201, f"alert rule {i} created", rule.text)
+            rule_ids.append(rule.json()["id"])
+        created["rules"] = rule_ids
+        listed = api.call(
+            "GET", "/alerts/rules", sk, params={"q": marker, "sort": "name", "dir": "desc"}
+        )
+        check(
+            [r["id"] for r in listed.json().get("items", [])] == rule_ids[::-1]
+            and listed.headers.get("x-total-count") == "2",
+            "alert rules: q + sort on the server",
+            listed.text[:200],
+        )
+        off = api.call(
+            "POST", "/alerts/rules/bulk", sk, {"ids": rule_ids, "action": "disable"}
+        ).json()
+        paused = api.call(
+            "GET", "/alerts/rules", sk, params={"q": marker, "status": "inactive"}
+        ).json()
+        check(
+            sorted(off.get("updated", [])) == sorted(rule_ids) and len(paused["items"]) == 2,
+            "bulk disable pauses both",
+            off,
+        )
+        on = api.call(
+            "POST", "/alerts/rules/bulk", sk, {"ids": rule_ids, "action": "enable"}
+        ).json()
+        active = api.call(
+            "GET", "/alerts/rules", sk, params={"q": marker, "status": "active"}
+        ).json()
+        check(
+            sorted(on.get("updated", [])) == sorted(rule_ids) and len(active["items"]) == 2,
+            "enable undoes it",
+            on,
+        )
+        ghost = str(uuid.uuid4())
+        deleted = api.call(
+            "POST", "/alerts/rules/bulk", sk, {"ids": [rule_ids[0], ghost], "action": "delete"}
+        ).json()
+        check(
+            deleted.get("updated") == [rule_ids[0]] and deleted["failed"][0]["id"] == ghost,
+            "bulk delete: per-item result for an unknown id",
+            deleted,
+        )
+        bad_action = api.call(
+            "POST", "/alerts/rules/bulk", sk, {"ids": rule_ids, "action": "archive"}
+        )
+        check(bad_action.status_code == 422, "unknown bulk action is a 422")
+
+        spare_ids: list[str] = []
+        spare_keys: list[str] = []
+        for i in (1, 2):
+            resp = api.call(
+                "POST",
+                "/settings/api-keys",
+                sk,
+                {"name": f"{marker} spare {i}", "scopes": ["read", "ingest"]},
+            )
+            resp.raise_for_status()
+            created["keys"].append(resp.json()["id"])
+            spare_ids.append(resp.json()["id"])
+            spare_keys.append(resp.json()["key"])
+        found = api.call(
+            "GET",
+            "/settings/api-keys",
+            sk,
+            params={"q": f"{marker} spare", "sort": "name", "dir": "asc"},
+        )
+        check(
+            [k["id"] for k in found.json()] == spare_ids
+            and found.headers.get("x-total-count") == "2",
+            "API keys: q + sort on the server",
+            found.text[:200],
+        )
+        revoked = api.call(
+            "POST", "/settings/api-keys/bulk", sk, {"ids": [*spare_ids, ghost]}
+        ).json()
+        check(
+            sorted(revoked.get("updated", [])) == sorted(spare_ids)
+            and [f["id"] for f in revoked.get("failed", [])] == [ghost],
+            "bulk revoke: both revoked, the unknown id fails alone",
+            revoked,
+        )
+        dead = api.call("GET", "/runs", spare_keys[0], params={"limit": 1})
+        check(dead.status_code == 401, "a bulk-revoked key stops working", dead.status_code)
+        gone = api.call("GET", "/settings/api-keys", sk, params={"q": f"{marker} spare"}).json()
+        check(gone == [], "revoked keys leave the list")
     finally:
         if not args.keep:
             for pid in created["prefs"]:
@@ -298,6 +402,8 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
                     sk,
                     {"ids": created["workflows"], "action": "archive"},
                 )
+            for rule_id in created.get("rules", []):
+                api.call("DELETE", f"/alerts/rules/{rule_id}", sk)
             for rid in created["routes"]:
                 api.call("DELETE", f"/gateway/routes/{rid}", sk)
             for key_id in created["keys"]:
