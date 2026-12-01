@@ -91,6 +91,14 @@ def main() -> None:
     revoked = httpx.post(f"{BASE_URL}/ingest/v1/batch", headers=bearer(key["key"]), json={"events": []}, timeout=30)
     print(f"  revoked key -> {revoked.status_code}")
     check(revoked.status_code == 401, "a revoked key must stop working")
+    # Several keys at once (the API Keys page's bulk Revoke): per-item results.
+    spare = [expect(s.post("/settings/api-keys", json={"name": f"spare-{i}-{suffix()}", "scopes": ["ingest"]})) for i in (1, 2)]
+    for k in spare:
+        on_exit("revoke spare key", lambda kid=k["id"]: s.delete(f"/settings/api-keys/{kid}"))
+    found = expect(s.get("/settings/api-keys", params={"q": "spare-", "sort": "name", "dir": "asc"}))
+    bulk = expect(s.post("/settings/api-keys/bulk", json={"ids": [k["id"] for k in spare], "action": "revoke"}))
+    print(f"  search 'spare-': {len(found)} key(s); bulk revoke -> {len(bulk['updated'])} revoked, {len(bulk['failed'])} failed")
+    check(len(bulk["updated"]) == 2 and not bulk["failed"], "bulk revoke should revoke both spare keys")
 
     step("6. Suspend, reactivate, remove; the org audit log")
     expect(s.put(f"/org/members/{user_id}/status", json={"status": "suspended"}))

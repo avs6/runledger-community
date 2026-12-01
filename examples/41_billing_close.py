@@ -7,10 +7,11 @@
   3. Close it: the snapshot is signed with the workspace signing key.
   4. Export it as signed JSON and verify the signature twice — online
      (POST /billing/verify) and offline with the signing key and HMAC-SHA256.
-  5. The daily cost ledger: generate a hash-chained snapshot and verify it.
+  5. The daily cost ledger: generate a hash-chained snapshot and verify it, then read it the
+     way an org admin or auditor does (FinOps › Ledger): the tenant view across workspaces.
   6. Reopen and delete the example period (a real close would stay closed).
 
-Docs: docs/finops/billing.mdx, docs/finops/ledger.mdx · Dashboard: FinOps › Billing
+Docs: docs/finops/billing.mdx, docs/finops/ledger.mdx · Dashboard: FinOps › Billing, FinOps › Ledger
 """
 
 from __future__ import annotations
@@ -78,6 +79,12 @@ def main() -> None:
     check(verify["match"] and verify["chain_ok"], "the ledger snapshot should verify")
     latest = expect(s.get("/ledger/closure-summary")).get("latest_closed_period") or {}
     print(f"  latest closed period: {latest.get('period_start')} .. {latest.get('period_end')}")
+    # The org's view (FinOps › Ledger): every workspace in scope, anchor coverage, verify any day.
+    status = expect(s.get("/ledger/tenant/anchor-status"))
+    tenant = expect(s.get("/ledger/tenant/snapshots", params={"workspace_id": snap["workspace_id"], "limit": 5}))
+    again = expect(s.get(f"/ledger/tenant/verify/{snap['workspace_id']}/{snap['snapshot_date']}"))
+    print(f"  tenant ledger: scope {status['scope']}, {len(status['workspaces'])} workspace(s), {tenant['total']} sealed day(s) here, verify {again['status']}")
+    check(any(t["snapshot_date"] == snap["snapshot_date"] for t in tenant["items"]), "the sealed day should be in the tenant ledger")
 
 
 if __name__ == "__main__":

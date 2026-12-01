@@ -15,10 +15,13 @@ whole conversation — how cost accumulates turn over turn, and where it spiked.
 - **Per-turn drill-down** — jump from any turn into its [run](/observability/runs).
 - **Filters and export share one query** — search, end user, time, minimum turns, cost range,
   API key and access group apply to both `GET /sessions` and `GET /sessions/export`.
+- **Server-side sort** — `GET /sessions` takes `sort` (`last_active`, the default, `started_at`,
+  `ended_at`, `run_count`, `total_cost_usd`, `duration`, `end_user_id`, `session_id`) and `dir`,
+  so the Sessions table sorts every matching session, not one page. An unknown `sort` is a 422.
 - **Average score** — `avg_score` is the mean evaluation score recorded against the session's runs.
 - **Saved views** — save the current filters per user.
 
-Sessions are indexed on `(workspace_id, session_id)`.
+Sessions are indexed on `(workspace_id, session_id)`; the `q` search on session id and end user uses `pg_trgm` GIN indexes.
 
 ## How it works
 

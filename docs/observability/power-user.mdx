@@ -100,15 +100,22 @@ Deleting a view takes effect at once with **Undo** in the toast.
 From the user menu (**Display**), the palette, or <kbd>t</kbd> / <kbd>Shift</kbd>+<kbd>D</kbd>:
 
 - **Times**: relative ("5m ago") or absolute; the other form is always in the tooltip.
-  Lists use the shared `<Time>` component (`components/ui/time.tsx`).
+  Lists use the shared `<Time>` component (`components/ui/time.tsx`): Workflows, Runs, Sessions,
+  Requests, API Keys, Alert Rules (and their firings) and Ledger.
 - **Density**: compact tightens table rows on every page.
 
 ## Bulk actions and undo
 
-Lists get bulk actions only where the API has a bulk endpoint. Workflows has
-`POST /workflows/bulk` (`{"ids": [...≤100], "action": "archive" | "restore"}`), which returns
-per-item `updated` and `failed`; restore re-checks the feature-tag link exactly like
-`PUT /workflows/{id}`.
+Lists get bulk actions only where the API has a bulk endpoint. Each takes up to 100 ids and one
+action, applies it to each id on its own, and returns per-item `updated` and `failed`:
+
+| List | Endpoint | Actions | Undo |
+|---|---|---|---|
+| Workflows | `POST /workflows/bulk` | `archive`, `restore` (restore re-checks the feature-tag link like `PUT /workflows/{id}`) | yes, each is the other's inverse |
+| Alert Rules | `POST /alerts/rules/bulk` | `enable`, `disable`, `delete` | enable/disable yes; delete asks first |
+| API Keys | `POST /settings/api-keys/bulk` | `revoke` | no: revocation is permanent, so it asks first |
+
+Every bulk change is written to the audit log in the same transaction.
 
 Reversible actions (archiving a workflow, deleting a saved view) run immediately and offer
 **Undo**, which calls the real inverse endpoint. Irreversible ones (revoking a key, deleting a
@@ -121,5 +128,6 @@ uv run pytest tests/e2e/test_power_user.py -v
 ```
 
 asserts search results and paging, workspace isolation of search, preference CRUD and
-validation, and bulk archive/undo against a running stack. See also
+validation, and bulk archive/undo, bulk alert-rule enable/disable/delete and bulk key revoke
+against a running stack. See also
 `examples/52_search_prefs_notifications.py`.

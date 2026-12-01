@@ -2,8 +2,9 @@
 34 · Alerts, integrations, plugins and data retention.
 
   1. Alert rules on workspace metrics (error_rate, p95_latency, avg_score,
-     spend_velocity): create, edit, list, and read the alert history. A rule can notify
-     a channel (Slack / webhook) and/or email.
+     spend_velocity): create, edit, search and sort the list, pause and re-enable several
+     at once (bulk, the Undo the page offers), and read the alert history. A rule can
+     notify a channel (Slack / webhook) and/or email.
   2. Slack: send a test message to an incoming webhook (set SLACK_WEBHOOK_URL; skipped
      otherwise).
   3. Kafka export: a destination for the event stream (bootstrap servers, topic prefix,
@@ -42,9 +43,15 @@ def main() -> None:
         created.append(rule)
         print(f"  {rule['name']}: {rule['metric']} {rule['operator']} {rule['threshold']} over {rule['window_minutes']} min")
     expect(s.put(f"/alerts/rules/{created[0]['id']}", json={"threshold": 0.1, "email_enabled": True}))
-    listed = expect(s.get("/alerts/rules"))
-    items = listed["items"] if isinstance(listed, dict) else listed
-    print(f"  {len(items)} rule(s); history: {len(expect(s.get('/alerts/history', params={'limit': 10}))['items'])} recent alert(s)")
+    listed = expect(s.get("/alerts/rules", params={"q": n, "sort": "name", "dir": "asc", "status": "all"}))
+    items = listed["items"]
+    check([r["name"] for r in items] == sorted(r["name"] for r in created), "search + sort should return our three rules by name")
+    ids = [r["id"] for r in created]
+    paused = expect(s.post("/alerts/rules/bulk", json={"ids": ids, "action": "disable"}))
+    still_active = expect(s.get("/alerts/rules", params={"q": n, "status": "active"}))["items"]
+    check(sorted(paused["updated"]) == sorted(ids) and not still_active, "bulk disable should pause all three")
+    expect(s.post("/alerts/rules/bulk", json={"ids": ids, "action": "enable"}))  # the page's Undo
+    print(f"  {len(items)} rule(s); paused and re-enabled in bulk; history: {len(expect(s.get('/alerts/history', params={'limit': 10}))['items'])} recent alert(s)")
 
     step("2. Slack test message")
     webhook = os.getenv("SLACK_WEBHOOK_URL", "")

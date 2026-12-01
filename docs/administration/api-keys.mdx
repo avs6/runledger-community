@@ -18,7 +18,12 @@ The **API Keys** page is the control-plane entry point for long-lived workspace 
 - Pick the key's **scopes** when you create it (see [Key Scopes](#key-scopes)). Leave them all unticked for full access.
 - Edit key metadata such as name, ownership type, owner reference and scopes.
 - Rotate a key with a grace window and inspect the rotation history. The replacement keeps the original key's expiry and scopes; revoked keys cannot be rotated. Rotation requires workspace-admin access.
-- Revoke a key when it should no longer authorize traffic.
+- Revoke a key when it should no longer authorize traffic, or select several and revoke them at
+  once (`POST /settings/api-keys/bulk`, `{"ids": [...≤100], "action": "revoke"}`, per-item
+  results). Revocation can't be undone, so the page asks first.
+- The list is one server-paged table: search by name, prefix, creator or owner, sort by name,
+  prefix, created, last used, expiry or ownership, column chooser and CSV
+  (`GET /settings/api-keys?q=&sort=&dir=&limit=&offset=`, total in `X-Total-Count`).
 - Create, edit, rotate, and revoke are written to the audit log.
 
 Dashboard sign-in sessions are also stored as keys, but they are hidden here; manage them under **Account → Sessions** (see [Sign-in & Sessions](/administration/authentication)).
