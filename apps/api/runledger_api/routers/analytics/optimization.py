@@ -419,7 +419,13 @@ async def api_key_observe_footprint(
     models_used = [r.model for r in (await db.execute(model_stmt)).all()]
 
     recent_stmt = (
-        select(AgentRun.id, AgentRun.status, AgentRun.total_cost_usd, AgentRun.started_at)
+        select(
+            AgentRun.id,
+            AgentRun.status,
+            AgentRun.total_cost_usd,
+            AgentRun.started_at,
+            AgentRun.feature_tag,
+        )
         .where(
             AgentRun.workspace_id == workspace.id,
             AgentRun.api_key_id == api_key_id,
@@ -432,7 +438,10 @@ async def api_key_observe_footprint(
             "id": str(r.id),
             "status": r.status,
             "cost_usd": float(r.total_cost_usd or 0),
-            "created_at": r.created_at.isoformat(),
+            # The query selects started_at (runs have no created_at); the API Keys page's
+            # ApiKeyObserveFootprint type reads started_at and feature_tag.
+            "started_at": r.started_at.isoformat() if r.started_at else None,
+            "feature_tag": r.feature_tag,
         }
         for r in (await db.execute(recent_stmt)).all()
     ]
@@ -440,6 +449,7 @@ async def api_key_observe_footprint(
     return {
         "api_key_id": str(api_key_id),
         "key_name": key.name,
+        "key_prefix": key.key_prefix,
         "period_days": 30,
         "run_count": run_row.run_count,
         "total_cost_usd": float(run_row.total_cost),
