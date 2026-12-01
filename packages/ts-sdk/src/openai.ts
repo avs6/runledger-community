@@ -2,7 +2,11 @@
  * OpenAI Node.js SDK instrumentation.
  *
  * Wraps `openai.chat.completions.create` (both streaming and non-streaming)
- * to emit RunLedger events without changing the caller API surface.
+ * to emit RunLedger events without changing the caller API surface. With
+ * `stream: true` the caller still gets the SDK's own promise and `Stream`
+ * (async iteration, `controller`, `tee()`, `toReadableStream()`,
+ * `.withResponse()`); the call is recorded when the stream ends, errors or is
+ * aborted.
  *
  * Usage:
  * ```ts
@@ -68,8 +72,6 @@ interface ChatCompletionChunk {
   }
   model?: string
 }
-
-type AsyncIterable_<T> = AsyncIterable<T> & { finalChatCompletion?(): Promise<ChatCompletion> }
 
 // ── Main patcher ──────────────────────────────────────────────────────────────
 
@@ -152,14 +154,45 @@ async function _wrapNonStreaming(
 }
 
 // ── Streaming ─────────────────────────────────────────────────────────────────
+//
+// With `stream: true` the OpenAI SDK's `create()` returns an `APIPromise` that
+// resolves to a `Stream` object. Callers rely on more than async iteration:
+// `stream.controller` (abort), `tee()`, `toReadableStream()`, and
+// `.withResponse()` / `.asResponse()` on the promise. So instead of replacing
+// the stream we hand back the SDK's own promise and stream, and only swap the
+// stream's iterator for one that observes chunks. The model call is recorded
+// once, when the stream finishes, fails, or is aborted (including a caller
+// `break`). A stream that is never read is never recorded as finished.
 
-async function* _wrapStreaming(
+type StreamOutcome =
+  | { kind: 'success' }
+  | { kind: 'error'; err: unknown }
+  | { kind: 'aborted' }
+
+interface StreamLike {
+  controller?: { signal?: { aborted?: boolean } }
+  iterator?: () => AsyncIterator<ChatCompletionChunk>
+  [Symbol.asyncIterator]?: () => AsyncIterator<ChatCompletionChunk>
+}
+
+interface PromiseWithUnwrap {
+  _thenUnwrap?: (fn: (data: unknown) => unknown) => Promise<unknown>
+}
+
+class AbortError extends Error {
+  constructor() {
+    super('Stream aborted before completion')
+    this.name = 'AbortError'
+  }
+}
+
+function _wrapStreaming(
   original: (...args: unknown[]) => unknown,
   params: CompletionParams,
   rest: unknown[],
   transport: Transport,
   provider = 'openai',
-): AsyncGenerator<ChatCompletionChunk> {
+): unknown {
   const ctx = getContextSnapshot()
   const runId = ctx.runId ?? randomUUID()
   const spanId = randomUUID()
@@ -170,35 +203,120 @@ async function* _wrapStreaming(
   transport.enqueue(_runStart(runId, model, now, ctx))
   transport.enqueue(_spanStart(runId, spanId, model, now))
 
-  let promptTokens = 0
-  let completionTokens = 0
+  // Accumulated from chunks as they pass through.
+  const acc = {
+    id: undefined as string | undefined,
+    usage: undefined as ChatCompletion['usage'],
+    content: '',
+    finishReason: undefined as string | undefined,
+  }
+  let recorded = false
 
-  try {
-    const stream = original(params, ...rest) as AsyncIterable_<ChatCompletionChunk>
-    for await (const chunk of stream) {
-      // Accumulate usage from the final chunk (many providers send usage on last chunk)
-      if (chunk.usage) {
-        promptTokens = chunk.usage.prompt_tokens ?? promptTokens
-        completionTokens = chunk.usage.completion_tokens ?? completionTokens
+  const record = (outcome: StreamOutcome): void => {
+    if (recorded) return
+    recorded = true
+    const latencyMs = Date.now() - t0
+    const endedAt = new Date().toISOString()
+    const result: ChatCompletion & { id?: string } = {}
+    if (acc.id) result.id = acc.id
+    if (acc.usage) result.usage = acc.usage
+    if (outcome.kind === 'success') {
+      if (acc.content) {
+        result.choices = [{ message: { role: 'assistant', content: acc.content }, finish_reason: acc.finishReason }]
       }
-      yield chunk
+      transport.enqueue(_spanEnd(runId, spanId, 'succeeded', endedAt, result))
+      transport.enqueue(_providerCall(runId, spanId, model, result, latencyMs, provider))
+      transport.enqueue(_runEnd(runId, 'succeeded', endedAt, result))
+      return
     }
-
-    const latencyMs = Date.now() - t0
-    const endedAt = new Date().toISOString()
-    const syntheticResult: ChatCompletion = {
-      usage: { prompt_tokens: promptTokens, completion_tokens: completionTokens },
-    }
-    transport.enqueue(_spanEnd(runId, spanId, 'succeeded', endedAt, null))
-    transport.enqueue(_providerCall(runId, spanId, model, syntheticResult, latencyMs, provider))
-    transport.enqueue(_runEnd(runId, 'succeeded', endedAt, syntheticResult))
-  } catch (err) {
-    const latencyMs = Date.now() - t0
-    const endedAt = new Date().toISOString()
+    const err = outcome.kind === 'aborted' ? new AbortError() : outcome.err
+    const partial = acc.usage ? result : null
     transport.enqueue(_spanEnd(runId, spanId, 'failed', endedAt, null))
-    transport.enqueue(_providerCallError(runId, spanId, model, err, latencyMs, provider))
-    transport.enqueue(_runEnd(runId, 'failed', endedAt, null))
+    transport.enqueue(_providerCallError(runId, spanId, model, err, latencyMs, provider, partial))
+    transport.enqueue(_runEnd(runId, 'failed', endedAt, partial))
+  }
+
+  const observe = (chunk: ChatCompletionChunk): void => {
+    const c = chunk as ChatCompletionChunk & { id?: string }
+    if (c.id && !acc.id) acc.id = c.id
+    // With stream_options.include_usage the final chunk carries usage (and no choices).
+    if (c.usage) acc.usage = c.usage
+    const choice = c.choices?.[0]
+    if (choice?.delta?.content) acc.content += choice.delta.content
+    if (choice?.finish_reason) acc.finishReason = choice.finish_reason
+  }
+
+  const instrumentStream = (value: unknown): unknown => {
+    if (!value || (typeof value !== 'object' && typeof value !== 'function')) return value
+    _patchStreamIterator(value as StreamLike, observe, record)
+    return value
+  }
+
+  let pending: unknown
+  try {
+    pending = original(params, ...rest)
+  } catch (err) {
+    record({ kind: 'error', err })
     throw err
+  }
+
+  // Prefer the SDK's own `_thenUnwrap` so the returned promise is still an
+  // APIPromise (keeps `.withResponse()` / `.asResponse()`).
+  const unwrap = (pending as PromiseWithUnwrap | null)?._thenUnwrap
+  const out: Promise<unknown> = typeof unwrap === 'function'
+    ? unwrap.call(pending, instrumentStream)
+    : Promise.resolve(pending).then(instrumentStream)
+
+  // Record request failures (HTTP errors, connection errors) that happen before
+  // any chunk arrives. The caller's own await still sees the rejection.
+  out.then(undefined, (err: unknown) => record({ kind: 'error', err }))
+  return out
+}
+
+/**
+ * Replace the stream's iterator with one that observes each chunk and records
+ * the outcome. The OpenAI `Stream` keeps its source in an own `iterator`
+ * property that `[Symbol.asyncIterator]`, `tee()` and `toReadableStream()` all
+ * go through, so patching that one property covers every way of reading it.
+ * Other async iterables get their `[Symbol.asyncIterator]` patched instead.
+ */
+function _patchStreamIterator(
+  stream: StreamLike,
+  observe: (chunk: ChatCompletionChunk) => void,
+  record: (outcome: StreamOutcome) => void,
+): void {
+  const key: 'iterator' | typeof Symbol.asyncIterator | null =
+    Object.prototype.hasOwnProperty.call(stream, 'iterator') && typeof stream.iterator === 'function'
+      ? 'iterator'
+      : typeof stream[Symbol.asyncIterator] === 'function' ? Symbol.asyncIterator : null
+  if (key === null) return
+
+  const originalIterator = stream[key] as () => AsyncIterator<ChatCompletionChunk>
+
+  stream[key] = function (this: unknown): AsyncIterator<ChatCompletionChunk> {
+    const source = originalIterator.call(this === undefined ? stream : this)
+    // A self-returning iterator (e.g. an async generator) must not loop back into us.
+    const iterable: AsyncIterable<ChatCompletionChunk> = { [Symbol.asyncIterator]: () => source }
+    return (async function* () {
+      let finished = false
+      try {
+        for await (const chunk of iterable) {
+          observe(chunk)
+          yield chunk
+        }
+        finished = true
+        // The OpenAI SDK swallows the AbortError from `controller.abort()` and
+        // simply ends the stream, so check the signal to tell abort from success.
+        record(stream.controller?.signal?.aborted ? { kind: 'aborted' } : { kind: 'success' })
+      } catch (err) {
+        finished = true
+        record((err as { name?: string })?.name === 'AbortError' ? { kind: 'aborted' } : { kind: 'error', err })
+        throw err
+      } finally {
+        // Reached without finishing: the consumer stopped early (break/return).
+        if (!finished) record({ kind: 'aborted' })
+      }
+    })()
   }
 }
 
@@ -308,8 +426,9 @@ function _providerCallError(
   err: unknown,
   latencyMs: number,
   provider = 'openai',
+  partial: ChatCompletion | null = null,
 ): ProviderCallEvent {
-  return {
+  const event: ProviderCallEvent = {
     event_type: 'provider_call',
     run_id: runId,
     span_id: spanId,
@@ -317,8 +436,18 @@ function _providerCallError(
     model,
     latency_ms: latencyMs,
     status: 'error',
-    error_type: err instanceof Error ? err.constructor.name : 'UnknownError',
+    error_type: _errorType(err),
   }
+  // A stream that fails or is aborted after its usage chunk still consumed tokens.
+  if (partial?.usage?.prompt_tokens) event.input_tokens = partial.usage.prompt_tokens
+  if (partial?.usage?.completion_tokens) event.output_tokens = partial.usage.completion_tokens
+  return event
+}
+
+function _errorType(err: unknown): string {
+  if (!(err instanceof Error)) return 'UnknownError'
+  // Prefer an explicit name (e.g. AbortError) over the generic Error constructor.
+  return err.name && err.name !== 'Error' ? err.name : err.constructor.name
 }
 
 function _runEnd(

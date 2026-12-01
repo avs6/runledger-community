@@ -47,6 +47,33 @@ const result = await rl.withContext(
 await rl.flush()  // call before process.exit()
 ```
 
+### Streaming
+
+`stream: true` calls return the OpenAI SDK's own promise and `Stream`, so
+`for await`, `stream.controller.abort()`, `tee()`, `toReadableStream()` and
+`.withResponse()` all behave as without RunLedger. The model call is recorded
+once, when the stream ends, fails or is aborted:
+
+```typescript
+const stream = await openai.chat.completions.create({
+  model: 'gpt-4o-mini',
+  messages: [{ role: 'user', content: 'Hello!' }],
+  stream: true,
+  stream_options: { include_usage: true },  // needed for token counts
+})
+for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.content ?? '')
+```
+
+| How the stream ends | Recorded as |
+|---|---|
+| Read to the end | `success`, with tokens from the final usage chunk |
+| Throws mid-stream | `error` with the error's type; the error still reaches your code |
+| `stream.controller.abort()`, or `break` out of the loop | `error` with `error_type: 'AbortError'` |
+
+Tokens are only available when `stream_options.include_usage` is set; usage
+already received before a failure or abort is still recorded. A stream that is
+never read is not recorded as finished.
+
 ### One-line setup
 
 ```typescript
