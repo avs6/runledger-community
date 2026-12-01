@@ -532,3 +532,49 @@ async def test_send_notification_webhook() -> None:
 async def test_budgets_requires_auth(client: AsyncClient) -> None:
     response = await client.get("/budgets")
     assert response.status_code == 401
+
+
+class _NxRedis:
+    """Minimal async Redis with GET and SET (ex, nx) for the cache race test."""
+
+    def __init__(self) -> None:
+        self.data: dict[str, str] = {}
+
+    async def get(self, key: str) -> str | None:
+        return self.data.get(key)
+
+    async def set(self, key: str, value: str, ex: int | None = None, nx: bool = False) -> bool:
+        if nx and key in self.data:
+            return False
+        self.data[key] = value
+        return True
+
+
+@pytest.mark.asyncio
+async def test_cache_fill_after_a_miss_never_overwrites_a_fresher_increment() -> None:
+    """A reader that loaded the old total must not replace the total an increment wrote.
+
+    Under load, get_budget_spend can miss the cache, read the committed total ($0), and
+    only then try to cache it, after a concurrent increment already wrote $0.06 through.
+    A plain SET would leave $0 cached for the TTL and /budgets/check would let an
+    over-budget request through (seen in tests/e2e/test_budgets.py under the full suite).
+    """
+    import uuid as _uuid
+    from decimal import Decimal as _D
+
+    from runledger_api.services import budgets as svc
+
+    redis = _NxRedis()
+    budget_id = _uuid.uuid4()
+    pk = "2026-11"
+
+    # The increment's write-through lands first...
+    await svc._cache_spend(redis, budget_id, pk, _D("0.06"))  # type: ignore[arg-type]
+    # ...then the slow reader's fill of the stale total it loaded before the commit.
+    await svc._cache_spend(redis, budget_id, pk, _D("0"), only_if_absent=True)  # type: ignore[arg-type]
+    assert redis.data[svc._spend_key(budget_id, pk)] == "0.06"
+
+    # On a cold key the read path still fills the cache.
+    other = _uuid.uuid4()
+    await svc._cache_spend(redis, other, pk, _D("1.5"), only_if_absent=True)  # type: ignore[arg-type]
+    assert redis.data[svc._spend_key(other, pk)] == "1.5"

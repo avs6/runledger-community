@@ -176,9 +176,29 @@ async def _db_mark_once(db: AsyncSession, budget_id: uuid.UUID, period_key: str,
     return (await db.execute(stmt)).scalar_one_or_none() is not None
 
 
-async def _cache_spend(redis: Redis, budget_id: uuid.UUID, period_key: str, value: Decimal) -> None:
+async def _cache_spend(
+    redis: Redis,
+    budget_id: uuid.UUID,
+    period_key: str,
+    value: Decimal,
+    *,
+    only_if_absent: bool = False,
+) -> None:
+    """Write a period total to the cache.
+
+    The write path (an increment) overwrites, because it holds the newest total. A read
+    that missed the cache fills it with ``only_if_absent`` (SET NX): it may have loaded
+    the total just before a concurrent increment committed, and must never overwrite the
+    fresher value that increment wrote through, or the hot path would read a stale,
+    lower spend for the whole TTL and let an over-budget request through.
+    """
     try:
-        await redis.set(_spend_key(budget_id, period_key), str(value), ex=_SPEND_CACHE_TTL)
+        await redis.set(
+            _spend_key(budget_id, period_key),
+            str(value),
+            ex=_SPEND_CACHE_TTL,
+            nx=only_if_absent,
+        )
     except Exception:
         log.warning("budget_spend_cache_write_failed", budget_id=str(budget_id))
 
@@ -206,7 +226,7 @@ async def get_budget_spend(
     if db is None:
         return Decimal(0)
     spend = await _db_load_spend(db, budget_id, pk)
-    await _cache_spend(redis, budget_id, pk, spend)
+    await _cache_spend(redis, budget_id, pk, spend, only_if_absent=True)
     return spend
 
 
