@@ -14,6 +14,7 @@ Exit code: 0 when nothing failed, 1 otherwise.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import re
 import shutil
@@ -23,6 +24,11 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# Example output contains non-ASCII (checks, arrows); a Windows console defaults to cp1252.
+for _stream in (sys.stdout, sys.stderr):
+    with contextlib.suppress(AttributeError, ValueError):
+        _stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
 TIMEOUT = int(os.getenv("EXAMPLE_TIMEOUT", "120"))
 MISSING_MODULE = re.compile(r"ModuleNotFoundError: No module named '([^']+)'")
 
@@ -71,7 +77,10 @@ def main() -> int:
             if proc.returncode == 0:
                 status, note = "pass", ""
             elif missing:
-                status, note = "skipped", f"needs {missing.group(1)} (pip install -r requirements.txt)"
+                status, note = (
+                    "skipped",
+                    f"needs {missing.group(1)} (pip install -r requirements.txt)",
+                )
             else:
                 status = "FAIL"
                 tail = [line for line in output.strip().splitlines() if line.strip()][-3:]

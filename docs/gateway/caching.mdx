@@ -69,6 +69,7 @@ named `default` on its first counted request, so no counts are lost. `GET /respo
 | Latency | < 5 ms | ~embedding + vector search |
 | Default | Per-request `cache` | Off (opt-in) |
 | Isolation | Tenant + request parameters | Tenant, caller (key + end user), parameters |
+| Per-request opt-out | `cache: false` | `cache: false` (skips the semantic cache too, even when the route enables it) |
 
 ## Related
 

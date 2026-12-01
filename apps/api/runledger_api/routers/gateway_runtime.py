@@ -780,6 +780,10 @@ async def _preflight(
     semantic_enabled = body.body.semantic_cache
     if not semantic_enabled and not body.body.stream:
         semantic_enabled = bool(seed_routes and seed_routes[0].semantic_cache_enabled)
+    if not body.body.cache:
+        # An explicit per-request `cache: false` opts out of every cache: no semantic
+        # lookup and no store, even when the route has the semantic cache on.
+        semantic_enabled = False
     if semantic_enabled and not body.body.stream:
         sem_hit = await semantic_cache_svc.lookup(
             workspace.id,
