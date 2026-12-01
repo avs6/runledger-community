@@ -6,8 +6,12 @@ import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useRole } from '@/components/rbac/useRole'
-import { Building2, Radio, Link2, Layers } from 'lucide-react'
-import { listAlertRules, createAlertRule, updateAlertRule, deleteAlertRule, listAlertHistory, emailAnalyticsReport } from '@/lib/api'
+import { Pause, Play, Trash2 } from 'lucide-react'
+import { createAlertRule, updateAlertRule, deleteAlertRule, listAlertHistory, emailAnalyticsReport, bulkAlertRules, getAlertRulesPage, type BulkResult } from '@/lib/api'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { BulkActionBar, SelectBox, useSelection } from '@/components/ui/bulk-actions'
+import { Time } from '@/components/ui/time'
+import { withUndo } from '@/components/ui/undo-toast'
 import type { AlertRule, AlertFiring } from '@/types/api'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -21,9 +25,17 @@ export default function AlertRulesPage() {
   const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey
-  const { canManageOrgSettings } = useRole()
+  // Workspace admins manage their workspace's rules (the API admits them since Wave 3.5 #30).
+  const { isWorkspaceAdmin: canManageOrgSettings } = useRole()
 
-  const [alertRules, setAlertRules] = useState<AlertRule[]>([])
+  // The table pages, sorts and searches on the server (review Wave 3.5 #30) and re-mounts on
+  // `version` after a change; `statusFilter` is active / paused / all.
+  const [version, setVersion] = useState(0)
+  const refresh = useCallback(() => setVersion((v) => v + 1), [])
+  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('all')
+  const [pageIds, setPageIds] = useState<string[]>([])
+  const [ruleCount, setRuleCount] = useState<number | null>(null)
+  const selection = useSelection()
   const [alertHistory, setAlertHistory] = useState<AlertFiring[]>([])
   const alertForm = useFormErrors({ name: 'alert-new-name', threshold: 'alert-new-threshold', window_minutes: 'alert-new-window' })
   const editForm = useFormErrors({ name: 'alert-edit-name', threshold: 'alert-edit-threshold', window_minutes: 'alert-edit-window' })
@@ -47,10 +59,7 @@ export default function AlertRulesPage() {
   const load = useCallback(async () => {
     if (!apiKey || !canManageOrgSettings) return
     try {
-      const [alertsData, historyData] = await Promise.all([
-        listAlertRules(apiKey, true),
-        listAlertHistory(apiKey, 10)])
-      setAlertRules(alertsData.items)
+      const historyData = await listAlertHistory(apiKey, 10)
       setAlertHistory(historyData.items)
     } catch (err) {
       console.error(err)
@@ -71,7 +80,7 @@ export default function AlertRulesPage() {
     })) return
     setCreatingAlert(true)
     try {
-      const rule = await createAlertRule(apiKey, {
+      await createAlertRule(apiKey, {
         name: newAlertName.trim(),
         metric: newAlertMetric,
         operator: newAlertOperator,
@@ -79,7 +88,7 @@ export default function AlertRulesPage() {
         window_minutes: parseInt(newAlertWindow, 10),
         email_enabled: newAlertEmailEnabled,
       })
-      setAlertRules((prev) => [rule, ...prev])
+      refresh()
       setNewAlertName('')
       setNewAlertThreshold('')
       setNewAlertEmailEnabled(false)
@@ -95,7 +104,7 @@ export default function AlertRulesPage() {
     if (!apiKey) return
     try {
       const updated = await updateAlertRule(apiKey, rule.id, { is_active: !rule.is_active })
-      setAlertRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)))
+      refresh()
       toast.success(updated.is_active ? 'Rule enabled' : 'Rule disabled')
     } catch (err) {
       console.error(err)
@@ -107,7 +116,7 @@ export default function AlertRulesPage() {
     if (!apiKey || !(await confirm({ title: 'Delete this alert rule?', description: 'It stops firing at once. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
     try {
       await deleteAlertRule(apiKey, ruleId)
-      setAlertRules((prev) => prev.filter((r) => r.id !== ruleId))
+      refresh()
       toast.success('Alert rule deleted')
     } catch (err) {
       console.error(err)
@@ -145,7 +154,7 @@ export default function AlertRulesPage() {
     })) return
     setSavingEdit(true)
     try {
-      const updated = await updateAlertRule(apiKey, editingRuleId, {
+      await updateAlertRule(apiKey, editingRuleId, {
         name: editAlertName.trim(),
         metric: editAlertMetric,
         operator: editAlertOperator,
@@ -153,7 +162,7 @@ export default function AlertRulesPage() {
         window_minutes: parseInt(editAlertWindow, 10),
         email_enabled: editAlertEmailEnabled,
       })
-      setAlertRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+      refresh()
       toast.success('Alert rule updated')
       resetEditing()
     } catch (err) {
@@ -162,6 +171,94 @@ export default function AlertRulesPage() {
       setSavingEdit(false)
     }
   }
+
+  const fetchRulesPage = useCallback(
+    async (q: DataTableQuery) => {
+      if (!apiKey) return { items: [], total: 0 }
+      const page = await getAlertRulesPage(apiKey, statusFilter, q)
+      setPageIds(page.items.map((r) => r.id))
+      if (!q.q && statusFilter === 'all') setRuleCount(page.total)
+      return page
+    },
+    [apiKey, statusFilter],
+  )
+
+  const reportBulk = (r: BulkResult, verb: string) => {
+    if (r.failed.length) toast.error(`${r.failed.length} rule${r.failed.length === 1 ? '' : 's'} could not be ${verb}`, { description: r.failed.map((f) => f.detail).join('; ') })
+  }
+
+  // Enable and disable undo each other, so they run at once with Undo (review W2-C).
+  async function handleBulkToggle(action: 'enable' | 'disable') {
+    if (!apiKey || selection.ids.length === 0) return
+    const ids = selection.ids
+    let done: string[] = []
+    const verb = action === 'enable' ? 'enabled' : 'paused'
+    const ok = await withUndo({
+      run: async () => {
+        const r = await bulkAlertRules(apiKey, ids, action)
+        done = r.updated
+        reportBulk(r, verb)
+      },
+      undo: async () => reportBulk(await bulkAlertRules(apiKey, done, action === 'enable' ? 'disable' : 'enable'), 'restored'),
+      message: `${ids.length} rule${ids.length === 1 ? '' : 's'} ${verb}`,
+      onChange: refresh,
+    })
+    if (ok) selection.clear()
+  }
+
+  // Delete is permanent: confirm first, no undo.
+  async function handleBulkDelete() {
+    if (!apiKey || selection.ids.length === 0) return
+    const n = selection.ids.length
+    if (!(await confirm({ title: `Delete ${n} alert rule${n === 1 ? '' : 's'}?`, description: 'They stop firing at once. This cannot be undone.', confirmLabel: 'Delete', destructive: true }))) return
+    try {
+      const r = await bulkAlertRules(apiKey, selection.ids, 'delete')
+      reportBulk(r, 'deleted')
+      if (r.updated.length) toast.success(`${r.updated.length} rule${r.updated.length === 1 ? '' : 's'} deleted`)
+      selection.clear()
+      refresh()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete rules')
+    }
+  }
+
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selection.selected.has(id))
+  const columns: DataTableColumn<AlertRule>[] = [
+    {
+      key: 'select',
+      header: 'Select',
+      value: () => '',
+      render: (rule) => <SelectBox checked={selection.selected.has(rule.id)} onChange={() => selection.toggle(rule.id)} label={`Select alert rule ${rule.name}`} />,
+    },
+    { key: 'name', header: 'Name', sortable: true, render: (rule) => <span className="font-medium text-slate-950 dark:text-slate-100">{rule.name}</span> },
+    { key: 'metric', header: 'Metric', sortable: true, render: (rule) => <span className="font-mono text-xs">{rule.metric}</span> },
+    { key: 'threshold', header: 'Condition', sortable: true, value: (rule) => `${rule.operator === 'gt' ? '>' : '<'} ${rule.threshold}` },
+    { key: 'window_minutes', header: 'Window', sortable: true, value: (rule) => rule.window_minutes, render: (rule) => `${rule.window_minutes}m` },
+    { key: 'email_enabled', header: 'Email', value: (rule) => (rule.email_enabled ? 'On' : 'Off') },
+    {
+      key: 'is_active',
+      header: 'Status',
+      sortable: true,
+      value: (rule) => (rule.is_active ? 'Active' : 'Paused'),
+      render: (rule) => (
+        <button onClick={() => handleToggleAlert(rule)} aria-label={`${rule.is_active ? 'Active' : 'Paused'}: ${rule.name}, select to ${rule.is_active ? 'pause' : 'resume'}`} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
+          {rule.is_active ? 'Active' : 'Paused'}
+        </button>
+      ),
+    },
+    { key: 'created_at', header: 'Created', sortable: true, defaultHidden: true, value: (rule) => rule.created_at, render: (rule) => <Time iso={rule.created_at} /> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      value: () => '',
+      render: (rule) => (
+        <div className="flex items-center gap-3">
+          <button onClick={() => startEditing(rule)} aria-label={`Edit alert rule ${rule.name}`} className="text-xs text-blue-600 hover:underline">Edit</button>
+          <button onClick={() => handleDeleteAlert(rule.id)} aria-label={`Delete alert rule ${rule.name}`} className="text-xs text-red-500 hover:underline">Delete</button>
+        </div>
+      ),
+    },
+  ]
 
   async function handleSendReport() {
     if (!apiKey) return
@@ -181,7 +278,7 @@ export default function AlertRulesPage() {
     return (
       <div className="p-8">
         <h1 className="text-2xl font-bold text-slate-950">Alert Rules</h1>
-        <p className="mt-4 text-sm text-slate-500">Alert rule management is an organization-admin function.</p>
+        <p className="mt-4 text-sm text-slate-500">Alert rule management needs a workspace-admin or organization-admin role.</p>
       </div>
     )
   }
@@ -252,50 +349,46 @@ export default function AlertRulesPage() {
         </button>
       </form>
 
-      {alertRules.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div>
-      ) : (
-        <div role="region" aria-label="Alert rules (scrollable)" tabIndex={0} className="overflow-x-auto rounded-xl border border-slate-300 bg-white/90 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <table aria-label="Alert rules" className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-              <tr>
-                <th className="px-4 py-2 text-left">Name</th>
-                <th className="px-4 py-2 text-left">Metric</th>
-                <th className="px-4 py-2 text-left">Condition</th>
-                <th className="px-4 py-2 text-left">Window</th>
-                <th className="px-4 py-2 text-left">Email</th>
-                <th className="px-4 py-2 text-left">Status</th>
-                <th className="px-4 py-2 text-left" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200">
-              {alertRules.map((rule) => (
-                <tr key={rule.id} className="text-slate-800 hover:bg-blue-50/45 dark:text-slate-200 dark:hover:bg-slate-800">
-                  <td className="px-4 py-2 font-medium text-slate-950">{rule.name}</td>
-                  <td className="px-4 py-2 font-mono text-xs text-slate-700">{rule.metric}</td>
-                  <td className="px-4 py-2 text-xs text-slate-700">{rule.operator === 'gt' ? '>' : '<'} {rule.threshold}</td>
-                  <td className="px-4 py-2 text-xs text-slate-600">{rule.window_minutes}m</td>
-                  <td className="px-4 py-2">
-                    <span className={`text-xs ${rule.email_enabled ? 'text-blue-700' : 'text-slate-500'}`}>
-                      {rule.email_enabled ? 'On' : 'Off'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2">
-                    <button onClick={() => handleToggleAlert(rule)} aria-label={`${rule.is_active ? 'Active' : 'Paused'}: ${rule.name}, select to ${rule.is_active ? 'pause' : 'resume'}`} className={`rounded px-2 py-0.5 text-xs font-medium ${rule.is_active ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-                      {rule.is_active ? 'Active' : 'Paused'}
-                    </button>
-                  </td>
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-3">
-                      <button onClick={() => startEditing(rule)} aria-label={`Edit alert rule ${rule.name}`} className="text-xs text-blue-600 hover:underline">Edit</button>
-                      <button onClick={() => handleDeleteAlert(rule.id)} aria-label={`Delete alert rule ${rule.name}`} className="text-xs text-red-500 hover:underline">Delete</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Status filter" className="flex gap-1">
+          {([['all', 'All'], ['active', 'Active'], ['inactive', 'Paused']] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={statusFilter === value} onClick={() => { setStatusFilter(value); selection.clear() }}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium ${statusFilter === value ? 'bg-blue-600 text-white' : 'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'}`}>
+              {label}
+            </button>
+          ))}
         </div>
+        {pageIds.length > 0 && (
+          <div className="flex items-center gap-2 text-xs text-slate-500">
+            <SelectBox checked={allOnPage} onChange={() => selection.setMany(pageIds, !allOnPage)} label="Select all alert rules on this page" />
+            <span>Select all on this page</span>
+          </div>
+        )}
+      </div>
+      <BulkActionBar count={selection.ids.length} onClear={selection.clear}>
+        <button type="button" onClick={() => void handleBulkToggle('enable')} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+          <Play className="h-3.5 w-3.5" aria-hidden /> Enable
+        </button>
+        <button type="button" onClick={() => void handleBulkToggle('disable')} className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
+          <Pause className="h-3.5 w-3.5" aria-hidden /> Pause
+        </button>
+        <button type="button" onClick={() => void handleBulkDelete()} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300">
+          <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+        </button>
+      </BulkActionBar>
+      {apiKey && (
+        <DataTable
+          key={`${statusFilter}-${version}`}
+          label="Alert rules"
+          urlPrefix="ar_"
+          columns={columns}
+          rowKey={(rule) => rule.id}
+          fetchPage={fetchRulesPage}
+          searchPlaceholder="Search name or metric…"
+          csvFileName="alert-rules.csv"
+          emptyTitle="No rules match"
+          empty={ruleCount === 0 ? <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700"><EntityEmptyState kind="alert_rules" canCreate={false} compact /></div> : undefined}
+        />
       )}
 
       {alertHistory.length > 0 && (
@@ -315,7 +408,7 @@ export default function AlertRulesPage() {
                   <tr key={f.id} className="text-slate-800 hover:bg-blue-50/45 dark:text-slate-200 dark:hover:bg-slate-800">
                     <td className="px-3 py-2 font-medium text-slate-950">{f.rule_name}</td>
                     <td className="px-3 py-2 font-mono text-slate-700">{parseFloat(f.metric_value).toFixed(4)}</td>
-                    <td className="px-3 py-2 text-slate-600">{new Date(f.fired_at).toLocaleString()}</td>
+                    <td className="px-3 py-2 text-slate-600"><Time iso={f.fired_at} /></td>
                   </tr>
                 ))}
               </tbody>

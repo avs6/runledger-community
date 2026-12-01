@@ -47,7 +47,6 @@ interface PageProps {
     search?: string
     from?: string
     to?: string
-    cursor?: string
     preset?: string
     model?: string
     min_cost?: string
@@ -188,21 +187,12 @@ async function RunsContent({ searchParams, tab }: PageProps & { tab: 'overview' 
     security_event_only: searchParams.security_event_only === 'true',
     api_key_id: searchParams.api_key_id,
   }
+  // The Runs tab's table pages, sorts and searches on the server itself (review Wave 3.5 #17);
+  // only the Overview needs a page of runs here, for the activity bars.
   const [data, stats] = await Promise.all([
-    getRuns(session.apiKey, { ...filters, limit: tab === 'runs' ? 100 : 50, cursor: searchParams.cursor }),
+    tab === 'overview' ? getRuns(session.apiKey, { ...filters, limit: 50 }) : Promise.resolve(null),
     getRunStats(session.apiKey, filters).catch(() => null),
   ])
-
-
-  const nextHref = data.next_cursor
-    ? `/runs?${new URLSearchParams({
-        ...Object.fromEntries(
-          Object.entries(searchParams).filter(([, v]) => v !== undefined) as [string, string][],
-        ),
-        tab: 'runs',
-        cursor: data.next_cursor,
-      }).toString()}`
-    : null
 
   return (
     <>
@@ -212,23 +202,13 @@ async function RunsContent({ searchParams, tab }: PageProps & { tab: 'overview' 
         </div>
       )}
       {tab === 'overview' ? (
-        <HeroChart items={data.items} stats={stats} />
+        <HeroChart items={data?.items ?? []} stats={stats} />
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {data.items.length.toLocaleString()} loaded{data.total != null ? ` of ${data.total.toLocaleString()} matching` : ''}. Sort, search and export work on the loaded runs; load more for older ones.
+            Sort, search and paging cover every run matching the filters{stats ? ` (${stats.total.toLocaleString()})` : ''}. CSV exports the page shown; use Export for all of them.
           </p>
-          <RunsTable items={data.items} />
-          {nextHref && (
-            <div className="flex justify-center pt-1">
-              <Link
-                href={nextHref}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              >
-                Load more from server
-              </Link>
-            </div>
-          )}
+          <RunsTable />
         </div>
       )}
     </>

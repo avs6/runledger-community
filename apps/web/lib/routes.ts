@@ -32,6 +32,7 @@ export const STATIC_ROUTES = [
   '/guardrails',
   '/guardrails/violations',
   '/help',
+  '/ledger',
   '/login',
   '/mcp-registry',
   '/model-usage',

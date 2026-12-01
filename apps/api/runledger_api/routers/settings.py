@@ -542,7 +542,8 @@ async def list_api_keys(
     page: PageDep,
     response: Response,
     q: Annotated[
-        str | None, Query(max_length=200, description="Part of the key name or prefix")
+        str | None,
+        Query(max_length=200, description="Part of the name, prefix, creator or owner"),
     ] = None,
     sort: Annotated[str | None, Query(description="Sort key: " + ", ".join(API_KEY_SORTS))] = None,
     direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
@@ -569,6 +570,8 @@ async def list_api_keys(
             or_(
                 ApiKey.name.ilike(pattern, escape="\\"),
                 ApiKey.key_prefix.ilike(pattern, escape="\\"),
+                ApiKey.created_by.ilike(pattern, escape="\\"),
+                ApiKey.owner_reference.ilike(pattern, escape="\\"),
             )
         )
     if sort is None:

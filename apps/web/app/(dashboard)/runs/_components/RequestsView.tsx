@@ -506,7 +506,6 @@ export default async function RequestsView({ searchParams }: PageProps) {
   const session = await getServerSession(authOptions)
   if (!session) return null
 
-  const page = Number.parseInt(searchParams.page ?? '1', 10)
   const accessGroupId = searchParams.access_group_id
   const accessGroupDashboard = accessGroupId
     ? await getAccessGroupDashboard(session.apiKey, accessGroupId).catch(() => null)
@@ -531,7 +530,8 @@ export default async function RequestsView({ searchParams }: PageProps) {
       tag: searchParams.tag,
       tool_name: searchParams.tool_name,
       security_event_only: searchParams.security_event_only === 'true',
-      page: Number.isFinite(page) && page > 0 ? page : 1,
+      // The newest 50 feed the chips and the default selection; the table pages on its own.
+      page: 1,
       page_size: 50,
     })
   } catch (err) {
@@ -561,7 +561,6 @@ export default async function RequestsView({ searchParams }: PageProps) {
     if (!winner) return request
     return numericCost(request.cost_usd) > numericCost(winner.cost_usd) ? request : winner
   }, null)
-  const pageCount = Math.max(1, Math.ceil(requestExplorer.total / requestExplorer.page_size))
 
   return (
     <div className="space-y-3">
@@ -600,24 +599,16 @@ export default async function RequestsView({ searchParams }: PageProps) {
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <Chip label="Loaded" value={requestExplorer.items.length.toLocaleString()} icon={GitBranch} />
-        <Chip label="Failures" value={failedCount.toLocaleString()} icon={ShieldCheck} />
-        <Chip label="Highest" value={highCostRequest ? formatCost(highCostRequest.cost_usd) : '$0.00'} icon={DollarSign} />
+        <Chip label="Matching" value={requestExplorer.total.toLocaleString()} icon={GitBranch} />
+        <Chip label="Failures (newest 50)" value={failedCount.toLocaleString()} icon={ShieldCheck} />
+        <Chip label="Highest (newest 50)" value={highCostRequest ? formatCost(highCostRequest.cost_usd) : '$0.00'} icon={DollarSign} />
         <Chip label="Gateway" value={gatewayResult?.status === 'fulfilled' ? 'Available' : 'Unavailable'} icon={Route} />
-        <span className="ml-auto text-[11px] text-slate-500 dark:text-slate-400">
-          Page {requestExplorer.page}/{pageCount} · {requestExplorer.total.toLocaleString()} total
-          {requestExplorer.page > 1 && (
-            <Link href={requestHref(searchParams, { page: String(requestExplorer.page - 1) })} className="ml-2 font-semibold text-blue-600 hover:underline dark:text-blue-400">Prev</Link>
-          )}
-          {requestExplorer.page < pageCount && (
-            <Link href={requestHref(searchParams, { page: String(requestExplorer.page + 1) })} className="ml-2 font-semibold text-blue-600 hover:underline dark:text-blue-400">Next</Link>
-          )}
-        </span>
+
       </div>
 
       <div className="space-y-3">
         <Suspense fallback={null}>
-          <RequestsList items={requestExplorer.items} selectedRunId={selectedRun?.id ?? selectedId} />
+          <RequestsList selectedRunId={selectedRun?.id ?? selectedId} />
         </Suspense>
         {selectedRun ? (
           <RequestDetail run={selectedRun} graphNodeCount={graphNodeCount} outcomes={outcomes} gatewayMatch={gatewayMatch} accessGroupId={accessGroupId} governance={governance} />

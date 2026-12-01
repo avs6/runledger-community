@@ -1,34 +1,53 @@
 'use client'
 
 import { EntityEmptyState } from '@/components/ui/empty-state'
-import { API_URL } from '@/lib/api'
-import { useState } from 'react'
+import { API_URL, getRunsPage, RUN_FILTER_KEYS, type RunFilterParams } from '@/lib/api'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import { XCircle } from 'lucide-react'
 import type { RunListItem } from '@/types/api'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import RunStatusBadge from './RunStatusBadge'
-import { formatCost, formatTokens, formatDuration, formatAge, formatTimestamp, num } from '@/lib/utils'
+import { formatCost, formatTokens, formatDuration, num } from '@/lib/utils'
 import { modelColor } from '@/lib/modelColors'
 
 const apiBase = API_URL // BFF proxy in the browser (review P-06)
 
+/** The URL's run filters (RunFilters writes them); `from` defaults to the last 7 days like the Overview tab. */
+function filtersFrom(params: URLSearchParams): RunFilterParams {
+  const f: Record<string, string | boolean> = {}
+  for (const key of RUN_FILTER_KEYS) {
+    const v = params.get(key)
+    if (v) f[key] = key === 'security_event_only' ? v === 'true' : v
+  }
+  if (!f.from) f.from = new Date(Date.now() - 7 * 24 * 3_600_000).toISOString()
+  return f as RunFilterParams
+}
+
 /**
- * Runs list on the shared DataTable (review Wave 1 carry-over, W2-A). The server page loads one
- * cursor page with the URL filters (RunFilters); this table sorts, searches, pages, exports and
- * picks columns over it, with its own state in the URL (`r` prefix).
+ * Runs list on the shared DataTable in server mode (review Wave 3.5 #17). Sort, search and paging
+ * run on the API (`/runs?offset&sort&dir&q`), so they cover every run matching the URL filters
+ * (RunFilters), not one loaded page. Table state lives in the URL with the `r` prefix.
  */
-export default function RunsTable({ items }: { items: RunListItem[] }) {
+export default function RunsTable() {
   const { data: session } = useSession()
   const searchParams = useSearchParams()
+  const filterKey = RUN_FILTER_KEYS.map((k) => searchParams.get(k) ?? '').join('|')
   // With no filters, an empty list means no traffic yet: show the first-run guide (W2-D).
   // The table's own keys (urlPrefix "r": rpage, rsort, rdir, rq) and paging aren't filters.
   const filtered = Array.from(searchParams.keys()).some((k) => !['tab', 'cursor', 'page', 'rpage', 'rsort', 'rdir', 'rq'].includes(k))
   const apiKey = (session as Record<string, unknown> | null)?.apiKey as string | undefined
   const [cancelledIds, setCancelledIds] = useState<Set<string>>(new Set())
   const [cancelling, setCancelling] = useState<Set<string>>(new Set())
+  const fetchPage = useCallback(
+    (q: DataTableQuery) => (apiKey ? getRunsPage(apiKey, filtersFrom(searchParams), q) : Promise.resolve({ items: [], total: 0 })),
+    // Re-created when the filters change; the table re-mounts on filterKey.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [apiKey, filterKey],
+  )
 
   async function handleCancel(runId: string) {
     if (!apiKey || cancelling.has(runId)) return
@@ -52,6 +71,7 @@ export default function RunsTable({ items }: { items: RunListItem[] }) {
     {
       key: 'id',
       header: 'Run ID',
+      value: (run) => run.id,
       render: (run) => (
         <Link href={`/runs/${run.id}`} title={run.id} className="block max-w-[220px] truncate font-mono text-[11px] font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-blue-300">
           {run.id}
@@ -99,7 +119,6 @@ export default function RunsTable({ items }: { items: RunListItem[] }) {
     {
       key: 'primary_model',
       header: 'Model',
-      sortable: true,
       value: (run) => run.primary_model ?? '',
       render: (run) => {
         const color = modelColor(run.primary_model)
@@ -130,22 +149,24 @@ export default function RunsTable({ items }: { items: RunListItem[] }) {
       header: 'Started',
       sortable: true,
       value: (run) => run.started_at,
-      render: (run) => (run.started_at ? <span title={formatAge(run.started_at)}>{formatTimestamp(run.started_at)}</span> : '-'),
+      render: (run) => <Time iso={run.started_at} />,
       className: 'text-right text-[11px] text-slate-500',
     },
     { key: 'session_id', header: 'Session', defaultHidden: true, value: (run) => run.session_id ?? '' },
     { key: 'api_key_id', header: 'API key', defaultHidden: true, value: (run) => run.api_key_id ?? '' },
   ]
 
+  if (!apiKey) return null
   return (
     <DataTable
+      key={filterKey}
       label="Runs"
-      rows={items}
+      fetchPage={fetchPage}
       rowKey={(run) => run.id}
       columns={columns}
       urlPrefix="r"
       pageSize={25}
-      searchPlaceholder="Search loaded runs"
+      searchPlaceholder="Search run id, workflow, session or user"
       csvFileName="runs.csv"
       emptyTitle="No runs found"
       emptyDescription="Widen the filters or send traffic through the gateway, SDK or OTLP."

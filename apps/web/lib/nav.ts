@@ -190,6 +190,8 @@ export const NAV_AREAS: NavArea[] = [
       { href: '/billing', label: 'Billing', icon: FileSpreadsheet, match: ['/billing/'], visible: finance },
       { href: '/chargeback', label: 'Chargeback', icon: Receipt, visible: (r) => orgControl(r) || r.canAccessBilling },
       { href: '/analytics/economics', label: 'Economics', icon: BarChart2, visible: finance },
+      // Tenant-scoped ledger (review ui-fixes #11, Wave 3.5 #12): the same audience the API's ledger scope allows.
+      { href: '/ledger', label: 'Ledger', icon: ScrollText, visible: (r) => finance(r) || r.canAccessAudit },
     ],
   },
   {
