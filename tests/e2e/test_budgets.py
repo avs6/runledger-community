@@ -24,6 +24,9 @@ Replays what a workflow owner does and asserts every step:
      workflow through gateway-rs and expects 429 ``budget_exceeded``, and one in a
      held session and expects 429 ``runaway_hold``.
 
+test_budget_sync_per_scope (inproc, Wave 3.5 item 29): two workflows, skewed counters,
+budgets.budget_spend_sync, then each budget equals its own scope's spend.
+
 Budgets and the key are deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect them in the UI).
 Needs the API, Redis and the Celery pipeline worker running.
 
@@ -436,3 +439,166 @@ def build_parser() -> argparse.ArgumentParser:
 @pytest.mark.live
 def test_budgets(e2e: E2EConfig) -> None:
     assert run(e2e.args(build_parser())) == 0, "a check failed: see the captured output"
+
+
+# ── Budget sync per scope (Wave 3.5 item 29, in process) ─────────────────────
+
+
+async def _budget_sync_per_scope() -> list[str]:
+    """Two workflows (feature tags) with their own calls, two budgets, counters
+    deliberately wrong; ``budgets.budget_spend_sync`` must set each budget to its own
+    scope's spend, read back through ``GET /budgets/{id}``. Throwaway data, removed after."""
+    from pathlib import Path  # noqa: PLC0415
+
+    api_dir = Path(__file__).resolve().parents[2] / "apps" / "api"
+    if str(api_dir) not in sys.path:
+        sys.path.insert(0, str(api_dir))
+    from runledger_api.core.db import AsyncSessionLocal  # noqa: PLC0415
+    from runledger_api.core.redis import get_redis  # noqa: PLC0415
+    from runledger_api.main import app  # noqa: PLC0415
+    from runledger_api.models.budgets import Budget  # noqa: PLC0415
+    from runledger_api.models.events import AgentRun, ProviderCall  # noqa: PLC0415
+    from runledger_api.models.tenant import (  # noqa: PLC0415
+        ApiKey,
+        EnvironmentEnum,
+        Tenant,
+        Workspace,
+    )
+    from runledger_api.services.auth import generate_api_key  # noqa: PLC0415
+    from runledger_api.services.budgets import set_budget_spend  # noqa: PLC0415
+    from runledger_api.workers.budgets import _run_budget_spend_sync  # noqa: PLC0415
+
+    failures: list[str] = []
+
+    def check(ok: bool, label: str, detail: Any = "") -> None:
+        print(f"  {'PASS' if ok else 'FAIL'}  {label}" + ("" if ok else f"  {detail}"))
+        if not ok:
+            failures.append(label)
+
+    suffix = uuid.uuid4().hex[:8]
+    tags = {
+        f"sync-a-{suffix}": [Decimal("0.10"), Decimal("0.20")],
+        f"sync-b-{suffix}": [Decimal("0.05")],
+    }
+    async with AsyncSessionLocal() as db:
+        tenant = Tenant(slug=f"w35a-{suffix}", name="W3.5-A budget sync")
+        db.add(tenant)
+        await db.flush()
+        ws = Workspace(tenant_id=tenant.id, name=f"w35a-{suffix}")
+        db.add(ws)
+        await db.flush()
+        raw_key, key_hash, key_prefix = generate_api_key(EnvironmentEnum.dev)
+        db.add(
+            ApiKey(
+                workspace_id=ws.id,
+                key_hash=key_hash,
+                key_prefix=key_prefix,
+                name="w35a-sync",
+                scopes=["read", "write"],
+            )
+        )
+        now = datetime.now(UTC)
+        for tag, costs in tags.items():
+            for cost in costs:
+                run = AgentRun(workspace_id=ws.id, feature_tag=tag, started_at=now)
+                db.add(run)
+                await db.flush()
+                db.add(
+                    ProviderCall(
+                        run_id=run.id,
+                        workspace_id=ws.id,
+                        provider="openai",
+                        model="gpt-4o-mini",
+                        cost_usd=cost,
+                        status="success",
+                    )
+                )
+        # A non-billable call in workflow A must not count.
+        run = AgentRun(workspace_id=ws.id, feature_tag=f"sync-a-{suffix}", started_at=now)
+        db.add(run)
+        await db.flush()
+        db.add(
+            ProviderCall(
+                run_id=run.id,
+                workspace_id=ws.id,
+                provider="openai",
+                model="gpt-4o-mini",
+                cost_usd=Decimal("9"),
+                status="success",
+                is_billable=False,
+            )
+        )
+        await db.commit()
+        ws_id, tenant_id = ws.id, tenant.id
+
+    bearer = {"Authorization": f"Bearer {raw_key}"}
+    budget_ids: dict[str, str] = {}
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://verify") as client:
+        # Creating a budget needs a dashboard session; on this throwaway database the
+        # rows are added directly (like the gateway-runtime module). Reads use the API.
+        async with AsyncSessionLocal() as db:
+            for tag in tags:
+                budget = Budget(
+                    workspace_id=ws_id,
+                    scope_type="feature_tag",
+                    scope_id=tag,
+                    period_type="monthly",
+                    limit_usd=Decimal("100"),
+                    action="notify",
+                )
+                db.add(budget)
+                await db.flush()
+                budget_ids[tag] = str(budget.id)
+            await db.commit()
+        for tag, budget_id in budget_ids.items():
+            got = await client.get(f"/budgets/{budget_id}", headers=bearer)
+            check(
+                got.status_code == 200, f"GET budget {tag} with the workspace key", got.text[:200]
+            )
+
+        # Skew the live counters: A too high, B zero (drift the nightly sync must fix).
+        redis = await get_redis()
+        async with AsyncSessionLocal() as db:
+            await set_budget_spend(
+                db, redis, uuid.UUID(budget_ids[f"sync-a-{suffix}"]), "monthly", Decimal("7"), 99
+            )
+            await set_budget_spend(
+                db, redis, uuid.UUID(budget_ids[f"sync-b-{suffix}"]), "monthly", Decimal("0"), 0
+            )
+            await db.commit()
+
+        result = await _run_budget_spend_sync()
+        check(result["synced"] >= 2, "sync covered both budgets", result)
+
+        for tag, costs in tags.items():
+            got = await client.get(f"/budgets/{budget_ids[tag]}", headers=bearer)
+            spend = Decimal(str(got.json().get("current_spend_usd")))
+            check(spend == sum(costs), f"{tag}: counter = its own calls ({sum(costs)})", spend)
+
+    from sqlalchemy import delete  # noqa: PLC0415
+
+    async with AsyncSessionLocal() as db:
+        await db.execute(delete(Budget).where(Budget.workspace_id == ws_id))
+        await db.execute(delete(ProviderCall).where(ProviderCall.workspace_id == ws_id))
+        await db.execute(delete(AgentRun).where(AgentRun.workspace_id == ws_id))
+        await db.execute(delete(ApiKey).where(ApiKey.workspace_id == ws_id))
+        await db.execute(delete(Workspace).where(Workspace.id == ws_id))
+        await db.execute(delete(Tenant).where(Tenant.id == tenant_id))
+        await db.commit()
+    return failures
+
+
+@pytest.mark.inproc
+def test_budget_sync_per_scope() -> None:
+    """Runs the API in process against a throwaway database (``make verify-inproc``)."""
+    import asyncio  # noqa: PLC0415
+    import os  # noqa: PLC0415
+
+    os.environ.setdefault("ENVIRONMENT", "development")
+    os.environ.setdefault("SECRET_KEY", "verify-budget-sync-secret-key-0123456789")
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    print("\n[W3.5 #29] budget_spend_sync per scope")
+    failures = asyncio.run(_budget_sync_per_scope())
+    assert not failures, f"failed: {failures}"
