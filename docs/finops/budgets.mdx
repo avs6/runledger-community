@@ -133,7 +133,7 @@ budget's limit requires approval, even if the requester didn't ask for it.
 Alert rules can watch `budget_utilization` (highest percent used by any active budget this period)
 and `budget_breach_count` (breaches in the alert window).
 
-See [`examples/180_workflow_budget_gateway.py`](https://github.com/avs6/runledger-community/blob/master/examples/180_workflow_budget_gateway.py) for a workflow budget enforced by the gateway. To verify counting, breaches and enforcement end to end against a running stack:
+See [`examples/40_budgets.py`](https://github.com/avs6/runledger-community/blob/master/examples/40_budgets.py) for a workflow budget enforced by the gateway. To verify counting, breaches and enforcement end to end against a running stack:
 
 ```bash
 uv run pytest tests/e2e/test_budgets.py -v
@@ -188,7 +188,7 @@ Typical workflow:
 
 Overrides also support access-group scoping — the override inherits the parent budget's scope, so a temporary limit bump applies to the same member cohort.
 
-See [`examples/49_access_group_budget_scope.py`](https://github.com/avs6/runledger-community/blob/master/examples/49_access_group_budget_scope.py).
+See [`examples/40_budgets.py`](https://github.com/avs6/runledger-community/blob/master/examples/40_budgets.py).
 
 ## API-key budget scoping
 
@@ -201,7 +201,7 @@ Typical workflow:
 3. All traffic bearing that key is metered against the budget.
 4. The budget detail page shows the key it is scoped to; **Related** (`GET /context?entity=budget`) lists its runs, spend and policies.
 
-See [`examples/48_api_key_budget_scope.py`](https://github.com/avs6/runledger-community/blob/master/examples/48_api_key_budget_scope.py).
+See [`examples/40_budgets.py`](https://github.com/avs6/runledger-community/blob/master/examples/40_budgets.py).
 
 ## Related
 
@@ -214,4 +214,4 @@ See [`examples/48_api_key_budget_scope.py`](https://github.com/avs6/runledger-co
   </Card>
 </CardGroup>
 
-See [`examples/08_budget_enforcement.py`](https://github.com/avs6/runledger-community/blob/master/examples/08_budget_enforcement.py).
+See [`examples/40_budgets.py`](https://github.com/avs6/runledger-community/blob/master/examples/40_budgets.py).

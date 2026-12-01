@@ -234,7 +234,7 @@ class RunLedger:
         the proxy URL and call ``rl.instrument()`` instead — the SDK
         intercepts all ``openai.chat.completions.create`` calls regardless
         of which backend the proxy routes them to.  See
-        ``examples/32_litellm_proxy.py`` for a complete walkthrough.
+        ``examples/13_litellm.py`` for a complete walkthrough.
         """
         from runledger_sdk.litellm import instrument_litellm  # noqa: PLC0415
 

@@ -16,11 +16,11 @@ testing or third-party audit has been done yet.
 | Report date | 2026-11-29 |
 | Contact | The maintainers via the project's GitHub issues |
 | Evaluation methods | `eslint-plugin-jsx-a11y` (recommended rules as errors) over all `app/` and `components/` TSX; `@axe-core/playwright` 4.10 with WCAG 2.0/2.1 A and AA rules on every page in the dashboard navigation, in light mode, dark mode and at a 375 × 812 viewport, plus the sign-in page; a horizontal-overflow check at 375 px; an axe pass and overflow check on every nav page at 200 % zoom (640 × 400 CSS viewport); the WCAG 1.4.12 text-spacing overrides on eight key pages with clipping and overlap checks; Playwright accessibility-tree snapshots of sign-in, the shell and nav, a data table, a form with errors and a confirm dialog; manual keyboard checks of the sidebar drawer, menus, ⌘K palette, shortcuts sheet, dialogs, tab bars and data tables in Chromium. Test data: realistic traffic sent through the public APIs before the run (workflows, gateway calls through a mock provider, ~40 ingested runs with model and tool calls, outcomes, budgets, an alert rule, tags, an agent, a prompt). |
-| Not evaluated | Screen readers (NVDA, JAWS, VoiceOver): scripted in [`screen-reader-test-script.md`](./screen-reader-test-script.md), manual check pending (owner). Browsers other than Chromium, Windows high-contrast mode, the vendored Redoc API reference at `/api-docs`, exported CSV/PDF files, notification emails. |
+| Not evaluated | Screen readers (NVDA, JAWS, VoiceOver): scripted in [`screen-reader-test-script.md`](/accessibility/screen-reader-test-script), manual check pending (owner). Browsers other than Chromium, Windows high-contrast mode, the vendored Redoc API reference at `/api-docs`, exported CSV/PDF files, notification emails. |
 
 Conformance levels: **Supports**, **Partially Supports**, **Does Not Support**, **Not Applicable**,
 **Not Evaluated** (the template's terms). The per-criterion evidence is in
-[`wcag-checklist.md`](./wcag-checklist.md).
+[`wcag-checklist.md`](/accessibility/wcag-checklist).
 
 ## Table 1: WCAG 2.1 Level A
 
@@ -94,7 +94,7 @@ It will be revised after assistive-technology testing. It is not a warranty.
 ## Roadmap to close the gaps
 
 1. Screen-reader passes (NVDA + Chrome, VoiceOver + Safari) following
-   [`screen-reader-test-script.md`](./screen-reader-test-script.md) (manual check pending, owner), including whether the
+   [`screen-reader-test-script.md`](/accessibility/screen-reader-test-script) (manual check pending, owner), including whether the
    generated chart summaries and graph list views are concise enough; then update this report.
 
 Done in W2-B2 (2026-11-29): chart summaries and table views, keyboard controls and list views for graphs,

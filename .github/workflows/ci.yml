@@ -302,7 +302,7 @@ jobs:
             echo "NEXTAUTH_SECRET=ci-nextauth-secret-0123456789abcdef"
             echo "REDIS_PASSWORD=ci-redis-password-0123456789"
             echo "RUNLEDGER_BACKUP_SECRET_ACCESS_KEY=ci-minio-secret-0123456789"
-            # Development mode seeds the demo admin the smoke test signs in with.
+            # Development mode seeds the development admin the smoke test signs in with.
             echo "ENVIRONMENT=development"
           } > .env
       - name: Start the stack

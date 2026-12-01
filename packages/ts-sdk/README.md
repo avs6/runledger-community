@@ -236,5 +236,5 @@ See `examples/ts/` in the repo:
 Run with:
 
 ```bash
-npx tsx examples/ts/01_openai_basic.ts
+npx tsx examples/ts/01_openai.ts
 ```

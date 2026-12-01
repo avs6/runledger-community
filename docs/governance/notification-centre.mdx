@@ -49,7 +49,7 @@ curl -X POST -H "Authorization: Bearer $SESSION" -H "Content-Type: application/j
   -d '{"all": true}' http://localhost:8201/notifications/read
 ```
 
-`examples/186_first_run_checklist.py --digest --mark-read` prints the unread items and marks them
+`examples/52_search_prefs_notifications.py --digest --mark-read` prints the unread items and marks them
 read. `uv run pytest tests/e2e/test_firstrun.py` checks the whole flow end to end.
 
 ## Related

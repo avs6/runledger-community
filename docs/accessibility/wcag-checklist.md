@@ -12,7 +12,7 @@ under `/api-docs`), PDFs and CSVs the dashboard exports, and email notifications
 Status as of 2026-11-29 (review streams W2-B, W2-B2 charts and live views, and W2-B3 forms and verification). "Verified" means checked by the automated
 suite below on every nav page, with realistic data, plus a manual keyboard pass of the shared
 components; it does not mean an audit by people who use assistive technology. The screen-reader
-passes are scripted in [`screen-reader-test-script.md`](./screen-reader-test-script.md) and are
+passes are scripted in [`screen-reader-test-script.md`](/accessibility/screen-reader-test-script) and are
 **manual check pending (owner)**.
 
 ## How it is checked
@@ -28,12 +28,12 @@ passes are scripted in [`screen-reader-test-script.md`](./screen-reader-test-scr
 | Real data | `e2e/fixtures/seed-traffic.ts` (`E2E_SEED_TRAFFIC=1`, throwaway stacks only) | Runs first: workflows, a gateway route to a mock provider, budgets, an alert rule, tags, an agent, a prompt, 12 gateway calls and ~40 ingested runs with spans, model and tool calls, outcomes, end users and sessions, all through public APIs |
 | Smoke | `e2e/smoke.spec.ts` | Errors on any nav page (unchanged; runs alongside) |
 | Charts and graphs | `e2e/charts.spec.ts` | A chart without a summary or a working "View as table"; the `/analytics` heatmap not readable as a table; a run-graph node that doesn't open with Enter, arrows that don't pan, or a list view that doesn't list every node; the Request Flow Sankey without focusable links or a list view; `/pipeline` and `/request-flow/live` without Pause. Tests skip (not pass) when the workspace has no traffic. |
-| Screen readers | [`screen-reader-test-script.md`](./screen-reader-test-script.md) (NVDA + Chrome, VoiceOver + Safari) | Manual; **manual check pending (owner)** |
+| Screen readers | [`screen-reader-test-script.md`](/accessibility/screen-reader-test-script) (NVDA + Chrome, VoiceOver + Safari) | Manual; **manual check pending (owner)** |
 
 `npm run e2e` runs all the specs; CI's "E2E smoke + axe accessibility" job runs them against a
 fresh stack. To test with data, point the suite at a throwaway stack and set `E2E_SEED_TRAFFIC=1`,
 `E2E_API_URL` and `E2E_GATEWAY_URL` (the gateway's `OLLAMA_BASE_URL` must point at
-`scripts/core/mock_openai_provider.py`). The fixture refuses non-local hosts.
+`tests/e2e/helpers/mock_openai_provider.py`). The fixture refuses non-local hosts.
 
 Moderate and minor axe findings are not gating; run with `E2E_A11Y_VERBOSE=1` to print them, or
 `E2E_A11Y_REPORT=<file>` to write every finding as JSON lines.

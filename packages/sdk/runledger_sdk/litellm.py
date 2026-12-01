@@ -52,7 +52,7 @@ LiteLLM Proxy Gateway coexistence::
     )
     rl.instrument()  # intercepts client.chat.completions.create(...)
 
-    # See examples/32_litellm_proxy.py for the full walkthrough.
+    # See examples/13_litellm.py for the full walkthrough.
 """
 
 from __future__ import annotations
