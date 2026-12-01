@@ -173,5 +173,7 @@ def test_rust_reads_only_fields_the_api_sends():
     ]:
         rust_fields = _rust_struct_fields(rust)
         # Response formats are added by preflight only for some direct providers.
-        extra = rust_fields - set(model.model_fields) - {"response_format", "provider_stream_format"}
+        extra = (
+            rust_fields - set(model.model_fields) - {"response_format", "provider_stream_format"}
+        )
         assert not extra, f"{rust} reads fields the API never sends: {extra}"

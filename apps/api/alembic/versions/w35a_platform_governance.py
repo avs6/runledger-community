@@ -35,7 +35,5 @@ def upgrade() -> None:
 def downgrade() -> None:
     # Deactivated non-webhook plugins stay deactivated: they never ran.
     op.execute("ALTER TABLE prompt_versions ALTER COLUMN variables DROP DEFAULT")
-    op.execute(
-        "ALTER TABLE prompt_versions ALTER COLUMN variables TYPE JSON USING variables::json"
-    )
+    op.execute("ALTER TABLE prompt_versions ALTER COLUMN variables TYPE JSON USING variables::json")
     op.execute("ALTER TABLE prompt_versions ALTER COLUMN variables SET DEFAULT '[]'::json")
