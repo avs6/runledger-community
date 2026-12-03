@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Bell, Network, Shield } from 'lucide-react'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import { PageHeader } from '@/components/ui/page-header'
 import { TIME_RANGES, TimeRangePicker, rangeToWindow, type TimeRange } from '@/components/ui/time-range-picker'
 import {
@@ -26,12 +27,8 @@ const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
 const selectCls =
   'h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
 
-function when(iso: string) {
-  return new Date(iso).toLocaleString()
-}
-
 const eventColumns: DataTableColumn<SecurityEventResponse>[] = [
-  { key: 'detected_at', header: 'Time', render: r => when(r.detected_at), value: r => r.detected_at },
+  { key: 'detected_at', header: 'Time', render: r => <Time iso={r.detected_at} />, value: r => r.detected_at },
   { key: 'event_type', header: 'Event type', render: r => <span className="font-mono">{r.event_type}</span> },
   { key: 'tool_name', header: 'Tool / source', value: r => r.tool_name ?? 'system' },
   { key: 'end_user_id', header: 'End user', value: r => r.end_user_id ?? '' },
@@ -45,7 +42,7 @@ const eventColumns: DataTableColumn<SecurityEventResponse>[] = [
 ]
 
 const alertColumns: DataTableColumn<AlertFiring>[] = [
-  { key: 'fired_at', header: 'Fired', render: r => when(r.fired_at), value: r => r.fired_at },
+  { key: 'fired_at', header: 'Fired', render: r => <Time iso={r.fired_at} />, value: r => r.fired_at },
   { key: 'rule_name', header: 'Rule' },
   { key: 'metric_value', header: 'Metric value' },
   {
@@ -57,7 +54,7 @@ const alertColumns: DataTableColumn<AlertFiring>[] = [
 ]
 
 const gatewayColumns: DataTableColumn<GatewayRequestLog>[] = [
-  { key: 'created_at', header: 'Time', render: r => when(r.created_at), value: r => r.created_at },
+  { key: 'created_at', header: 'Time', render: r => <Time iso={r.created_at} />, value: r => r.created_at },
   { key: 'model_requested', header: 'Requested', render: r => <span className="font-mono">{r.model_requested}</span> },
   { key: 'model_used', header: 'Used', render: r => <span className="font-mono">{r.model_used ?? '—'}</span>, value: r => r.model_used ?? '' },
   { key: 'status', header: 'Status', render: r => <span className={r.status === 'success' ? 'text-status-success' : 'text-status-error'}>{r.status}</span> },

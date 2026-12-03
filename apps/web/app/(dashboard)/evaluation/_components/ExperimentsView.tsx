@@ -29,6 +29,7 @@ import type {
   PromptResponse,
 } from '@/types/api'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useRole } from '@/components/rbac/useRole'
 import { routes } from '@/lib/routes'
@@ -179,7 +180,7 @@ export default function ExperimentsView() {
       value: (e) => e.results?.summary?.avg_score ?? null,
     },
     { key: 'run_count', header: 'Gateway calls' },
-    { key: 'created_at', header: 'Created', render: (e) => new Date(e.created_at).toLocaleString() },
+    { key: 'created_at', header: 'Created', value: (e) => e.created_at, render: (e) => <Time iso={e.created_at} /> },
     {
       key: 'actions',
       header: '',

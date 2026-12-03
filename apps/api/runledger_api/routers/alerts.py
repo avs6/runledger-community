@@ -12,9 +12,6 @@ POST   /alerts/rules/bulk     Enable, disable or delete up to 100 rules (per-ite
 PUT    /alerts/rules/{id}     Update / toggle rule
 DELETE /alerts/rules/{id}     Delete rule
 GET    /alerts/history        Recent alert firings
-
-Access: workspace admins of the rule's workspace, org admins and platform admins (the
-same audience the Alert Rules page is shown to).
 """
 
 from __future__ import annotations
@@ -27,7 +24,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
-from runledger_api.core.deps import require_workspace_admin
+from runledger_api.core.deps import require_org_admin
 from runledger_api.core.pagination import PageDep, paginate
 from runledger_api.core.ratelimit import management_rate_limit
 from runledger_api.models.alerts import AlertFiring, AlertRule
@@ -50,9 +47,7 @@ router = APIRouter(
 )
 
 DbDep = Annotated[AsyncSession, Depends(get_db)]
-# Named OrgAdminDep for history; it admits workspace admins too (Wave 3.5 #30: the page is
-# in the nav for workspace admins, so the API must not 403 them).
-OrgAdminDep = Annotated[tuple[Any, ...], Depends(require_workspace_admin)]
+OrgAdminDep = Annotated[tuple[Any, ...], Depends(require_org_admin)]
 
 ALERT_RULE_SORTS: dict[str, Any] = {
     "created_at": AlertRule.created_at,

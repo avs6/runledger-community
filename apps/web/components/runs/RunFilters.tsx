@@ -234,6 +234,7 @@ export default function RunFilters() {
         else next.delete(k)
       }
       next.delete('cursor')
+      next.delete('rpage') // the Runs table's page: a narrower filter may not have it
       router.push(`${pathname}?${next.toString()}`)
     },
     [params, pathname, router],

@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { Download, Layers, Link2, ScrollText, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import { PageHeader } from '@/components/ui/page-header'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { TIME_RANGES, TimeRangePicker, rangeToWindow, type TimeRange } from '@/components/ui/time-range-picker'
@@ -142,7 +143,7 @@ function AuditLog() {
     {
       key: 'created_at',
       header: 'Time',
-      render: (e) => <span className="whitespace-nowrap font-mono text-[11px] text-slate-500">{new Date(e.created_at).toLocaleString()}</span>,
+      render: (e) => <span className="whitespace-nowrap font-mono text-[11px] text-slate-500"><Time iso={e.created_at} /></span>,
     },
     {
       key: 'action',

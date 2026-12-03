@@ -101,7 +101,8 @@ From the user menu (**Display**), the palette, or <kbd>t</kbd> / <kbd>Shift</kbd
 
 - **Times**: relative ("5m ago") or absolute; the other form is always in the tooltip.
   Lists use the shared `<Time>` component (`components/ui/time.tsx`): Workflows, Runs, Sessions,
-  Requests, API Keys, Alert Rules (and their firings) and Ledger.
+  Requests, API Keys, Alert Rules, Ledger, Monitoring, Audit Log, Approvals, Violations, Users,
+  Outcomes and Experiments.
 - **Density**: compact tightens table rows on every page.
 
 ## Bulk actions and undo
@@ -115,7 +116,7 @@ action, applies it to each id on its own, and returns per-item `updated` and `fa
 | Alert Rules | `POST /alerts/rules/bulk` | `enable`, `disable`, `delete` | enable/disable yes; delete asks first |
 | API Keys | `POST /settings/api-keys/bulk` | `revoke` | no: revocation is permanent, so it asks first |
 
-Every bulk change is written to the audit log in the same transaction.
+Bulk alert-rule and API-key changes are written to the audit log in the same transaction.
 
 Reversible actions (archiving a workflow, deleting a saved view) run immediately and offer
 **Undo**, which calls the real inverse endpoint. Irreversible ones (revoking a key, deleting a

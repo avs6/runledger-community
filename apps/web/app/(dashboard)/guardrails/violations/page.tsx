@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { Time } from '@/components/ui/time'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -238,7 +239,7 @@ export default function GuardrailViolationsPage() {
                       {event.error && <div className="mt-1 rounded bg-rose-50 dark:bg-rose-900/20 px-1.5 py-0.5 text-[9px] text-rose-700 dark:text-rose-300 truncate">Error: {event.error}</div>}
                       {event.feedback_reason && <div className="mt-1 rounded bg-violet-50 dark:bg-violet-900/20 px-1.5 py-0.5 text-[9px] text-violet-700 dark:text-violet-300 truncate">Feedback: {event.feedback_reason}</div>}
                     </td>
-                    <td className="px-3 py-1.5 text-right font-mono text-[10px] text-slate-400 whitespace-nowrap">{new Date(event.created_at).toLocaleString()}</td>
+                    <td className="px-3 py-1.5 text-right font-mono text-[10px] text-slate-400 whitespace-nowrap"><Time iso={event.created_at} /></td>
                   </tr>
                 ))}
               </tbody>

@@ -48,9 +48,10 @@ def upgrade() -> None:
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
     with op.get_context().autocommit_block():
         for name, table, expr in INDEXES:
+            # An interrupted concurrent build leaves an INVALID index behind; rebuild it on retry.
+            op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {name}")
             op.execute(
-                f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {name} "
-                f"ON {table} USING gin ({expr} gin_trgm_ops)"
+                f"CREATE INDEX CONCURRENTLY {name} ON {table} USING gin ({expr} gin_trgm_ops)"
             )
 
 

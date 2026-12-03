@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/ui/page-header'
 import { apiFetchPage } from '@/lib/api/client'
@@ -292,7 +293,7 @@ function Approvals() {
         </span>
       ) : <span className="text-slate-400">—</span>,
     },
-    { key: 'created_at', header: 'Requested', render: (a) => <span className="whitespace-nowrap text-[11px] text-slate-500">{new Date(a.created_at).toLocaleString()}</span> },
+    { key: 'created_at', header: 'Requested', render: (a) => <span className="whitespace-nowrap text-[11px] text-slate-500"><Time iso={a.created_at} /></span> },
     {
       key: 'actions',
       header: 'Actions',

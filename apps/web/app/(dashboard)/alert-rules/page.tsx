@@ -2,8 +2,8 @@
 
 import { EntityEmptyState } from '@/components/ui/empty-state'
 import { useSession } from 'next-auth/react'
-import { useState, useEffect, useCallback } from 'react'
-import Link from 'next/link'
+import { Suspense, useState, useEffect, useCallback } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { useRole } from '@/components/rbac/useRole'
 import { Pause, Play, Trash2 } from 'lucide-react'
@@ -21,18 +21,28 @@ import { FieldError } from '@/components/ui/field-error'
 const inputCls =
   'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500'
 
-export default function AlertRulesPage() {
+function AlertRulesInner() {
   const { confirm, dialog: confirmDialog } = useConfirm()
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string })?.apiKey
-  // Workspace admins manage their workspace's rules (the API admits them since Wave 3.5 #30).
-  const { isWorkspaceAdmin: canManageOrgSettings } = useRole()
+  const { canManageOrgSettings } = useRole()
 
   // The table pages, sorts and searches on the server (review Wave 3.5 #30) and re-mounts on
   // `version` after a change; `statusFilter` is active / paused / all.
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
-  const [statusFilter, setStatusFilter] = useState<'active' | 'inactive' | 'all'>('all')
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const statusParam = params.get('status')
+  const statusFilter = statusParam === 'active' || statusParam === 'inactive' ? statusParam : 'all'
+  const setStatusFilter = (value: 'active' | 'inactive' | 'all') => {
+    const next = new URLSearchParams(params.toString())
+    if (value === 'all') next.delete('status')
+    else next.set('status', value)
+    next.delete('ar_page')
+    router.replace(`${pathname}${next.toString() ? `?${next}` : ''}`, { scroll: false })
+  }
   const [pageIds, setPageIds] = useState<string[]>([])
   const [ruleCount, setRuleCount] = useState<number | null>(null)
   const selection = useSelection()
@@ -278,7 +288,7 @@ export default function AlertRulesPage() {
     return (
       <div className="p-8">
         <h1 className="text-2xl font-bold text-slate-950">Alert Rules</h1>
-        <p className="mt-4 text-sm text-slate-500">Alert rule management needs a workspace-admin or organization-admin role.</p>
+        <p className="mt-4 text-sm text-slate-500">Alert rule management is an organization-admin function.</p>
       </div>
     )
   }
@@ -497,5 +507,14 @@ export default function AlertRulesPage() {
       )}
       {confirmDialog}
     </div>
+  )
+}
+
+/** Suspense: the status filter reads useSearchParams. */
+export default function AlertRulesPage() {
+  return (
+    <Suspense fallback={null}>
+      <AlertRulesInner />
+    </Suspense>
   )
 }
