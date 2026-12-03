@@ -215,25 +215,6 @@ export async function exportAnalytics(
   return res.json() as Promise<AnalyticsExport>
 }
 
-export async function uploadInvoice(
-  apiKey: string,
-  file: File,
-  periodStart: string,
-  periodEnd: string,
-  provider?: string
-): Promise<import('@/types/api').InvoiceResponse> {
-  const formData = new FormData()
-  formData.append('file', file)
-  const qs = new URLSearchParams({ period_start: periodStart, period_end: periodEnd })
-  if (provider) qs.set('provider', provider)
-  const res = await apiRequest(`/invoices/upload?${qs}`, apiKey, { method: 'POST', body: formData })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.detail ?? `Upload failed: ${res.status}`)
-  }
-  return res.json()
-}
-
 // ── Phase 13: Audit Export ───────────────────────────────────────────────────
 
 export async function exportAuditEvents(

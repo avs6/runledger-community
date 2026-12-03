@@ -144,7 +144,7 @@ The feature inventory of the former Python gateway path, and where each behaviou
 | Provider adapter parity for Vertex | Complete | Non-stream direct requests are prepared by Python; streaming falls back through the internal Python adapter bridge. |
 | Provider adapter parity for Bedrock | Complete | Executed through the internal Python adapter bridge behind the Rust ingress. |
 | Mirror / shadow compare execution | Complete | Rust samples each successful non-stream request against the route's `mirror_config.sample_pct` and fires the mirror call in the background (`tokio::spawn`) after replying; the control plane runs the shadow call, compares it and records it as a priced `shadow` run counted against budgets. |
-| Streaming SSE response handling | Complete | Rust proxies both direct and bridged stream responses and tees them: when the stream ends (or the client disconnects) the gateway rebuilds the completion from the events (OpenAI and Anthropic formats, up to 2 MB) and calls finalize, so streamed calls record a run, tokens and cost. OpenAI-compatible providers are asked for `stream_options.include_usage`. Post-call guardrails and the response cache don't apply to streams. |
+| Streaming SSE response handling | Complete | Rust proxies both direct and bridged stream responses and tees them: when the stream ends (or the client disconnects) the gateway rebuilds the completion from the events (OpenAI and Anthropic formats, up to 2 MB) and calls finalize, so streamed calls record a run, tokens and cost. OpenAI-compatible providers are asked for `stream_options.include_usage`. The response cache doesn't apply to streams. When preflight sets `buffer_stream` (post-call guardrails or an argument-only tool block apply), the provider is called without streaming, finalize enforces first, and the allowed answer is sent as SSE (`X-RunLedger-Stream: buffered`; see [Tool governance](/governance/tool-governance#streamed-requests)). |
 | Success logging and cache persistence | Complete | Python finalize stores cache entries and records gateway requests after Rust success. |
 | Route health counters and cooldown updates | Complete | Rust now reports per-attempt success and failure back to the control plane. |
 
@@ -369,8 +369,6 @@ model as every other ingest path, so schema ownership and ledger side effects st
 
 - The dashboard shows gateway health and request logs, but not the runtime topology itself (snapshot
   version, last publish time, event backlog).
-- Streamed responses can't be withheld after the fact: argument-only tool blocks and post-call guardrail
-  blocks are recorded but not enforced on streams (see [Tool governance](/governance/tool-governance#streamed-requests)).
 
 ## Related documents
 

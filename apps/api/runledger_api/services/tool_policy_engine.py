@@ -235,6 +235,21 @@ def evaluate(rules: list[PolicyRule], ctx: ToolCallContext) -> PolicyDecision:
 CALL_TIME_CONDITIONS = frozenset({"argument_contains"})
 
 
+def call_time_block(rules: list[PolicyRule], ctx: ToolCallContext) -> PolicyRule | None:
+    """The first rule that could block a call to an offered tool only by its arguments
+    (``argument_contains`` with action ``block``), or None.
+
+    Such a block can only be decided on the model's tool call, after the provider
+    answered, so a streamed request that offers the tool is buffered (Wave 3.5 item 10)
+    instead of streamed through."""
+    for rule in sort_rules(rules):
+        if not tool_name_matches(rule.tool_name, ctx.tool_name) or not scope_applies(rule, ctx):
+            continue
+        if (rule.condition_type or "all") in CALL_TIME_CONDITIONS and rule.action == "block":
+            return rule
+    return None
+
+
 def evaluate_offered(rules: list[PolicyRule], ctx: ToolCallContext) -> PolicyDecision:
     """What a call to an *offered* tool could be decided as, before any call exists.
 

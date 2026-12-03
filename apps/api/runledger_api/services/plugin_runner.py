@@ -11,9 +11,10 @@ module turns a decision into effects:
 * ``audit``            → a ``SecurityEvent`` and the call proceeds
 * ``allow``            → the call proceeds
 
-Plugin hooks run only where they have a real runtime: ``webhook`` plugins with a
-``config.url`` are POSTed to (egress-checked, 3 s timeout). Other plugin types are
-recorded as ``skipped``, never as a fabricated success.
+Plugins are webhooks: an active plugin subscribed to ``on_approval_required`` or
+``on_guardrail_violation`` is POSTed to (egress-checked, 3 s timeout) and each call is
+recorded as a ``PluginExecution``. Webhook is the only plugin type (Wave 3.5 item 11);
+a legacy row of another type is recorded as ``skipped``, never as a fabricated success.
 """
 
 from __future__ import annotations
@@ -107,7 +108,7 @@ async def _run_plugin(
     if not url:
         return (
             "skipped",
-            f"plugin type '{plugin.plugin_type}' has no executable runtime"
+            f"plugin type '{plugin.plugin_type}' is not supported (only webhook)"
             if plugin.plugin_type != "webhook"
             else "webhook plugin has no config.url",
             {"hook": hook_name},

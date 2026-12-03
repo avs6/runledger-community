@@ -744,10 +744,15 @@ async def record_gateway_request(
             entry.id = request_id
         db.add(entry)
     await db.flush()
-    # Route cost-cap counters get only the tokens this call added (review cd:gw-perf).
-    from runledger_api.services.gateway_controls import note_route_usage  # noqa: PLC0415
+    # Route cost-cap counters get only the tokens this call added (review cd:gw-perf),
+    # once the row is committed (Wave 3.5 item 13: exact seeding).
+    from runledger_api.services.gateway_controls import (  # noqa: PLC0415
+        commit_with_route_usage,
+        queue_route_usage,
+    )
 
-    await note_route_usage(
+    queue_route_usage(
+        db,
         workspace_id,
         entry.route_id,
         int(entry.input_tokens or 0) - prior_in,
@@ -808,5 +813,5 @@ async def record_gateway_request(
             )
     except Exception:
         log.exception("kafka_export.gateway_request_failed gateway_request_id=%s", str(entry.id))
-    await db.commit()
+    await commit_with_route_usage(db)
     return entry

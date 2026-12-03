@@ -80,13 +80,11 @@ def _header_metadata(request: Request) -> dict[str, Any]:
     return parsed
 
 
-def _budget_refusal(budget_id: str | None, detail: str, retry_after: str | None = None) -> None:
-    headers = {"X-Cost-Cap-Reason": "budget_exceeded"}
-    if budget_id:
-        headers["X-Budget-Id"] = budget_id
-    if retry_after:
-        headers["Retry-After"] = retry_after
-    raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, detail, headers=headers)
+def _budget_refusal(check: Any, detail: str, retry_after: str | None = None) -> None:
+    """The shared spend refusal (Wave 3.5 item 26): a key-tier breach says so."""
+    from runledger_api.services.gateway_controls import budget_check_refusal  # noqa: PLC0415
+
+    raise budget_check_refusal(check, detail, retry_after)
 
 
 async def passthrough_preflight(
@@ -150,11 +148,11 @@ async def passthrough_preflight(
             except Exception:  # noqa: BLE001
                 over = False
             if over:
-                _budget_refusal(check.budget_id, "Budget limit reached: request throttled", "60")
+                _budget_refusal(check, "Budget limit reached: request throttled", "60")
             gov.notes.append(f"budget_throttle:{check.budget_id}")
         else:
             _budget_refusal(
-                check.budget_id,
+                check,
                 "Budget limit reached"
                 if check.action == "block"
                 else f"Budget limit reached ({check.action}); a pass-through endpoint has no "

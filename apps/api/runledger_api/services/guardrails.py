@@ -866,6 +866,27 @@ def get_templates() -> list[dict[str, Any]]:
 # ── Evaluate all guardrails for a request ────────────────────────────────────
 
 
+RESPONSE_MODES = ("post_call", "during_call", "both")
+
+
+async def has_response_guardrails(db: AsyncSession, workspace_id: uuid.UUID) -> bool:
+    """Whether finalize would run any guardrail on the model's answer (post_call,
+    during_call or both). A streamed request with such a rule is buffered (Wave 3.5
+    item 10), so the answer can still be blocked before the client sees it."""
+    row = (
+        await db.execute(
+            select(GuardrailRule.id)
+            .where(
+                GuardrailRule.workspace_id == workspace_id,
+                GuardrailRule.status == "active",
+                GuardrailRule.mode.in_(RESPONSE_MODES),
+            )
+            .limit(1)
+        )
+    ).first()
+    return row is not None
+
+
 async def evaluate_guardrails(
     db: AsyncSession,
     workspace_id: uuid.UUID,

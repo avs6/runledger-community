@@ -133,7 +133,9 @@ class Transport:
                     log.warning(
                         "transport_batch_rejected",
                         events=len(batch),
-                        status=getattr(getattr(exc, "response", None), "status_code", None),
+                        status=getattr(
+                            getattr(exc, "response", None), "status_code", None
+                        ),
                         error=str(exc),
                     )
                     return

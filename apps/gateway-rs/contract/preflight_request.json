@@ -1,0 +1,20 @@
+{
+  "body": {
+    "messages": [
+      {
+        "content": "hi",
+        "role": "user"
+      }
+    ],
+    "model": "gpt-4o-mini",
+    "stream": true
+  },
+  "client_ip": "10.0.0.1",
+  "completion_timeout_ms": 30000,
+  "end_user_id": "user-1",
+  "raw_key": "rl_test_contract",
+  "region_header": "eu",
+  "stream_timeout_ms": 60000,
+  "tags_header": "a,b",
+  "timeout_ms": 30000
+}

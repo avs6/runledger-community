@@ -1,0 +1,70 @@
+{
+  "api_key_id": "00000000-0000-4000-8000-000000000003",
+  "workspace_id": "00000000-0000-4000-8000-000000000001",
+  "tenant_id": "00000000-0000-4000-8000-000000000005",
+  "auth_mode": "api_key",
+  "model_requested": "gpt-4o-mini",
+  "route_alias": "gpt-4o-mini",
+  "preferred_region": "eu",
+  "request_tags": [
+    "a"
+  ],
+  "missing_metadata": [],
+  "cache_hit_kind": null,
+  "cached_response": null,
+  "cache_key": "k",
+  "semantic_scope": "scope",
+  "prepared_messages": [
+    {
+      "role": "user",
+      "content": "hi"
+    }
+  ],
+  "effective_tools": null,
+  "effective_reasoning_effort": null,
+  "compiler_enabled": false,
+  "compiler_config": null,
+  "semantic_cache_enabled": false,
+  "guardrails_enabled": true,
+  "ir_decision": null,
+  "decision_reason": "primary",
+  "execution_steps": [
+    {
+      "route_id": "00000000-0000-4000-8000-000000000002",
+      "alias": "gpt-4o-mini",
+      "provider": "openai",
+      "target_model": "gpt-4o-mini",
+      "execution_mode": "direct_http",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env_var": "OPENAI_API_KEY",
+      "priority": 1,
+      "timeout_ms": 30000,
+      "retry_count": 1,
+      "region": "eu",
+      "deployment_status": "healthy",
+      "trigger": "primary",
+      "required_error_triggers": [],
+      "decision_reason": "primary",
+      "request_method": "POST",
+      "request_url": "https://api.openai.com/v1/chat/completions",
+      "request_headers": {
+        "content-type": "application/json"
+      },
+      "request_body": {
+        "model": "gpt-4o-mini",
+        "messages": [],
+        "stream": false
+      },
+      "mirror_sample_pct": 0.0
+    }
+  ],
+  "request_id": "00000000-0000-4000-8000-000000000004",
+  "decision": {
+    "route": {
+      "alias": "gpt-4o-mini"
+    }
+  },
+  "decision_header": "route=gpt-4o-mini",
+  "buffer_stream": true,
+  "buffer_stream_reason": "post-call guardrails are active"
+}

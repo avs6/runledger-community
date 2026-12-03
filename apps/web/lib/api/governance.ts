@@ -1,5 +1,5 @@
 /** Guardrails, tools, policies, approvals, tags, audit, privacy and security. */
-import type { CapturePolicyResponse, SecurityEventList, ToolRegistryList, ToolRegistryResponse, AuditEventList, RetentionPolicy, RetentionPolicyList, RetentionResourceType, RetentionActionType, RetentionScopeType, PurgeResult, PolicyCheckResponse, PolicyDryRunReport } from '@/types/api'
+import type { CapturePolicyResponse, SecurityEventList, ToolRegistryList, ToolRegistryResponse, AuditEventList, RetentionPolicy, RetentionPolicyList, RetentionResourceType, RetentionActionType, RetentionScopeType, PurgeResult, PolicyCheckResponse } from '@/types/api'
 import { apiFetch } from './client'
 
 // ── Phase 11 — Tool registry helpers ──────────────────────────────────────────
@@ -391,28 +391,6 @@ export async function policyDryRun(
   }
 ): Promise<PolicyCheckResponse> {
   return apiFetch<PolicyCheckResponse>('/policies/check', apiKey, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
-
-export async function getPolicyDryRunReport(
-  apiKey: string,
-  params?: { from?: string; to?: string; limit?: number }
-): Promise<PolicyDryRunReport> {
-  const q = new URLSearchParams()
-  if (params?.from) q.set('from', params.from)
-  if (params?.to) q.set('to', params.to)
-  if (params?.limit) q.set('limit', String(params.limit))
-  const qs = q.toString() ? `?${q}` : ''
-  return apiFetch<PolicyDryRunReport>(`/policies/dry-run-report${qs}`, apiKey)
-}
-
-export async function promotePolicy(
-  apiKey: string,
-  body: { policy_type: string; enforce: boolean }
-): Promise<{ status: string; message: string }> {
-  return apiFetch<{ status: string; message: string }>('/policies/promote', apiKey, {
     method: 'POST',
     body: JSON.stringify(body),
   })

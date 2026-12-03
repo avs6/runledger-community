@@ -636,6 +636,12 @@ class GatewayRuntimePreflightResponse(BaseModel):
     # summarised in the X-RunLedger-Decision response header (ENH).
     decision: dict[str, Any] = Field(default_factory=dict)
     decision_header: str | None = None
+    # The client asked for a stream, but a rule can only be enforced on the full answer
+    # (post-call guardrails, an argument-only tool block). The execution steps are built
+    # non-streamed; the gateway finalizes first and then sends the allowed answer as
+    # server-sent events (Wave 3.5 item 10).
+    buffer_stream: bool = False
+    buffer_stream_reason: str | None = None
 
 
 class GatewayRuntimeFinalizeRequest(BaseModel):

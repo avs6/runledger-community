@@ -15,6 +15,10 @@
      approves it; the request is resubmitted with metadata["runledger.approval_id"] and
      goes through. Approvals are single-decision: a second decision is refused.
   6. The audit trail for that approval.
+  7. A streamed request is buffered when a rule needs the whole answer: `refund` is
+     blocked only when its arguments contain a large amount, so the gateway calls the
+     model without streaming, checks the tool call, then sends the allowed answer as SSE
+     (X-RunLedger-Stream: buffered). A matching call would get 451 instead.
 
 Docs: docs/governance/tool-governance.mdx, docs/governance/approvals.mdx,
       docs/governance/policy-dry-run.mdx · Dashboard: Tool Governance (/tool-registry), Governance › Approvals
@@ -42,10 +46,18 @@ def main() -> None:
     s = management()
     agent = data_plane()
     n = suffix()
-    wire, shell = f"wire_transfer_{n}", f"shell_{n}"
+    wire, shell, refund = f"wire_transfer_{n}", f"shell_{n}", f"refund_{n}"
     policies = [
         {"name": f"wire transfers need approval {n}", "tool_name": wire, "action": "require_approval", "priority": 10},
         {"name": f"no shell {n}", "tool_name": shell, "action": "block", "priority": 20},
+        {
+            "name": f"no large refunds {n}",
+            "tool_name": refund,
+            "action": "block",
+            "condition_type": "argument_contains",
+            "condition_config": {"key": "amount", "value": "10000"},
+            "priority": 30,
+        },
     ]
 
     step("1. Impact preview (last 7 days)")
@@ -100,6 +112,26 @@ def main() -> None:
     trail = expect(s.get("/audit/events", params={"target_type": "approval", "target_id": approval_id}))
     for event in reversed(trail["items"]):
         print(f"  #{event['seq']} {event['action']:<22} by {event['actor_label']}")
+
+    step("7. A streamed request with an argument-only block is buffered")
+    streamed = gw.post(
+        "/gateway/chat/completions",
+        json={
+            "model": route["alias"],
+            "messages": [{"role": "user", "content": "Refund order 7"}],
+            "tools": [{"type": "function", "function": {"name": refund, "parameters": TOOL}}],
+            "stream": True,
+            "cache": False,
+        },
+    )
+    print(
+        f"  {streamed.status_code} {streamed.headers.get('content-type')}, "
+        f"x-runledger-stream={streamed.headers.get('x-runledger-stream')}"
+    )
+    print(f"  reason: {streamed.headers.get('x-runledger-stream-buffered-reason')}")
+    check(streamed.status_code == 200, f"the buffered stream should be served: {streamed.text[:200]}")
+    check(streamed.headers.get("x-runledger-stream") == "buffered", "the stream should be buffered")
+    check(streamed.text.rstrip().endswith("data: [DONE]"), "a buffered stream still ends with [DONE]")
 
 
 if __name__ == "__main__":

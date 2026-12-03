@@ -1,0 +1,46 @@
+{
+  "api_key_id": "00000000-0000-4000-8000-000000000003",
+  "cache": false,
+  "cache_key": "k",
+  "compiler_config": null,
+  "compiler_enabled": false,
+  "decision": {
+    "route": {
+      "alias": "gpt-4o-mini"
+    }
+  },
+  "decision_reason": "primary",
+  "end_user_id": "user-1",
+  "guardrails_enabled": true,
+  "ir_decision": null,
+  "latency_ms": 120,
+  "model_requested": "gpt-4o-mini",
+  "prepared_messages": [
+    {
+      "content": "hi",
+      "role": "user"
+    }
+  ],
+  "request_id": "00000000-0000-4000-8000-000000000004",
+  "request_metadata": {
+    "feature_tag": "support"
+  },
+  "request_tags": [
+    "a"
+  ],
+  "response_json": {
+    "choices": [
+      {
+        "message": {
+          "content": "ok",
+          "role": "assistant"
+        }
+      }
+    ]
+  },
+  "route_id": "00000000-0000-4000-8000-000000000002",
+  "semantic_cache_enabled": false,
+  "semantic_scope": null,
+  "total_wall_ms": 140,
+  "workspace_id": "00000000-0000-4000-8000-000000000001"
+}

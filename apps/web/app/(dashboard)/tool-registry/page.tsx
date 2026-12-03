@@ -9,12 +9,12 @@ import { toast } from 'sonner'
 import {
   Wrench, Plus, Trash2, RefreshCw, ShieldCheck, Search, Pencil, X, DollarSign,
   Play, FlaskConical, Shield, Layers, Radio, Building2, Link2, Zap, Activity,
-  CheckCircle2, XCircle, Loader2, FileText, ArrowUpCircle, ExternalLink,
+  CheckCircle2, XCircle, Loader2,
 } from 'lucide-react'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import type { ToolPolicyImpactResponse } from '@/types/api'
-import { createSearchTool, createToolPolicy, deleteSearchTool, deleteToolPolicy, deleteToolRegistry, getAccessGroups, getSearchTools, getToolPolicies, getToolPolicyAnalytics, listMcpTools, listToolRegistry, policyDryRun, getPolicyDryRunReport, promotePolicy, simulateToolPolicy, simulateToolPolicyImpact, updateSearchTool, updateToolPolicy, updateToolRegistry, upsertToolRegistry } from '@/lib/api'
-import type { AccessGroupResponse, McpToolListItem, SearchToolResponse, ToolPolicyResponse, ToolPolicySimulationResponse, ToolRegistryResponse, ToolUsageAnalyticsResponse, PolicyCheckResponse, PolicyDryRunReport } from '@/types/api'
+import { createSearchTool, createToolPolicy, deleteSearchTool, deleteToolPolicy, deleteToolRegistry, getAccessGroups, getSearchTools, getToolPolicies, getToolPolicyAnalytics, listMcpTools, listToolRegistry, policyDryRun, simulateToolPolicy, simulateToolPolicyImpact, updateSearchTool, updateToolPolicy, updateToolRegistry, upsertToolRegistry } from '@/lib/api'
+import type { AccessGroupResponse, McpToolListItem, SearchToolResponse, ToolPolicyResponse, ToolPolicySimulationResponse, ToolRegistryResponse, ToolUsageAnalyticsResponse, PolicyCheckResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import ReadOnlyNotice from '@/components/rbac/ReadOnlyNotice'
@@ -132,11 +132,6 @@ export default function ToolGovernancePage() {
   })
   const [dryRunLoading, setDryRunLoading] = useState(false)
   const [dryRunResult, setDryRunResult] = useState<PolicyCheckResponse | null>(null)
-  const [promoting, setPromoting] = useState(false)
-  const [report, setReport] = useState<PolicyDryRunReport | null>(null)
-  const [reportLoading, setReportLoading] = useState(false)
-  const [reportPromoting, setReportPromoting] = useState(false)
-  const [dryRunSub, setDryRunSub] = useState<'single' | 'report'>('single')
 
   const filterTool = searchParams.get('tool')
 
@@ -315,18 +310,6 @@ export default function ToolGovernancePage() {
       const res = await policyDryRun(apiKey, body as Parameters<typeof policyDryRun>[1])
       setDryRunResult(res)
     } catch { toast.error('Check failed') } finally { setDryRunLoading(false) }
-  }
-  async function handlePromote(policyType: string) {
-    setPromoting(true)
-    try { const res = await promotePolicy(apiKey!, { policy_type: policyType, enforce: true }); toast.success(res.message || 'Promoted') } catch { toast.error('Failed') } finally { setPromoting(false) }
-  }
-  async function loadReport() {
-    setReportLoading(true)
-    try { const data = await getPolicyDryRunReport(apiKey!, { limit: 100 }); setReport(data) } catch { toast.error('Failed to load report') } finally { setReportLoading(false) }
-  }
-  async function handleReportPromote(policyType: string) {
-    setReportPromoting(true)
-    try { const res = await promotePolicy(apiKey!, { policy_type: policyType, enforce: true }); toast.success(res.message || 'Promoted') } catch { toast.error('Failed') } finally { setReportPromoting(false) }
   }
 
   const activeRegistry = tools.filter((t) => t.effective_action === 'block' || t.effective_action === 'require_approval').length
@@ -889,25 +872,16 @@ export default function ToolGovernancePage() {
             </div>
           </div>
 
-          <div className="flex gap-0.5 overflow-x-auto rounded-lg bg-slate-100/80 dark:bg-slate-800/50 p-0.5">
-            {([
-              { id: 'single' as const, label: 'Single Check', icon: Shield },
-              { id: 'report' as const, label: 'Report', icon: FileText },
-            ]).map((t) => (
-              <button
-                key={t.id}
-                onClick={() => { setDryRunSub(t.id); if (t.id === 'report' && !report) void loadReport() }}
-                className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                  dryRunSub === t.id ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                <t.icon className="h-3.5 w-3.5" />{t.label}
-              </button>
-            ))}
-          </div>
+          {/* Wave 3.5 item 9: no separate "report" or "promote" path. A draft policy's effect on
+              recent traffic is the Policies tab's Preview impact (same evaluator); a policy with
+              action "audit" is shadow mode, and enforcing it is an audited policy edit. */}
+          <p className="rounded-lg border border-slate-200/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-900/50 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
+            This checks one request. To see what a policy would change on recent traffic, open it on the{' '}
+            <Link href="/tool-registry?tab=policies" className="font-semibold text-indigo-700 underline dark:text-indigo-300">Policies</Link>{' '}
+            tab and use <span className="font-semibold">Preview impact</span>. Run a policy in shadow mode with the action <span className="font-mono">audit</span>, then change its action to enforce it.
+          </p>
 
-          {dryRunSub === 'single' && (
-            <>
+          <>
               <form onSubmit={handleDryRun} className="rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-900/50 p-3 space-y-2.5">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Check Parameters</p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -933,9 +907,6 @@ export default function ToolGovernancePage() {
                           {dryRunResult.allowed ? 'ALLOWED' : 'BLOCKED'}
                         </span>
                       </div>
-                      <button onClick={() => { const pt = dryRunForm.feature_tag.trim() || dryRunForm.tool_name.trim() || 'default'; void handlePromote(pt) }} disabled={promoting} className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-amber-500 disabled:opacity-50">
-                        {promoting ? <Loader2 className="h-3 w-3 animate-spin" /> : <ArrowUpCircle className="h-3 w-3" />} Promote
-                      </button>
                     </div>
                     {dryRunResult.reasons.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
@@ -966,80 +937,9 @@ export default function ToolGovernancePage() {
                     </div>
                   )}
 
-                  <div className="rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-900/50 p-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Audit Trail</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">View dry-run decisions in the audit log.</p>
-                    </div>
-                    <Link href="/audit?action=policy.dry_run" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
-                      <ExternalLink className="h-3 w-3" /> Audit Log
-                    </Link>
-                  </div>
                 </div>
               )}
-            </>
-          )}
-
-          {dryRunSub === 'report' && (
-            <div className="rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-900/50 p-3 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Dry-Run Report</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">Recent shadow-evaluation decisions.</p>
-                </div>
-                <button onClick={() => void loadReport()} disabled={reportLoading} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
-                  {reportLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <FileText className="h-3 w-3" />} Refresh
-                </button>
-              </div>
-
-              {!report ? (
-                <p className="text-xs text-slate-500">Loading report...</p>
-              ) : (
-                <>
-                  <div className="grid gap-2 grid-cols-4">
-                    {[
-                      { label: 'Checked', value: report.total_checked, cls: 'text-slate-900 dark:text-white' },
-                      { label: 'Would Block', value: report.would_block, cls: 'text-red-600 dark:text-red-400' },
-                      { label: 'Would Allow', value: report.would_allow, cls: 'text-emerald-600 dark:text-emerald-400' },
-                      { label: 'Would Reroute', value: report.would_reroute, cls: 'text-amber-600 dark:text-amber-400' },
-                    ].map((s) => (
-                      <div key={s.label} className="rounded-lg border border-slate-200/60 dark:border-slate-700/60 px-2.5 py-1.5">
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{s.label}</p>
-                        <p className={`text-lg font-bold ${s.cls}`}>{s.value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="rounded-lg border border-slate-200/60 dark:border-slate-700/60 overflow-hidden">
-                    <table className="w-full text-xs">
-                      <thead className="bg-slate-50/60 dark:bg-slate-800/40 text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200/60 dark:border-slate-700/60">
-                        <tr>
-                          <th className="px-2.5 py-1.5 text-left">Request</th>
-                          <th className="px-2.5 py-1.5 text-left">Action</th>
-                          <th className="px-2.5 py-1.5 text-left">Model</th>
-                          <th className="px-2.5 py-1.5 text-left">Reason</th>
-                          <th className="px-2.5 py-1.5 text-right">Promote</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100/60 dark:divide-slate-800/40">
-                        {report.items.map((item) => (
-                          <tr key={item.request_id} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/20">
-                            <td className="px-2.5 py-1.5 font-mono text-[10px] text-slate-500">{item.request_id}</td>
-                            <td className="px-2.5 py-1.5"><span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${actionBadge[item.action] ?? 'bg-slate-100 text-slate-600'}`}>{item.action}</span></td>
-                            <td className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300">{item.model ?? '-'}</td>
-                            <td className="px-2.5 py-1.5 text-slate-600 dark:text-slate-300">{item.reasons.join(', ') || '-'}</td>
-                            <td className="px-2.5 py-1.5 text-right">
-                              <button onClick={() => void handleReportPromote(item.action)} disabled={reportPromoting} className="rounded-lg bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-amber-500 disabled:opacity-50">Promote</button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+          </>
         </div>
       )}
 

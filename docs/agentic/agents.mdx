@@ -82,7 +82,7 @@ Each agent's controls are enforced wherever its traffic starts:
 |---|---|---|
 | `status` | the agent is `paused` or `retired` | 403 |
 | `allowed_aliases` | the request calls an alias not in the list (empty = any) | 403 |
-| `budget_envelope` | this month's attributed spend has reached the envelope | 429, `X-Cost-Cap-Reason: agent_envelope` |
+| `budget_envelope` | this month's attributed spend has reached the envelope | 429, `X-Cost-Cap-Reason: agent_envelope`, `X-RunLedger-Spend-Control: agent_envelope` |
 
 Every refusal carries `X-Agent-Policy-Reason` (`agent_inactive`, `alias_not_allowed` or
 `envelope_exhausted`).

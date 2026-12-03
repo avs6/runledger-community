@@ -230,6 +230,7 @@ async def test_gateway_hook_refuses_and_passes_through() -> None:
         assert exc.value.status_code == 429
         assert exc.value.headers["X-Agent-Policy-Reason"] == "envelope_exhausted"
         assert exc.value.headers["X-Cost-Cap-Reason"] == "agent_envelope"
+        assert exc.value.headers["X-RunLedger-Spend-Control"] == "agent_envelope"
         agent.budget_envelope = None
         note = await ap.enforce_agent_policy_for_request(_spent("9"), ws, {}, "smart")
         assert note == f"agent:{agent.id}"

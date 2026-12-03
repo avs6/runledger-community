@@ -9,12 +9,12 @@
   3. Kafka export: a destination for the event stream (bootstrap servers, topic prefix,
      redaction, event types). Set RUNLEDGER_KAFKA_BOOTSTRAP to a broker to add one and
      send a test event; docs/integrations/kafka-export.mdx shows a local consumer.
-  4. Plugins: a webhook plugin on run/alert hooks — create, edit, deactivate, delete.
+  4. Plugins: a webhook plugin on the governance hooks — create, edit, deactivate, delete.
   5. Retention: a policy that deletes payloads older than 30 days, and a dry-run purge
      that says how many rows a policy would touch before you run it for real.
 
 Docs: docs/governance/alerts.mdx, docs/governance/notification-centre.mdx,
-      docs/administration/plugins.mdx, docs/governance/retention.mdx,
+      docs/observability/onboarding.mdx, docs/governance/retention.mdx,
       docs/integrations/kafka-export.mdx · Dashboard: Governance › Alert Rules, Admin › Onboarding (connections)
 """
 
@@ -83,9 +83,9 @@ def main() -> None:
             "/plugins",
             json={
                 "name": f"ticket-sync-{n}",
-                "description": "Posts finished runs to the ticketing system",
+                "description": "Opens a ticket when a tool call is blocked or held",
                 "plugin_type": "webhook",
-                "hooks": ["on_run_complete", "on_alert_fired"],
+                "hooks": ["on_guardrail_violation", "on_approval_required"],
                 "config": {"url": "https://hooks.example.internal/runledger"},
             },
         )

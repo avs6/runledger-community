@@ -199,7 +199,7 @@ export default function SystemStatusPage() {
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {data.config_warnings.map((w) => <li key={w}>{w}</li>)}
           </ul>
-          <p className="mt-2 text-xs">See docs/deployment/configuration.md. The API refuses to start with these unless ALLOW_INSECURE_DEFAULTS is set.</p>
+          <p className="mt-2 text-xs">See docs/deployment/configuration.mdx. The API refuses to start with these unless ALLOW_INSECURE_DEFAULTS is set.</p>
         </section>
       )}
 

@@ -419,76 +419,7 @@ export async function getLedgerClosureSummary(apiKey: string): Promise<LedgerClo
 
 // ── SaaS / Billing ────────────────────────────────────────────────────────────
 
-export async function getSubscription(apiKey: string): Promise<import('@/types/api').SubscriptionResponse> {
-  return apiFetch<import('@/types/api').SubscriptionResponse>('/billing/subscription', apiKey)
-}
-
-export async function createCheckout(apiKey: string, plan: string, successUrl: string, cancelUrl: string): Promise<{ checkout_url: string }> {
-  return apiFetch<{ checkout_url: string }>('/billing/checkout', apiKey, {
-    method: 'POST',
-    body: JSON.stringify({ plan, success_url: successUrl, cancel_url: cancelUrl }),
-  })
-}
-
 // ── Provider Invoice Reconciliation ───────────────────────────────────────────
-
-export async function listInvoices(
-  apiKey: string,
-  params?: { provider?: string; status?: string }
-): Promise<import('@/types/api').InvoiceList> {
-  const qs = params ? '?' + new URLSearchParams(
-    Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])
-  ).toString() : ''
-  return apiFetch<import('@/types/api').InvoiceList>(`/invoices${qs}`, apiKey)
-}
-
-export async function getInvoiceSummary(
-  apiKey: string,
-  invoiceId: string
-): Promise<import('@/types/api').ReconciliationSummary> {
-  return apiFetch<import('@/types/api').ReconciliationSummary>(`/invoices/${invoiceId}`, apiKey)
-}
-
-export async function reconcileInvoice(
-  apiKey: string,
-  invoiceId: string
-): Promise<Record<string, unknown>> {
-  return apiFetch<Record<string, unknown>>(`/invoices/${invoiceId}/reconcile`, apiKey, {
-    method: 'POST',
-  })
-}
-
-export async function deleteInvoice(apiKey: string, invoiceId: string): Promise<void> {
-  await apiFetch<void>(`/invoices/${invoiceId}`, apiKey, { method: 'DELETE' })
-}
-
-export async function listInvoiceLines(
-  apiKey: string,
-  invoiceId: string,
-  params?: { match_status?: string; limit?: number; offset?: number }
-): Promise<import('@/types/api').InvoiceLineList> {
-  const qs = params ? '?' + new URLSearchParams(
-    Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])
-  ).toString() : ''
-  return apiFetch<import('@/types/api').InvoiceLineList>(`/invoices/${invoiceId}/lines${qs}`, apiKey)
-}
-
-export async function disputeInvoiceLine(
-  apiKey: string,
-  invoiceId: string,
-  lineId: string,
-  note: string
-): Promise<import('@/types/api').InvoiceLineResponse> {
-  return apiFetch<import('@/types/api').InvoiceLineResponse>(
-    `/invoices/${invoiceId}/lines/${lineId}/dispute`,
-    apiKey,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ note }),
-    }
-  )
-}
 
 // ── Phase 13: Chargeback Rules ───────────────────────────────────────────────
 

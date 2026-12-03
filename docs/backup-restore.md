@@ -135,7 +135,7 @@ Recommended methods by store:
 | Control-plane Postgres | `pg_dump --format=custom` |
 | Memory DB | `pg_dump --format=custom` |
 | Qdrant | snapshot API |
-| Kuzu / skill storage | archive the mounted data volume |
+| Kuzu / skill storage | archive the mounted data volume (the Helm backup job mounts the kg-svc PVC; with a ReadWriteOnce volume the job must run on the kg-svc pod's node, otherwise use a ReadWriteMany class) |
 
 ## Restore procedures
 

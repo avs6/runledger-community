@@ -2840,26 +2840,6 @@ export interface PolicyCheckResponse {
   detail: PolicyDryRunDetail | null
 }
 
-export interface PolicyDryRunReport {
-  id: string
-  workspace_id: string
-  total_checked: number
-  would_block: number
-  would_allow: number
-  would_reroute: number
-  items: PolicyDryRunReportItem[]
-  created_at: string
-}
-
-export interface PolicyDryRunReportItem {
-  request_id: string
-  action: 'block' | 'allow' | 'reroute'
-  reasons: string[]
-  model: string | null
-  end_user_id: string | null
-  cost_usd: string | null
-}
-
 // ── Phase 13: Runbooks ───────────────────────────────────────────────────────
 
 export interface RunbookResponse {

@@ -165,6 +165,7 @@ async def enforce_agent_policy_for_request(
         headers = {"X-Agent-Policy-Reason": decision.reason_code or "denied"}
         if decision.reason_code == "envelope_exhausted":
             headers["X-Cost-Cap-Reason"] = "agent_envelope"
+            headers["X-RunLedger-Spend-Control"] = "agent_envelope"
         raise HTTPException(
             decision.http_status, f"Agent policy: {decision.reason}", headers=headers
         )

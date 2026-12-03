@@ -12,6 +12,12 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Breaking
 
+- Plugins are webhook-only (Wave 3.5): `plugin_type` must be `webhook`, `config.url` is required and `hooks`
+  accepts only `on_guardrail_violation` and `on_approval_required` (the hooks that fire). The transformer,
+  enricher and validator types and `POST /plugins/seed-defaults` never ran and are removed; existing plugins of
+  those types are deactivated by the `w35a_platform_governance` migration.
+- Tool Governance › Dry Run no longer has the Report and Promote buttons (they called endpoints that never
+  existed); use Preview impact and an `audit`-action policy as shadow mode.
 - One product version: code, chart `version`/`appVersion` and the status page report `1.0.0-beta.2`
   (Python packages `1.0.0b2`). Published images keep their `v1beta1` tags; the Helm chart's default image
   tag is now `1.0.0-beta.2`, so pin `image.tag` until that release is tagged.
@@ -33,6 +39,14 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Added
 
+- Buffered streams (Wave 3.5): a streamed gateway request is buffered when post-call guardrails or an
+  argument-only tool block apply; finalize enforces (451/202) before the answer is sent as SSE
+  (`X-RunLedger-Stream: buffered`). Previously those rules were recorded but not enforced on streams.
+- `X-RunLedger-Spend-Control` (`budget`, `key_tier`, `agent_envelope`, `route_cap`) on every spend refusal; the spend
+  controls are documented as one model with a fixed precedence. Key-tier refusals now say
+  `X-Cost-Cap-Reason: budget_tier_exceeded`.
+- Contract tests: every `apps/web/lib/api` path exists in the OpenAPI spec; gateway-rs payloads match the
+  API's runtime schemas (fixtures in `apps/gateway-rs/contract/`).
 - Workflow spine: `workflow_id` on runs (from feature tag, header or OTLP attribute), full workflow CRUD,
   a workflow page with runs, cost, budgets, evaluations and policies, and a first-workflow wizard.
 - Gateway: per-key tiers (allowed models, RPM, TPM on real tokens, spend cap), `X-RunLedger-Decision`
@@ -73,6 +87,8 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Route cost-cap counters count a request recorded during seeding exactly once; `prompt_versions.variables`
+  is JSONB; `argument_contains` tool rules with a `key` now match OpenAI-style (JSON-string) tool-call arguments.
 - Operator tools moved to `scripts/ops/` (backup, restore, bench, Kafka consumer, MCP bridge and validator).
 - The development bootstrap admin (`admin@runledger.local`, `ENVIRONMENT=development` only) is no longer
   called the demo admin.

@@ -114,7 +114,9 @@ def run(args: argparse.Namespace) -> int:
         demo = call(
             "POST", "/auth/login", json={"email": DEV_SEED_EMAIL, "password": DEV_SEED_PASSWORD}
         )
-        check(demo.status_code in (401, 403), "the development admin can't sign in", demo.status_code)
+        check(
+            demo.status_code in (401, 403), "the development admin can't sign in", demo.status_code
+        )
     else:
         print("    development stack: the development admin is expected here")
 

@@ -24,6 +24,8 @@ Checks (review IDs in brackets):
     scope_models enforced, max_entries evicts                               [G-09]
   * pass-through: governance preflight (guardrails 451, budgets 429) and
     upstream redirects are returned, never followed                         [G-15]
+  * streams are buffered when a rule needs the whole answer (post-call
+    guardrail, argument-only tool block); finalize still 451s them   [W3.5 #10]
   * hot path: SQL statements per preflight stay within budget and the route
     lookup runs once per alias per request; p50 / p99 overhead reported     [cd:gw-perf]
 """
@@ -75,6 +77,7 @@ from runledger_api.models.gateway import (  # noqa: E402
 from runledger_api.models.guardrails import GuardrailEvent, GuardrailRule  # noqa: E402
 from runledger_api.models.prompts import Prompt, PromptVersion  # noqa: E402
 from runledger_api.models.tenant import ApiKey, Tenant, Workspace  # noqa: E402
+from runledger_api.models.tool_policies import ToolPolicy  # noqa: E402
 from runledger_api.services.auth import generate_api_key  # noqa: E402
 from runledger_api.services.budgets import set_budget_spend  # noqa: E402
 from runledger_api.services.gateway_cache import invalidate_cache_profile  # noqa: E402
@@ -503,6 +506,11 @@ async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
         json={},
     )
     check("exhausted workflow budget → 429", over.status_code == 429, over.text[:200])
+    check(
+        "budget refusal names its spend control (W3.5 #26)",
+        over.headers.get("x-runledger-spend-control") == "budget",
+        dict(over.headers),
+    )
     async with AsyncSessionLocal() as db:
         pt = (
             (
@@ -523,6 +531,129 @@ async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
             and pt.api_key_id == ctx["api_key_id"]
             and pt.workflow == "support-triage",
         )
+
+
+async def verify_stream_buffering(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
+    print("\n[W3.5 #10] streams buffered when a rule needs the whole answer")
+    raw_key, ws_id = ctx["raw_key"], ctx["workspace_id"]
+    wire = [{"type": "function", "function": {"name": "wire", "parameters": {}}}]
+
+    async def preflight(**body: Any) -> dict[str, Any]:
+        resp = await client.post(
+            "/gateway/runtime/internal/preflight",
+            headers=ADMIN,
+            json=preflight_body(raw_key, cache=False, **body),
+        )
+        check(f"preflight {sorted(body)} 200", resp.status_code == 200, resp.text[:300])
+        return resp.json()
+
+    plain = await preflight(stream=True)
+    check("no response rule → stream passes through", plain.get("buffer_stream") is False)
+    check(
+        "unbuffered step streams upstream",
+        plain["execution_steps"][0]["request_body"].get("stream") is True,
+    )
+
+    async with AsyncSessionLocal() as db:
+        post_rule = GuardrailRule(
+            workspace_id=ws_id,
+            name="w35a post-call",
+            mode="post_call",
+            rule_type="builtin_filter",
+            template_id="denied_financial_advice",
+            severity="medium",
+        )
+        db.add(post_rule)
+        await db.commit()
+        post_rule_id = post_rule.id
+    buffered = await preflight(stream=True)
+    check("post-call guardrail → buffer_stream", buffered.get("buffer_stream") is True, buffered)
+    check(
+        "buffer reason names the guardrails",
+        "post-call" in (buffered.get("buffer_stream_reason") or ""),
+        buffered.get("buffer_stream_reason"),
+    )
+    step = buffered["execution_steps"][0]
+    check(
+        "buffered step calls the provider without streaming",
+        step["request_body"]["stream"] is False,
+    )
+    check("no stream_options on a buffered step", "stream_options" not in step["request_body"])
+    non_stream = await preflight()
+    check("non-streamed request is never buffered", non_stream.get("buffer_stream") is False)
+    async with AsyncSessionLocal() as db:
+        await db.delete(await db.get(GuardrailRule, post_rule_id))
+        await db.commit()
+
+    async with AsyncSessionLocal() as db:
+        policy = ToolPolicy(
+            workspace_id=ws_id,
+            name="w35a wire limit",
+            tool_name="wire",
+            action="block",
+            condition_type="argument_contains",
+            condition_config={"key": "amount", "value": "1000"},
+        )
+        db.add(policy)
+        await db.commit()
+        policy_id = policy.id
+    tool_buffered = await preflight(stream=True, tools=wire)
+    check(
+        "argument-only tool block → buffer_stream",
+        tool_buffered.get("buffer_stream") is True
+        and "wire" in (tool_buffered.get("buffer_stream_reason") or ""),
+        tool_buffered.get("buffer_stream_reason"),
+    )
+    other_tool = await preflight(
+        stream=True, tools=[{"type": "function", "function": {"name": "search", "parameters": {}}}]
+    )
+    check("other tools stream through", other_tool.get("buffer_stream") is False)
+
+    # What gateway-rs does next for a buffered stream: finalize the whole answer. A call
+    # that matches the argument rule is refused (451) before anything reaches the client.
+    step = tool_buffered["execution_steps"][0]
+    finalize = await client.post(
+        "/gateway/runtime/internal/finalize",
+        headers=ADMIN,
+        json={
+            "workspace_id": str(ws_id),
+            "route_id": step["route_id"],
+            "api_key_id": tool_buffered.get("api_key_id"),
+            "model_requested": "chat",
+            "prepared_messages": tool_buffered["prepared_messages"],
+            "response_json": {
+                "choices": [
+                    {
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {"name": "wire", "arguments": '{"amount": "1000"}'},
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"prompt_tokens": 5, "completion_tokens": 5},
+            },
+            "request_metadata": {"workflow": "support-triage"},
+            "cache": False,
+            "guardrails_enabled": True,
+            "request_id": tool_buffered.get("request_id"),
+        },
+    )
+    check(
+        "buffered tool call blocked by its arguments → 451",
+        finalize.status_code == 451,
+        finalize.text[:300],
+    )
+    async with AsyncSessionLocal() as db:
+        await db.delete(await db.get(ToolPolicy, policy_id))
+        await db.commit()
 
 
 async def bench(client: httpx.AsyncClient, ctx: dict[str, Any], iterations: int) -> None:
@@ -595,6 +726,7 @@ async def main_async(args: argparse.Namespace) -> int:
     async with httpx.AsyncClient(transport=transport, base_url="http://verify") as client:
         if not args.bench_only:
             await verify(client, ctx)
+            await verify_stream_buffering(client, ctx)
         if args.bench or args.bench_only:
             await bench(client, ctx, args.iterations)
     await engine.dispose()

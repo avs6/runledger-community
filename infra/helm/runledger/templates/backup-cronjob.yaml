@@ -141,7 +141,7 @@ spec:
           volumes:
             {{- if $mountKuzu }}
             # RWO single-attach: this job must land on the kg-svc pod's node, or the
-            # PVC must be RWX. See docs/optimization/ha-and-backup.mdx.
+            # PVC must be RWX. See docs/backup-restore.md ("Kuzu / skill storage").
             - name: kuzu
               persistentVolumeClaim:
                 claimName: data-{{ $full }}-kg-0

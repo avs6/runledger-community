@@ -102,18 +102,28 @@ Every readiness step shows a live Done / Set up now badge, and every open step l
 
 ## Plugins
 
-Plugins are workspace-scoped integrations with hooks (`on_run_complete`, `on_alert_fired`, …). They have
-no page of their own: discovery and setup are the Connections section above. The API is live:
+A plugin is a webhook that RunLedger POSTs to when a tool-governance hook fires. They have no page of
+their own; manage them through the API (example: [`34_alerts_integrations.py`](https://github.com/avs6/runledger-community/blob/master/examples/34_alerts_integrations.py)).
+
+| Hook | Fires when |
+|---|---|
+| `on_guardrail_violation` | a tool policy blocks a tool call (gateway, MCP or `/tools/call`) |
+| `on_approval_required` | a tool policy holds a call for approval; the payload carries `approval_id` |
+
+The request body is `{"hook", "plugin", "payload"}`, where `payload` has the tool name, arguments, source
+and the policy decision. Calls are egress-checked (the URL must pass the outbound allow-list), time out after
+3 seconds, are not retried, and each one is recorded in the plugin's execution log.
+
+`webhook` is the only plugin type, and `hooks` accepts only the two hooks above: the earlier transformer,
+enricher and validator types, and the "pre-integrated" catalog, never ran and were removed. Existing plugins
+of those types were deactivated by the `w35a_platform_governance` migration. For alerts on budgets, spend
+or guardrail events use [alert rules](/governance/alerts) instead.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` / `POST` | `/plugins` | List / install |
-| `GET` / `PUT` / `DELETE` | `/plugins/{plugin_id}` | Read / update / uninstall (deactivate) |
-| `GET` | `/plugins/{plugin_id}/executions` | Execution log of the plugin's hooks |
-| `POST` | `/plugins/seed-defaults` | Install the standard integrations for the workspace |
-
-Plugin hooks are subject to [tool policies](/governance/tool-governance), and their execution log is the
-audit trail for what they ran.
+| `GET` / `POST` | `/plugins` | List / create (`config.url` and at least one hook are required) |
+| `GET` / `PUT` / `DELETE` | `/plugins/{plugin_id}` | Read / update / deactivate |
+| `GET` | `/plugins/{plugin_id}/executions` | Execution log of the plugin's webhook calls |
 
 ## Related
 
