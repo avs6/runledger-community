@@ -64,7 +64,7 @@ def test_search_clause_escapes_wildcards() -> None:
 def test_migration_chain() -> None:
     mod = _migration()
     assert mod.revision == "w35b_search_trgm"  # type: ignore[attr-defined]
-    assert mod.down_revision == "w2d_notification_reads"  # type: ignore[attr-defined]
+    assert mod.down_revision == "w35a_platform_governance"  # type: ignore[attr-defined]
 
 
 # ── Item 17: server-side sort validation ──────────────────────────────────────
