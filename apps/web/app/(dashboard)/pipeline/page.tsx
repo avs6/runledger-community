@@ -658,6 +658,8 @@ export default function PipelineDesignerPage() {
   const [cacheConfigs, setCacheConfigs] = useState<ResponseCacheConfigResponse[]>([])
   const [policies, setPolicies] = useState<RoutingPolicy[]>([])
   const [requests, setRequests] = useState<GatewayRequestLog[]>([])
+  // True once the request feed has loaded successfully: the announcer's baseline (W3.5 #25).
+  const [feedReady, setFeedReady] = useState(false)
   const [stats, setStats] = useState<GatewayStats | null>(null)
   const [toggling, setToggling] = useState<Set<string>>(new Set())
 
@@ -670,12 +672,16 @@ export default function PipelineDesignerPage() {
         listGatewayRoutes(apiKey, true).catch(() => ({ items: [] })),
         getResponseCacheConfigs(apiKey).catch(() => ({ items: [] })),
         listRoutingPolicies(apiKey).catch(() => ({ items: [] })),
-        listGatewayRequests(apiKey, { limit: 50 }).catch(() => ({ items: [] })),
+        listGatewayRequests(apiKey, { limit: 50 }).catch(() => null),
         getGatewayStats(apiKey).catch(() => null)])
       setRoutes((r as any).items || [])
       setCacheConfigs((cc as any).items || [])
       setPolicies((pol as any).items || [])
-      setRequests((req as any).items || [])
+      // A failed poll keeps the last feed (and doesn't reset the announcer's baseline).
+      if (req) {
+        setRequests(req.items || [])
+        setFeedReady(true)
+      }
       if (st) setStats(st)
     } finally {
       setLoading(false)
@@ -688,7 +694,7 @@ export default function PipelineDesignerPage() {
     pollRef.current = setInterval(fetchAll, 5000)
     return () => { if (pollRef.current) clearInterval(pollRef.current) }
   }, [fetchAll, paused])
-  const newRequestsMessage = useNewItemsMessage(requests.map((r) => r.id), ['request', 'requests'], paused)
+  const newRequestsMessage = useNewItemsMessage(requests.map((r) => r.id), ['request', 'requests'], paused, feedReady)
 
   async function toggleRoute(id: string, active: boolean) {
     setToggling((s) => new Set(s).add(id))

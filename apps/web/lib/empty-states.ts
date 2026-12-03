@@ -128,6 +128,62 @@ OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer rl_YOUR_API_KEY"`,
     },
     docs: 'otlp.md',
   },
+  agents: {
+    title: 'No agents registered yet',
+    description:
+      'An agent is a named actor inside a workflow. Register it to give it an envelope (allowed aliases, spend and step limits) that the gateway enforces, then pass its name from the SDK (agent=…) or OTLP (gen_ai.agent.name).',
+    cta: { label: 'Register an agent', href: '/agents' },
+    docs: 'agentic/agents.mdx',
+  },
+  experiments: {
+    title: 'No experiments yet',
+    description:
+      'An experiment runs a dataset through two or more gateway aliases (or replays recorded runs) and scores the results, so routing changes are backed by evidence.',
+    docs: 'governance/evaluations.mdx',
+  },
+  datasets: {
+    title: 'No datasets yet',
+    description:
+      'A dataset is a list of inputs (and optional expected outputs) that experiments run against. Build one by hand or from recorded runs.',
+    docs: 'governance/evaluations.mdx',
+  },
+  evaluators: {
+    title: 'No evaluators yet',
+    description:
+      'Evaluators score runs: rule-based checks, or an LLM judge that calls a gateway alias. Scores feed the quality views, experiments and routing.',
+    docs: 'governance/evaluations.mdx',
+  },
+  routing_policies: {
+    title: 'No routing policies yet',
+    description:
+      'A routing policy picks a route by cost, latency or quality for requests that match it. Without one, each alias goes to its own route.',
+    docs: 'gateway/routing.mdx',
+  },
+  mcp_servers: {
+    title: 'No MCP servers registered yet',
+    description:
+      'Register the MCP servers your agents use so their tools are discovered, governed by tool policies and costed with the rest of the workflow.',
+    docs: 'administration/mcp-registry.mdx',
+  },
+  runbooks: {
+    title: 'No runbooks yet',
+    description:
+      'A runbook is a post-mortem for one run: what happened, likely causes and next steps. Generate one from any run, or from an alert.',
+    cta: { label: 'Open runs', href: '/runs' },
+    docs: 'observability/runbooks.mdx',
+  },
+  tags: {
+    title: 'No tags yet',
+    description:
+      'Tags label runs and requests (for example product area or customer tier) so cost and quality can be broken down by them. Auto-tag rules apply them on ingest.',
+    docs: 'governance/tags-taxonomy.mdx',
+  },
+  access_groups: {
+    title: 'No access groups yet',
+    description:
+      'An access group gives a set of users or API keys the same governance profile: allowed models, budgets and IP rules. Create one to scope controls without per-key setup.',
+    docs: 'administration/access-groups.mdx',
+  },
 } satisfies Record<string, EmptyStateContent>
 
 export type EmptyStateKind = keyof typeof EMPTY_STATES

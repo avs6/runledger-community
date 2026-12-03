@@ -41,6 +41,7 @@ import { Time } from '@/components/ui/time'
 import { describeSeries, fmtPct } from '@/lib/chart-summary'
 import { useFormErrors, type FormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { formatCurrency } from '@/lib/format'
 
 const WINDOWS = [7, 14, 30, 90]
 const LEDGER_PAGE_SIZE = 12
@@ -84,10 +85,7 @@ function parseLabels(raw: string) {
 }
 
 function money(value: string | null | undefined, digits = 4) {
-  if (!value) return '—'
-  const parsed = Number.parseFloat(value)
-  if (!Number.isFinite(parsed)) return '—'
-  return `$${num(parsed).toFixed(digits)}`
+  return formatCurrency(value, { digits })
 }
 
 function formatDate(value: string) {

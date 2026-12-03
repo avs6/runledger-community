@@ -1,31 +1,38 @@
 ---
 title: "Notification centre"
-description: "The bell in the dashboard's top bar: alert firings and pending approvals, with per-user read state."
+description: "The bell in the dashboard's top bar: alert firings, guardrail alerts, budget breaches and pending approvals, with per-user read state."
 ---
 
 The bell in the top bar lists what needs your attention in the current workspace:
 
 - **Alert firings**: each time an [alert rule](/governance/alerts) crosses its threshold
   (last 30 days). Resolved firings stay in the list, marked resolved.
+- **Guardrail alerts**: a guardrail's block rate, error rate or latency crossed its threshold
+  (`guardrail_alerts`, last 30 days). Critical alerts are marked critical; acknowledged or
+  resolved ones are marked resolved. The item opens Guardrails › Alerts.
+- **Budget breaches**: a [budget](/finops/budgets) crossed its limit (`budget_breaches`, last
+  30 days), with the spend at the breach and the action taken. A breach that blocked traffic is
+  marked critical. The item opens Budgets filtered to that budget's scope.
 - **Pending approvals**: every [approval](/governance/approvals) request still waiting for a
   decision. Once it is approved, denied or cancelled it leaves the list.
 
 Notifications are not a second copy of these records: the feed is built on request from
-`alert_firings` and `approvals`, so it can't drift from them. Only the read state is stored
-(`notification_reads`, one row per user and item).
+`alert_firings`, `guardrail_alerts`, `budget_breaches` and `approvals`, so it can't drift from
+them. Only the read state is stored (`notification_reads`, one row per user and item).
 
 ## Who sees what
 
-The feed follows the roles of the pages behind it.
+The feed follows the roles of the API endpoints behind each source.
 
-| Role | Alerts | Approvals |
-|---|---|---|
-| Platform admin, org admin | ✓ | ✓ |
-| Workspace admin | | ✓ |
-| Editor, contributor, viewer | | |
+| Role | Alerts | Approvals | Guardrail alerts | Budget breaches |
+|---|---|---|---|---|
+| Platform admin, org admin | ✓ | ✓ | ✓ | ✓ |
+| Workspace admin | | ✓ | ✓ | ✓ |
+| Editor, contributor, viewer | | | ✓ | ✓ |
 
-When a role can see neither, the bell is hidden. Workload API keys can't read the feed: it is
-per user, so it needs a dashboard session.
+Guardrail alerts and budget breaches are readable by every workspace member
+(`GET /guardrails/alerts`, `GET /budgets/{id}/breaches`), so every member sees them. Workload
+API keys can't read the feed: it is per user, so it needs a dashboard session.
 
 ## API
 
@@ -36,9 +43,12 @@ per user, so it needs a dashboard session.
 | `POST` | `/notifications/read` | `{"ids": ["approval:<uuid>"]}` or `{"all": true}` |
 | `DELETE` | `/notifications/{id}/read` | Mark one item unread again |
 
-Ids are `<kind>:<source uuid>`, where kind is `alert` or `approval`. Marking ids you can't see
-does nothing; they come back in `ignored`. Items can't be created or deleted directly: they come
-and go with the alert firing or approval they describe.
+Ids are `<kind>:<source uuid>`, where kind is `alert`, `approval`, `guardrail` or `budget`.
+Each item also has a `severity`: `critical`, `warning`, `resolved` or `action` (approvals).
+Marking ids you can't see does nothing; they come back in `ignored`. Items can't be created or
+deleted directly: they come and go with the record they describe. (CRUD is deliberately not
+offered: a notification is a view of an alert, breach or approval, and the only thing a user
+owns is its read state.)
 
 ```bash
 SESSION=$(curl -s -X POST http://localhost:8201/auth/login \
@@ -50,7 +60,9 @@ curl -X POST -H "Authorization: Bearer $SESSION" -H "Content-Type: application/j
 ```
 
 `examples/52_search_prefs_notifications.py --digest --mark-read` prints the unread items and marks them
-read. `uv run pytest tests/e2e/test_firstrun.py` checks the whole flow end to end.
+read. `uv run pytest tests/e2e/test_firstrun.py` checks the whole flow end to end, and
+`tests/e2e/test_budgets.py` checks that a real breach shows up unread, links to its budget, and
+can be marked read and unread.
 
 ## Related
 

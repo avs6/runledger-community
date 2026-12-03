@@ -15,12 +15,12 @@ import { applyFlywheelRecommendation, dismissFlywheelRecommendation, getOptimiza
 import type { OptimizationOpportunity, SimulationResult } from '@/types/api'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useRole } from '@/components/rbac/useRole'
-import { num } from '@/lib/utils'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 type ViewTab = 'opportunities' | 'simulator'
 
-function money(v: string | number) { const n = typeof v === 'string' ? parseFloat(v) : v; if (!Number.isFinite(n)) return '$0'; if (Math.abs(num(n)) >= 1) return `$${num(n).toFixed(2)}`; if (Math.abs(num(n)) >= 0.001) return `$${num(n).toFixed(4)}`; return `$${num(n).toFixed(6)}` }
-function pct(v: string | number | null) { if (v === null) return 'n/a'; const n = typeof v === 'string' ? parseFloat(v) : v; if (!Number.isFinite(n)) return 'n/a'; return `${num(n) >= 0 ? '+' : ''}${num(n).toFixed(1)}%` }
+function money(v: string | number) { return formatCurrency(v, { empty: '$0.00' }) }
+function pct(v: string | number | null) { return formatPercent(v, { signed: true, empty: 'n/a' }) }
 
 const INTENTS = ['', 'reasoning', 'code_generation', 'search', 'translation', 'email', 'summarization', 'chat', 'planning', 'research', 'classification', 'vision', 'workflow']
 const RANGES = [{ value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }, { value: '90d', label: '90 days' }]

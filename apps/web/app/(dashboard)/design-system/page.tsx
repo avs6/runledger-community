@@ -11,6 +11,8 @@ import { EmptyState, EntityEmptyState } from '@/components/ui/empty-state'
 import { InlineHelp } from '@/components/help/InlineHelp'
 import { TimeRangePicker, rangeToWindow, type TimeRange } from '@/components/ui/time-range-picker'
 import { CHART_SERIES } from '@/lib/tokens'
+import { formatCurrency } from '@/lib/format'
+import { NewerKit } from './_components/NewerKit'
 
 interface DemoRow {
   id: string
@@ -31,8 +33,8 @@ const DEMO_ROWS: DemoRow[] = Array.from({ length: 42 }, (_, i) => ({
 const COLUMNS: DataTableColumn<DemoRow>[] = [
   { key: 'route', header: 'Route', sortable: true },
   { key: 'provider', header: 'Provider', sortable: true },
-  { key: 'requests', header: 'Requests', sortable: true, className: 'text-right' },
-  { key: 'cost', header: 'Cost', sortable: true, render: (r) => `$${r.cost.toFixed(2)}`, className: 'text-right' },
+  { key: 'requests', header: 'Gateway requests', sortable: true, className: 'text-right' },
+  { key: 'cost', header: 'Cost', sortable: true, render: (r) => formatCurrency(r.cost, { digits: 2 }), className: 'text-right' },
   { key: 'id', header: 'ID', defaultHidden: true },
 ]
 
@@ -143,6 +145,8 @@ export default function DesignSystemPage() {
       <AsyncCard title="DataTable" description="Client mode here; pass fetchPage for server paging via X-Total-Count. Page, sort and search live in the URL.">
         <DataTable label="Demo routes" rows={DEMO_ROWS} columns={COLUMNS} rowKey={(r) => r.id} pageSize={10} urlPrefix="demo_" searchPlaceholder="Search routes…" />
       </AsyncCard>
+
+      <NewerKit />
     </div>
   )
 }

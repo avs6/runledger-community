@@ -15,31 +15,13 @@ import {
 import { authOptions } from '@/lib/auth'
 import { getAccessGroupDashboard, getOrgDashboard, getRuns, getScopedSummary } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
-import { formatAge, formatCost, formatTokens, truncateId, num } from '@/lib/utils'
+import { formatAge, formatCost, formatTokens, truncateId } from '@/lib/utils'
 import AnalyticsBreakdownClient from '@/components/dashboard/AnalyticsBreakdownClient'
-import type { DashboardRange } from '@/components/dashboard/DashboardScopeBar'
+import { getDashboardWindow, type DashboardRange } from '@/lib/dashboard-window'
 import { RelatedPanel } from '@/components/context/RelatedPanel'
+import { formatCount, formatCurrency, formatPercent, UNITS } from '@/lib/format'
 
 type Scope = 'workspace' | 'org' | 'platform'
-
-function getDashboardWindow(range: string | undefined): {
-  range: DashboardRange
-  from: string
-  to: string
-  label: string
-} {
-  const normalized: DashboardRange =
-    range === '24h' || range === '30d' || range === '90d' ? range : '7d'
-  const now = new Date()
-  const days = normalized === '24h' ? 1 : normalized === '30d' ? 30 : normalized === '90d' ? 90 : 7
-  const from = new Date(now.getTime() - days * 24 * 3_600_000)
-  return {
-    range: normalized,
-    from: from.toISOString(),
-    to: now.toISOString(),
-    label: normalized === '24h' ? 'Last 24 hours' : `Last ${days} days`,
-  }
-}
 
 function parseScope(value: string | undefined, canOrg: boolean, canPlatform: boolean): Scope {
   if (value === 'platform' && canPlatform) return 'platform'
@@ -56,17 +38,11 @@ function hrefFor(scope: Scope, range: DashboardRange) {
 }
 
 function money(value: string | number | null | undefined) {
-  const numeric = typeof value === 'number' ? value : Number.parseFloat(value ?? '0')
-  if (!Number.isFinite(numeric)) return '$0'
-  if (Math.abs(num(numeric)) >= 1) return `$${num(numeric).toFixed(2)}`
-  if (Math.abs(num(numeric)) >= 0.001) return `$${num(numeric).toFixed(4)}`
-  return `$${num(numeric).toFixed(6)}`
+  return formatCurrency(value ?? 0, { empty: '$0.00' })
 }
 
 function percent(value: string | null | undefined) {
-  const numeric = Number.parseFloat(value ?? '0')
-  if (!Number.isFinite(numeric)) return '0%'
-  return `${num(numeric) >= 0 ? '+' : ''}${num(numeric).toFixed(1)}%`
+  return formatPercent(value ?? 0, { signed: true, empty: '0.0%' })
 }
 
 function ScopeTabs({
@@ -232,7 +208,7 @@ export default async function AnalyticsOverviewPage({
           {/* KPI strip */}
           <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
             <HeroStat label="Total Spend" value={money(summary.total_cost_usd)} sub={`${percent(summary.cost_delta_pct)} vs prior`} icon={DollarSign} />
-            <HeroStat label="Runs" value={summary.run_count.toLocaleString()} sub={`${summary.call_count.toLocaleString()} calls`} icon={Activity} />
+            <HeroStat label="Runs" value={summary.run_count.toLocaleString()} sub={formatCount(summary.call_count, UNITS.modelCalls)} icon={Activity} />
             <HeroStat label="Savings" value={money(summary.total_savings_usd)} sub={summary.avg_cost_per_run ? `${money(summary.avg_cost_per_run)}/run` : '--'} icon={Sparkles} />
             <HeroStat label="Tokens" value={formatTokens(totalTokens)} sub={`${summary.active_users.toLocaleString()} users`} icon={Cpu} />
             <HeroStat label="Success" value={successRate} sub={`${finishedRuns.toLocaleString()} finished runs`} icon={Route} />

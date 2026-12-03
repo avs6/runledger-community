@@ -95,14 +95,14 @@ export default function GatewayPage() {
       {/* ── KPI strip ──────────────────────────────────── */}
       <div className="grid grid-cols-8 gap-2">
         {[
-          { label: 'Requests', value: gatewayStats?.total_requests?.toLocaleString() ?? '—' },
+          { label: 'Gateway requests', value: gatewayStats?.total_requests?.toLocaleString() ?? '—' },
           { label: 'Cache Hits', value: gatewayStats?.cache_hits?.toLocaleString() ?? '—' },
           { label: 'Hit Rate', value: gatewayStats?.cache_hit_rate ? `${(parseFloat(gatewayStats.cache_hit_rate) * 100).toFixed(1)}%` : '—', accent: true },
           { label: 'Avg Latency', value: gatewayStats?.avg_latency_ms ? `${parseFloat(gatewayStats.avg_latency_ms).toFixed(0)}ms` : '—' },
           { label: 'Routes', value: gatewayRoutes.length },
           { label: 'Groups', value: routingGroups.length },
           { label: 'Policies', value: routingPolicies.length },
-          { label: 'Cache Configs', value: activeTab === 'cache' || cacheConfigs.length ? cacheConfigs.length : '—' },
+          { label: 'Cache profiles', value: activeTab === 'cache' || cacheConfigs.length ? cacheConfigs.length : '—' },
         ].map(({ label, value, accent }) => (
           <div key={label} className="rounded-lg border border-slate-200/80 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40 px-2.5 py-2 text-center">
             <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{label}</p>

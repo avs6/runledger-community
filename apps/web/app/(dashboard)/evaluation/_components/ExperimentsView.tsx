@@ -36,6 +36,7 @@ import { routes } from '@/lib/routes'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const inputCls =
   'w-full rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100'
@@ -259,6 +260,7 @@ export default function ExperimentsView() {
           searchable={false}
           emptyTitle="No experiments yet"
           emptyDescription="Create one to compare route aliases on a dataset, or replay recorded runs."
+          empty={<EntityEmptyState kind="experiments" compact />}
           onRowClick={(e) => router.push(routes.experimentsExperimentId(e.id))}
           fetchPage={(q) =>
             apiFetchPage<EvalExperiment>(

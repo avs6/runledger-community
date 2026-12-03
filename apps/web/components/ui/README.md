@@ -5,6 +5,9 @@ Use these instead of hand-rolled equivalents. Live examples: `/design-system` (d
 | Component | Use for |
 |---|---|
 | `DataTable` (`data-table.tsx`) | Any list. Server mode: `fetchPage={(q) => apiFetchPage(\`/things?limit=${q.limit}&offset=${q.offset}\`, apiKey)}`; the total comes from `X-Total-Count`. Client mode: `rows={items}`. Sort, search, column chooser (remembered per table) and CSV export built in; page/sort/search live in the URL (`urlPrefix` keeps two tables apart). |
+| `formatCurrency`, `formatNumber`, `formatPercent`, `formatCount`, `UNITS` (`lib/format.ts`) | Every money, number, percentage and count. No `$${n.toFixed(4)}` or local `money()` helpers. Label counts with their unit: `formatCount(n, UNITS.runs)`, `UNITS.modelCalls`, `UNITS.requests` are different things; one unit per chart. |
+| `PageAccessGate` / `Forbidden` (`components/rbac/PageAccessGate.tsx`) | Mounted once in the dashboard layout. A page whose nav item's `visible` rule hides it from the role shows an explicit 403 (what's missing, who to ask). Give gated nav items a gate from `lib/nav.ts` (`WS_ADMIN`, `FINANCE`, …) so `requires` is filled in. |
+| Data fetching | `apiFetch` / `apiFetchPage` plus the states above. React Query is deliberately not used (decision in `docs/architecture.md`). |
 | `useConfirm()` / `ConfirmDialog` (`confirm-dialog.tsx`) | Replaces `window.confirm` (a lint error): `if (await confirm({ title, description, confirmLabel, destructive: true })) …` and render `{dialog}`. Focus goes to the action and back to the opener on close. |
 | `useFormErrors` (`lib/form-errors.ts`), `FieldError` (`field-error.tsx`) | Every form's errors. `const fe = useFormErrors({ alias: 'route-alias' })` (field → input id); spread `{...fe.field('alias')}` on the control and put `<FieldError form={fe} name="alias" />` after it (outside a wrapping `<label>`, so the message stays a description); `if (!fe.check({ alias: !alias && 'Enter an alias' })) return` focuses the first bad field; `fe.fail(err, 'Could not save')` puts API 422 field errors inline and toasts the rest. Add `noValidate` to the form. |
 | `LoadStatus` (`load-status.tsx`) | A section that loads on its own outside `AsyncCard`: `<LoadStatus label="Users" loading={loading} empty={!rows.length} count={rows.length} />` next to an `aria-busy` container. Speaks once, politely, when a load finishes. |
@@ -56,4 +59,4 @@ summary from `lib/chart-summary.ts` and the table columns, so it gets a figure n
 React Flow canvases render `<FlowKeyboardControls>` inside `<ReactFlow>` and spread `flowCanvasProps()` on it
 (`flow-keyboard.tsx`: arrows pan, +/- zoom, Enter opens a node); any graph also renders a `GraphList` list
 view (`graph-list.tsx`). Anything that refreshes every 30 s or faster gets a `LiveToggle` and, for feeds,
-`LiveAnnouncer` + `useNewItemsMessage` (`live.tsx`). `e2e/charts.spec.ts` covers these.
+`LiveAnnouncer` + `useNewItemsMessage(ids, noun, paused, ready)` (`live.tsx`); pass `ready` = "the first load succeeded", or the whole initial list is announced as new. `e2e/charts.spec.ts` covers these.

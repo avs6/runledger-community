@@ -150,9 +150,9 @@ export default async function EngineeringView({ searchParams }: PageProps) {
               { title: 'Error Rate', value: `${Number(metrics.error_pct).toFixed(1)}%`, icon: AlertTriangle, color: Number(metrics.error_pct) > 5 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400' },
               { title: 'Retry Rate', value: `${Number(metrics.retry_pct).toFixed(1)}%`, icon: RefreshCw, color: Number(metrics.retry_pct) > 10 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' },
               { title: 'Cache Rate', value: `${Number(metrics.cache_pct).toFixed(1)}%`, icon: Sparkles, color: 'text-purple-600 dark:text-purple-400' },
-              { title: 'Requests', value: metrics.total_requests.toLocaleString(), icon: Zap, color: 'text-blue-600 dark:text-blue-400' },
+              { title: 'Model calls', value: metrics.total_requests.toLocaleString(), icon: Zap, color: 'text-blue-600 dark:text-blue-400' },
               { title: 'Tokens', value: formatTokens(metrics.total_tokens), icon: Layers, color: 'text-blue-600 dark:text-blue-400' },
-              { title: 'Avg Cost/Req', value: metrics.avg_cost_per_request ? formatCost(metrics.avg_cost_per_request) : '$0', icon: DollarSign, color: 'text-emerald-600 dark:text-emerald-400' },
+              { title: 'Avg cost / model call', value: metrics.avg_cost_per_request ? formatCost(metrics.avg_cost_per_request) : '$0', icon: DollarSign, color: 'text-emerald-600 dark:text-emerald-400' },
               { title: 'Total Cost', value: formatCost(String(metrics.cost_by_model.reduce((s, m) => s + Number(m.cost_usd), 0).toFixed(6))), icon: DollarSign, color: 'text-blue-600 dark:text-blue-400' },
             ].map(kpi => (
               <div key={kpi.title} className="rounded-xl border border-slate-200 bg-white/90 p-2.5 shadow-sm dark:border-slate-700 dark:bg-slate-900">

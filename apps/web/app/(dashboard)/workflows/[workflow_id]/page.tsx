@@ -193,7 +193,7 @@ function WorkflowDetail() {
             <ScrollRegion label="Cost by step">
               <table className="w-full text-xs">
                 <caption className="sr-only">Cost by step</caption>
-                <thead><tr className="text-left text-slate-500"><th className="py-1">Step</th><th>Calls</th><th>Avg</th><th className="text-right">Total</th></tr></thead>
+                <thead><tr className="text-left text-slate-500"><th className="py-1">Step</th><th>Invocations</th><th>Avg</th><th className="text-right">Total</th></tr></thead>
                 <tbody>
                   {cost.data.cost_by_step.map((s) => (
                     <tr key={s.step_name} className="border-t border-slate-100 dark:border-slate-800">
@@ -212,7 +212,7 @@ function WorkflowDetail() {
             <ScrollRegion label="Cost by model">
               <table className="w-full text-xs">
                 <caption className="sr-only">Cost by model</caption>
-                <thead><tr className="text-left text-slate-500"><th className="py-1">Model</th><th>Calls</th><th>Tokens</th><th className="text-right">Cost</th></tr></thead>
+                <thead><tr className="text-left text-slate-500"><th className="py-1">Model</th><th>Model calls</th><th>Tokens</th><th className="text-right">Cost</th></tr></thead>
                 <tbody>
                   {cost.data.cost_by_model.map((m) => (
                     <tr key={`${m.provider}/${m.model}`} className="border-t border-slate-100 dark:border-slate-800">

@@ -11,6 +11,7 @@ import type { WorkflowDefinitionResponse, WorkflowHealth, WorkflowInput } from '
 import { tabPanelProps, tabProps } from '@/components/ui/tablist'
 import { useFormErrors, type FormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 export function useApiKey(): string | undefined {
   const { data: session } = useSession()
@@ -20,14 +21,12 @@ export function useApiKey(): string | undefined {
 export function money(v: number | string | null | undefined): string {
   if (v === null || v === undefined) return '—'
   const n = num(v)
-  if (n === 0) return '$0.00'
-  if (n >= 1) return `$${n.toFixed(2)}`
-  if (n >= 0.01) return `$${n.toFixed(3)}`
-  return n < 0.0001 ? '<$0.0001' : `$${n.toFixed(4)}`
+  if (n > 0 && n < 0.0001) return '<$0.0001'
+  return formatCurrency(n)
 }
 
 export function pct(v: number | null | undefined): string {
-  return v === null || v === undefined ? '—' : `${(v * 100).toFixed(1)}%`
+  return formatPercent(v, { fraction: true })
 }
 
 export function ms(v: number | null | undefined): string {

@@ -1,3 +1,5 @@
+import { formatCurrency, formatNumber, formatPercent } from './format'
+
 /**
  * Plain-language summaries for charts (the text alternative ChartFrame reads out).
  * Keep them short: what the chart shows, the range, and two or three key figures.
@@ -5,17 +7,12 @@
 
 export type Fmt = (v: number) => string
 
-export const fmtUsd: Fmt = (v) => {
-  if (!Number.isFinite(v)) return '$0'
-  const a = Math.abs(v)
-  if (a >= 1) return `$${v.toFixed(2)}`
-  if (a >= 0.001) return `$${v.toFixed(4)}`
-  return `$${v.toFixed(6)}`
-}
+// The shared formatters (lib/format.ts), so a chart's text alternative reads like the page.
+export const fmtUsd: Fmt = (v) => formatCurrency(v, { empty: '$0.00' })
 
-export const fmtCount: Fmt = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString() : '0')
+export const fmtCount: Fmt = (v) => formatNumber(Number.isFinite(v) ? Math.round(v) : 0)
 
-export const fmtPct: Fmt = (v) => `${(Number.isFinite(v) ? v : 0).toFixed(1)}%`
+export const fmtPct: Fmt = (v) => formatPercent(Number.isFinite(v) ? v : 0)
 
 export const fmtMs: Fmt = (v) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`)
 

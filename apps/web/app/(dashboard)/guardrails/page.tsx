@@ -67,6 +67,7 @@ import type {
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500'
@@ -490,8 +491,10 @@ export default function GuardrailsPage() {
           {/* Rule cards */}
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-400">Loading guardrails...</div>
+          ) : rules.length === 0 ? (
+            <EntityEmptyState kind="guardrails" compact canCreate={false} />
           ) : filteredRules.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">No guardrail rules found.</div>
+            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">No guardrail rules match these filters.</div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {filteredRules.map((rule) => {

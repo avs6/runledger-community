@@ -139,7 +139,7 @@ export default function UsersPage() {
                     <th className="pb-2 pr-4">Tier</th>
                     <th className="pb-2 pr-4">Spend</th>
                     <th className="pb-2 pr-4">Runs</th>
-                    <th className="pb-2 pr-4">Calls</th>
+                    <th className="pb-2 pr-4">Model calls</th>
                     <th className="pb-2">Last active</th>
                   </tr>
                 </thead>

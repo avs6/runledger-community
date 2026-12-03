@@ -27,8 +27,8 @@ import {
   type SavingsCategoryPoint,
 } from '@/components/dashboard/FinOpsCharts'
 import type { BudgetRollupResponse, BudgetRollupWorkspace, RunFlowRecord, SavingsResponse } from '@/types/api'
-import { num } from '@/lib/utils'
 import { seriesColor } from '@/lib/tokens'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 type FlowScope = 'workspace' | 'org' | 'platform'
 
@@ -81,15 +81,11 @@ function parseMoney(value: string | null | undefined) {
 }
 
 function money(value: number) {
-  if (!Number.isFinite(value)) return '$0'
-  if (Math.abs(num(value)) >= 1) return `$${num(value).toFixed(2)}`
-  if (Math.abs(num(value)) >= 0.001) return `$${num(value).toFixed(4)}`
-  return `$${num(value).toFixed(6)}`
+  return formatCurrency(value, { empty: '$0.00' })
 }
 
 function percent(value: number) {
-  if (!Number.isFinite(value)) return '0%'
-  return `${num(value).toFixed(0)}%`
+  return formatPercent(value, { digits: 0, empty: '0%' })
 }
 
 function allowedScope(raw: string | undefined, isPlatformAdmin: boolean, isOrgAdmin: boolean): FlowScope {
@@ -311,8 +307,8 @@ export default async function CostSavingsPage({
             { label: 'AI Spend', value: money(spend) },
             { label: 'Saved', value: enoughSavingsData ? money(saved) : 'Not enough data' },
             { label: 'Optimization', value: enoughSavingsData ? percent(optimization) : '—' },
-            { label: 'Requests', value: requests.toLocaleString() },
-            { label: 'Cost/Req', value: money(costPerRequest) },
+            { label: 'Runs', value: requests.toLocaleString() },
+            { label: 'Cost / run', value: money(costPerRequest) },
             { label: 'Dimension', value: dimension },
             { label: 'Scope', value: scopeLabel(selectedScope) },
             { label: 'Range', value: win.label },
@@ -440,7 +436,7 @@ export default async function CostSavingsPage({
               <table aria-label="Savings by workload" className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
-                    {['Workspace / Workload', 'Spend', 'Saved', 'Optimization', 'Requests', 'Cost/Req', 'Outcome'].map((h) => (
+                    {['Workspace / Workload', 'Spend', 'Saved', 'Optimization', 'Runs', 'Cost / run', 'Success rate'].map((h) => (
                       <th key={h} className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-wider text-slate-500">{h}</th>
                     ))}
                   </tr>

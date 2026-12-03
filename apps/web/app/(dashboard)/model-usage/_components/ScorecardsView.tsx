@@ -18,13 +18,14 @@ import { num } from '@/lib/utils'
 import { PALETTE } from '@/lib/tokens'
 import { ChartFrame } from '@/components/ui/chart-frame'
 import { describeMultiSeries, fmtPct as fmtPctN } from '@/lib/chart-summary'
+import { formatCurrency } from '@/lib/format'
 
 type SortKey = keyof ModelScorecard
 type SortDir = 'asc' | 'desc'
 type RangeKey = '7d' | '30d' | '90d'
 
 function fmt(v: string | null | undefined) { return v == null || v === '' ? '—' : v }
-function fmtUsd(v: string | number) { return `$${Number(v).toFixed(2)}` }
+function fmtUsd(v: string | number) { return formatCurrency(v, { digits: 2 }) }
 function fmtNum(v: string | number) { return Number(v).toLocaleString() }
 function fmtPct(v: string | number) { return `${(Number(v) * 100).toFixed(1)}%` }
 function sortValue(row: ModelScorecard, key: SortKey): number | string { const v = row[key]; if (v == null || v === '') return -Infinity; const n = Number(v); return isNaN(n) ? String(v).toLowerCase() : n }
@@ -176,7 +177,7 @@ export default function ScorecardsView() {
                   <th className="w-6 px-2 py-1.5" />
                   <Th label="Model" col="model" />
                   <Th label="Cost" col="total_cost_usd" />
-                  <Th label="Calls" col="call_count" />
+                  <Th label="Model calls" col="call_count" />
                   <Th label="$/Call" col="avg_cost_per_call" />
                   <Th label="Avg ms" col="avg_latency_ms" />
                   <Th label="P95 ms" col="p95_latency_ms" />

@@ -12,6 +12,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { withUndo } from '@/components/ui/undo-toast'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500'
@@ -391,7 +392,7 @@ export default function TagsPage() {
           {loading ? (
             <p className="text-xs text-slate-400">Loading tags...</p>
           ) : tags.length === 0 ? (
-            <p className="text-xs text-slate-400">No tags created yet.</p>
+            <EntityEmptyState kind="tags" compact />
           ) : (
             <div role="region" aria-label="Tags (scrollable)" tabIndex={0} className="overflow-x-auto">
               <table aria-label="Tags" className="w-full text-left text-xs">

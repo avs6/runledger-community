@@ -43,6 +43,7 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { ModalFrame } from '@/components/ui/modal-frame'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 type Tab = 'setup' | 'servers' | 'tools' | 'calls' | 'policies'
 
@@ -676,9 +677,7 @@ export default function McpRegistryPage() {
                 ))}
 
                 {servers.length === 0 && !loading && (
-                  <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">
-                    No MCP servers registered yet.
-                  </div>
+                  <EntityEmptyState kind="mcp_servers" compact />
                 )}
               </div>
             </div>

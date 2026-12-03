@@ -73,6 +73,11 @@ export interface NavItem {
   tabs?: Record<string, string>
   /** Who sees the item; omitted means everyone signed in. */
   visible?: (r: NavRoles) => boolean
+  /**
+   * Who can open the page, in words, shown on the 403 page when `visible` is false
+   * (components/rbac/PageAccessGate.tsx). Set together with `visible` by the gates below.
+   */
+  requires?: string
 }
 
 export interface NavArea {
@@ -85,6 +90,21 @@ export interface NavArea {
 const workspaceAdmin = (r: NavRoles) => r.isWorkspaceAdmin || r.isOrgElevated || r.isPlatformAdmin
 const orgControl = (r: NavRoles) => r.isOrgElevated || r.isPlatformAdmin
 const finance = (r: NavRoles) => workspaceAdmin(r) || r.canAccessBilling
+
+// Each gate pairs the role check with the words the 403 page shows. These mirror the API's
+// role dependencies (workspace admin, org admin, billing access, audit access, platform
+// admin), so the sidebar, the 403 page and the API agree on who can open what.
+const WS_ADMIN = { visible: workspaceAdmin, requires: 'a workspace admin, or an org admin or manager' }
+const ORG_CONTROL = { visible: orgControl, requires: 'an org admin or org manager' }
+const FINANCE = { visible: finance, requires: 'a workspace admin or an org billing admin (or an org admin or manager)' }
+const AUDIT = { visible: (r: NavRoles) => r.canAccessAudit, requires: 'a workspace admin or an org auditor (or an org admin or manager)' }
+const LEDGER = { visible: (r: NavRoles) => finance(r) || r.canAccessAudit, requires: 'a workspace admin, or an org billing admin or auditor (or an org admin or manager)' }
+const CHARGEBACK = {
+  visible: (r: NavRoles) => orgControl(r) || r.canAccessBilling,
+  requires: 'an org admin or manager, a workspace admin, or an org billing admin',
+}
+const PLATFORM = { visible: (r: NavRoles) => r.isPlatformAdmin, requires: 'a platform admin' }
+const SETTINGS = { visible: (r: NavRoles) => r.canAccessSettings, requires: 'a platform admin' }
 
 export const NAV_AREAS: NavArea[] = [
   {
@@ -148,7 +168,7 @@ export const NAV_AREAS: NavArea[] = [
         href: '/gateway',
         label: 'Model Gateway',
         icon: Network,
-        visible: workspaceAdmin,
+        ...WS_ADMIN,
         tabs: {
           overview: 'Overview',
           routes: 'Routes',
@@ -160,8 +180,8 @@ export const NAV_AREAS: NavArea[] = [
           advanced: 'Advanced',
         },
       },
-      { href: '/guardrails', label: 'Guardrails', icon: ShieldAlert, match: ['/guardrails/'], visible: workspaceAdmin },
-      { href: '/api-keys', label: 'API Keys', icon: Key, match: ['/api-keys/'], visible: workspaceAdmin },
+      { href: '/guardrails', label: 'Guardrails', icon: ShieldAlert, match: ['/guardrails/'], ...WS_ADMIN },
+      { href: '/api-keys', label: 'API Keys', icon: Key, match: ['/api-keys/'], ...WS_ADMIN },
     ],
   },
   {
@@ -169,15 +189,15 @@ export const NAV_AREAS: NavArea[] = [
     label: 'Governance',
     icon: Shield,
     items: [
-      { href: '/tool-registry', label: 'Tool Governance', icon: Wrench, visible: workspaceAdmin },
-      { href: '/mcp-registry', label: 'MCP Registry', icon: Plug, visible: workspaceAdmin },
-      { href: '/data-capture', label: 'Data Capture', icon: Shield, visible: workspaceAdmin },
-      { href: '/security', label: 'Security', icon: ShieldAlert, visible: workspaceAdmin },
-      { href: '/approvals', label: 'Approvals', icon: ShieldCheck, visible: workspaceAdmin },
-      { href: '/audit', label: 'Audit Log', icon: ScrollText, visible: (r) => r.canAccessAudit },
-      { href: '/governance-pack', label: 'Audit Pack', icon: FileCheck, visible: (r) => r.canAccessAudit },
-      { href: '/alert-rules', label: 'Alert Rules', icon: Bell, visible: workspaceAdmin },
-      { href: '/tags', label: 'Tags', icon: BookOpen, visible: workspaceAdmin },
+      { href: '/tool-registry', label: 'Tool Governance', icon: Wrench, ...WS_ADMIN },
+      { href: '/mcp-registry', label: 'MCP Registry', icon: Plug, ...WS_ADMIN },
+      { href: '/data-capture', label: 'Data Capture', icon: Shield, ...WS_ADMIN },
+      { href: '/security', label: 'Security', icon: ShieldAlert, ...WS_ADMIN },
+      { href: '/approvals', label: 'Approvals', icon: ShieldCheck, ...WS_ADMIN },
+      { href: '/audit', label: 'Audit Log', icon: ScrollText, ...AUDIT },
+      { href: '/governance-pack', label: 'Audit Pack', icon: FileCheck, ...AUDIT },
+      { href: '/alert-rules', label: 'Alert Rules', icon: Bell, ...ORG_CONTROL },
+      { href: '/tags', label: 'Tags', icon: BookOpen, ...WS_ADMIN },
     ],
   },
   {
@@ -185,13 +205,13 @@ export const NAV_AREAS: NavArea[] = [
     label: 'FinOps',
     icon: PiggyBank,
     items: [
-      { href: '/cost-savings', label: 'Cost & Savings', icon: PiggyBank, visible: finance },
-      { href: '/budgets', label: 'Budgets', icon: Wallet, match: ['/budgets/'], visible: finance },
-      { href: '/billing', label: 'Billing', icon: FileSpreadsheet, match: ['/billing/'], visible: finance },
-      { href: '/chargeback', label: 'Chargeback', icon: Receipt, visible: (r) => orgControl(r) || r.canAccessBilling },
-      { href: '/analytics/economics', label: 'Economics', icon: BarChart2, visible: finance },
+      { href: '/cost-savings', label: 'Cost & Savings', icon: PiggyBank, ...FINANCE },
+      { href: '/budgets', label: 'Budgets', icon: Wallet, match: ['/budgets/'], ...FINANCE },
+      { href: '/billing', label: 'Billing', icon: FileSpreadsheet, match: ['/billing/'], ...FINANCE },
+      { href: '/chargeback', label: 'Chargeback', icon: Receipt, ...CHARGEBACK },
+      { href: '/analytics/economics', label: 'Economics', icon: BarChart2, ...FINANCE },
       // Tenant-scoped ledger (review ui-fixes #11, Wave 3.5 #12): the same audience the API's ledger scope allows.
-      { href: '/ledger', label: 'Ledger', icon: ScrollText, visible: (r) => finance(r) || r.canAccessAudit },
+      { href: '/ledger', label: 'Ledger', icon: ScrollText, ...LEDGER },
     ],
   },
   {
@@ -199,15 +219,15 @@ export const NAV_AREAS: NavArea[] = [
     label: 'Admin',
     icon: Building2,
     items: [
-      { href: '/organization', label: 'Organization', icon: Building2, visible: orgControl },
-      { href: '/users', label: 'Users', icon: Users, match: ['/users/'], visible: orgControl },
-      { href: '/workspace', label: 'Workspaces', icon: LayoutGrid, visible: orgControl },
-      { href: '/access-groups', label: 'Access Groups', icon: Layers, visible: orgControl },
-      { href: '/onboarding', label: 'Onboarding', icon: Rocket, visible: workspaceAdmin },
-      { href: '/organizations', label: 'All Organizations', icon: Landmark, visible: (r) => r.isPlatformAdmin },
-      { href: '/system-status', label: 'System Status', icon: Activity, visible: (r) => r.isPlatformAdmin },
-      { href: '/settings', label: 'Platform Settings', icon: Settings, visible: (r) => r.canAccessSettings },
-      { href: '/design-system', label: 'Design System', icon: Palette, visible: (r) => r.isPlatformAdmin },
+      { href: '/organization', label: 'Organization', icon: Building2, ...ORG_CONTROL },
+      { href: '/users', label: 'Users', icon: Users, match: ['/users/'], ...ORG_CONTROL },
+      { href: '/workspace', label: 'Workspaces', icon: LayoutGrid, ...ORG_CONTROL },
+      { href: '/access-groups', label: 'Access Groups', icon: Layers, ...ORG_CONTROL },
+      { href: '/onboarding', label: 'Onboarding', icon: Rocket, ...WS_ADMIN },
+      { href: '/organizations', label: 'All Organizations', icon: Landmark, ...PLATFORM },
+      { href: '/system-status', label: 'System Status', icon: Activity, ...PLATFORM },
+      { href: '/settings', label: 'Platform Settings', icon: Settings, ...SETTINGS },
+      { href: '/design-system', label: 'Design System', icon: Palette, ...PLATFORM },
       { href: '/api-docs', label: 'API Explorer', icon: Code2 },
       { href: '/help', label: 'Help', icon: HelpCircle },
       { href: '/account', label: 'Account', icon: UserCircle },
@@ -255,6 +275,20 @@ export function findNavItem(pathname: string): NavMatch | null {
     }
   }
   return found
+}
+
+/**
+ * Whether these roles may open the page at `pathname`: false only for a page whose nav item
+ * is hidden from them (the same rule the sidebar uses). Pages outside the nav are allowed;
+ * the API still enforces its own roles there.
+ */
+export function pageAccess(
+  pathname: string,
+  roles: NavRoles,
+): { allowed: true } | { allowed: false; match: NavMatch } {
+  const hit = findNavItem(pathname)
+  if (!hit || !hit.item.visible || hit.item.visible(roles)) return { allowed: true }
+  return { allowed: false, match: hit }
 }
 
 export function visibleItems(area: NavArea, roles: NavRoles): NavItem[] {

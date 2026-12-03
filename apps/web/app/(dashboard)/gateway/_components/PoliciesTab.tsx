@@ -8,6 +8,7 @@ import { PolicyAnalysisPanel } from './PolicyAnalysisPanel'
 import { useGateway } from './useGatewayState'
 import { ScrollRegion } from '@/components/ui/scroll-region'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 export function PoliciesTab() {
   const {
@@ -28,8 +29,7 @@ export function PoliciesTab() {
     policyEditState,
     setPolicyEditState,
     savingPolicyEdit,
-    policyEditError,
-    setPolicyEditError,
+    policyEditForm,
     policyAnalysis,
     loadingPolicyAnalysis,
     routingLog,
@@ -114,10 +114,7 @@ export function PoliciesTab() {
 
     <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
       {routingPolicies.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 gap-2">
-          <Activity className="h-7 w-7 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm text-slate-500 dark:text-slate-400">No routing policies yet.</p>
-        </div>
+        <EntityEmptyState kind="routing_policies" compact icon={Activity} />
       ) : (
         <ScrollRegion label="Routing policies">
           <table className="w-full text-sm">
@@ -226,8 +223,10 @@ export function PoliciesTab() {
                             Policy active
                           </label>
                           <label htmlFor="policy-edit-config" className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Policy config (JSON)</label>
-                          <textarea id="policy-edit-config" value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); setPolicyEditError('') }} className={`${inputCls} min-h-[140px] font-mono text-xs sm:col-span-2`} />
-                          {policyEditError && <p role="alert" className="text-xs text-red-700 dark:text-red-300 sm:col-span-2">{policyEditError}</p>}
+                          <div className="sm:col-span-2">
+                            <textarea id="policy-edit-config" {...policyEditForm.field('config')} value={policyEditState.configStr} onChange={(e) => { setPolicyEditState({ ...policyEditState, configStr: e.target.value }); policyEditForm.clear('config') }} className={`${inputCls} min-h-[140px] w-full font-mono text-xs`} />
+                            <FieldError form={policyEditForm} name="config" />
+                          </div>
                           <div className="sm:col-span-2 flex items-center gap-2">
                             <button onClick={() => void handleSavePolicyEdit()} disabled={savingPolicyEdit} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
                               {savingPolicyEdit ? 'Saving...' : 'Save changes'}

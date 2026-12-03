@@ -10,6 +10,7 @@ import ChangeImpactPanel from '@/components/economics/ChangeImpactPanel'
 import RegressionTable from '@/components/economics/RegressionTable'
 import AnnotationForm from '@/components/economics/AnnotationForm'
 import { ScrollRegion } from '@/components/ui/scroll-region'
+import { formatCurrency } from '@/lib/format'
 
 function Section({
   title,
@@ -36,7 +37,7 @@ function Skeleton() {
 }
 
 function money(value: string) {
-  return `$${parseFloat(value).toFixed(4)}`
+  return formatCurrency(value)
 }
 
 export default function EconomicsPage() {
@@ -176,7 +177,7 @@ export default function EconomicsPage() {
                   <th className="pb-1 text-right font-medium">Avg cost</th>
                   <th className="pb-1 text-right font-medium">P95 cost</th>
                   <th className="pb-1 text-right font-medium">Total cost</th>
-                  <th className="pb-1 text-right font-medium">Calls</th>
+                  <th className="pb-1 text-right font-medium">Model calls</th>
                 </tr>
               </thead>
               <tbody>

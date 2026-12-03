@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Archive, Pencil, Plus, RotateCcw, Route, Sparkles } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
 import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
-import { EmptyState } from '@/components/ui/empty-state'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { BulkActionBar, SelectBox, useSelection } from '@/components/ui/bulk-actions'
 import { CopyId } from '@/components/ui/copy-id'
 import { Time } from '@/components/ui/time'
@@ -204,12 +204,7 @@ function WorkflowsInner() {
 
       {empty ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
-          <EmptyState
-            icon={Route}
-            title="Create your first workflow"
-            description="A workflow names a piece of AI work (a support bot, a code reviewer) and collects its runs, cost, quality and controls. Link it to a feature tag or a gateway alias and traffic is attributed automatically."
-            action={canWrite ? <Link href={'/workflows/new'} className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"><Sparkles className="h-4 w-4" aria-hidden="true" /> Start guided setup</Link> : undefined}
-          />
+          <EntityEmptyState kind="workflows" icon={Route} canCreate={canWrite} />
         </div>
       ) : null}
       {canWrite && !empty && pageIds.length > 0 && (

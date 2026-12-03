@@ -17,6 +17,7 @@ import type { RunbookResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const PAGE_SIZE = 20
 
@@ -235,11 +236,7 @@ export default function RunbooksPage() {
           {[...Array(3)].map((_, i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-700" />)}
         </div>
       ) : runbooks.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 py-10 text-center dark:border-slate-700 dark:bg-slate-900/50">
-          <BookOpen className="mx-auto h-6 w-6 text-slate-400" />
-          <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-white">No runbooks yet</p>
-          <p className="mt-1 text-xs text-slate-500">Generate a runbook from any agent run to get a post-mortem analysis.</p>
-        </div>
+        <EntityEmptyState kind="runbooks" icon={BookOpen} />
       ) : (
         <div className="space-y-2">
           {runbooks.map(rb => {

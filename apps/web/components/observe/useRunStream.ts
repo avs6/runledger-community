@@ -21,6 +21,8 @@ export function useRunStream(apiKey: string, filters: RunFilterParams, paused: b
   const [error, setError] = useState<string | null>(null)
   const [lastEvent, setLastEvent] = useState<Date | null>(null)
   const [hidden, setHidden] = useState(false)
+  // The initial window has loaded; live announcers use it as their baseline (W3.5 #25).
+  const [loaded, setLoaded] = useState(false)
   const sinceRef = useRef<string | null>(null)
   const filterKey = JSON.stringify(filters)
 
@@ -39,6 +41,7 @@ export function useRunStream(apiKey: string, filters: RunFilterParams, paused: b
       .then(data => {
         if (cancelled) return
         setRuns(data.items)
+        setLoaded(true)
         sinceRef.current = data.items[0]?.started_at ?? new Date().toISOString()
         setError(null)
       })
@@ -110,5 +113,5 @@ export function useRunStream(apiKey: string, filters: RunFilterParams, paused: b
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey, paused, hidden, filterKey, max])
 
-  return { runs, state, error, lastEvent }
+  return { runs, state, error, lastEvent, loaded }
 }

@@ -120,7 +120,7 @@ export default function EconomicsBreakdown({ data }: Props) {
               <tr className="border-b border-gray-200 text-left text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
                 <th className="pb-1 font-medium">Model</th>
                 <th className="pb-1 font-medium">Provider</th>
-                <th className="pb-1 text-right font-medium">Calls</th>
+                <th className="pb-1 text-right font-medium">Model calls</th>
                 <th className="pb-1 text-right font-medium">Cost</th>
               </tr>
             </thead>

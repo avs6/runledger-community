@@ -8,8 +8,9 @@ and the first-run checklist (all per signed-in user).
      paged, with counts per type.
   3. Saved views and pinned filters (preferences): create, rename, list, delete.
   4. Display settings that follow the user to every browser (density, time format).
-  5. Notifications: an approval request lands in the reviewer's feed; read the unread
-     count, mark it read, mark it unread again.
+  5. Notifications: the feed mixes alert firings, approvals, guardrail alerts and budget
+     breaches (per role); an approval request lands in the reviewer's feed; read the
+     unread count, mark it read, mark it unread again.
   6. Bulk actions are reversible: archive two workflows, then undo (restore).
 
 Docs: docs/observability/power-user.mdx, docs/governance/notification-centre.mdx,
@@ -73,8 +74,13 @@ def main() -> None:
     on_exit("deny the example approval", lambda: s.put(f"/approvals/{approval_id}/deny", json={"note": "example clean-up"}))
     feed = expect(s.get("/notifications", params={"unread_only": "true", "limit": 10}))
     print(f"  {feed['unread']} unread from {feed['sources']}")
+    # Sources: alert firings, approvals, guardrail alerts and budget breaches (by role).
+    by_kind: dict[str, int] = {}
+    for item in feed["items"]:
+        by_kind[item["kind"]] = by_kind.get(item["kind"], 0) + 1
+    print(f"  unread by source: {by_kind or 'none'}")
     for item in feed["items"][:3]:
-        print(f"  - {item['title']}: {item['body']}")
+        print(f"  - [{item['kind']}/{item['severity']}] {item['title']}: {item['body']}")
     ours = [i for i in feed["items"] if approval_id in str(i)]
     check(ours, "the approval request should be in the reviewer's feed")
     marked = expect(s.post("/notifications/read", json={"ids": [ours[0]["id"]]}))

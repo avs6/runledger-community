@@ -42,6 +42,7 @@ import { ModalFrame } from '@/components/ui/modal-frame'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const inputCls =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
@@ -272,9 +273,7 @@ export default function AccessGroupsPage() {
           Loading access groups...
         </div>
       ) : groups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No access groups configured yet. Click &quot;Create Access Group&quot; to define workspace governance profiles.
-        </div>
+        <EntityEmptyState kind="access_groups" />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((group) => (

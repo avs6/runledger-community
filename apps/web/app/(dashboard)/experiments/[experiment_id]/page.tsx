@@ -21,17 +21,16 @@ import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { routes } from '@/lib/routes'
 import { LiveAnnouncer, LiveToggle } from '@/components/ui/live'
+import { formatCurrency, formatPercent } from '@/lib/format'
 
 const POLL_MS = 3000
 
 function pct(v: number | null | undefined): string {
-  return v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`
+  return formatPercent(v, { signed: true })
 }
 
 function usd(v: string | null | undefined): string {
-  if (v === null || v === undefined) return '—'
-  const n = Number(v)
-  return Number.isFinite(n) ? `$${n.toFixed(6)}` : '—'
+  return formatCurrency(v, { digits: 6 })
 }
 
 const modelColumns: DataTableColumn<ExperimentModelRow>[] = [

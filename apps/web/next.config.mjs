@@ -106,11 +106,20 @@ const nextConfig = {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },
   async redirects() {
-    return Object.entries(LEGACY_ROUTES).map(([source, destination]) => ({
-      source,
-      destination,
-      permanent: true,
-    }))
+    return [
+      ...Object.entries(LEGACY_ROUTES).map(([source, destination]) => ({
+        source,
+        destination,
+        permanent: true,
+      })),
+      // Evaluation's inline Prompts tab duplicated /prompts and was removed (review W3.5 #22).
+      {
+        source: '/evaluation',
+        has: [{ type: 'query', key: 'tab', value: 'prompts' }],
+        destination: '/prompts',
+        permanent: true,
+      },
+    ]
   },
 }
 
