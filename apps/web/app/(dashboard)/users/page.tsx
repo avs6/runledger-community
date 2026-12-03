@@ -1,6 +1,7 @@
 'use client'
 
 import { Modal as SharedModal } from '@/components/ui/modal'
+import { Time } from '@/components/ui/time'
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -334,7 +335,7 @@ export default function UsersPage() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-xs text-slate-500">
-                  {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'never'}
+                  {u.last_login_at ? <Time iso={u.last_login_at} /> : 'never'}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-3">

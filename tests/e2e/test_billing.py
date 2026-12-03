@@ -25,6 +25,10 @@ asserts every control:
  11. Ledger: sealing yesterday twice returns the same signed snapshot,
      verification never reports honest late data as tampering, and (with a backup
      target) the snapshot is anchored off-box and verify matches the anchor.
+ 12. Tenant ledger (Wave 3.5 #12): the org admin reads every workspace in their org
+     (scope "tenant"), a workspace admin only theirs (scope "workspaces"), an editor gets
+     403; another org's workspace is 403 for list and verify; the platform admin's
+     sealed day shows up in its own tenant view with the workspace name.
 
 The org is deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 
@@ -629,6 +633,72 @@ def run(args: argparse.Namespace) -> int:
             )
             anchored = api.call("GET", f"/ledger/verify/{day}", platform).json()
             check(anchored.get("anchor_ok") is True, "verify matches the off-box anchor", anchored)
+
+        print("\n→ tenant ledger (ui-fixes #11)")
+        own = api.call("GET", "/ledger/tenant/snapshots?limit=200", platform)
+        check(own.status_code == 200, "platform admin reads the tenant ledger", own.text[:200])
+        sealed = [
+            i
+            for i in own.json().get("items", [])
+            if i["snapshot_date"] == day and i["workspace_id"] == first.json().get("workspace_id")
+        ]
+        check(
+            len(sealed) == 1 and bool(sealed[0].get("workspace_name")),
+            "the sealed day is in the tenant view, with its workspace name",
+            sealed,
+        )
+        check(
+            own.headers.get("x-total-count") == str(own.json().get("total")),
+            "tenant ledger total matches X-Total-Count",
+        )
+        status_a = api.call("GET", "/ledger/tenant/anchor-status", a).json()
+        ws_a = [w["workspace_id"] for w in status_a.get("workspaces", [])]
+        check(
+            status_a.get("scope") == "tenant" and len(ws_a) >= 1,
+            "org admin's scope is every workspace in the org",
+            status_a,
+        )
+        check(
+            first.json().get("workspace_id") not in ws_a,
+            "another org's workspace is not in the org admin's scope",
+        )
+        list_a = api.call("GET", "/ledger/tenant/snapshots", a)
+        check(list_a.status_code == 200, "org admin lists the tenant ledger", list_a.text[:200])
+        foreign = first.json().get("workspace_id")
+        check(
+            api.call("GET", f"/ledger/tenant/snapshots?workspace_id={foreign}", a).status_code
+            == 403,
+            "another org's workspace is 403 (list)",
+        )
+        check(
+            api.call("GET", f"/ledger/tenant/verify/{foreign}/{day}", a).status_code == 403,
+            "another org's workspace is 403 (verify)",
+        )
+        mine = api.call("GET", f"/ledger/tenant/verify/{ws_a[0]}/{day}", a)
+        check(
+            mine.status_code == 200 and mine.json().get("status") == "not_found",
+            "verify in scope works (no sealed day yet in the new org: not_found)",
+            mine.text[:200],
+        )
+        status_b = api.call("GET", "/ledger/tenant/anchor-status", b).json()
+        check(
+            status_b.get("scope") == "workspaces" and len(status_b.get("workspaces", [])) == 1,
+            "a workspace admin sees only the workspace they administer",
+            status_b,
+        )
+        email_c = f"billing-c-{suffix}@verify.test"
+        invited_c = api.call(
+            "POST",
+            "/users/invite",
+            a,
+            {"email": email_c, "role": "workspace_editor", "skip_verification": True},
+        )
+        invited_c.raise_for_status()
+        c = _sign_in(api, email_c, invited_c.json()["temporary_password"])
+        check(
+            api.call("GET", "/ledger/tenant/snapshots", c).status_code == 403,
+            "a workspace editor has no ledger access (403)",
+        )
     finally:
         if not args.keep:
             api.call(

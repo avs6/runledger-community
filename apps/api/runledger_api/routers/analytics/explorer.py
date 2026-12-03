@@ -15,8 +15,23 @@ from ._shared import *  # noqa: F403
 # ── Phase 3: Request explorer ───────────────────────────────────────────────
 
 
+# Server-side sort keys for the Requests table (review Wave 3.5 #17).
+REQUEST_SORTS: dict[str, Any] = {
+    "created_at": ProviderCall.created_at,
+    "cost_usd": func.coalesce(ProviderCall.cost_usd, 0),
+    "tokens": func.coalesce(ProviderCall.input_tokens, 0)
+    + func.coalesce(ProviderCall.output_tokens, 0),
+    "latency_ms": ProviderCall.latency_ms,
+    "model": ProviderCall.model,
+    "provider": ProviderCall.provider,
+    "status": ProviderCall.status,
+    "feature_tag": AgentRun.feature_tag,
+}
+
+
 @router.get("/request-explorer", response_model=RequestExplorerResponse)
 async def request_explorer(
+    response: Response,
     workspace: Annotated[Workspace, Depends(get_current_workspace)],
     db: Annotated[AsyncSession, Depends(get_db)],
     from_dt: Annotated[str | None, Query(alias="from")] = None,
@@ -36,8 +51,19 @@ async def request_explorer(
     security_event_only: Annotated[bool, Query()] = False,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 50,
+    sort: Annotated[str | None, Query(description="Sort key (default newest first)")] = None,
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
 ) -> RequestExplorerResponse:
-    """Paginated request explorer with filtering by run, user, status, model, provider, intent, and optimization."""
+    """Paginated request explorer with filtering by run, user, status, model, provider, intent, and optimization.
+
+    ``sort``/``dir`` order every matching request on the server (review Wave 3.5 #17);
+    the total is also sent as ``X-Total-Count`` for the shared DataTable.
+    """
+    if sort is not None and sort not in REQUEST_SORTS:
+        raise HTTPException(
+            http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown sort {sort!r}; allowed: {', '.join(REQUEST_SORTS)}",
+        )
     t_from = _parse_dt(from_dt, _default_from())
     t_to = _parse_dt(to_dt, _default_to())
     access = await resolve_access_group(db, workspace.id, access_group_id)
@@ -138,13 +164,17 @@ async def request_explorer(
 
     count_q = select(func.count()).select_from(query.subquery())
     total = (await db.execute(count_q)).scalar_one()
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Has-More"] = "true" if page * page_size < total else "false"
 
+    if sort is None:
+        order = [ProviderCall.created_at.desc(), ProviderCall.id.desc()]
+    elif direction == "asc":
+        order = [REQUEST_SORTS[sort].asc().nulls_last(), ProviderCall.id.asc()]
+    else:
+        order = [REQUEST_SORTS[sort].desc().nulls_last(), ProviderCall.id.desc()]
     rows = (
-        await db.execute(
-            query.order_by(ProviderCall.created_at.desc(), ProviderCall.id.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
-        )
+        await db.execute(query.order_by(*order).offset((page - 1) * page_size).limit(page_size))
     ).all()
 
     return RequestExplorerResponse(

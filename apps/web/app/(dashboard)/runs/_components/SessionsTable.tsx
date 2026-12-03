@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { apiFetchPage } from '@/lib/api'
+import { getSessionsPage } from '@/lib/api'
+import { Time } from '@/components/ui/time'
 import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import { formatCost, formatDuration, num } from '@/lib/utils'
 import type { SessionItem } from '@/types/api'
@@ -20,6 +21,8 @@ const columns: DataTableColumn<SessionItem>[] = [
   {
     key: 'session_id',
     header: 'Session ID',
+    sortable: true,
+    value: (s) => s.session_id,
     render: (s) => (
       <Link href={`/sessions/${encodeURIComponent(s.session_id)}`} title={s.session_id} className="font-mono text-xs text-slate-700 hover:text-violet-700 hover:underline dark:text-slate-300 dark:hover:text-violet-400">
         {s.session_id.length > 16 ? `${s.session_id.slice(0, 16)}…` : s.session_id}
@@ -29,6 +32,7 @@ const columns: DataTableColumn<SessionItem>[] = [
   {
     key: 'end_user_id',
     header: 'User',
+    sortable: true,
     value: (s) => s.end_user_id ?? '',
     render: (s) =>
       s.end_user_id ? (
@@ -37,22 +41,24 @@ const columns: DataTableColumn<SessionItem>[] = [
         <span className="text-xs text-slate-400">—</span>
       ),
   },
-  { key: 'run_count', header: 'Turns', value: (s) => s.run_count },
-  { key: 'total_cost_usd', header: 'Total cost', value: (s) => num(s.total_cost_usd), render: (s) => formatCost(s.total_cost_usd), className: 'font-mono' },
+  { key: 'run_count', header: 'Turns', sortable: true, value: (s) => s.run_count },
+  { key: 'total_cost_usd', header: 'Total cost', sortable: true, value: (s) => num(s.total_cost_usd), render: (s) => formatCost(s.total_cost_usd), className: 'font-mono' },
   {
     key: 'duration',
     header: 'Duration',
+    sortable: true,
     value: (s) => (s.ended_at ? new Date(s.ended_at).getTime() - new Date(s.started_at).getTime() : ''),
     render: (s) => (s.ended_at ? formatDuration(new Date(s.ended_at).getTime() - new Date(s.started_at).getTime()) : '—'),
   },
   { key: 'avg_score', header: 'Avg score', value: (s) => s.avg_score ?? '' },
-  { key: 'started_at', header: 'Started', value: (s) => s.started_at, render: (s) => new Date(s.started_at).toLocaleString() },
+  { key: 'started_at', header: 'Started', sortable: true, value: (s) => s.started_at, render: (s) => <Time iso={s.started_at} /> },
+  { key: 'ended_at', header: 'Last activity', sortable: true, value: (s) => s.ended_at ?? '', render: (s) => <Time iso={s.ended_at} /> },
 ]
 
 /**
- * Sessions list on the shared DataTable in server mode (review Wave 1 carry-over, W2-A): the API
- * pages (`page`/`page_size`, total from X-Total-Count); the filter form above writes the URL and
- * the table re-mounts on a filter change.
+ * Sessions list on the shared DataTable in server mode (review Wave 1 carry-over, W2-A; sort in
+ * Wave 3.5 #17): the API pages (`page`/`page_size`, total from X-Total-Count) and sorts
+ * (`sort`/`dir`); the filter form above writes the URL and the table re-mounts on a change.
  */
 export default function SessionsTable() {
   const { data: session } = useSession()
@@ -81,12 +87,11 @@ export default function SessionsTable() {
       emptyTitle="No sessions match these filters"
       emptyDescription="Sessions group runs that share a session_id. Send one with the SDK, gateway header or OTLP attribute."
       fetchPage={(q) => {
+        // Sorting runs on the server over every matching session (review Wave 3.5 #17).
         const qs = new URLSearchParams(filters)
         const from = sessionsFrom(time)
         if (from) qs.set('from', from)
-        qs.set('page', String(Math.floor(q.offset / q.limit) + 1))
-        qs.set('page_size', String(q.limit))
-        return apiFetchPage<SessionItem>(`/sessions?${qs.toString()}`, apiKey)
+        return getSessionsPage(apiKey, qs, q)
       }}
     />
   )

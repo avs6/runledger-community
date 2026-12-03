@@ -4,9 +4,12 @@ import { Modal } from '@/components/ui/modal'
 import { EntityEmptyState } from '@/components/ui/empty-state'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
-import { Key, Pencil, Save, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Pencil, Save, Trash2 } from 'lucide-react'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { BulkActionBar, SelectBox, useSelection } from '@/components/ui/bulk-actions'
+import { Time } from '@/components/ui/time'
 import { useRole } from '@/components/rbac/useRole'
 import {
   listApiKeys,
@@ -18,6 +21,8 @@ import {
   updateApiKey,
   getApiKeyObserveFootprint,
   apiErrorMessage,
+  bulkRevokeApiKeys,
+  getApiKeysPage,
 } from '@/lib/api'
 import type { ApiKeyResponse, ApiKeyObserveFootprint, KeyRotationEventResponse } from '@/types/api'
 import ScopePicker, { ScopeBadges } from '@/components/api-keys/ScopePicker'
@@ -57,9 +62,13 @@ export default function ApiKeysPage() {
   const workspaceName = (session as Record<string, unknown> | null)?.workspaceName as string | undefined
   const tenantName = ((session as Record<string, unknown> | null)?.tenantName ?? (session as Record<string, unknown> | null)?.orgName) as string | undefined
 
+  // `apiKeys` feeds the rotation picker; the table pages, sorts and searches on the server
+  // (review Wave 3.5 #30) and re-mounts on `version` after a change.
   const [apiKeys, setApiKeys] = useState<ApiKeyResponse[]>([])
-  const [keySearch, setKeySearch] = useState('')
-  const [keyUserFilter, setKeyUserFilter] = useState('')
+  const [version, setVersion] = useState(0)
+  const [pageIds, setPageIds] = useState<string[]>([])
+  const selection = useSelection()
+  const refresh = useCallback(() => setVersion((v) => v + 1), [])
   const [newKeyName, setNewKeyName] = useState('')
   const keyForm = useFormErrors({ name: 'api-key-new-name', owner_reference: 'api-key-new-owner' })
   const [newKeyWs, setNewKeyWs] = useState('')
@@ -118,6 +127,7 @@ export default function ApiKeysPage() {
       setNewRawKey(created.key)
       setCopied(false)
       setApiKeys((prev) => [created, ...prev])
+      refresh()
       setNewKeyName('')
       setNewOwnershipType('user')
       setNewOwnerReference('')
@@ -137,6 +147,7 @@ export default function ApiKeysPage() {
     try {
       await revokeApiKey(apiKey, keyId)
       setApiKeys((prev) => prev.filter((k) => k.id !== keyId))
+      refresh()
       if (newRawKey) setNewRawKey(null)
       toast.success('API key revoked')
     } catch (err) {
@@ -171,6 +182,7 @@ export default function ApiKeysPage() {
         scopes: editScopes,
       })
       setApiKeys((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
+      refresh()
       setEditingKeyId(null)
       toast.success('API key updated')
     } catch (err) {
@@ -192,24 +204,128 @@ export default function ApiKeysPage() {
     finally { setLoadingObserve(false) }
   }
 
-  const filteredApiKeys = useMemo(() => {
-    let rows = apiKeys
-    if (keyUserFilter.trim()) {
-      const userQuery = keyUserFilter.toLowerCase()
-      rows = rows.filter((k) => (k.created_by ?? '').toLowerCase().includes(userQuery))
+  const fetchKeysPage = useCallback(
+    async (q: DataTableQuery) => {
+      if (!apiKey) return { items: [], total: 0 }
+      const page = await getApiKeysPage(apiKey, q)
+      setPageIds(page.items.map((k) => k.id))
+      return page
+    },
+    [apiKey],
+  )
+
+  // Revocation is permanent: confirm first, no undo (review W2-C undo rule).
+  async function handleBulkRevoke() {
+    if (!apiKey || selection.ids.length === 0) return
+    const n = selection.ids.length
+    if (!(await confirm({ title: `Revoke ${n} API key${n === 1 ? '' : 's'}?`, description: 'Requests that use them are rejected at once. This cannot be undone.', confirmLabel: 'Revoke', destructive: true }))) return
+    try {
+      const r = await bulkRevokeApiKeys(apiKey, selection.ids)
+      const revoked = new Set(r.updated)
+      setApiKeys((prev) => prev.filter((k) => !revoked.has(k.id)))
+      if (r.failed.length) toast.error(`${r.failed.length} could not be revoked`, { description: r.failed.map((f) => f.detail).join('; ') })
+      if (r.updated.length) toast.success(`${r.updated.length} API key${r.updated.length === 1 ? '' : 's'} revoked`)
+      selection.clear()
+      refresh()
+    } catch (err) {
+      toast.error(apiErrorMessage(err, 'Failed to revoke API keys'))
     }
-    if (keySearch.trim()) {
-      const query = keySearch.toLowerCase()
-      rows = rows.filter(
-        (k) =>
-          (k.name ?? '').toLowerCase().includes(query) ||
-          k.key_prefix.toLowerCase().includes(query) ||
-          (k.created_by ?? '').toLowerCase().includes(query) ||
-          (k.owner_reference ?? '').toLowerCase().includes(query)
-      )
-    }
-    return rows
-  }, [apiKeys, keySearch, keyUserFilter])
+  }
+
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => selection.selected.has(id))
+  const columns: DataTableColumn<ApiKeyResponse>[] = [
+    {
+      key: 'select',
+      header: 'Select',
+      value: () => '',
+      render: (key) => <SelectBox checked={selection.selected.has(key.id)} onChange={() => selection.toggle(key.id)} label={`Select API key ${key.name ?? key.key_prefix}`} />,
+    },
+    {
+      key: 'key_prefix',
+      header: 'Prefix',
+      sortable: true,
+      render: (key) => <Link href={`/api-keys/${key.id}`} className="font-mono text-xs hover:text-indigo-600 dark:text-gray-300 dark:hover:text-indigo-300">{key.key_prefix}…</Link>,
+    },
+    {
+      key: 'name',
+      header: 'Name',
+      sortable: true,
+      value: (key) => key.name ?? '',
+      render: (key) =>
+        editingKeyId === key.id ? (
+          <input aria-label="Edit name" value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+        ) : (
+          <Link href={`/api-keys/${key.id}`} className="text-gray-600 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-300">{key.name ?? '—'}</Link>
+        ),
+    },
+    { key: 'workspace_name', header: 'Workspace', value: (key) => key.workspace_name ?? '', render: (key) => <span className="text-xs text-violet-600 dark:text-violet-400">{key.workspace_name ?? '—'}</span> },
+    {
+      key: 'ownership_type',
+      header: 'Ownership',
+      sortable: true,
+      value: (key) => `${key.ownership_type}${key.owner_reference ? ` · ${key.owner_reference}` : ''}`,
+      render: (key) =>
+        editingKeyId === key.id ? (
+          <div className="flex flex-col gap-2">
+            <select aria-label="Edit ownership type" value={editOwnershipType} onChange={(e) => setEditOwnershipType(e.target.value)} className={inputCls}>
+              <option value="user">User</option>
+              <option value="service_account">Service account</option>
+              <option value="agent">Agent</option>
+              <option value="org">Org</option>
+            </select>
+            <label className="grid min-w-0 gap-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference</span>
+              <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+            </label>
+          </div>
+        ) : (
+          <span className="text-xs text-slate-500 dark:text-slate-400"><span className="font-medium">{key.ownership_type}</span>{key.owner_reference ? ` · ${key.owner_reference}` : ''}</span>
+        ),
+    },
+    {
+      key: 'scopes',
+      header: 'Scopes',
+      value: (key) => (key.scopes ?? []).join(' '),
+      render: (key) => (editingKeyId === key.id ? <ScopePicker value={editScopes} onChange={setEditScopes} compact /> : <ScopeBadges scopes={key.scopes} />),
+    },
+    { key: 'created_at', header: 'Created', sortable: true, value: (key) => key.created_at, render: (key) => <Time iso={key.created_at} className="text-xs text-gray-500" /> },
+    { key: 'created_by', header: 'Created by', value: (key) => key.created_by ?? '', className: 'text-xs text-gray-500 dark:text-gray-400' },
+    { key: 'last_used_at', header: 'Last used', sortable: true, value: (key) => key.last_used_at ?? '', render: (key) => (key.last_used_at ? <Time iso={key.last_used_at} className="text-xs text-gray-500" /> : <span className="text-xs text-gray-500">Never</span>) },
+    {
+      key: 'expires_at',
+      header: 'Expires',
+      sortable: true,
+      value: (key) => key.expires_at ?? '',
+      render: (key) => <span title={key.expires_at ?? undefined} className={`text-xs ${expiryLabel(key.expires_at).tone}`}>{expiryLabel(key.expires_at).text}</span>,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      value: () => '',
+      render: (key) => (
+        <div className="flex items-center justify-end gap-3">
+          {editingKeyId === key.id ? (
+            <>
+              <button onClick={() => void handleSaveEdit(key)} disabled={savingKeyId === key.id} className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-800 dark:text-emerald-400">
+                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                {savingKeyId === key.id ? 'Saving…' : 'Save'}
+              </button>
+              <button onClick={() => setEditingKeyId(null)} className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => startEdit(key)} aria-label={`Edit API key ${key.name ?? key.key_prefix}`} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Edit
+              </button>
+              <button onClick={() => openObserveFootprint(key.id)} aria-label={`Observe footprint of API key ${key.name ?? key.key_prefix}`} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
+              <button onClick={() => handleRevoke(key.id)} aria-label={`Revoke API key ${key.name ?? key.key_prefix}`} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
+            </>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   if (!canManageKeys) {
     return (
@@ -326,168 +442,32 @@ export default function ApiKeysPage() {
         </form>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 space-y-3 dark:border-slate-700 dark:bg-slate-800/50">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
+      <BulkActionBar count={selection.ids.length} onClear={selection.clear}>
+        <button type="button" onClick={() => void handleBulkRevoke()} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-300">
+          <Trash2 className="h-3.5 w-3.5" aria-hidden /> Revoke
+        </button>
+      </BulkActionBar>
+      {pageIds.length > 0 && (
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <SelectBox checked={allOnPage} onChange={() => selection.setMany(pageIds, !allOnPage)} label="Select all API keys on this page" />
+          <span>Select all on this page</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div className="flex items-center gap-2">
-            <label htmlFor="api-keys-created-by" className="w-16 shrink-0 text-xs text-slate-500 dark:text-slate-400">Created by</label>
-            <div className="relative">
-              <input
-                id="api-keys-created-by"
-                type="email"
-                autoComplete="email"
-                value={keyUserFilter}
-                onChange={(e) => setKeyUserFilter(e.target.value)}
-                placeholder="email…"
-                className={`${inputCls} w-44`}
-              />
-              {keyUserFilter && (
-                <button aria-label="Clear user filter" onClick={() => setKeyUserFilter('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                  <X aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          {keyUserFilter && (
-            <button
-              onClick={() => setKeyUserFilter('')}
-              className="ml-auto flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" /> Clear filters
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input aria-label="Search API keys"
-            value={keySearch}
-            onChange={(e) => setKeySearch(e.target.value)}
-            placeholder={`Search within ${filteredApiKeys.length} key${filteredApiKeys.length !== 1 ? 's' : ''}…`}
-            className={`${inputCls} w-full pl-8`}
-          />
-          {keySearch && (
-            <button aria-label="Clear API key search" onClick={() => setKeySearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-              <X aria-hidden="true" className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-        {filteredApiKeys.length !== apiKeys.length && (
-          <span className="text-xs font-medium text-violet-600 dark:text-violet-400">
-            {filteredApiKeys.length} of {apiKeys.length} keys
-          </span>
-        )}
-      </div>
-
-      <div role="region" aria-label="API keys (scrollable)" tabIndex={0} className="overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
-        <table aria-label="API keys" className="w-full text-sm">
-          <thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-            <tr>
-              <th className="px-4 py-2 text-left">Prefix</th>
-              <th className="px-4 py-2 text-left">Name</th>
-              <th className="px-4 py-2 text-left">Workspace</th>
-              <th className="px-4 py-2 text-left">Ownership</th>
-              <th className="px-4 py-2 text-left">Scopes</th>
-              <th className="px-4 py-2 text-left">Created</th>
-              <th className="px-4 py-2 text-left">Created By</th>
-              <th className="px-4 py-2 text-left">Last used</th>
-              <th className="px-4 py-2 text-left">Expires</th>
-              <th className="px-4 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-            {filteredApiKeys.length === 0 ? (
-              <tr>
-                <td colSpan={10} className="px-4 py-6 text-center text-gray-400 dark:text-gray-500">
-                  {apiKeys.length === 0 ? <EntityEmptyState kind="api_keys" canCreate={false} compact /> : 'No keys match your filters.'}
-                </td>
-              </tr>
-            ) : (
-              filteredApiKeys.map((key) => (
-                <tr key={key.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                  <td className="px-4 py-2 font-mono text-xs dark:text-gray-300">
-                    <Link href={`/api-keys/${key.id}`} className="hover:text-indigo-600 dark:hover:text-indigo-300">
-                      {key.key_prefix}…
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-gray-600 dark:text-gray-400">
-                    {editingKeyId === key.id ? (
-                      <input aria-label="Edit name" value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
-                    ) : (
-                      <Link href={`/api-keys/${key.id}`} className="hover:text-indigo-600 dark:hover:text-indigo-300">
-                        {key.name ?? '—'}
-                      </Link>
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-xs text-violet-600 dark:text-violet-400">{key.workspace_name ?? '—'}</td>
-                  <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">
-                    {editingKeyId === key.id ? (
-                      <div className="flex flex-col gap-2">
-                        <select aria-label="Edit ownership type" value={editOwnershipType} onChange={(e) => setEditOwnershipType(e.target.value)} className={inputCls}>
-                          <option value="user">User</option>
-                          <option value="service_account">Service account</option>
-                          <option value="agent">Agent</option>
-                          <option value="org">Org</option>
-                        </select>
-                        <label className="grid min-w-0 gap-1">
-                          <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference</span>
-                          <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
-                        </label>
-                      </div>
-                    ) : (
-                      <>
-                        <span className="font-medium">{key.ownership_type}</span>
-                        {key.owner_reference ? ` · ${key.owner_reference}` : ''}
-                      </>
-                    )}
-                  </td>
-                  <td className="px-4 py-2">
-                    {editingKeyId === key.id ? (
-                      <ScopePicker value={editScopes} onChange={setEditScopes} compact />
-                    ) : (
-                      <ScopeBadges scopes={key.scopes} />
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-xs text-gray-500 dark:text-gray-500">{new Date(key.created_at).toLocaleString()}</td>
-                  <td className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400">{key.created_by ?? '—'}</td>
-                  <td className="px-4 py-2 text-xs text-gray-500 dark:text-gray-400" title={key.last_used_at ?? undefined}>
-                    {key.last_used_at ? new Date(key.last_used_at).toLocaleString() : 'Never'}
-                  </td>
-                  <td className={`px-4 py-2 text-xs ${expiryLabel(key.expires_at).tone}`} title={key.expires_at ?? undefined}>
-                    {expiryLabel(key.expires_at).text}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <div className="flex items-center justify-end gap-3">
-                      {editingKeyId === key.id ? (
-                        <>
-                          <button onClick={() => void handleSaveEdit(key)} disabled={savingKeyId === key.id} className="inline-flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-800 dark:text-emerald-400">
-                            <Save className="h-3.5 w-3.5" />
-                            {savingKeyId === key.id ? 'Saving…' : 'Save'}
-                          </button>
-                          <button onClick={() => setEditingKeyId(null)} className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
-                        </>
-                      ) : (
-                        <>
-                          <button onClick={() => startEdit(key)} aria-label={`Edit API key ${key.name ?? key.key_prefix}`} className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-300">
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </button>
-                          <button onClick={() => openObserveFootprint(key.id)} aria-label={`Observe footprint of API key ${key.name ?? key.key_prefix}`} className="rounded bg-cyan-600 px-2 py-1 text-xs text-white hover:bg-cyan-700">Observe</button>
-                          <button onClick={() => handleRevoke(key.id)} aria-label={`Revoke API key ${key.name ?? key.key_prefix}`} className="text-xs text-red-500 hover:text-red-700 hover:underline dark:text-red-400">Revoke</button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      {apiKey && (
+        <DataTable
+          key={version}
+          label="API keys"
+          urlPrefix="k_"
+          columns={columns}
+          rowKey={(k) => k.id}
+          fetchPage={fetchKeysPage}
+          searchPlaceholder="Search name, prefix, creator or owner…"
+          csvFileName="api-keys.csv"
+          emptyTitle="No keys match"
+          empty={<EntityEmptyState kind="api_keys" canCreate={false} compact />}
+        />
+      )}
 
       {apiKey && canManageKeys && <KeyRotationPanel apiKey={apiKey} apiKeys={apiKeys} />}
 
@@ -643,11 +623,11 @@ function KeyRotationPanel({ apiKey, apiKeys }: { apiKey: string; apiKeys: ApiKey
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {history.map((event) => (
                 <tr key={event.id}>
-                  <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{new Date(event.created_at).toLocaleString()}</td>
+                  <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400"><Time iso={event.created_at} /></td>
                   <td className="px-4 py-2 font-mono text-xs dark:text-slate-200">{event.rotated_from_prefix}</td>
                   <td className="px-4 py-2 font-mono text-xs dark:text-slate-200">{event.rotated_to_prefix}</td>
                   <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{event.triggered_by ?? 'system'}</td>
-                  <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{event.grace_expires_at ? new Date(event.grace_expires_at).toLocaleString() : 'immediate'}</td>
+                  <td className="px-4 py-2 text-xs text-slate-500 dark:text-slate-400">{event.grace_expires_at ? <Time iso={event.grace_expires_at} /> : 'immediate'}</td>
                 </tr>
               ))}
             </tbody>

@@ -7,7 +7,8 @@ Auth: Bearer API key (workspace-scoped)
 Endpoints
 ---------
 POST   /alerts/rules          Create alert rule
-GET    /alerts/rules          List alert rules
+GET    /alerts/rules          List alert rules (q, status, sort/dir, limit/offset)
+POST   /alerts/rules/bulk     Enable, disable or delete up to 100 rules (per-item result)
 PUT    /alerts/rules/{id}     Update / toggle rule
 DELETE /alerts/rules/{id}     Delete rule
 GET    /alerts/history        Recent alert firings
@@ -19,7 +20,7 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
@@ -36,6 +37,8 @@ from runledger_api.schemas.alerts import (
     AlertRuleResponse,
     AlertRuleUpdate,
 )
+from runledger_api.schemas.bulk import AlertRuleBulkAction, BulkFailure, BulkResult
+from runledger_api.services.audit import emit_audit_event
 
 router = APIRouter(
     prefix="/alerts",
@@ -45,6 +48,15 @@ router = APIRouter(
 
 DbDep = Annotated[AsyncSession, Depends(get_db)]
 OrgAdminDep = Annotated[tuple[Any, ...], Depends(require_org_admin)]
+
+ALERT_RULE_SORTS: dict[str, Any] = {
+    "created_at": AlertRule.created_at,
+    "name": AlertRule.name,
+    "metric": AlertRule.metric,
+    "threshold": AlertRule.threshold,
+    "window_minutes": AlertRule.window_minutes,
+    "is_active": AlertRule.is_active,
+}
 
 
 # ── Create rule ────────────────────────────────────────────────────────────────
@@ -84,14 +96,113 @@ async def list_alert_rules(
     page: PageDep,
     response: Response,
     include_inactive: bool = Query(False),
+    rule_status: Annotated[
+        str | None,
+        Query(
+            alias="status",
+            pattern="^(active|inactive|all)$",
+            description="Overrides include_inactive",
+        ),
+    ] = None,
+    q: Annotated[
+        str | None, Query(max_length=200, description="Part of the name or metric")
+    ] = None,
+    sort: Annotated[
+        str | None, Query(description="Sort key: " + ", ".join(ALERT_RULE_SORTS))
+    ] = None,
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
 ) -> AlertRuleList:
     workspace: Workspace = auth[0]
+    if sort is not None and sort not in ALERT_RULE_SORTS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Unknown sort {sort!r}; allowed: {', '.join(ALERT_RULE_SORTS)}",
+        )
     stmt = select(AlertRule).where(AlertRule.workspace_id == workspace.id)
-    if not include_inactive:
+    wanted = rule_status or ("all" if include_inactive else "active")
+    if wanted == "active":
         stmt = stmt.where(AlertRule.is_active.is_(True))
-    stmt = stmt.order_by(AlertRule.created_at.desc(), AlertRule.id)
+    elif wanted == "inactive":
+        stmt = stmt.where(AlertRule.is_active.is_(False))
+    if q and q.strip():
+        text = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = stmt.where(
+            or_(
+                AlertRule.name.ilike(f"%{text}%", escape="\\"),
+                AlertRule.metric.ilike(f"%{text}%", escape="\\"),
+            )
+        )
+    if sort is None:
+        stmt = stmt.order_by(AlertRule.created_at.desc(), AlertRule.id)
+    else:
+        col = ALERT_RULE_SORTS[sort]
+        stmt = stmt.order_by(
+            col.asc().nulls_last() if direction == "asc" else col.desc().nulls_last(),
+            AlertRule.id,
+        )
     rules = await paginate(db, stmt, page, response)
     return AlertRuleList(items=[AlertRuleResponse.model_validate(r) for r in rules])
+
+
+# ── Bulk enable / disable / delete ─────────────────────────────────────────────
+
+
+@router.post("/rules/bulk", response_model=BulkResult)
+async def bulk_alert_rules(
+    body: AlertRuleBulkAction,
+    auth: OrgAdminDep,
+    db: DbDep,
+) -> BulkResult:
+    """Enable, disable or delete several rules (review Wave 3.5 #18).
+
+    Each id succeeds or fails on its own (unknown ids and other workspaces' rules fail
+    with "not found"). Enable and disable are each other's inverse, so the UI applies
+    them at once with undo; delete is permanent and confirmed first. Every change is
+    written to the audit log in the same transaction.
+    """
+    workspace: Workspace = auth[0]
+    user = auth[1]
+    rows = {
+        r.id: r
+        for r in (
+            await db.execute(
+                select(AlertRule).where(
+                    AlertRule.workspace_id == workspace.id, AlertRule.id.in_(body.ids)
+                )
+            )
+        ).scalars()
+    }
+    updated: list[uuid.UUID] = []
+    failed: list[BulkFailure] = []
+    for rule_id in dict.fromkeys(body.ids):
+        rule = rows.get(rule_id)
+        if rule is None:
+            failed.append(BulkFailure(id=rule_id, detail="Alert rule not found"))
+            continue
+        before = {"name": rule.name, "is_active": rule.is_active}
+        if body.action == "delete":
+            await db.delete(rule)
+            after: dict[str, Any] | None = None
+        else:
+            target = body.action == "enable"
+            if rule.is_active == target:
+                updated.append(rule_id)
+                continue
+            rule.is_active = target
+            after = {"name": rule.name, "is_active": target}
+        await emit_audit_event(
+            db,
+            workspace.id,
+            f"alert_rule.{'deleted' if body.action == 'delete' else 'updated'}",
+            actor_user_id=getattr(user, "id", None),
+            target_type="alert_rule",
+            target_id=str(rule_id),
+            before=before,
+            after=after,
+        )
+        updated.append(rule_id)
+    await db.commit()
+    return BulkResult(action=body.action, updated=updated, failed=failed)
 
 
 # ── Update / toggle rule ───────────────────────────────────────────────────────

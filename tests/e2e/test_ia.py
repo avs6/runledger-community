@@ -36,7 +36,6 @@ REDIRECTS: dict[str, tuple[str, dict[str, str]]] = {
     "/replay/abc": ("/experiments/abc", {}),
     "/workflows/w1/runs/r1": ("/runs/r1", {}),
     "/billing-summary": ("/billing", {"tab": "summary"}),
-    "/ledger": ("/settings", {"tab": "compliance"}),
     "/projects": ("/workspace", {}),
     "/org-settings?tab=slack": ("/organization", {"tab": "slack"}),
     "/plugins": ("/onboarding", {"section": "connections"}),
@@ -57,6 +56,7 @@ AREA_PAGES = [
     "/mcp-registry",
     "/budgets",
     "/billing",
+    "/ledger",
     "/organization",
     "/help",
 ]

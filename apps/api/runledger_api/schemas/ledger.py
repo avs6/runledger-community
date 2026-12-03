@@ -100,3 +100,36 @@ class LedgerClosureSummary(BaseModel):
     chargeback: LedgerChargebackSummary | None = None
     latest_backup_snapshot: LedgerBackupEvidenceSummary | None = None
     recent_audit_event_count: int = 0
+
+
+# ── Tenant-scoped ledger (review ui-fixes #11, Wave 3.5 #12) ─────────────────
+
+
+class TenantLedgerSnapshot(LedgerSnapshotResponse):
+    workspace_name: str | None = None
+
+
+class TenantLedgerSnapshotList(BaseModel):
+    items: list[TenantLedgerSnapshot]
+    total: int
+
+
+class LedgerWorkspaceAnchorStatus(BaseModel):
+    workspace_id: str
+    workspace_name: str | None = None
+    snapshot_count: int
+    sealed_count: int
+    anchored_count: int
+    # Sealed but not yet written off-box (the daily worker retries them).
+    unanchored_count: int
+    locked_count: int
+    latest_snapshot_date: date | None = None
+    latest_anchored_at: datetime | None = None
+    backup_target_configured: bool
+
+
+class LedgerAnchorStatus(BaseModel):
+    """Per-workspace seal and anchor coverage for the caller's ledger scope."""
+
+    scope: str  # "tenant" (every workspace in the org) | "workspaces" (the ones you admin)
+    workspaces: list[LedgerWorkspaceAnchorStatus]

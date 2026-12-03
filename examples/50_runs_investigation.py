@@ -3,7 +3,8 @@
 
   1. Traffic: a short session (three turns, one user) and one failing run, sent with a
      dedicated API key.
-  2. Runs (Runs › Runs): filter by workflow and status, stats for the filter, facets.
+  2. Runs (Runs › Runs): filter by workflow and status, stats for the filter, facets; the
+     table's server-side search (q), sort and offset paging over every matching run.
   3. Requests (Runs › Requests): the request explorer, one row per model call.
   4. Compare two runs side by side; open one run's span graph and its governance view.
   5. Sessions: the session's runs and its cost over turns.
@@ -67,6 +68,11 @@ def main() -> None:
     print(f"  {stats['total']} runs, {stats['failed']} failed, success {stats['success_rate']}, cost ${stats['total_cost_usd']}, p95 {stats['p95_duration_ms']} ms")
     facets = expect(s.get("/runs/facets", params={"days": 1}))
     print(f"  facets available: {sorted(facets)[:6]}")
+    # What the Runs table sends: free-text q, a sort column and offset paging (the cursor API
+    # stays for live views). Sorting covers every matching run, not one loaded page.
+    priciest = expect(s.get("/runs", params={"q": workflow, "sort": "total_cost_usd", "dir": "desc", "limit": 1, "offset": 0}))
+    check(priciest["items"] and priciest["items"][0]["status"] == "failed", "the 2400-token failed run should be the most expensive")
+    print(f"  q={workflow!r}, most expensive first: {priciest['items'][0]['id'][:8]} (${priciest['items'][0]['total_cost_usd']}, {priciest['total']} match)")
 
     step("3. Requests: one row per model call")
     explorer = expect(s.get("/analytics/request-explorer", params={"feature_tag": workflow, "page_size": 5}))

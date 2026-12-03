@@ -11,7 +11,7 @@ and see exactly where the time and money went. Its four tabs:
 | Tab | What it lists |
 |---|---|
 | **Overview** | Hero tiles and charts for the filtered runs |
-| **Runs** | Agent runs (cursor paging, "Load more") |
+| **Runs** | Agent runs, paged, sorted and searched on the server over every match |
 | **Sessions** | Multi-turn conversations ([Sessions](/observability/sessions)); old `/sessions` redirects here |
 | **Requests** | Individual provider calls with runtime evidence ([below](#requests-tab)); old `/request-explorer` redirects here with its filters |
 
@@ -24,9 +24,20 @@ and see exactly where the time and money went. Its four tabs:
 - **Filter & paginate** — status, workflow (feature tag), end user, model (suggested from the
   models this workspace actually used), cost range, API key, access group, governance tag, tool,
   security-only, time. Filters live in the URL.
-- **Keyset paging** — `GET /runs` pages on `(started_at, id)`; pass back `next_cursor`. Runs that
-  share a timestamp are never skipped. An unknown `status` or a malformed cursor returns 422.
-  `include_total=false` skips the `COUNT(*)` (the total is also sent as `X-Total-Count`).
+- **Two ways to page `GET /runs`**, over the same filters:
+  - *Cursor* (newest first): keyset on `(started_at, id)`; pass back `next_cursor`. Runs that
+    share a timestamp are never skipped. Cheapest for live views and deep paging.
+  - *Offset with sort*: `offset`, `sort` (`started_at`, `ended_at`, `status`, `feature_tag`,
+    `end_user_id`, `total_cost_usd`, `tokens`, `duration_ms`) and `dir` (`asc`/`desc`). This is
+    what the Runs tab uses, so sorting covers every matching run, not one loaded page.
+    `next_cursor` is only returned in the default order.
+
+  A `cursor` with `sort` or `offset`, an unknown `sort` or `status`, or a malformed cursor
+  returns 422. `include_total=false` skips the `COUNT(*)` (the total is also sent as
+  `X-Total-Count`, with `X-Has-More`).
+- **Free-text search** — `q` matches a run id prefix or part of the workflow (feature tag),
+  session id or end user. Each of those columns has a `pg_trgm` GIN index, so search stays an
+  index lookup on large run tables. `q` applies to `/runs/stats` and `/runs/export` too.
 - **Server aggregates** — the hero tiles come from `GET /runs/stats` (total, success rate,
   cost, tokens, average and p95 duration) over every matching run, not the loaded page.
 - **Saved views and pinned filters** — name the current filters, reapply them later, and pin
@@ -81,10 +92,13 @@ surprises, cache behaviour and unexpected model usage. Clicking a row opens its 
 ```
 GET /analytics/request-explorer?from=&to=&q=&status=&model=&provider=&intent=&feature_tag=
     &api_key_id=&end_user_id=&optimization=&access_group_id=&tag=&tool_name=
-    &security_event_only=&page=1&page_size=50
+    &security_event_only=&sort=&dir=&page=1&page_size=50
 ```
 
-`page_size` is 1-100 (default 50). The response is `RequestExplorerResponse`: `items`, `total`,
+`page_size` is 1-100 (default 50). `sort` (`created_at`, `cost_usd`, `tokens`, `latency_ms`,
+`model`, `provider`, `status`, `feature_tag`) and `dir` order every matching request on the
+server (default newest first); the total is also sent as `X-Total-Count`, which the Requests
+table pages with. The response is `RequestExplorerResponse`: `items`, `total`,
 `page`, `page_size`. Budgets, billing periods and policies related to a run open on demand in the
 Related drawer (`GET /context`).
 

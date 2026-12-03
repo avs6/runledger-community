@@ -66,8 +66,7 @@ const LEGACY_ROUTES = {
   '/billing-summary': '/billing?tab=summary&months=6',
   '/budget-overrides': '/budgets?tab=overrides',
   '/model-budgets': '/budgets?scope_type=model',
-  // The ledger is platform-wide; its snapshots live in Platform Settings › Compliance.
-  '/ledger': '/settings?tab=compliance',
+  // /ledger is a page again (tenant-scoped ledger, Wave 3.5 #12); no redirect.
   // Legacy teams/projects/plugins surfaces (fc-legacy).
   '/projects': '/workspace',
   '/org-settings': '/organization',

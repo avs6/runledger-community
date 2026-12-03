@@ -3,7 +3,12 @@ title: "Ledger & Compliance Closure"
 description: "Platform-owned compliance closure for signed ledger snapshots, verification posture, billing close linkage, chargeback evidence, and backup readiness."
 ---
 
-RunLedger's ledger is the compliance-close layer for FinOps. It is no longer best understood as a standalone workspace page. The real operator home is **Platform Settings -> Compliance**, and the old `/ledger` page URL redirects to `/settings?tab=compliance`. Ledger snapshots are platform-wide, so only platform admins see them in the UI.
+RunLedger's ledger is the compliance-close layer for FinOps: each workspace's model spend is sealed once a day into a signed, chained snapshot and anchored off-box. It has two views:
+
+- **FinOps › Ledger** (`/ledger`) — the org's view, read-only. Every sealed day across the workspaces you may see, their off-box anchor state, per-workspace anchor coverage, and **Verify** on any snapshot. Org admins, managers, billing admins and auditors see every workspace in their org; a workspace admin sees the workspaces they administer. Other roles get 403.
+- **Platform Settings › Compliance** — the platform admin's closure workspace for the current workspace: seal a day by hand, anchor an unanchored snapshot, and the closure summary below.
+
+Sealing and anchoring stay platform-admin actions; the daily worker seals and anchors every workspace without anyone clicking.
 
 ## What exists today
 
@@ -29,6 +34,16 @@ It is also:
 That makes Ledger a **closure workflow**, not a standalone daily operating page.
 
 ## API surfaces
+
+Tenant view (session users in the ledger scope above; read-only):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /ledger/tenant/snapshots` | Snapshots across the caller's scope, newest first, with `workspace_name`. Filters: `workspace_id`, `from`, `to` (dates), `anchored=true\|false`; paged with `limit`/`offset` and `X-Total-Count`. A `workspace_id` outside the scope is 403. |
+| `GET /ledger/tenant/anchor-status` | Per workspace: snapshot, sealed, anchored, waiting (sealed but not anchored) and Object-Lock counts, latest day, last anchor and whether a backup target is configured. `scope` is `tenant` or `workspaces`. |
+| `GET /ledger/tenant/verify/{workspace_id}/{snapshot_date}` | The same verification as below, for any workspace in scope. |
+
+Platform view (platform admins; the current workspace):
 
 - `GET /ledger/closure-summary`
 - `GET /ledger/snapshots`
@@ -77,7 +92,7 @@ signature together, and every in-database check would pass. To catch that, each 
   makes the status `tampered`; `anchor_ok: null` means it couldn't be checked (not anchored yet, or
   the bucket is unreachable).
 
-The **Compliance** tab shows each snapshot's anchor state with an **Anchor** button for unanchored ones.
+The **Compliance** tab shows each snapshot's anchor state with an **Anchor** button for unanchored ones. **FinOps › Ledger** shows the same state for every workspace in your scope and warns about workspaces with sealed days but no backup target.
 
 ## Closure workflow
 
@@ -114,4 +129,4 @@ flowchart LR
   </Card>
 </CardGroup>
 
-See [`examples/41_billing_close.py`](https://github.com/avs6/runledger-community/blob/master/examples/41_billing_close.py).
+See [`examples/41_billing_close.py`](https://github.com/avs6/runledger-community/blob/master/examples/41_billing_close.py) (it also reads the tenant ledger). `tests/e2e/test_platform.py` checks the tenant ledger's scope and access end to end.

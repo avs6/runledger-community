@@ -37,6 +37,7 @@ import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import { PALETTE } from '@/lib/tokens'
 import { ChartFrame } from '@/components/ui/chart-frame'
+import { Time } from '@/components/ui/time'
 import { describeSeries, fmtPct } from '@/lib/chart-summary'
 import { useFormErrors, type FormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
@@ -641,7 +642,7 @@ export default function OutcomesPage() {
                     <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${outcomePill(item.success)}`}>
                       {item.success ? 'OK' : 'Fail'}
                     </span>
-                    <span className="text-[10px] text-slate-400">{formatDate(item.created_at)}</span>
+                    <span className="text-[10px] text-slate-400"><Time iso={item.created_at} /></span>
                     {item.value_usd && <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">{money(item.value_usd, 2)}</span>}
                   </div>
                   {canWrite && <div className="flex items-center gap-1">

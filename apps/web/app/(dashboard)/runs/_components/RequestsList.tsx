@@ -1,7 +1,11 @@
 'use client'
 
+import { useCallback } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import { useSession } from 'next-auth/react'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
+import { getRequestsPage } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
 import { formatCost, formatTokens, num, truncateId } from '@/lib/utils'
 import type { RequestRecord } from '@/types/api'
@@ -10,14 +14,35 @@ type BadgeStatus = 'running' | 'succeeded' | 'failed' | 'cancelled'
 const badge = (status: string): BadgeStatus =>
   status === 'success' ? 'succeeded' : status === 'error' || status === 'blocked' ? 'failed' : (status as BadgeStatus)
 
+/** URL filters the Requests tab shares with the API (`q` from the filter bar is the default search). */
+const REQUEST_FILTERS = ['q', 'status', 'intent', 'feature_tag', 'end_user_id', 'model', 'provider', 'optimization', 'access_group_id', 'api_key_id', 'tag', 'tool_name', 'security_event_only'] as const
+
 /**
- * The Requests tab's list on the shared DataTable (review Wave 1 carry-over, W2-A). Picking a row
+ * The Requests tab's list on the shared DataTable in server mode (review Wave 3.5 #17): paging,
+ * sort and search run on `/analytics/request-explorer`, over every matching request. Picking a row
  * sets `run_id` in the URL, which the server view reads to load the request detail below.
  */
-export default function RequestsList({ items, selectedRunId }: { items: RequestRecord[]; selectedRunId: string | null }) {
+export default function RequestsList({ selectedRunId }: { selectedRunId: string | null }) {
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
+  const { data: session } = useSession()
+  const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
+  const filters = new URLSearchParams()
+  for (const key of REQUEST_FILTERS) {
+    const value = params.get(key)
+    if (value) filters.set(key, value)
+  }
+  const filterKey = filters.toString()
+  const fetchPage = useCallback(
+    (q: DataTableQuery) => {
+      const base = new URLSearchParams(filterKey)
+      const search = q.q || base.get('q') || undefined
+      base.delete('q')
+      return getRequestsPage(apiKey, base, { ...q, q: search })
+    },
+    [apiKey, filterKey],
+  )
 
   const columns: DataTableColumn<RequestRecord>[] = [
     {
@@ -44,18 +69,20 @@ export default function RequestsList({ items, selectedRunId }: { items: RequestR
       className: 'font-mono text-xs',
     },
     { key: 'latency_ms', header: 'Latency (ms)', sortable: true, value: (r) => r.latency_ms ?? '', defaultHidden: true },
-    { key: 'created_at', header: 'Time', sortable: true, render: (r) => new Date(r.created_at).toLocaleString(), className: 'text-xs text-slate-500' },
+    { key: 'created_at', header: 'Time', sortable: true, render: (r) => <Time iso={r.created_at} />, className: 'text-xs text-slate-500' },
   ]
 
+  if (!apiKey) return null
   return (
     <DataTable
+      key={filterKey}
       label="Requests"
-      rows={items}
+      fetchPage={fetchPage}
       rowKey={(r) => r.id}
       columns={columns}
       urlPrefix="rq"
       pageSize={10}
-      searchPlaceholder="Search loaded requests"
+      searchPlaceholder="Search run id, model, provider, user, workflow"
       csvFileName="requests.csv"
       emptyTitle="No requests found"
       emptyDescription="Try widening the filters or sending traffic through SDK, Gateway, or OTLP."

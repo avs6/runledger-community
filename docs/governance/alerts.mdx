@@ -14,6 +14,12 @@ Alert rules watch key control-plane and gateway metrics so operators hear about 
 - **Gateway-aware checks** including model availability and p95 gateway overhead.
 - **Channels** for Slack, webhook destinations, and optional email to workspace admins.
 - **Scheduled evaluation** by the background worker on a recurring cadence.
+- **One table for every rule** — search (name or metric), sort, status filter (active, paused,
+  all), paging, column chooser and CSV, on the server: `GET /alerts/rules?q=&status=&sort=&dir=&limit=&offset=`.
+- **Bulk actions** — select rules and enable, pause (both with Undo) or delete (asks first) with
+  `POST /alerts/rules/bulk` (`{"ids": [...≤100], "action": "enable" | "disable" | "delete"}`);
+  per-item results, audited.
+- **Who can manage rules** — org admins and managers, and platform admins.
 
 ## Example rules
 
@@ -33,7 +39,7 @@ The gateway-specific metrics are useful for production acceptance checks:
 - `gateway_overhead_p95`
   Use a threshold in milliseconds to enforce your gateway overhead budget.
 
-Configure rules on **Control Plane -> Alert Rules** and notification channels on **Organization Console -> Destinations**.
+Configure rules on **Governance › Alert Rules** (`/alert-rules`) and notification channels on **Admin › Organization › Destinations**.
 
 ## Related
 
