@@ -74,6 +74,9 @@ Because recommendations are **observational**, applying is scoped for safety:
   **advisory**: accepting one records the decision without mutating routes. Auto-apply only ever
   touches `alias`-segmented recommendations.
 
+**Gateway → Policies → Analyze** shows a policy's traffic analysis together with the pending `alias`
+recommendations for its alias; review and apply them in the Flywheel panel (Advanced tab).
+
 ### Who can apply, and rolling back
 
 Applying a recommendation, rolling one back and changing settings need an **organization admin**, because
@@ -104,7 +107,7 @@ config per segment that holds the SLA.
 |---|---|---|
 | `GET` | `/gateway/flywheel/settings` | Current settings (creates defaults) |
 | `PUT` | `/gateway/flywheel/settings` | Update SLA / metric / mode / segmentation (org admin) |
-| `GET` | `/gateway/flywheel/recommendations` | List recommendations (filter by `status`) |
+| `GET` | `/gateway/flywheel/recommendations` | List recommendations (filter by `status` and, for `alias` segments, `alias`) |
 | `POST` | `/gateway/flywheel/recommendations/{id}/apply` | Apply a pending recommendation (org admin) |
 | `POST` | `/gateway/flywheel/recommendations/{id}/rollback` | Restore the route an applied recommendation changed (org admin) |
 | `POST` | `/gateway/flywheel/recommendations/{id}/dismiss` | Dismiss a pending recommendation |

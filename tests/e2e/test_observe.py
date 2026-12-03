@@ -17,7 +17,8 @@ Sessions, Outcomes and Analytics report for it:
   6. Outcomes: SDK outcomes are visible in /outcomes (one table) and the run's cost is
      counted once even with two outcomes on it.
   7. Flow: savings are recorded savings only (zero here); the outcome comes from outcomes.
-  8. Summary: success_rate comes from the API.
+  8. Summary: success_rate comes from the API. Scorecards: the model's daily trend agrees
+     with its scorecard (cost, error rate) and carries the run's quality score.
   9. Payloads: the read-only key gets no captured prompts; span metadata never repeats them.
  10. Compare two runs, saved views CRUD (preferences API), the live SSE stream, and a monitoring feed.
 
@@ -424,6 +425,38 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
         check(
             kpi.get("total_cost_usd") == scoped.get("total_cost_usd"),
             "summary and scoped summary agree (O-06)",
+        )
+
+        print("\n→ model scorecards")
+        model = "gpt-4o-mini"
+        scored = api.call(
+            "POST", "/evaluations/scores", sk, {"run_id": r1, "name": "quality", "value": "0.9"}
+        )
+        check(scored.status_code == 201, "run scored", scored.text)
+        closed = {**window, "to": _iso(datetime.now(UTC))}
+        cards = api.call("GET", "/analytics/model-scorecards", sk, params=closed).json()["items"]
+        mine = [c for c in cards if c["model"] == model]
+        trend = api.call(
+            "GET", "/analytics/model-score-trends", sk, params={"model": model, **closed}
+        )
+        days = trend.json()["items"] if trend.status_code == 200 else []
+        check(bool(days), "the model has a daily trend", trend.text)
+        check(
+            sum(Decimal(d["cost_usd"]) for d in days)
+            == sum(Decimal(c["total_cost_usd"]) for c in mine),
+            "trend and scorecard cost agree",
+            (days, mine),
+        )
+        check(
+            any(Decimal(d["error_rate"]) > 0 for d in days)
+            and any(Decimal(c["error_rate"]) > 0 for c in mine),
+            "both count the failed call",
+            (days, mine),
+        )
+        check(
+            any(d["avg_quality_score"] is not None for d in days),
+            "the run's score shows in the trend",
+            days,
         )
 
         print("\n→ payload access")

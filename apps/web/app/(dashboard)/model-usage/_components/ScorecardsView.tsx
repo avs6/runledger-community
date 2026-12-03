@@ -92,7 +92,7 @@ export default function ScorecardsView() {
   const chartData = trendData.map(t => ({
     date: t.date.slice(0, 10),
     quality: t.avg_quality_score != null ? Number(t.avg_quality_score) : null,
-    errorRate: Number(t.error_rate) * 100,
+    errorRate: Number(t.error_rate), // already a percent
   }))
 
   const totalCost = data.reduce((s, r) => s + Number(r.total_cost_usd), 0)
@@ -138,7 +138,7 @@ export default function ScorecardsView() {
           { label: 'Models', value: data.length },
           { label: 'Total Cost', value: fmtUsd(totalCost), accent: true },
           { label: 'Total Calls', value: totalCalls.toLocaleString() },
-          { label: 'Avg Error Rate', value: fmtPct(avgErrorRate) },
+          { label: 'Avg Error Rate', value: fmtPctN(avgErrorRate) },
         ].map(({ label, value, accent }) => (
           <div key={label} className="rounded-lg border border-slate-200/80 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40 px-2.5 py-2 text-center">
             <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{label}</p>
@@ -212,8 +212,8 @@ export default function ScorecardsView() {
                         <td className="px-3 py-1.5 font-mono tabular-nums text-slate-700 dark:text-slate-300">{fmtUsd(row.avg_cost_per_call)}</td>
                         <td className="px-3 py-1.5 tabular-nums text-slate-700 dark:text-slate-300">{fmt(row.avg_latency_ms)}</td>
                         <td className="px-3 py-1.5 tabular-nums text-slate-700 dark:text-slate-300">{fmt(row.p95_latency_ms)}</td>
-                        <td className="px-3 py-1.5"><span className={errorRate > 0.05 ? 'font-medium text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}>{fmtPct(row.error_rate)}</span></td>
-                        <td className="px-3 py-1.5"><span className={cacheRate > 0.5 ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}>{row.cache_hit_rate != null ? fmtPct(row.cache_hit_rate) : '—'}</span></td>
+                        <td className="px-3 py-1.5"><span className={errorRate > 5 ? 'font-medium text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-300'}>{fmtPctN(errorRate)}</span></td>
+                        <td className="px-3 py-1.5"><span className={cacheRate > 50 ? 'font-medium text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-300'}>{row.cache_hit_rate != null ? fmtPctN(cacheRate) : '—'}</span></td>
                         <td className="px-3 py-1.5">{row.avg_quality_score != null ? <span className="inline-flex items-center gap-0.5 text-slate-700 dark:text-slate-300"><Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />{Number(row.avg_quality_score).toFixed(2)}</span> : '—'}</td>
                         <td className="px-3 py-1.5 tabular-nums text-slate-700 dark:text-slate-300">{fmtNum(totalTokens)}</td>
                         <td className="px-3 py-1.5 text-slate-700 dark:text-slate-300">{row.acceptance_rate != null ? fmtPct(row.acceptance_rate) : '—'}</td>

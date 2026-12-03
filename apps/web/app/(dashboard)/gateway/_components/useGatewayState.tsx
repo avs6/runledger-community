@@ -7,8 +7,8 @@ import { toast } from 'sonner'
 import { useRole } from '@/components/rbac/useRole'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { getGatewayRoleMatrix, previewGatewayRouteChange, type GatewayRoleMatrix, type GatewayRouteChangePreview, type GatewayRouteUpdateBody } from '@/lib/api/gateway'
-import { listGatewayRoutes, createGatewayRoute, updateGatewayRoute, deleteGatewayRoute, listGatewayRoutingGroups, createGatewayRoutingGroup, updateGatewayRoutingGroup, deleteGatewayRoutingGroup, getGatewayRoutingStrategyComparison, getGatewayStats, listRoutingPolicies, createRoutingPolicy, updateRoutingPolicy, getRoutingPolicyAnalysis, promoteRoutingPolicyWinner, advanceCanaryRollout, rollbackRoutingPolicy, deleteRoutingPolicy, listGatewayRequests, listProviderPricing, getRoutingRecommendation, getGatewayRateLimitOverview, getResponseCacheConfigs, getResponseCacheStats, createResponseCacheConfig, getResponseCacheConfig, updateResponseCacheConfig, deleteResponseCacheConfig, apiErrorMessage } from '@/lib/api'
-import type { GatewayRoute, GatewayRoutingGroup, GatewayRoutingGroupStrategy, GatewayRoutingStrategyComparisonItem, GatewayStats, GatewayRequestLog, RoutingPolicy, RoutingPolicyAnalysis, RoutingPolicyType, ProviderPricingResponse, RoutingRecommendationResponse, GatewayRateLimitOverview, ResponseCacheConfigResponse, ResponseCacheStatsResponse } from '@/types/api'
+import { listGatewayRoutes, createGatewayRoute, updateGatewayRoute, deleteGatewayRoute, listGatewayRoutingGroups, createGatewayRoutingGroup, updateGatewayRoutingGroup, deleteGatewayRoutingGroup, getGatewayRoutingStrategyComparison, getGatewayStats, listRoutingPolicies, listFlywheelRecommendations, createRoutingPolicy, updateRoutingPolicy, getRoutingPolicyAnalysis, promoteRoutingPolicyWinner, advanceCanaryRollout, rollbackRoutingPolicy, deleteRoutingPolicy, listGatewayRequests, listProviderPricing, getGatewayRateLimitOverview, getResponseCacheConfigs, getResponseCacheStats, createResponseCacheConfig, getResponseCacheConfig, updateResponseCacheConfig, deleteResponseCacheConfig, apiErrorMessage } from '@/lib/api'
+import type { FlywheelRecommendation, GatewayRoute, GatewayRoutingGroup, GatewayRoutingGroupStrategy, GatewayRoutingStrategyComparisonItem, GatewayStats, GatewayRequestLog, RoutingPolicy, RoutingPolicyAnalysis, RoutingPolicyType, ProviderPricingResponse, GatewayRateLimitOverview, ResponseCacheConfigResponse, ResponseCacheStatsResponse } from '@/types/api'
 import { parseCsvTags, RouteEditState, RoutingGroupEditState, RoutingPolicyEditState, CacheConfigEditState } from './shared'
 import { useFormErrors } from '@/lib/form-errors'
 
@@ -141,8 +141,8 @@ export function useGatewayState() {
   const [routingLog, setRoutingLog] = useState<GatewayRequestLog[]>([])
   const [loadingLog, setLoadingLog] = useState(false)
 
-  // Outcome-based routing recommendations
-  const [recommendations, setRecommendations] = useState<Record<string, RoutingRecommendationResponse>>({})
+  // Pending Flywheel recommendations per alias (Policies › Analyze)
+  const [recommendations, setRecommendations] = useState<Record<string, FlywheelRecommendation[]>>({})
   const [loadingRec, setLoadingRec] = useState<Record<string, boolean>>({})
   const [expandedRec, setExpandedRec] = useState<string | null>(null)
 
@@ -1056,14 +1056,12 @@ export function useGatewayState() {
       return
     }
     setExpandedRec(alias)
-    if (recommendations[alias]) return  // already loaded
     setLoadingRec((prev) => ({ ...prev, [alias]: true }))
     try {
-      const rec = await getRoutingRecommendation(apiKey, alias, { window_days: 30, min_sample_size: 1 })
-      setRecommendations((prev) => ({ ...prev, [alias]: rec }))
+      const recs = await listFlywheelRecommendations(apiKey, { status: 'pending', alias })
+      setRecommendations((prev) => ({ ...prev, [alias]: recs.items }))
     } catch {
-      toast.error(`Failed to load recommendation for '${alias}'`)
-      setExpandedRec(null)
+      toast.error(`Failed to load recommendations for '${alias}'`)
     } finally {
       setLoadingRec((prev) => ({ ...prev, [alias]: false }))
     }

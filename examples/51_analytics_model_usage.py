@@ -4,7 +4,7 @@
   1. Priced gateway traffic from three end users (X-RunLedger-End-User-Id).
   2. The overview: summary, spend over time, spend by model and by feature.
   3. End users: top spenders and one user's profile (spend, runs, models).
-  4. Model usage › Scorecards: cost, latency and quality per model.
+  4. Model usage › Scorecards: cost, latency and quality per model, and one model per day.
   5. The same views scoped to one API key or access group (?api_key_id=, ?access_group_id=).
 
 Docs: docs/observability/analytics.mdx, docs/observability/model-usage.mdx,
@@ -74,6 +74,10 @@ def main() -> None:
     card_rows = cards.get("items", cards) if isinstance(cards, dict) else cards
     for c in card_rows[:3]:
         print(f"  {c.get('provider')}/{c.get('model')}: {({k: c[k] for k in list(c)[2:6]})}")
+    if card_rows:
+        trend = expect(s.get("/analytics/model-score-trends", params={"model": card_rows[0]["model"]}))
+        for d in trend["items"][-3:]:
+            print(f"  {d['date']} {d['model']}: ${d['cost_usd']}, {d['error_rate']}% errors, quality {d['avg_quality_score']}")
 
     step("5. Scoped to one API key")
     me = expect(s.get("/settings/api-keys"))

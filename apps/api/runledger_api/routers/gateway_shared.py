@@ -98,8 +98,6 @@ from runledger_api.schemas.gateway import (  # noqa: F401
     RoutingPolicyResponse,
     RoutingPolicyUpdate,
     RoutingPolicyVariantMetrics,
-    RoutingRecommendationModel,
-    RoutingRecommendationResponse,
 )
 from runledger_api.services.auth import verify_api_key
 from runledger_api.services.gateway import (  # noqa: F401
@@ -250,8 +248,6 @@ __all__ = [
     "RoutingPolicyResponse",
     "RoutingPolicyUpdate",
     "RoutingPolicyVariantMetrics",
-    "RoutingRecommendationModel",
-    "RoutingRecommendationResponse",
     # services
     "verify_api_key",
     "_apply_prompt_overrides",

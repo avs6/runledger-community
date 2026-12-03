@@ -8,7 +8,7 @@ Endpoints
 ---------
 GET  /gateway/flywheel/settings                 Current flywheel settings (creates defaults)
 PUT  /gateway/flywheel/settings                 Update SLA / metric / mode / segmentation
-GET  /gateway/flywheel/recommendations          List recommendations (filter by status)
+GET  /gateway/flywheel/recommendations          List recommendations (filter by status, alias)
 POST /gateway/flywheel/recommendations/{id}/apply    Apply a pending recommendation
 POST /gateway/flywheel/recommendations/{id}/dismiss  Dismiss a pending recommendation
 POST /gateway/flywheel/recommendations/{id}/rollback Restore the route an applied rec changed
@@ -117,6 +117,11 @@ async def list_recommendations(
     status_filter: str | None = Query(default="pending", alias="status"),
     access_group_id: str | None = Query(default=None),
     api_key_id: str | None = Query(default=None),
+    route_alias: str | None = Query(
+        default=None,
+        alias="alias",
+        description="Only recommendations for this route alias (alias-segmented ones)",
+    ),
     limit: int = Query(default=50, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> FlywheelRecommendationList:
@@ -135,6 +140,13 @@ async def list_recommendations(
     if api_key_id:
         stmt = stmt.where(FlywheelRecommendation.segment_key == api_key_id)
         count_stmt = count_stmt.where(FlywheelRecommendation.segment_key == api_key_id)
+    if route_alias:
+        for_alias = (
+            FlywheelRecommendation.segment_by == "alias",
+            FlywheelRecommendation.segment_key == route_alias,
+        )
+        stmt = stmt.where(*for_alias)
+        count_stmt = count_stmt.where(*for_alias)
     stmt = stmt.order_by(FlywheelRecommendation.created_at.desc()).limit(limit).offset(offset)
     rows = (await db.execute(stmt)).scalars().all()
     total = (await db.execute(count_stmt)).scalar_one()

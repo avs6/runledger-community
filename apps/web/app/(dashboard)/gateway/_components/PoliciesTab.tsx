@@ -154,7 +154,7 @@ export function PoliciesTab() {
                           void handleLoadPolicyAnalysis(p.id)
                         }}
                         disabled={loadingRec[p.alias] || loadingPolicyAnalysis[p.id]}
-                        title="View outcome-based routing recommendation"
+                        title="Traffic analysis and Flywheel recommendations for this policy"
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors ${expandedRec === p.alias ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400 hover:bg-violet-50 hover:text-violet-600 dark:hover:bg-violet-900/20 dark:hover:text-violet-300'}`}
                       >
                         <Sparkles className="h-3 w-3" />
@@ -239,13 +239,15 @@ export function PoliciesTab() {
                       </td>
                     </tr>
                   )}
-                  {expandedRec === p.alias && recommendations[p.alias] && (
+                  {expandedRec === p.alias && (recommendations[p.alias] || policyAnalysis[p.id]) && (
                     <tr key={`${p.id}-rec`}>
                       <td colSpan={canManage ? 7 : 6} className="px-4 py-0 bg-violet-50/50 dark:bg-violet-900/10">
                         <div className="py-3 space-y-4">
-                          <RecommendationPanel rec={recommendations[p.alias]} />
                           {policyAnalysis[p.id] && (
                             <PolicyAnalysisPanel analysis={policyAnalysis[p.id]} />
+                          )}
+                          {recommendations[p.alias] && (
+                            <RecommendationPanel alias={p.alias} recs={recommendations[p.alias]} />
                           )}
                         </div>
                       </td>

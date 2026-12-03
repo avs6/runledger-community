@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from runledger_api.services.observe import call_statuses_for
+
 from ._shared import *  # noqa: F403
 
 
@@ -232,6 +234,31 @@ async def simulate_optimization(
 # ── Model Scorecards ────────────────────────────────────────────────────────
 
 
+def _failed_calls() -> Any:
+    """Number of failed provider calls (error, timeout, blocked), as the Runs filters count them."""
+    return func.count().filter(ProviderCall.status.in_(call_statuses_for("failed") or []))
+
+
+def _single_model_runs(filters: list[Any]) -> Any:
+    """Runs that used exactly one model, with the time of their first call.
+
+    A run's scores are attributed to a model only when that run used no other, once per
+    score (not once per call), so multi-model runs don't copy one score onto every model
+    and chatty runs don't outweigh others (review B-25).
+    """
+    return (
+        select(
+            ProviderCall.run_id.label("run_id"),
+            func.min(ProviderCall.model).label("model"),
+            func.min(ProviderCall.created_at).label("first_call_at"),
+        )
+        .where(*filters)
+        .group_by(ProviderCall.run_id)
+        .having(func.count(func.distinct(ProviderCall.model)) == 1)
+        .subquery()
+    )
+
+
 @router.get("/model-scorecards", response_model=ModelScorecardList)
 async def model_scorecards(
     workspace: Annotated[Workspace, Depends(get_current_workspace)],
@@ -283,7 +310,7 @@ async def model_scorecards(
             func.avg(ProviderCall.cost_usd).label("avg_cost"),
             func.avg(ProviderCall.latency_ms).label("avg_latency"),
             func.percentile_cont(0.95).within_group(ProviderCall.latency_ms).label("p95_latency"),
-            func.sum(case((ProviderCall.status == "failed", 1), else_=0)).label("error_count"),
+            _failed_calls().label("error_count"),
             func.sum(ProviderCall.input_tokens).label("input_tokens"),
             func.sum(ProviderCall.output_tokens).label("output_tokens"),
         )
@@ -311,19 +338,7 @@ async def model_scorecards(
     )
     cache_rows = {r.model_used: r for r in (await db.execute(cache_stmt)).all()}
 
-    # Attribute a run's scores to a model only when that run used exactly one model,
-    # once per score (not once per call), so multi-model runs don't copy one score onto
-    # every model and chatty runs don't outweigh others (review B-25).
-    single_model_runs = (
-        select(
-            ProviderCall.run_id.label("run_id"),
-            func.min(ProviderCall.model).label("model"),
-        )
-        .where(*filters)
-        .group_by(ProviderCall.run_id)
-        .having(func.count(func.distinct(ProviderCall.model)) == 1)
-        .subquery()
-    )
+    single_model_runs = _single_model_runs(filters)
     score_stmt = (
         select(
             single_model_runs.c.model.label("model"),
@@ -370,6 +385,74 @@ async def model_scorecards(
         )
 
     return ModelScorecardList(items=items, from_dt=start, to_dt=end)
+
+
+@router.get("/model-score-trends", response_model=ModelScoreTrendList)
+async def model_score_trends(
+    workspace: Annotated[Workspace, Depends(get_current_workspace)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    model: Annotated[str, Query(min_length=1, description="Model name, as in model-scorecards")],
+    from_dt: Annotated[str | None, Query(alias="from")] = None,
+    to_dt: Annotated[str | None, Query(alias="to")] = None,
+) -> ModelScoreTrendList:
+    """One model's scorecard per UTC day: quality, error rate, latency and cost.
+
+    Days without calls are left out. A run's scores count on the day of its first call.
+    """
+    now = datetime.now(UTC)
+    start = _parse_dt(from_dt, now - timedelta(days=30))
+    end = _parse_dt(to_dt, now)
+    window = [
+        ProviderCall.workspace_id == workspace.id,
+        ProviderCall.created_at >= start,
+        ProviderCall.created_at <= end,
+    ]
+
+    day_col = func.date_trunc("day", ProviderCall.created_at, "UTC").label("day")
+    rows = (
+        await db.execute(
+            select(
+                day_col,
+                func.count().label("call_count"),
+                _failed_calls().label("error_count"),
+                func.avg(ProviderCall.latency_ms).label("avg_latency"),
+                func.sum(ProviderCall.cost_usd).label("cost"),
+            )
+            .where(*window, ProviderCall.model == model)
+            .group_by(day_col)
+            .order_by(day_col)
+        )
+    ).all()
+
+    runs = _single_model_runs(window)
+    score_day = func.date_trunc("day", runs.c.first_call_at, "UTC").label("day")
+    quality = {
+        r.day: r.avg_score
+        for r in (
+            await db.execute(
+                select(score_day, func.avg(ScoreEvent.value).label("avg_score"))
+                .join(ScoreEvent, ScoreEvent.run_id == runs.c.run_id)
+                .where(ScoreEvent.workspace_id == workspace.id, runs.c.model == model)
+                .group_by(score_day)
+            )
+        ).all()
+    }
+
+    return ModelScoreTrendList(
+        items=[
+            ModelScoreTrend(
+                date=r.day.astimezone(UTC).date(),
+                model=model,
+                avg_quality_score=round(Decimal(quality[r.day]), 2) if r.day in quality else None,
+                error_rate=round(Decimal(r.error_count) / r.call_count * 100, 2),
+                avg_latency_ms=round(Decimal(r.avg_latency), 1)
+                if r.avg_latency is not None
+                else None,
+                cost_usd=Decimal(r.cost or 0),
+            )
+            for r in rows
+        ]
+    )
 
 
 @router.get("/api-key-footprint/{api_key_id}")

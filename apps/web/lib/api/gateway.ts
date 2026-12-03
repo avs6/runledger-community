@@ -488,22 +488,6 @@ export async function rollbackRoutingPolicy(
   )
 }
 
-export async function getRoutingRecommendation(
-  apiKey: string,
-  alias: string,
-  opts?: { window_days?: number; workflow_type?: string; min_sample_size?: number }
-): Promise<import('@/types/api').RoutingRecommendationResponse> {
-  const params = new URLSearchParams()
-  if (opts?.window_days) params.set('window_days', String(opts.window_days))
-  if (opts?.workflow_type) params.set('workflow_type', opts.workflow_type)
-  if (opts?.min_sample_size) params.set('min_sample_size', String(opts.min_sample_size))
-  const qs = params.toString() ? `?${params.toString()}` : ''
-  return apiFetch<import('@/types/api').RoutingRecommendationResponse>(
-    `/gateway/recommendations/${encodeURIComponent(alias)}${qs}`,
-    apiKey,
-  )
-}
-
 // ── Optimization flywheel (Phase 7) ────────────────────────────────────────────
 
 export async function getFlywheelSettings(
@@ -524,10 +508,11 @@ export async function updateFlywheelSettings(
 
 export async function listFlywheelRecommendations(
   apiKey: string,
-  params: { status?: string; access_group_id?: string; api_key_id?: string } = {}
+  params: { status?: string; alias?: string; access_group_id?: string; api_key_id?: string } = {}
 ): Promise<import('@/types/api').FlywheelRecommendationList> {
   const qs = new URLSearchParams()
   qs.set('status', params.status ?? 'pending')
+  if (params.alias) qs.set('alias', params.alias)
   if (params.access_group_id) qs.set('access_group_id', params.access_group_id)
   if (params.api_key_id) qs.set('api_key_id', params.api_key_id)
   return apiFetch<import('@/types/api').FlywheelRecommendationList>(

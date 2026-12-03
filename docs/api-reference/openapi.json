@@ -4021,6 +4021,89 @@
     }
    }
   },
+  "/analytics/model-score-trends": {
+   "get": {
+    "tags": [
+     "analytics"
+    ],
+    "summary": "Model Score Trends",
+    "description": "One model's scorecard per UTC day: quality, error rate, latency and cost.\n\nDays without calls are left out. A run's scores count on the day of its first call.",
+    "operationId": "model_score_trends_analytics_model_score_trends_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "model",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "description": "Model name, as in model-scorecards",
+       "title": "Model"
+      },
+      "description": "Model name, as in model-scorecards"
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelScoreTrendList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/analytics/api-key-footprint/{api_key_id}": {
    "get": {
     "tags": [
@@ -18916,6 +18999,24 @@
        ],
        "title": "Api Key Id"
       }
+     },
+     {
+      "name": "alias",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Only recommendations for this route alias (alias-segmented ones)",
+       "title": "Alias"
+      },
+      "description": "Only recommendations for this route alias (alias-segmented ones)"
      },
      {
       "name": "limit",
@@ -59304,6 +59405,76 @@
      "status"
     ],
     "title": "ModelHealth"
+   },
+   "ModelScoreTrend": {
+    "properties": {
+     "date": {
+      "type": "string",
+      "format": "date",
+      "title": "Date"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "avg_quality_score": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Quality Score"
+     },
+     "error_rate": {
+      "type": "string",
+      "title": "Error Rate"
+     },
+     "avg_latency_ms": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Latency Ms"
+     },
+     "cost_usd": {
+      "type": "string",
+      "title": "Cost Usd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "date",
+     "model",
+     "avg_quality_score",
+     "error_rate",
+     "avg_latency_ms",
+     "cost_usd"
+    ],
+    "title": "ModelScoreTrend",
+    "description": "One UTC day of one model's scorecard. ``error_rate`` is a percent, as in ModelScorecard."
+   },
+   "ModelScoreTrendList": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ModelScoreTrend"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "ModelScoreTrendList"
    },
    "ModelScorecard": {
     "properties": {

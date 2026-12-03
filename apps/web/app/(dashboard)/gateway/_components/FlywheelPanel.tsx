@@ -9,14 +9,9 @@ import { useConfirm } from '@/components/ui/confirm-dialog'
 import { SectionError } from '@/components/ui/async-card'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { FlywheelSettings, FlywheelRecommendation } from '@/types/api'
-import { inputCls, pctStr } from './shared'
+import { inputCls } from './shared'
+import { FlywheelRecommendationSummary } from './RecommendationPanel'
 import { LoadStatus } from '@/components/ui/load-status'
-
-const KIND_STYLE: Record<string, string> = {
-  switch: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
-  explore: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
-  guardrail: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
-}
 
 const STATUSES = ['pending', 'applied', 'rolled_back', 'dismissed', 'all'] as const
 
@@ -271,19 +266,7 @@ export function FlywheelPanel({ apiKey, canApply, canWrite }: { apiKey: string; 
           {recs.map((r) => (
             <div key={r.id} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 p-4">
               <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${KIND_STYLE[r.kind] ?? 'bg-slate-100 text-slate-600'}`}>{r.kind}</span>
-                    <span className="font-mono text-sm dark:text-slate-200 truncate">{r.segment_key}</span>
-                    <span className="text-[10px] text-slate-400">· {r.confidence} confidence · n={r.sample_size}</span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">{r.rationale}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    <span>cost <span className={Number(r.est_cost_delta_pct) < 0 ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-red-500 dark:text-red-400 font-semibold'}>{pctStr(r.est_cost_delta_pct)}</span></span>
-                    <span>quality {r.current_quality != null ? Number(r.current_quality).toFixed(2) : '—'} → {r.proposed_quality != null ? Number(r.proposed_quality).toFixed(2) : '—'} (SLA {Number(r.min_quality).toFixed(2)})</span>
-                    <span className="font-mono truncate">{JSON.stringify(r.proposed_config)}</span>
-                  </div>
-                </div>
+                <FlywheelRecommendationSummary rec={r} />
                 {r.status === 'applied' && canApply && r.applied_route_id && (
                   <button
                     onClick={() => void handleRollback(r)}

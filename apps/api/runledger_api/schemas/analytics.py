@@ -362,6 +362,21 @@ class ModelScorecardList(BaseModel):
     to_dt: datetime | None = None
 
 
+class ModelScoreTrend(BaseModel):
+    """One UTC day of one model's scorecard. ``error_rate`` is a percent, as in ModelScorecard."""
+
+    date: date
+    model: str
+    avg_quality_score: Decimal | None
+    error_rate: Decimal
+    avg_latency_ms: Decimal | None
+    cost_usd: Decimal
+
+
+class ModelScoreTrendList(BaseModel):
+    items: list[ModelScoreTrend]
+
+
 class SimulationResult(BaseModel):
     affected_requests: int
     current_cost_usd: Decimal
