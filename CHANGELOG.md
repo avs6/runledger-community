@@ -42,7 +42,7 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 - Buffered streams (Wave 3.5): a streamed gateway request is buffered when post-call guardrails or an
   argument-only tool block apply; finalize enforces (451/202) before the answer is sent as SSE
   (`X-RunLedger-Stream: buffered`). Previously those rules were recorded but not enforced on streams.
-- `X-RunLedger-Spend-Control` (`budget`, `key_tier`, `route_cap`) on every spend refusal; the three spend
+- `X-RunLedger-Spend-Control` (`budget`, `key_tier`, `agent_envelope`, `route_cap`) on every spend refusal; the spend
   controls are documented as one model with a fixed precedence. Key-tier refusals now say
   `X-Cost-Cap-Reason: budget_tier_exceeded`.
 - Contract tests: every `apps/web/lib/api` path exists in the OpenAPI spec; gateway-rs payloads match the
@@ -87,7 +87,7 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
-- Route cost-cap counters seed exactly (increments after commit plus a version check); `prompt_versions.variables`
+- Route cost-cap counters count a request recorded during seeding exactly once; `prompt_versions.variables`
   is JSONB; `argument_contains` tool rules with a `key` now match OpenAI-style (JSON-string) tool-call arguments.
 - Operator tools moved to `scripts/ops/` (backup, restore, bench, Kafka consumer, MCP bridge and validator).
 - The development bootstrap admin (`admin@runledger.local`, `ENVIRONMENT=development` only) is no longer

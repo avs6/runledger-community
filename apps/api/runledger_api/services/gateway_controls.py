@@ -4,25 +4,26 @@ Gateway runtime control checks.
   check_cost_cap        — daily/monthly USD spend vs route limits (429 on breach); token
                           totals come from Redis counters seeded from Postgres
   queue_route_usage /   — add a committed request's tokens to those counters
-  apply_route_usage
+  commit_with_route_usage
   key_tier_breach       — the API key's budget tier spend limit (checked in preflight
                           through services.budgets.check_request_budgets)
   enforce_runaway_hold  — 429 for a run or session the runaway detector holds
   check_per_user_rpm    — atomic Redis sliding window per (workspace, end user or key, route)
   spend_refusal         — the one 429 every spend control answers with
 
-Spend controls (Wave 3.5 item 26). There is one spend model, with three controls checked
+Spend controls (Wave 3.5 item 26). There is one spend model, with four controls checked
 in a fixed order in preflight (docs/finops/budgets.mdx, "Spend controls"):
 
   1. budgets that match the request (workspace, end_user, feature_tag, app, api_key,
      access_group): block / throttle / downgrade / fallback / notify;
   2. the key's budget-tier spend cap (a per-key cap set by the tier template): block;
-  3. per candidate route: the route's daily/monthly cost cap, then model and
+  3. the calling agent's monthly envelope (``services.agent_policy``): block;
+  4. per candidate route: the route's daily/monthly cost cap, then model and
      provider_profile budgets. These skip the route, so traffic falls back; 429 only
      when no route is left.
 
 Every refusal is a 429 with ``X-RunLedger-Spend-Control`` naming the control that
-decided (``budget`` / ``key_tier`` / ``route_cap``) next to the detailed
+decided (``budget`` / ``key_tier`` / ``agent_envelope`` / ``route_cap``) next to the detailed
 ``X-Cost-Cap-Reason``.
 """
 
@@ -45,7 +46,7 @@ from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 log = structlog.get_logger()
 
 SPEND_CONTROL_HEADER = "X-RunLedger-Spend-Control"
-SPEND_CONTROLS = ("budget", "key_tier", "route_cap")
+SPEND_CONTROLS = ("budget", "key_tier", "agent_envelope", "route_cap")
 
 
 def spend_refusal(
@@ -179,22 +180,36 @@ def _next_month(month_start: Any) -> Any:
 # gateway_requests rows); every recorded request then adds its tokens, but only to a
 # hash that is already seeded, so a counter never starts from zero.
 #
-# The seed is exact (Wave 3.5 item 13). Increments are applied only after the row's
-# transaction commits (``queue_route_usage`` + ``apply_route_usage``), and an increment
-# that finds its hash unseeded bumps a version key instead. The seeder reads that
-# version before its Postgres query and writes the seed only if the version is
-# unchanged, in one Lua script. So a request committed while the seed was being
-# computed either is in the Postgres sum (committed before the query) or bumps the
-# version and the seed is dropped (this check uses the Postgres totals and the next one
-# seeds again). Seeds still expire after an hour as a backstop for lost increments.
+# A seed must count each request exactly once (Wave 3.5 item 13): either in the Postgres
+# sum or as an increment. ``commit_with_route_usage`` puts an in-flight marker on the
+# counter just before the request's row commits and swaps it for the increment, in one
+# script, right after. A seed is written only if no marker is present and no increment
+# arrived since the seeder read the counter's version (before its Postgres query).
+# Otherwise the seed is dropped: that check uses the Postgres totals and the next one
+# seeds again. Markers left by a crashed process are ignored after a minute, and seeds
+# expire after an hour as a backstop for lost increments.
 
 COST_CAP_SEED_TTL_S = 3600
 
-# KEYS = hashes to bump; ARGV = {input_tokens, output_tokens, version_ttl}. An unseeded
-# hash is not created; its version key ("<hash>:v") is bumped instead, which tells a
-# seeder that is computing that hash right now to drop its result.
+# How long an in-flight marker can hold back a seed (a process that died mid-commit).
+COST_CAP_INFLIGHT_TTL_S = 60
+
+# KEYS = counter hashes; ARGV = {marker, now, marker_ttl}. Runs just before the commit.
+_MARK_INFLIGHT = """
+for i = 1, #KEYS do
+  local p = KEYS[i] .. ':p'
+  redis.call('ZADD', p, ARGV[2], ARGV[1])
+  redis.call('EXPIRE', p, tonumber(ARGV[3]))
+end
+return 1
+"""
+
+# KEYS = counter hashes; ARGV = {input_tokens, output_tokens, version_ttl, marker}. Clears
+# the marker and adds the tokens. An unseeded hash is not created; its version key
+# ("<hash>:v") is bumped, which makes a seeder working on it right now drop its result.
 _INCR_IF_SEEDED = """
 for i = 1, #KEYS do
+  if ARGV[4] ~= '' then redis.call('ZREM', KEYS[i] .. ':p', ARGV[4]) end
   if redis.call('EXISTS', KEYS[i]) == 1 then
     redis.call('HINCRBY', KEYS[i], 'in', ARGV[1])
     redis.call('HINCRBY', KEYS[i], 'out', ARGV[2])
@@ -207,12 +222,13 @@ end
 return 1
 """
 
-# KEYS = {hash, version key}; ARGV = {in, out, ttl, version read before the Postgres
-# query}. Seeds only when the hash is absent and no increment arrived since that read.
-# Returns {in, out} as stored, or {false, false} when the seed was dropped.
+# KEYS = {hash, version key, marker set}; ARGV = {in, out, ttl, version read before the
+# Postgres query, oldest live marker time}. Returns {in, out} as stored, or
+# {false, false} when the seed was dropped.
 _SEED_IF_UNCHANGED = """
 if redis.call('EXISTS', KEYS[1]) == 0 then
-  if (redis.call('GET', KEYS[2]) or '') ~= ARGV[4] then
+  redis.call('ZREMRANGEBYSCORE', KEYS[3], '-inf', ARGV[5])
+  if (redis.call('GET', KEYS[2]) or '') ~= ARGV[4] or redis.call('ZCARD', KEYS[3]) > 0 then
     return {false, false}
   end
   redis.call('HSET', KEYS[1], 'in', ARGV[1], 'out', ARGV[2])
@@ -244,9 +260,8 @@ def queue_route_usage(
 ) -> None:
     """Remember a recorded request's tokens until its transaction commits.
 
-    Call ``apply_route_usage(db)`` right after ``db.commit()``. Applying increments only
-    after commit is what makes the seed exact (see the section comment) and means a
-    rolled-back request never counts."""
+    Commit with :func:`commit_with_route_usage`, which applies it. A rolled-back request
+    never counts."""
     if route_id is None or status == "cache_hit":
         return
     if not int(input_tokens or 0) and not int(output_tokens or 0):
@@ -255,12 +270,35 @@ def queue_route_usage(
     pending.append((workspace_id, route_id, input_tokens, output_tokens, when))
 
 
-async def apply_route_usage(db: AsyncSession, *, redis: Any = None) -> None:
-    """Add the usage queued on this session (``queue_route_usage``) to the counters."""
+async def commit_with_route_usage(db: AsyncSession, *, redis: Any = None) -> None:
+    """``db.commit()``, then add the usage queued on this session to the counters.
+
+    See the section comment: the in-flight marker goes on before the commit and comes off
+    with the increment. Redis errors never fail the request."""
     pending = db.sync_session.info.pop(_PENDING_USAGE_KEY, None) or []
-    for workspace_id, route_id, tokens_in, tokens_out, when in pending:
+    marked: list[tuple[Any, str]] = []
+    for item in pending:
+        marker = uuid.uuid4().hex
+        marked.append((item, marker))
+        try:
+            if redis is None:
+                from runledger_api.core.redis import get_redis  # noqa: PLC0415
+
+                redis = await get_redis()
+            keys = cost_cap_counter_keys(item[0], item[1], item[4] or datetime.now(UTC))
+            await redis.eval(_MARK_INFLIGHT, 2, *keys, marker, time.time(), COST_CAP_INFLIGHT_TTL_S)
+        except Exception:  # noqa: BLE001
+            log.warning("gateway_cost_cap_counter_mark_failed", route_id=str(item[1]))
+    await db.commit()
+    for (workspace_id, route_id, tokens_in, tokens_out, when), marker in marked:
         await note_route_usage(
-            workspace_id, route_id, tokens_in, tokens_out, when=when, redis=redis
+            workspace_id,
+            route_id,
+            tokens_in,
+            tokens_out,
+            when=when,
+            redis=redis,
+            marker=marker,
         )
 
 
@@ -273,11 +311,12 @@ async def note_route_usage(
     status: str | None = None,
     when: datetime | None = None,
     redis: Any = None,
+    marker: str = "",
 ) -> None:
     """Add one committed request's tokens to its route's cost-cap counters.
 
     Only call this once the request's row is committed (use ``queue_route_usage`` /
-    ``apply_route_usage`` from inside a transaction). Cache hits don't count (the cap
+    ``commit_with_route_usage`` from inside a transaction). Cache hits don't count (the cap
     query never counted them). Redis errors are logged and ignored: the next seed from
     Postgres corrects the counter."""
     if route_id is None or status == "cache_hit":
@@ -294,7 +333,14 @@ async def note_route_usage(
             workspace_id, route_id, when or datetime.now(UTC)
         )
         await redis.eval(
-            _INCR_IF_SEEDED, 2, day_key, month_key, tokens_in, tokens_out, COST_CAP_SEED_TTL_S
+            _INCR_IF_SEEDED,
+            2,
+            day_key,
+            month_key,
+            tokens_in,
+            tokens_out,
+            COST_CAP_SEED_TTL_S,
+            marker,
         )
     except Exception:  # noqa: BLE001
         log.warning("gateway_cost_cap_counter_incr_failed", route_id=str(route_id))
@@ -343,13 +389,15 @@ async def _route_token_totals(
         try:
             stored = await redis.eval(
                 _SEED_IF_UNCHANGED,
-                2,
+                3,
                 key,
                 f"{key}:v",
+                f"{key}:p",
                 totals.total_input,
                 totals.total_output,
                 COST_CAP_SEED_TTL_S,
                 version,
+                time.time() - COST_CAP_INFLIGHT_TTL_S,
             )
             # Another request may have seeded first; its totals are the shared truth.
             if stored and stored[0] is not None and stored[1] is not None:

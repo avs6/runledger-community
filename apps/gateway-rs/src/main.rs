@@ -1627,7 +1627,7 @@ const FORWARDED_REFUSAL_HEADERS: [&str; 7] = [
     "x-runledger-approval-id",
     // Budget-tier refusals (allowed_models, tier_rpm, tier_tpm; review G-02).
     "x-runledger-limit-reason",
-    // Which spend control refused: budget, key_tier or route_cap (Wave 3.5 item 26).
+    // Which spend control refused: budget, key_tier, agent_envelope or route_cap (Wave 3.5 item 26).
     "x-runledger-spend-control",
 ];
 

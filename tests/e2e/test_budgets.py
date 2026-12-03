@@ -453,7 +453,7 @@ async def _budget_sync_per_scope() -> list[str]:
     api_dir = Path(__file__).resolve().parents[2] / "apps" / "api"
     if str(api_dir) not in sys.path:
         sys.path.insert(0, str(api_dir))
-    from runledger_api.core.db import AsyncSessionLocal  # noqa: PLC0415
+    from runledger_api.core.db import AsyncSessionLocal, engine  # noqa: PLC0415
     from runledger_api.core.redis import get_redis  # noqa: PLC0415
     from runledger_api.main import app  # noqa: PLC0415
     from runledger_api.models.budgets import Budget  # noqa: PLC0415
@@ -586,6 +586,10 @@ async def _budget_sync_per_scope() -> list[str]:
         await db.execute(delete(Workspace).where(Workspace.id == ws_id))
         await db.execute(delete(Tenant).where(Tenant.id == tenant_id))
         await db.commit()
+    # The next in-process module runs in its own event loop: leave no pooled connection
+    # bound to this one.
+    await redis.aclose()
+    await engine.dispose()
     return failures
 
 

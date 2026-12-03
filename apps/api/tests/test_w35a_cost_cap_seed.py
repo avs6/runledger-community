@@ -1,8 +1,8 @@
 """Wave 3.5 item 13: the route cost-cap counter seed is exact.
 
 A request committed while a seed is being computed used to be lost until the hourly
-re-seed. Increments now apply only after commit, and the seed is written only if no
-increment arrived since the seeder read the counter's version key.
+re-seed. A seed is now written only if no request is mid-commit and no increment arrived
+since the seeder read the counter's version, so each request counts exactly once.
 
 The Redis tests run the real Lua scripts and skip unless ``RUNLEDGER_TEST_REDIS_URL``
 points at a throwaway Redis::
@@ -64,26 +64,78 @@ class _Session:
 
     def __init__(self):
         self.sync_session = SimpleNamespace(info={})
+        self.commit = AsyncMock()
 
 
-async def test_usage_is_queued_until_apply_and_dropped_without_it():
-    db = _Session()
-    redis = AsyncMock()
+async def test_usage_is_marked_before_commit_and_counted_after():
+    db, redis, order = _Session(), AsyncMock(), []
+    db.commit.side_effect = lambda: order.append("commit")
+    redis.eval.side_effect = lambda script, *_a: order.append(
+        "mark" if script == gateway_controls._MARK_INFLIGHT else "count"
+    )
     ws, route = uuid.uuid4(), uuid.uuid4()
     gateway_controls.queue_route_usage(db, ws, route, 10, 5, status="success")
     gateway_controls.queue_route_usage(db, ws, route, 10, 5, status="cache_hit")
     gateway_controls.queue_route_usage(db, ws, None, 10, 5, status="success")
     gateway_controls.queue_route_usage(db, ws, route, 0, 0, status="success")
-    redis.eval.assert_not_awaited()  # nothing reaches Redis before commit
-    assert len(db.sync_session.info["rl_costcap_pending"]) == 1
+    await gateway_controls.commit_with_route_usage(db, redis=redis)
+    assert order == ["mark", "commit", "count"]
+    await gateway_controls.commit_with_route_usage(db, redis=redis)
+    assert order[3:] == ["commit"]  # nothing queued: just the commit
 
-    await gateway_controls.apply_route_usage(db, redis=redis)
-    redis.eval.assert_awaited_once()
-    assert "rl_costcap_pending" not in db.sync_session.info
 
-    # A rolled-back transaction never calls apply: its usage is simply never sent.
-    await gateway_controls.apply_route_usage(db, redis=redis)
-    redis.eval.assert_awaited_once()
+async def test_failed_commit_counts_nothing_and_redis_errors_never_fail_it():
+    ws, route = uuid.uuid4(), uuid.uuid4()
+    db, redis = _Session(), AsyncMock()
+    db.commit.side_effect = RuntimeError("rollback")
+    gateway_controls.queue_route_usage(db, ws, route, 10, 5)
+    with pytest.raises(RuntimeError):
+        await gateway_controls.commit_with_route_usage(db, redis=redis)
+    assert redis.eval.await_count == 1  # the marker only
+
+    db, redis = _Session(), AsyncMock()
+    redis.eval.side_effect = ConnectionError("down")
+    gateway_controls.queue_route_usage(db, ws, route, 10, 5)
+    await gateway_controls.commit_with_route_usage(db, redis=redis)
+    db.commit.assert_awaited_once()
+
+
+@needs_redis
+async def test_request_already_in_the_sum_is_not_counted_twice(redis, monkeypatch):
+    """The row commits, a seeder sums it in Postgres, and only then is its increment
+    applied. Without the in-flight marker the seed would hold it twice."""
+    _price_per_token(monkeypatch, Decimal("0.001"))
+    ws, route, db = uuid.uuid4(), _route(), _Session()
+    day_key, _ = gateway_controls.cost_cap_counter_keys(ws, route.id, datetime.now(UTC))
+    committed = MagicMock()
+    committed.one.return_value = SimpleNamespace(total_input=30, total_output=10)
+    seeder = AsyncMock()
+    seeder.execute = AsyncMock(return_value=committed)
+
+    async def commit_then_seed():
+        await gateway_controls.check_cost_cap(seeder, route, ws, redis)
+
+    db.commit.side_effect = commit_then_seed
+    gateway_controls.queue_route_usage(db, ws, route.id, 30, 10)
+    await gateway_controls.commit_with_route_usage(db, redis=redis)
+    assert await redis.exists(day_key) == 0  # seed dropped, not doubled
+
+    await gateway_controls.check_cost_cap(seeder, route, ws, redis)
+    assert await redis.hgetall(day_key) == {"in": "30", "out": "10"}
+
+
+@needs_redis
+async def test_abandoned_marker_stops_blocking_seeds(redis, monkeypatch):
+    _price_per_token(monkeypatch, Decimal("0.001"))
+    ws, route = uuid.uuid4(), _route()
+    day_key, _ = gateway_controls.cost_cap_counter_keys(ws, route.id, datetime.now(UTC))
+    await redis.zadd(f"{day_key}:p", {"crashed": datetime.now(UTC).timestamp() - 120})
+    result = MagicMock()
+    result.one.return_value = SimpleNamespace(total_input=1, total_output=1)
+    db = AsyncMock()
+    db.execute = AsyncMock(return_value=result)
+    await gateway_controls.check_cost_cap(db, route, ws, redis)
+    assert await redis.hgetall(day_key) == {"in": "1", "out": "1"}
 
 
 @needs_redis

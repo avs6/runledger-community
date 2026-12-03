@@ -23,9 +23,9 @@ guessed price: saving a cap on a route whose model has no price returns **422** 
 
 The route's daily and monthly token totals are kept as Redis counters, so the hot path doesn't sum
 `gateway_requests` on every call. Postgres stays the record. The first check after a miss seeds a counter
-from Postgres, and each request adds its tokens once its row is committed. The seed is exact: it is written only
-if no request was recorded while the Postgres sum ran (a version check in one Lua script), otherwise that check
-uses the Postgres total and the next one seeds again. Seeds expire after an hour as a backstop. Cache hits don't count. A decision is also reused for up to
+from Postgres, and each request adds its tokens once its row is committed. A seed is written only if no
+request is mid-commit and none was recorded while the Postgres sum ran, so each request counts once; otherwise
+that check uses the Postgres total and the next one seeds again. Seeds expire after an hour as a backstop. Cache hits don't count. A decision is also reused for up to
 `RUNLEDGER_GATEWAY_HOTPATH_TTL_S` seconds (default 5). If Redis is down, the check sums Postgres directly.
 
 ```json

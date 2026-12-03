@@ -73,23 +73,25 @@ When a counter crosses 80% of the limit, a `budget.threshold_crossed` event is p
 
 RunLedger has one spend model. **Budgets** are the spend control: one row per scope (workspace, end user,
 workflow/feature tag, app, API key, access group, model, provider profile) with a period, a limit and an
-action. Two narrower limits sit next to them, and each has a job a budget scope can't do:
+action. Three narrower limits sit next to them, and each has a job a budget scope can't do:
 
 | Control | Where you set it | What it limits | Why it isn't a budget scope |
 |---|---|---|---|
 | **Budget** | FinOps › Budgets | Priced spend of everything the scope matches | — |
 | **Key tier spend cap** (`max_spend_usd`) | Gateway › Advanced › API Key Quota Tiers | Each key's own spend, for every key on the tier | A tier is a template for many keys (with its allowed models, RPM and TPM); one budget per key would drift from it |
+| **Agent envelope** (`budget_envelope`) | The agent's settings | Spend attributed to one registered agent this month | It travels with the agent's other rules (status, allowed aliases) and also stops SDK runs before they start |
 | **Route cost cap** | Gateway › Routes (daily / monthly) | One route's provider spend | It is a circuit breaker: an exhausted route is skipped so traffic falls back to the next route |
 
 The gateway checks them in one fixed order, and the first refusal wins:
 
 1. budgets that match the request (any action: block, throttle, downgrade, fallback, notify);
 2. the key's tier spend cap;
-3. for each candidate route: its cost cap, then `model` and `provider_profile` budgets. These skip the route;
+3. the calling agent's monthly envelope;
+4. for each candidate route: its cost cap, then `model` and `provider_profile` budgets. These skip the route;
    the request is refused only when no route is left.
 
 Every spend refusal is a `429` with `X-RunLedger-Spend-Control` naming the control that decided
-(`budget`, `key_tier` or `route_cap`) and `X-Cost-Cap-Reason` with the detail. Use a budget for any spend
+(`budget`, `key_tier`, `agent_envelope` or `route_cap`) and `X-Cost-Cap-Reason` with the detail. Use a budget for any spend
 limit you'd report on; use a tier cap to give each key of a class the same allowance; use a route cap to
 protect one provider route. Don't model the same limit twice.
 
