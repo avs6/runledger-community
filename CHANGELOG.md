@@ -87,6 +87,10 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Gateway › Policies › Analyze shows the alias's pending Flywheel recommendations next to the traffic analysis,
+  and Model Usage › Scorecards has its daily trend again (`GET /analytics/model-score-trends`); both called
+  removed endpoints. `GET /gateway/flywheel/recommendations` takes `alias`. Scorecard error rates now count
+  error, timeout and blocked calls and are no longer shown multiplied by 100.
 - Route cost-cap counters count a request recorded during seeding exactly once; `prompt_versions.variables`
   is JSONB; `argument_contains` tool rules with a `key` now match OpenAI-style (JSON-string) tool-call arguments.
 - Operator tools moved to `scripts/ops/` (backup, restore, bench, Kafka consumer, MCP bridge and validator).

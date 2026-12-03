@@ -485,6 +485,51 @@ async def test_user_spend_detail(
     assert data["features_used"] == []
 
 
+# ── Model score trends ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_model_score_trends_merges_quality_by_day(
+    authed_client: AsyncClient, mock_db_session: AsyncMock
+) -> None:
+    day1, day2 = datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 12, 2, tzinfo=UTC)
+    calls = [
+        _make_row(
+            day=day1, call_count=3, error_count=1, avg_latency=Decimal("812.345"), cost=Decimal("1")
+        ),
+        _make_row(day=day2, call_count=2, error_count=0, avg_latency=None, cost=None),
+    ]
+    scores = [_make_row(day=day1, avg_score=Decimal("0.876"))]
+    mock_db_session.execute = AsyncMock(side_effect=[_list_result(calls), _list_result(scores)])
+
+    response = await authed_client.get("/analytics/model-score-trends", params={"model": "gpt-4o"})
+
+    assert response.status_code == 200
+    assert response.json()["items"] == [
+        {
+            "date": "2026-12-01",
+            "model": "gpt-4o",
+            "avg_quality_score": "0.88",
+            "error_rate": "33.33",
+            "avg_latency_ms": "812.3",
+            "cost_usd": "1",
+        },
+        {
+            "date": "2026-12-02",
+            "model": "gpt-4o",
+            "avg_quality_score": None,
+            "error_rate": "0.00",
+            "avg_latency_ms": None,
+            "cost_usd": "0",
+        },
+    ]
+
+
+@pytest.mark.asyncio
+async def test_model_score_trends_needs_a_model(authed_client: AsyncClient) -> None:
+    assert (await authed_client.get("/analytics/model-score-trends")).status_code == 422
+
+
 # ── Auth enforcement ───────────────────────────────────────────────────────────
 
 

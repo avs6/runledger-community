@@ -1322,26 +1322,6 @@ export interface RoutingPolicyActionResult {
   config: Record<string, unknown>
 }
 
-export interface RoutingRecommendationModel {
-  model: string
-  route_id: string | null
-  sample_count: number
-  success_rate: number
-  cost_per_success: number | null
-  improvement_vs_current: number | null
-}
-
-export interface RoutingRecommendationResponse {
-  alias: string
-  window_days: number
-  workflow_type: string | null
-  total_outcomes_sampled: number
-  models: RoutingRecommendationModel[]
-  best_model: string | null
-  recommended_route_id: string | null
-  message: string
-}
-
 // ── Optimization flywheel (Phase 7) ─────────────────────────────────────────────
 
 export interface FlywheelSettings {

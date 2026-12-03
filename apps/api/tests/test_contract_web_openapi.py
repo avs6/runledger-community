@@ -34,17 +34,7 @@ DYNAMIC_OK: dict[tuple[str, str], str] = {
 # Live UI calls to endpoints that were removed (Community Edition extraction, a828fd3) and
 # not yet rewired. Each entry fails the test once the API serves it or nothing calls it,
 # so the list only shrinks. Don't add to this list to make the test pass.
-KNOWN_GAPS: dict[tuple[str, str], str] = {
-    ("GET", "/gateway/recommendations/*"): (
-        "Gateway › Policies 'Analyze' (getRoutingRecommendation): the per-alias "
-        "recommendation endpoint was replaced by /gateway/flywheel/recommendations; the panel "
-        "needs rewiring to the Flywheel or removing (Wave 3.5 follow-up, gateway UI)."
-    ),
-    ("GET", "/analytics/model-score-trends"): (
-        "Model Usage › Scorecards trend chart (getModelScoreTrends): no backend; needs a "
-        "daily per-model trend endpoint or the chart removed (Wave 3.5 follow-up, observe)."
-    ),
-}
+KNOWN_GAPS: dict[tuple[str, str], str] = {}
 
 
 def _skip_template_expr(text: str, i: int) -> int:

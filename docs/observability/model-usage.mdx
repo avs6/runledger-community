@@ -30,14 +30,16 @@ Compares models on more than cost, from `GET /analytics/model-scorecards`:
 |---|---|
 | Cost, Calls, $/Call | Spend and volume in the window |
 | Avg ms, P95 ms | Latency |
-| Err %, Retry | Reliability |
+| Err %, Retry | Reliability. Err % is the share of calls that failed (error, timeout or blocked) |
 | Cache % | Share of calls served from cache |
 | Quality, Eval, Feedback | Average quality score, evaluation score and user feedback score |
 | Accept, Halluc. | Acceptance rate and hallucination flags |
 | Tokens | Token volume |
 
 The summary row shows model count, total cost, total calls and the average error rate, and each
-model has a trend drill-down (quality and error rate over the window). Use it to check whether a
+model has a trend drill-down: quality and error rate per UTC day, from
+`GET /analytics/model-score-trends?model=&from=&to=`. A run's scores count for a model only when the run
+used no other model, on the day of the run's first call. Use it to check whether a
 cheaper model still holds the quality bar before you change a route, then prove it with an
 experiment in [Evaluation](/governance/evaluations).
 

@@ -10,7 +10,8 @@ Replays what a gateway admin does and asserts every step:
      - preview-change returns the diff without saving;
      - the test-request dry run selects the route and reports cost and latency fields.
   4. Policies: a policy naming a route of another alias is refused (422); an unknown
-     policy_type on update is refused (422).
+     policy_type on update is refused (422). Analyze: the policy's traffic analysis and the
+     alias's pending Flywheel recommendations both load.
   5. Budget tiers: creates a tier with allowed_models and rpm_limit, assigns it to the key,
      clears rpm_limit with null, then deletes it and asserts it is inactive and not default.
      Optional (RUNLEDGER_E2E_GATEWAY_URL): a request for a model outside allowed_models gets 403.
@@ -356,6 +357,16 @@ def run(args: argparse.Namespace) -> int:
                 r.status_code == 422,
                 "unknown policy_type on update is refused (422)",
                 r.status_code,
+            )
+            r = api.call("GET", f"/gateway/policies/{pol.json()['id']}/analysis", session)
+            check(r.status_code == 200, "policy traffic analysis loads", r.text)
+            r = api.call(
+                "GET", f"/gateway/flywheel/recommendations?status=pending&alias={alias}", session
+            )
+            check(
+                r.status_code == 200 and r.json() == {"items": [], "total": 0},
+                "a new alias has no Flywheel recommendations (other segments are left out)",
+                r.text,
             )
 
         print("\n→ budget tiers")

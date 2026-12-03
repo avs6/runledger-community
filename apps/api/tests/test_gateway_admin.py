@@ -403,6 +403,21 @@ async def test_flywheel_apply_conflicts_when_not_pending(
     assert resp.status_code == 409
 
 
+async def test_flywheel_recommendations_filter_by_alias(
+    authed_client: Any, mock_db_session: AsyncMock
+) -> None:
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = []
+    result.scalar_one.return_value = 0
+    mock_db_session.execute = AsyncMock(return_value=result)
+    resp = await authed_client.get("/gateway/flywheel/recommendations", params={"alias": "chat"})
+    assert resp.status_code == 200
+    assert resp.json() == {"items": [], "total": 0}
+    for call in mock_db_session.execute.call_args_list:  # the page and its total
+        params = set(call.args[0].compile().params.values())
+        assert {"alias", "chat", "pending"} <= params
+
+
 async def test_role_matrix_endpoint(authed_client: Any) -> None:
     resp = await authed_client.get("/gateway/role-matrix")
     assert resp.status_code == 200
