@@ -52,6 +52,15 @@ PAGED = [
     "/mcp-registry",
     "/mcp-registry/tools",
     "/hub/models",
+    # Wave 3.5 #30: the remaining capability-matrix lists (sort/search: test_lists.py).
+    "/outcomes",
+    "/evaluations/scores",
+    "/guardrails",
+    "/guardrails/events",
+    "/tool-policies",
+    "/agents",
+    "/approvals",
+    "/audit/events",
 ]
 
 SKIP_PREFIXES = ("/admin/backup", "/mcp", "/gateway/", "/v1/chat", "/ingest/v1/signed")
@@ -120,6 +129,8 @@ def run(args: argparse.Namespace) -> int:
             continue
         body = resp.json() if resp.status_code == 200 else None
         items = body if isinstance(body, list) else (body or {}).get("items")
+        if path == "/agents" and isinstance(body, dict):
+            items = body.get("agents")  # AgentListResponse keeps its own key
         if path == "/billing/chargeback-report" and isinstance(items, list) and items:
             items = items[0].get("breakdown", [])
         ok = (

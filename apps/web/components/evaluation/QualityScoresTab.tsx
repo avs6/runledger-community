@@ -1,12 +1,32 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { submitScore, listScores, getScoreSummary } from '@/lib/api'
+import Link from 'next/link'
+import { submitScore, getScoreSummary } from '@/lib/api'
+import { getScoresPage } from '@/lib/api/lists'
 import type { ScoreEvent, ScoreSummaryItem } from '@/types/api'
-import { Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { EntityEmptyState } from '@/components/ui/empty-state'
+import { Time } from '@/components/ui/time'
+
+/** Recent scores on the shared DataTable (review W3.5 #30): server paging, sort and search. */
+const SCORE_COLUMNS: DataTableColumn<ScoreEvent>[] = [
+  { key: 'created_at', header: 'Time', sortable: true, value: (s) => s.created_at, render: (s) => <span className="whitespace-nowrap text-xs text-slate-500"><Time iso={s.created_at} /></span> },
+  { key: 'name', header: 'Name', sortable: true, render: (s) => <span className="font-medium text-slate-800 dark:text-slate-200">{s.name}</span> },
+  { key: 'value', header: 'Value', sortable: true, value: (s) => Number(s.value), render: (s) => Number(s.value).toFixed(2) },
+  { key: 'label', header: 'Label', sortable: true, value: (s) => s.label ?? '', render: (s) => s.label ?? '—' },
+  {
+    key: 'source', header: 'Source', sortable: true,
+    render: (s) => <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">{s.source}</span>,
+  },
+  {
+    key: 'run_id', header: 'Run', value: (s) => s.run_id ?? '',
+    render: (s) => (s.run_id ? <Link href={`/runs/${s.run_id}`} className="font-mono text-xs text-blue-600 hover:underline dark:text-blue-400">{s.run_id.slice(0, 8)}</Link> : '—'),
+  },
+]
 
 function SkeletonRows({ cols, rows = 3 }: { cols: number; rows?: number }) {
   return (
@@ -47,9 +67,8 @@ const inputCls =
 const labelCls = 'block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1'
 
 export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
-  const [scores, setScores] = useState<ScoreEvent[]>([])
   const [summary, setSummary] = useState<ScoreSummaryItem[]>([])
-  const [loading, setLoading] = useState(true)
+  const [scoresVersion, setScoresVersion] = useState(0)
   const [summaryLoading, setSummaryLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
@@ -63,23 +82,23 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
 
   const load = useCallback(async () => {
     if (!apiKey) return
-    setLoading(true)
     setSummaryLoading(true)
+    setScoresVersion((v) => v + 1)
     try {
-      const [scoreRes, summaryRes] = await Promise.all([
-        listScores(apiKey, { limit: 50 }),
-        getScoreSummary(apiKey),
-      ])
-      setScores(scoreRes.items)
+      const summaryRes = await getScoreSummary(apiKey)
       setSummary(summaryRes.items)
     } catch (err) {
       console.error(err)
       toast.error('Failed to load quality scores')
     } finally {
-      setLoading(false)
       setSummaryLoading(false)
     }
   }, [apiKey])
+
+  const fetchScores = useCallback(
+    (q: DataTableQuery) => (apiKey ? getScoresPage(apiKey, {}, q) : Promise.resolve({ items: [], total: 0 })),
+    [apiKey],
+  )
 
   useEffect(() => { void load() }, [load])
 
@@ -227,41 +246,18 @@ export default function QualityScoresTab({ apiKey }: { apiKey: string }) {
             Latest score events from human review, rules, and evaluation jobs.
           </p>
         </div>
-        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Value</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Label</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Source</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Run</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {loading ? <SkeletonRows cols={5} rows={5} /> : scores.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-12 text-center">
-                    <Star className="mx-auto mb-2 h-8 w-8 text-slate-300 dark:text-slate-600" />
-                    <p className="text-sm text-slate-500 dark:text-slate-400">No scores submitted yet.</p>
-                  </td>
-                </tr>
-              ) : scores.map((score) => (
-                <tr key={score.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                  <td className="px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{score.name}</td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{Number(score.value).toFixed(2)}</td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{score.label ?? '-'}</td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                      {score.source}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-500 dark:text-slate-400">{score.run_id ?? '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          key={scoresVersion}
+          label="Recent scores"
+          columns={SCORE_COLUMNS}
+          rowKey={(sc) => sc.id}
+          fetchPage={fetchScores}
+          urlPrefix="score_"
+          pageSize={25}
+          searchPlaceholder="Search name, label, source or end user…"
+          csvFileName="quality-scores.csv"
+          empty={<EntityEmptyState kind="scores" compact />}
+        />
       </div>
     </div>
   )

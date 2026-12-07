@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { Time } from '@/components/ui/time'
 import { useSession } from 'next-auth/react'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useSearchParams, useRouter } from 'next/navigation'
@@ -40,6 +42,7 @@ import {
   listGuardrailAlerts,
   listGuardrailEvents,
   listGuardrailRules,
+  getGuardrailRulesPage,
   listGuardrailTemplates,
   listGuardrailTestCases,
   listPartnerGuardrails,
@@ -138,8 +141,13 @@ export default function GuardrailsPage() {
   const [refreshingAlerts, setRefreshingAlerts] = useState(false)
   const [savingFilters, setSavingFilters] = useState(false)
 
-  const [searchQuery, setSearchQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<string>('all')
+  // Rules tab: the table pages, sorts and searches on the server (W3.5 #30); the status filter
+  // is in the URL (?rstatus=) and the table reloads whenever loadData() refreshes `rules`.
+  const RULE_STATUSES = ['all', 'active', 'disabled', 'draft'] as const
+  const statusFilter = (RULE_STATUSES as readonly string[]).includes(searchParams.get('rstatus') ?? '') ? (searchParams.get('rstatus') as string) : 'all'
+  function setStatusFilter(next: string) { const p = new URLSearchParams(searchParams.toString()); if (next === 'all') p.delete('rstatus'); else p.set('rstatus', next); p.delete('rule_page'); router.replace(`?${p.toString()}`, { scroll: false }) }
+  const [rulesVersion, setRulesVersion] = useState(0)
+  const [pageRuleIds, setPageRuleIds] = useState<string[]>([])
   const [selectedRuleIds, setSelectedRuleIds] = useState<string[]>([])
   const [bulkUpdatingRules, setBulkUpdatingRules] = useState(false)
 
@@ -176,15 +184,18 @@ export default function GuardrailsPage() {
   const [regressionReport, setRegressionReport] = useState<GuardrailRegressionReport | null>(null)
 
   const activeRules = useMemo(() => rules.filter((r) => r.status === 'active'), [rules])
-  const filteredRules = useMemo(() => {
-    return rules.filter((r) => {
-      const q = searchQuery.toLowerCase()
-      const matchesSearch = r.name.toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q)
-      const matchesStatus = statusFilter === 'all' || r.status === statusFilter
-      return matchesSearch && matchesStatus
-    })
-  }, [rules, searchQuery, statusFilter])
   const testCaseCounts = useMemo(() => { const m = new Map<string, number>(); for (const tc of testCases) m.set(tc.guardrail_rule_id, (m.get(tc.guardrail_rule_id) || 0) + 1); return m }, [testCases])
+
+  useEffect(() => { setRulesVersion((v) => v + 1) }, [rules])
+  const fetchRulesPage = useCallback(
+    async (q: DataTableQuery) => {
+      if (!apiKey) return { items: [], total: 0 }
+      const page = await getGuardrailRulesPage(apiKey, { status: statusFilter === 'all' ? undefined : statusFilter }, q)
+      setPageRuleIds(page.items.map((r) => r.id))
+      return page
+    },
+    [apiKey, statusFilter],
+  )
 
   async function loadData() {
     if (!apiKey) {
@@ -202,7 +213,7 @@ export default function GuardrailsPage() {
       })
     try {
       const [rulesRes, statsRes, eventsRes, templatesRes, partnersRes, filtersRes, testCasesRes, alertsRes] = await Promise.all([
-        section('rules', listGuardrailRules(apiKey, { limit: 100 })),
+        section('rules', listGuardrailRules(apiKey, { limit: 200 })),
         section('stats', getGuardrailStats(apiKey, 24)),
         section('recent events', listGuardrailEvents(apiKey, { limit: 12 })),
         section('templates', listGuardrailTemplates(apiKey)),
@@ -268,7 +279,7 @@ export default function GuardrailsPage() {
   }
 
   function toggleRuleSelection(id: string) { setSelectedRuleIds((c) => c.includes(id) ? c.filter((x) => x !== id) : [...c, id]) }
-  function toggleAllVisibleRules() { const vis = filteredRules.map((r) => r.id); const allSel = vis.length > 0 && vis.every((id) => selectedRuleIds.includes(id)); if (allSel) { setSelectedRuleIds((c) => c.filter((id) => !vis.includes(id))); return }; setSelectedRuleIds((c) => Array.from(new Set([...c, ...vis]))) }
+  function toggleAllVisibleRules() { const vis = pageRuleIds; const allSel = vis.length > 0 && vis.every((id) => selectedRuleIds.includes(id)); if (allSel) { setSelectedRuleIds((c) => c.filter((id) => !vis.includes(id))); return }; setSelectedRuleIds((c) => Array.from(new Set([...c, ...vis]))) }
 
   async function handleSaveFilters() { if (!apiKey) return; setSavingFilters(true); try { await activateContentFilters(apiKey, { filters: filters.map((f) => ({ filter_name: f.filter_name, severity: f.severity, enabled: f.enabled })) }); toast.success('Filters updated'); await loadData() } catch { toast.error('Failed to save') } finally { setSavingFilters(false) } }
 
@@ -327,6 +338,72 @@ export default function GuardrailsPage() {
   async function handleAcknowledgeAlert(id: string) { if (!apiKey) return; try { await acknowledgeGuardrailAlert(apiKey, id); toast.success('Acknowledged'); await loadData() } catch { toast.error('Failed') } }
 
   if (!apiKey) return <div className="p-8 text-xs text-slate-500">Sign in to view guardrails.</div>
+
+  const allRulesOnPage = pageRuleIds.length > 0 && pageRuleIds.every((id) => selectedRuleIds.includes(id))
+  const ruleColumns: DataTableColumn<GuardrailRuleResponse>[] = [
+    {
+      key: 'select',
+      header: 'Select',
+      value: () => '',
+      render: (rule) => (
+        <button type="button" role="checkbox" aria-checked={selectedRuleIds.includes(rule.id)} aria-label={`Select guardrail ${rule.name}`} onClick={() => toggleRuleSelection(rule.id)} className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+          {selectedRuleIds.includes(rule.id) ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
+        </button>
+      ),
+    },
+    {
+      key: 'name',
+      header: 'Rule',
+      sortable: true,
+      value: (rule) => rule.name,
+      render: (rule) => (
+        <div className="min-w-[12rem]">
+          <div className="text-xs font-semibold text-slate-900 dark:text-white">{rule.name}</div>
+          <div className="mt-0.5 line-clamp-2 text-[10px] text-slate-500">{rule.description || 'No description'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      render: (rule) => {
+        const isEnforced = rule.status === 'active'
+        return (
+          <button type="button" role="switch" aria-checked={isEnforced} aria-label={`${isEnforced ? 'Pause' : 'Activate'} guardrail ${rule.name}`} onClick={() => handleToggleRuleStatus(rule)} className="inline-flex items-center gap-1.5">
+            <span className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors ${isEnforced ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
+              <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${isEnforced ? 'translate-x-4' : 'translate-x-0'}`} />
+            </span>
+            <span className="text-[10px] capitalize text-slate-600 dark:text-slate-300">{rule.status}</span>
+          </button>
+        )
+      },
+    },
+    { key: 'mode', header: 'Mode', sortable: true, render: (rule) => <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">{rule.mode}</span> },
+    { key: 'severity', header: 'Severity', sortable: true, render: (rule) => <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase ${severityColors[rule.severity] || severityColors.low}`}>{rule.severity}</span> },
+    { key: 'rule_type', header: 'Type', sortable: true, render: (rule) => <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">{rule.rule_type}</span> },
+    { key: 'priority', header: 'Priority', sortable: true, value: (rule) => rule.priority },
+    { key: 'tests', header: 'Tests', value: (rule) => testCaseCounts.get(rule.id) || 0, render: (rule) => <span className="text-[10px] text-slate-500">{testCaseCounts.get(rule.id) || 0}{rule.skip_system_messages ? ' · skip sys' : ''}</span> },
+    { key: 'created_at', header: 'Created', sortable: true, defaultHidden: true, value: (rule) => rule.created_at, render: (rule) => <Time iso={rule.created_at} className="text-[10px] text-slate-500" /> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      value: () => '',
+      render: (rule) => (
+        <div className="flex gap-1">
+          <button onClick={() => openRuleEdit(rule)} aria-label={`Edit guardrail ${rule.name}`} className="flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+            <Edit2 aria-hidden="true" className="h-2.5 w-2.5" /> Edit
+          </button>
+          <button onClick={() => { setSelectedRegressionRuleId(rule.id); void handleRunRegression(rule.id) }} aria-label={`Run regression tests for ${rule.name}`} className="flex items-center gap-1 rounded-lg border border-blue-200 px-2 py-0.5 text-[10px] font-medium text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-900/20">
+            <Play aria-hidden="true" className="h-2.5 w-2.5" /> Regress
+          </button>
+          <button onClick={() => handleDeleteRule(rule)} aria-label={`Delete guardrail ${rule.name}`} className="flex items-center gap-1 rounded-lg border border-rose-200 px-2 py-0.5 text-[10px] font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-900/20">
+            <Trash2 aria-hidden="true" className="h-2.5 w-2.5" /> Del
+          </button>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-3">
@@ -456,87 +533,42 @@ export default function GuardrailsPage() {
       {/* ── RULES TAB ────────────────────────────────── */}
       {activeTab === 'rules' && (
         <div className="space-y-3">
-          {/* Filters + bulk */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-40">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-400" />
-              <input aria-label="Search rules" type="text" placeholder="Search rules…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`pl-7 ${inputCls}`} />
-              {searchQuery && <button aria-label="Clear guardrail search" onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><X aria-hidden="true" className="h-3 w-3" /></button>}
-            </div>
-            <div className="flex items-center gap-0.5 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">
-              {(['all', 'active', 'disabled', 'draft'] as const).map((s) => (
-                <button key={s} onClick={() => setStatusFilter(s)} className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize transition-colors ${statusFilter === s ? 'bg-rose-600 text-white' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
-                  {s} ({s === 'all' ? rules.length : rules.filter((r) => r.status === s).length})
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Bulk bar */}
-          <div className="flex items-center justify-between rounded-lg border border-slate-200/80 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40 px-3 py-1.5">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
-              <button onClick={toggleAllVisibleRules} className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900">
-                {filteredRules.length > 0 && filteredRules.every((r) => selectedRuleIds.includes(r.id)) ? <CheckSquare className="h-3 w-3" /> : <Square className="h-3 w-3" />}
-                Select all
+          {/* Status filter + bulk (search, sort, paging and CSV are on the table) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white/60 px-3 py-1.5 dark:border-slate-700/60 dark:bg-slate-900/40">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+              <div role="group" aria-label="Filter rules by status" className="flex items-center gap-0.5 rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
+                {RULE_STATUSES.map((st) => (
+                  <button key={st} type="button" aria-pressed={statusFilter === st} onClick={() => setStatusFilter(st)} className={`rounded-md px-2 py-1 text-[10px] font-semibold capitalize transition-colors ${statusFilter === st ? 'bg-rose-600 text-white' : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'}`}>
+                    {st}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={toggleAllVisibleRules} className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300">
+                {allRulesOnPage ? <CheckSquare aria-hidden="true" className="h-3 w-3" /> : <Square aria-hidden="true" className="h-3 w-3" />}
+                Select page
               </button>
               <span>{selectedRuleIds.length} selected</span>
               <span>{activeRules.length} enforceable</span>
             </div>
             <div className="flex gap-1">
-              <button onClick={() => void handleBulkRuleStatus('active')} disabled={bulkUpdatingRules || selectedRuleIds.length === 0} className="rounded-lg bg-emerald-100 dark:bg-emerald-900/30 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-40">Enable</button>
-              <button onClick={() => void handleBulkRuleStatus('disabled')} disabled={bulkUpdatingRules || selectedRuleIds.length === 0} className="rounded-lg bg-amber-100 dark:bg-amber-900/30 px-2 py-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 disabled:opacity-40">Disable</button>
+              <button onClick={() => void handleBulkRuleStatus('active')} disabled={bulkUpdatingRules || selectedRuleIds.length === 0} className="rounded-lg bg-emerald-100 px-2 py-1 text-[10px] font-semibold text-emerald-700 disabled:opacity-40 dark:bg-emerald-900/30 dark:text-emerald-300">Enable</button>
+              <button onClick={() => void handleBulkRuleStatus('disabled')} disabled={bulkUpdatingRules || selectedRuleIds.length === 0} className="rounded-lg bg-amber-100 px-2 py-1 text-[10px] font-semibold text-amber-700 disabled:opacity-40 dark:bg-amber-900/30 dark:text-amber-300">Disable</button>
             </div>
           </div>
 
-          {/* Rule cards */}
-          {loading ? (
-            <div className="py-12 text-center text-xs text-slate-400">Loading guardrails...</div>
-          ) : rules.length === 0 ? (
-            <EntityEmptyState kind="guardrails" compact canCreate={false} />
-          ) : filteredRules.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">No guardrail rules match these filters.</div>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredRules.map((rule) => {
-                const isEnforced = rule.status === 'active'
-                return (
-                  <div key={rule.id} className={`rounded-lg border p-3 transition hover:shadow-sm ${isEnforced ? 'border-slate-200/80 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40' : 'border-slate-200/40 dark:border-slate-700/30 bg-slate-50/40 dark:bg-slate-950/20 opacity-75'}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-start gap-2">
-                        <button onClick={() => toggleRuleSelection(rule.id)} className="mt-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
-                          {selectedRuleIds.includes(rule.id) ? <CheckSquare className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
-                        </button>
-                        <div>
-                          <h3 className="text-xs font-semibold text-slate-900 dark:text-white">{rule.name}</h3>
-                          <p className="text-[10px] text-slate-500 line-clamp-2 mt-0.5">{rule.description || 'No description'}</p>
-                        </div>
-                      </div>
-                      <button onClick={() => handleToggleRuleStatus(rule)} className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${isEnforced ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}`}>
-                        <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${isEnforced ? 'translate-x-4' : 'translate-x-0'}`} />
-                      </button>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-1">
-                      <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-slate-600 dark:text-slate-300 uppercase">{rule.mode}</span>
-                      <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase ${severityColors[rule.severity] || severityColors.low}`}>{rule.severity}</span>
-                      <span className="rounded-full bg-blue-100 dark:bg-blue-900/30 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700 dark:text-blue-300 uppercase">{rule.rule_type}</span>
-                      {rule.skip_system_messages && <span className="rounded-full bg-amber-100 dark:bg-amber-900/30 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">skip sys</span>}
-                      <span className="text-[9px] text-slate-400">{testCaseCounts.get(rule.id) || 0} tests</span>
-                    </div>
-                    <div className="mt-2 flex gap-1">
-                      <button onClick={() => openRuleEdit(rule)} className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <Edit2 className="h-2.5 w-2.5" /> Edit
-                      </button>
-                      <button onClick={() => { setSelectedRegressionRuleId(rule.id); void handleRunRegression(rule.id) }} className="flex items-center gap-1 rounded-lg border border-blue-200 dark:border-blue-800 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20">
-                        <Play className="h-2.5 w-2.5" /> Regress
-                      </button>
-                      <button onClick={() => handleDeleteRule(rule)} className="flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2 py-0.5 text-[10px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-900/20">
-                        <Trash2 className="h-2.5 w-2.5" /> Del
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+          {apiKey && (
+            <DataTable
+              key={`${statusFilter}-${rulesVersion}`}
+              label="Guardrail rules"
+              urlPrefix="rule_"
+              columns={ruleColumns}
+              rowKey={(rule) => rule.id}
+              fetchPage={fetchRulesPage}
+              searchPlaceholder="Search rule name or description…"
+              csvFileName="guardrail-rules.csv"
+              emptyTitle={statusFilter === 'all' ? undefined : `No ${statusFilter} rules`}
+              empty={statusFilter === 'all' ? <EntityEmptyState kind="guardrails" compact canCreate={false} /> : undefined}
+            />
           )}
         </div>
       )}

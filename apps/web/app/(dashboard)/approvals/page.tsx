@@ -133,7 +133,9 @@ function Approvals() {
     (q: DataTableQuery) => {
       const qs = new URLSearchParams({ limit: String(q.limit), offset: String(q.offset) })
       if (statusFilter && statusFilter !== 'all') qs.set('status', statusFilter)
-      if (q.q) qs.set('requested_by', q.q)
+      // `q` matches requester, decider or request type; sort/dir order every match (W3.5 #30).
+      if (q.q) qs.set('q', q.q)
+      if (q.sort) { qs.set('sort', q.sort); qs.set('dir', q.dir ?? 'asc') }
       return apiFetchPage<ApprovalResponse>(`/approvals?${qs}`, apiKey)
     },
     [apiKey, statusFilter],
@@ -253,6 +255,7 @@ function Approvals() {
     {
       key: 'request_type',
       header: 'Request',
+      sortable: true,
       value: (a) => REQUEST_TYPE_LABELS[a.request_type] ?? a.request_type,
       render: (a) => {
         const entries = Object.entries(a.request).filter(([k]) => k !== '_reason')
@@ -271,6 +274,7 @@ function Approvals() {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
       render: (a) => {
         const chip = STATUS_CHIP[a.status] ?? STATUS_CHIP.cancelled
         const StatusIcon = chip.icon
@@ -282,10 +286,11 @@ function Approvals() {
         )
       },
     },
-    { key: 'requested_by', header: 'Requested by', render: (a) => <span className="font-mono text-[11px]">{a.requested_by ?? '—'}</span> },
+    { key: 'requested_by', header: 'Requested by', sortable: true, render: (a) => <span className="font-mono text-[11px]">{a.requested_by ?? '—'}</span> },
     {
       key: 'decided_by',
       header: 'Decision',
+      sortable: true,
       value: (a) => a.decided_by ?? '',
       render: (a) => a.decided_by ? (
         <span className="text-[11px] text-slate-500">
@@ -294,7 +299,7 @@ function Approvals() {
         </span>
       ) : <span className="text-slate-400">—</span>,
     },
-    { key: 'created_at', header: 'Requested', render: (a) => <span className="whitespace-nowrap text-[11px] text-slate-500"><Time iso={a.created_at} /></span> },
+    { key: 'created_at', header: 'Requested', sortable: true, render: (a) => <span className="whitespace-nowrap text-[11px] text-slate-500"><Time iso={a.created_at} /></span> },
     {
       key: 'actions',
       header: 'Actions',
@@ -428,7 +433,7 @@ function Approvals() {
               fetchPage={fetchPage}
               rowKey={(a) => a.id}
               columns={queueColumns}
-              searchPlaceholder="Filter by requester…"
+              searchPlaceholder="Search requester, decider or type…"
               csvFileName="approvals.csv"
               emptyTitle="No approvals found"
               emptyDescription="Requests from budgets, prompts, tools and clients appear here."

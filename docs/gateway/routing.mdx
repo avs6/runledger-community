@@ -108,6 +108,12 @@ Production A/B testing uses:
 
 Winner promotion for A/B tests is blocked until significance and sample requirements are met.
 
+## Route list
+
+**Gateway › Routes** pages, sorts and searches on the server: `GET /gateway/routes` takes `q` (alias, target model or
+provider), `sort`/`dir` (`alias`, `provider`, `target_model`, `priority`, `is_active`, `region`, `created_at`; priority
+order by default), `include_inactive` and `limit`/`offset`, with the total in `X-Total-Count`.
+
 ## Related
 
 <CardGroup cols={2}>

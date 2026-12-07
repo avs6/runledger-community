@@ -49,6 +49,11 @@ def main() -> None:
         print(f"  by {dimension}: {len(rows)} row(s)")
         for row in rows[:3]:
             print(f"    {row.get('dimension_key') or '(untagged)'}: ${row.get('total_cost_usd', row.get('cost_usd'))}")
+    # The Exceptions tab: rows not allocated to a cost center or not covered by a budget,
+    # costliest first. Totals still cover the whole month.
+    exc = expect(s.get("/billing/chargeback-report", params={"period": period, "dimension": "feature_tag", "exceptions_only": "true", "sort": "cost_usd", "dir": "desc"}))
+    exc_rows = exc["items"][0]["breakdown"] if exc["items"] else []
+    print(f"  exceptions (unallocated or unbudgeted): {len(exc_rows)} row(s), costliest first")
 
     step("3. Cost centers and a 60/40 split")
     centers = []

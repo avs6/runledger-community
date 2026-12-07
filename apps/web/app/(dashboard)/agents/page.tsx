@@ -38,7 +38,7 @@ function AgentsInner() {
   const fetchPage = useCallback(
     async (q: DataTableQuery) => {
       if (!apiKey) return { items: [], total: 0 }
-      const body = await getAgents(apiKey, { status: status === 'all' ? undefined : status, q: q.q, limit: q.limit, offset: q.offset })
+      const body = await getAgents(apiKey, { status: status === 'all' ? undefined : status, q: q.q, limit: q.limit, offset: q.offset, sort: q.sort, dir: q.sort ? q.dir : undefined })
       return { items: body.agents, total: body.total }
     },
     [apiKey, status],
@@ -57,13 +57,13 @@ function AgentsInner() {
   }
 
   const columns: DataTableColumn<AgentResponse>[] = [
-    { key: 'name', header: 'Agent', render: (a) => <Link href={routes.agentsAgentId(a.id)} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{a.name}</Link> },
-    { key: 'agent_type', header: 'Type' },
-    { key: 'default_model', header: 'Default model', render: (a) => a.default_model ?? '—' },
+    { key: 'name', header: 'Agent', sortable: true, render: (a) => <Link href={routes.agentsAgentId(a.id)} className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">{a.name}</Link> },
+    { key: 'agent_type', header: 'Type', sortable: true },
+    { key: 'default_model', header: 'Default model', sortable: true, render: (a) => a.default_model ?? '—' },
     { key: 'budget_envelope', header: 'Monthly envelope', value: (a) => (a.budget_envelope == null ? null : Number(a.budget_envelope)), render: (a) => (a.budget_envelope == null ? 'none' : money(a.budget_envelope)) },
     { key: 'allowed_aliases', header: 'Allowed aliases', value: (a) => a.allowed_aliases.join(' '), render: (a) => (a.allowed_aliases.length ? a.allowed_aliases.join(', ') : 'any') },
-    { key: 'owner', header: 'Owner', render: (a) => a.owner ?? '—' },
-    { key: 'status', header: 'Status', render: (a) => <StatusBadge status={a.status} /> },
+    { key: 'owner', header: 'Owner', sortable: true, render: (a) => a.owner ?? '—' },
+    { key: 'status', header: 'Status', sortable: true, render: (a) => <StatusBadge status={a.status} /> },
     {
       key: 'actions',
       header: 'Actions',

@@ -11,10 +11,12 @@ Cost alone does not tell you whether the spend was worth it. Record a business *
 
 ## What the page includes
 
-- **Outcome ledger** - create, filter, edit, and delete recorded outcomes
+- **Outcome ledger** - create, filter, edit, and delete recorded outcomes. The ledger is a server-paged
+  table: search (`q` matches type, end user or session), sort by recorded time, type, result, value or end
+  user, CSV, and the window, type and result filters in the URL (`?days=&otype=&success=`)
 - **Outcome summary** - success rate, cost-per-success, and ROI by outcome type
 - **Trend view** - success-rate trend for recent windows
-- **Workflow ROI** - cost and value by feature tag and outcome type
+- **Workflow ROI** - cost and value by feature tag and outcome type (a sortable, searchable table with CSV)
 - **Quality correlation** - how average score relates to successful business outcomes
 
 ## Record an outcome
@@ -36,7 +38,8 @@ cost is counted once per outcome type (and once per workflow × type), so ROI is
 RunLedger now supports the full lifecycle for recorded outcomes:
 
 - create
-- list and filter
+- list and filter (`GET /outcomes?outcome_type=&success=&q=&sort=&dir=&limit=&offset=`; sort keys `created_at`,
+  `outcome_type`, `success`, `value_usd`, `end_user_id`; total in `X-Total-Count`)
 - get by id
 - update
 - delete

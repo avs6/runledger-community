@@ -28,7 +28,7 @@ from __future__ import annotations
 import fnmatch
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -42,6 +42,7 @@ from runledger_api.core.deps import (
     get_current_workspace,
     require_workspace_admin,
 )
+from runledger_api.core.pagination import SortDirQuery, ilike_any, sort_help, sort_order
 from runledger_api.core.ratelimit import analytics_rate_limit, management_rate_limit
 from runledger_api.models.approvals import Approval, AutoApprovalPolicy
 from runledger_api.models.tenant import ApiKey, Workspace
@@ -495,6 +496,16 @@ async def delete_auto_approval_policy(
 # ── List approvals ─────────────────────────────────────────────────────────────
 
 
+APPROVAL_SORTS: dict[str, Any] = {
+    "created_at": Approval.created_at,
+    "status": Approval.status,
+    "request_type": Approval.request_type,
+    "requested_by": Approval.requested_by,
+    "decided_by": Approval.decided_by,
+    "decided_at": Approval.decided_at,
+}
+
+
 @router.get("", response_model=ApprovalList, dependencies=[Depends(analytics_rate_limit)])
 async def list_approvals(
     auth: WorkspaceAdminDep,
@@ -505,11 +516,21 @@ async def list_approvals(
     requested_by: Annotated[str | None, Query()] = None,
     access_group_id: Annotated[uuid.UUID | None, Query()] = None,
     api_key_prefix: Annotated[str | None, Query()] = None,
-    limit: Annotated[int, Query(le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the requester, decider or request type"),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(APPROVAL_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> ApprovalList:
-    """List approval requests for this workspace."""
+    """List approval requests for this workspace, newest first unless ``sort``/``dir``
+    say otherwise. The total is in the body and ``X-Total-Count``."""
     workspace = auth[0]
+    order = sort_order(
+        sort, direction, APPROVAL_SORTS, [Approval.created_at.desc(), Approval.id], Approval.id
+    )
     stmt = select(Approval).where(Approval.workspace_id == workspace.id)
 
     if status_filter and status_filter in _VALID_STATUSES:
@@ -548,10 +569,14 @@ async def list_approvals(
         else:
             stmt = stmt.where(False)
 
+    search = ilike_any(q, Approval.requested_by, Approval.decided_by, Approval.request_type)
+    if search is not None:
+        stmt = stmt.where(search)
+
     count_result = await db.execute(select(func.count()).select_from(stmt.subquery()))
     total = int(count_result.scalar() or 0)
 
-    stmt = stmt.order_by(Approval.created_at.desc()).limit(limit).offset(offset)
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     result = await db.execute(stmt)
     items = result.scalars().all()
     response.headers["X-Total-Count"] = str(total)  # pagination standard

@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
 from runledger_api.core.deps import get_current_workspace, require_workspace_writer
+from runledger_api.core.pagination import SortDirQuery, sort_help, sort_order
 from runledger_api.core.ratelimit import analytics_rate_limit, management_rate_limit
 from runledger_api.models.agents import Agent, AgentMemory, AgentMemoryAudit
 from runledger_api.models.events import AgentRun, ProviderCall, RunStatusEnum, ToolCall
@@ -122,6 +123,17 @@ async def create_agent(body: AgentCreate, ws: WorkspaceDep, db: DbDep) -> AgentR
     return _agent_to_response(agent)
 
 
+AGENT_SORTS: dict[str, Any] = {
+    "name": Agent.name,
+    "agent_type": Agent.agent_type,
+    "status": Agent.status,
+    "owner": Agent.owner,
+    "default_model": Agent.default_model,
+    "created_at": Agent.created_at,
+    "updated_at": Agent.updated_at,
+}
+
+
 @router.get(
     "",
     response_model=AgentListResponse,
@@ -130,13 +142,19 @@ async def create_agent(body: AgentCreate, ws: WorkspaceDep, db: DbDep) -> AgentR
 async def list_agents(
     ws: WorkspaceDep,
     db: DbDep,
+    response: Response,
     agent_status: str | None = Query(None, alias="status"),
     agent_type: str | None = Query(None),
     q_text: str | None = Query(None, alias="q", max_length=200),
     api_key_id: uuid.UUID | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    sort: Annotated[str | None, Query(description=sort_help(AGENT_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> AgentListResponse:
+    """Agents in the workspace, newest first unless ``sort``/``dir`` say otherwise.
+    The total is in the body and ``X-Total-Count``."""
+    order = sort_order(sort, direction, AGENT_SORTS, [Agent.created_at.desc(), Agent.id], Agent.id)
     q = select(Agent).where(Agent.workspace_id == ws.id)
     count_q = select(func.count(Agent.id)).where(Agent.workspace_id == ws.id)
 
@@ -160,11 +178,8 @@ async def list_agents(
         count_q = count_q.where(Agent.id.in_(run_sub))
 
     total = (await db.execute(count_q)).scalar() or 0
-    rows = (
-        (await db.execute(q.order_by(Agent.created_at.desc()).offset(offset).limit(limit)))
-        .scalars()
-        .all()
-    )
+    response.headers["X-Total-Count"] = str(total)
+    rows = (await db.execute(q.order_by(*order).offset(offset).limit(limit))).scalars().all()
 
     return AgentListResponse(
         agents=[_agent_to_response(a) for a in rows],

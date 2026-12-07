@@ -6,7 +6,7 @@ import { apiFetch, type Page } from './client'
 
 export async function getAgents(
   apiKey: string,
-  params: { status?: string; agent_type?: string; q?: string; api_key_id?: string; limit?: number; offset?: number } = {},
+  params: { status?: string; agent_type?: string; q?: string; api_key_id?: string; limit?: number; offset?: number; sort?: string; dir?: 'asc' | 'desc' } = {},
 ): Promise<import('@/types/api').AgentListResponse> {
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') qs.set(k, String(v))

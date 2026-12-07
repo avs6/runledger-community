@@ -119,7 +119,7 @@ function AuditLog() {
   const clearFilters = () => pushParams({ ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])), range: null })
 
   const fetchPage = useCallback(
-    (q: DataTableQuery) => listAuditPage(apiKey, effective, q.limit, q.offset),
+    (q: DataTableQuery) => listAuditPage(apiKey, effective, q.limit, q.offset, { q: q.q, sort: q.sort, dir: q.dir }),
     [apiKey, effective],
   )
 
@@ -143,16 +143,20 @@ function AuditLog() {
     {
       key: 'created_at',
       header: 'Time',
+      sortable: true,
       render: (e) => <span className="whitespace-nowrap font-mono text-[11px] text-slate-500"><Time iso={e.created_at} /></span>,
     },
     {
       key: 'action',
       header: 'Action',
+      sortable: true,
       render: (e) => <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${actionTone(e.action)}`}>{e.action}</span>,
     },
     {
-      key: 'actor',
+      // Sorts by the actor label the server stores (W3.5 #30).
+      key: 'actor_label',
       header: 'Actor',
+      sortable: true,
       value: (e) => actorText(e),
       render: (e) => (
         <button
@@ -167,8 +171,9 @@ function AuditLog() {
       ),
     },
     {
-      key: 'target',
+      key: 'target_type',
       header: 'Target',
+      sortable: true,
       value: (e) => `${e.target_type ?? ''} ${e.target_id ?? ''}`.trim(),
       render: (e) =>
         e.target_type || e.target_id ? (
@@ -303,7 +308,7 @@ function AuditLog() {
           rowKey={(e) => e.id}
           columns={columns}
           pageSize={50}
-          searchable={false}
+          searchPlaceholder="Search action, actor, key prefix or target…"
           csvFileName="audit-events.csv"
           emptyTitle="No audit events match"
           emptyDescription="Change or clear the filters."

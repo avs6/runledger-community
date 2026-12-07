@@ -2,7 +2,9 @@
 
 import { Plus, Trash2, Pencil, ChevronUp } from 'lucide-react'
 import type { GatewayRoute, GatewayRoutingGroupStrategy } from '@/types/api'
-import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
+import { useCallback, useEffect, useState } from 'react'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { getGatewayRoutesPage } from '@/lib/api'
 import { inputCls } from './shared'
 import { RouteTestPanel } from './RouteTestPanel'
 import { SectionError } from '@/components/ui/async-card'
@@ -146,9 +148,18 @@ export function RoutesTab() {
     handleCreateRoutingGroup,
     handleToggleRoutingGroup,
     handleDeleteRoutingGroup,
+    apiKey,
   } = useGateway()
   // Routes list on the shared DataTable (review G-18 carry-over, W2-A): sort, search, column
   // chooser and CSV, with page/sort/search in the URL (?routeq= keeps old shared links working).
+  // Paged, sorted and searched on the server (W3.5 #30); it reloads whenever the hook's route
+  // list changes (after a create, edit, toggle or delete), so it never shows stale rows.
+  const [routesVersion, setRoutesVersion] = useState(0)
+  useEffect(() => { setRoutesVersion((v) => v + 1) }, [gatewayRoutes])
+  const fetchRoutesPage = useCallback(
+    (q: DataTableQuery) => (apiKey ? getGatewayRoutesPage(apiKey, q) : Promise.resolve({ items: [], total: 0 })),
+    [apiKey],
+  )
   const routeColumns: DataTableColumn<GatewayRoute>[] = [
     {
       key: 'alias',
@@ -187,7 +198,8 @@ export function RoutesTab() {
     { key: 'target_model', header: 'Model', sortable: true, className: 'font-mono text-xs text-slate-500 dark:text-slate-400' },
     { key: 'priority', header: 'Priority', sortable: true, value: (route) => route.priority, className: 'text-center text-xs text-slate-500 dark:text-slate-400' },
     {
-      key: 'deployment_status',
+      // Server sort key: active first or last (the derived status also reflects cooldowns).
+      key: 'is_active',
       header: 'Status',
       sortable: true,
       value: (route) => route.deployment_status,
@@ -993,12 +1005,13 @@ export function RoutesTab() {
       </div>
     )}
     <DataTable
+      key={routesVersion}
       label="Gateway routes"
-      rows={gatewayRoutes}
+      fetchPage={fetchRoutesPage}
       rowKey={(r) => r.id}
       urlPrefix="route"
       columns={routeColumns}
-      searchPlaceholder="Search routes by alias, provider, model, region or group"
+      searchPlaceholder="Search routes by alias, provider or model"
       csvFileName="gateway-routes.csv"
       emptyTitle="No routes configured yet"
       emptyDescription="Add a route above to send an alias to a provider model."

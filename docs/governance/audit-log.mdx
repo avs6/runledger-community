@@ -46,7 +46,9 @@ so a filtered view can be shared:
 | `target_type`, `target_id` | One object's history (e.g. a secret's timeline) |
 | `from`, `to` | ISO timestamps |
 
-Lists send `X-Total-Count`. `GET /audit/actors` lists the actors seen in the workspace for the actor picker.
+`q` matches action, actor label, key prefix, target type or target id, and `sort`/`dir` orders by `created_at`
+(default, newest first), `action`, `actor_label`, `actor_type` or `target_type`; the Audit Log table's search box
+and sortable columns use them. Lists send `X-Total-Count`. `GET /audit/actors` lists the actors seen in the workspace for the actor picker.
 The [audit pack](/governance/governance-audit-pack) takes `user_id`, `access_group_id` and `api_key_id`.
 
 ## Related

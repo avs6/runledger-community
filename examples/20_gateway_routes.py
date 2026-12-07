@@ -46,8 +46,11 @@ def main() -> None:
     route = ensure_chat_route()
     alias = route["alias"]
     print(f"  alias {alias} -> {route['provider']}:{route['target_model']} (priority {route['priority']})")
-    routes = expect(s.get("/gateway/routes"))["items"]
-    print(f"  {len(routes)} route(s) in the workspace")
+    # The Routes table searches, sorts and pages in the API (q, sort/dir, limit/offset).
+    listed = s.get("/gateway/routes", params={"q": alias, "sort": "priority", "dir": "asc", "limit": 10})
+    routes = expect(listed)["items"]
+    check(any(r["alias"] == alias for r in routes), f"searching for {alias} should find the route")
+    print(f"  {listed.headers.get('x-total-count')} route(s) match {alias!r}, lowest priority number first")
 
     step("2. A managed prompt version in staging (production needs an approval: 60_prompts)")
     prompt = f"support-triage-{suffix()}"

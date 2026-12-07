@@ -46,7 +46,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import structlog
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,6 +56,7 @@ from runledger_api.core.deps import (
     get_current_workspace,
     require_workspace_admin,
 )
+from runledger_api.core.pagination import SortDirQuery, ilike_any, sort_help, sort_order
 from runledger_api.core.ratelimit import analytics_rate_limit, management_rate_limit
 from runledger_api.models.guardrails import (
     GuardrailAlert,
@@ -183,16 +184,45 @@ async def create_guardrail(
     return GuardrailRuleResponse.model_validate(rule)
 
 
+GUARDRAIL_RULE_SORTS: dict[str, Any] = {
+    "name": GuardrailRule.name,
+    "status": GuardrailRule.status,
+    "mode": GuardrailRule.mode,
+    "severity": GuardrailRule.severity,
+    "rule_type": GuardrailRule.rule_type,
+    "priority": GuardrailRule.priority,
+    "created_at": GuardrailRule.created_at,
+    "updated_at": GuardrailRule.updated_at,
+}
+
+GUARDRAIL_EVENT_SORTS: dict[str, Any] = {
+    "created_at": GuardrailEvent.created_at,
+    "decision": GuardrailEvent.decision,
+    "guardrail_name": GuardrailEvent.guardrail_name,
+    "mode": GuardrailEvent.mode,
+    "model": GuardrailEvent.model,
+    "latency_ms": GuardrailEvent.latency_ms,
+}
+
+
 @router.get("", response_model=GuardrailRuleList, dependencies=[Depends(analytics_rate_limit)])
 async def list_guardrails(
     auth: WorkspaceAdminDep,
     db: DbDep,
+    response: Response,
     rule_type: Annotated[str | None, Query()] = None,
     status_filter: Annotated[str | None, Query(alias="status")] = None,
     mode: Annotated[str | None, Query()] = None,
-    limit: Annotated[int, Query(le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[
+        str | None, Query(max_length=200, description="Part of the name or description")
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(GUARDRAIL_RULE_SORTS))] = None,
+    direction: SortDirQuery = "asc",
 ) -> GuardrailRuleList:
+    """Guardrail rules in evaluation order (priority, then newest) unless
+    ``sort``/``dir`` say otherwise. The total is in the body and ``X-Total-Count``."""
     workspace = auth[0]
     stmt = select(GuardrailRule).where(GuardrailRule.workspace_id == workspace.id)
     if rule_type:
@@ -201,15 +231,22 @@ async def list_guardrails(
         stmt = stmt.where(GuardrailRule.status == status_filter)
     if mode:
         stmt = stmt.where(GuardrailRule.mode.in_([mode, "both"]))
+    search = ilike_any(q, GuardrailRule.name, GuardrailRule.description)
+    if search is not None:
+        stmt = stmt.where(search)
+    order = sort_order(
+        sort,
+        direction,
+        GUARDRAIL_RULE_SORTS,
+        [GuardrailRule.priority.asc(), GuardrailRule.created_at.desc(), GuardrailRule.id],
+        GuardrailRule.id,
+    )
 
     count_result = await db.execute(select(func.count()).select_from(stmt.subquery()))
     total = int(count_result.scalar() or 0)
+    response.headers["X-Total-Count"] = str(total)
 
-    stmt = (
-        stmt.order_by(GuardrailRule.priority.asc(), GuardrailRule.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     result = await db.execute(stmt)
     items = result.scalars().all()
     return GuardrailRuleList(
@@ -490,20 +527,33 @@ async def guardrail_stats(
 async def list_events(
     auth: WorkspaceAdminDep,
     db: DbDep,
+    response: Response,
     decision: Annotated[str | None, Query()] = None,
     guardrail_name: Annotated[str | None, Query()] = None,
     mode: Annotated[str | None, Query()] = None,
     violations_only: Annotated[bool, Query()] = False,
     false_positive: Annotated[bool | None, Query()] = None,
-    limit: Annotated[int, Query(le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Annotated[str | None, Query(description=sort_help(GUARDRAIL_EVENT_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> GuardrailEventList:
+    """Guardrail decisions, newest first unless ``sort``/``dir`` say otherwise.
+    The total is in the body and ``X-Total-Count``."""
     workspace = auth[0]
+    order = sort_order(
+        sort,
+        direction,
+        GUARDRAIL_EVENT_SORTS,
+        [GuardrailEvent.created_at.desc(), GuardrailEvent.id],
+        GuardrailEvent.id,
+    )
     stmt = select(GuardrailEvent).where(GuardrailEvent.workspace_id == workspace.id)
     if decision:
         stmt = stmt.where(GuardrailEvent.decision == decision)
-    if guardrail_name:
-        stmt = stmt.where(GuardrailEvent.guardrail_name.ilike(f"%{guardrail_name}%"))
+    name_filter = ilike_any(guardrail_name, GuardrailEvent.guardrail_name)
+    if name_filter is not None:
+        stmt = stmt.where(name_filter)
     if mode:
         stmt = stmt.where(GuardrailEvent.mode == mode)
     if violations_only:
@@ -518,8 +568,9 @@ async def list_events(
     rows = counts.all()
     decision_counts = {str(d): int(n) for d, n in rows if d is not None}
     total = sum(int(n) for _, n in rows)
+    response.headers["X-Total-Count"] = str(total)
 
-    stmt = stmt.order_by(GuardrailEvent.created_at.desc()).limit(limit).offset(offset)
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     result = await db.execute(stmt)
     items = result.scalars().all()
     return GuardrailEventList(

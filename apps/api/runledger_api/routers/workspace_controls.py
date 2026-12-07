@@ -15,6 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
 from runledger_api.core.deps import get_current_workspace, require_member, require_workspace_admin
+from runledger_api.core.pagination import (
+    PageDep,
+    SortDirQuery,
+    ilike_any,
+    paginate,
+    sort_help,
+    sort_order,
+)
 from runledger_api.core.ratelimit import analytics_rate_limit, management_rate_limit
 from runledger_api.core.secrets import mask_config, merge_config
 from runledger_api.models.access_groups import AccessGroup, AccessGroupMember
@@ -742,6 +750,16 @@ async def create_tool_policy(
     return _policy_to_response(policy)
 
 
+TOOL_POLICY_SORTS: dict[str, Any] = {
+    "name": ToolPolicy.name,
+    "tool_name": ToolPolicy.tool_name,
+    "action": ToolPolicy.action,
+    "priority": ToolPolicy.priority,
+    "is_active": ToolPolicy.is_active,
+    "created_at": ToolPolicy.created_at,
+}
+
+
 @tool_policies_router.get(
     "",
     response_model=ToolPolicyListResponse,
@@ -750,23 +768,42 @@ async def create_tool_policy(
 async def list_tool_policies(
     ws: WorkspaceDep,
     db: DbDep,
+    page: PageDep,
+    response: Response,
     tool_name: str | None = None,
     include_inactive: bool = False,
+    q_text: Annotated[
+        str | None,
+        Query(alias="q", max_length=200, description="Part of the name, tool or description"),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(TOOL_POLICY_SORTS))] = None,
+    direction: SortDirQuery = "asc",
 ) -> ToolPolicyListResponse:
+    """Tool policies in evaluation order (priority, then oldest) unless ``sort``/``dir``
+    say otherwise. Paged with ``limit``/``offset``; ``total`` and ``X-Total-Count`` give
+    the full match count."""
     q = select(ToolPolicy).where(ToolPolicy.workspace_id == ws.id)
     if tool_name:
         q = q.where(ToolPolicy.tool_name == tool_name)
     if not include_inactive:
         q = q.where(ToolPolicy.is_active.is_(True))
-    rows = (
-        (await db.execute(q.order_by(ToolPolicy.priority.asc(), ToolPolicy.created_at.asc())))
-        .scalars()
-        .all()
+    search = ilike_any(q_text, ToolPolicy.name, ToolPolicy.tool_name, ToolPolicy.description)
+    if search is not None:
+        q = q.where(search)
+    q = q.order_by(
+        *sort_order(
+            sort,
+            direction,
+            TOOL_POLICY_SORTS,
+            [ToolPolicy.priority.asc(), ToolPolicy.created_at.asc(), ToolPolicy.id],
+            ToolPolicy.id,
+        )
     )
+    rows = await paginate(db, q, page, response)
 
     return ToolPolicyListResponse(
         items=[_policy_to_response(policy) for policy in rows],
-        total=len(rows),
+        total=int(response.headers["X-Total-Count"]),
     )
 
 

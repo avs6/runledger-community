@@ -13,11 +13,12 @@ import {
 } from 'lucide-react'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import type { ToolPolicyImpactResponse } from '@/types/api'
-import { createSearchTool, createToolPolicy, deleteSearchTool, deleteToolPolicy, deleteToolRegistry, getAccessGroups, getSearchTools, getToolPolicies, getToolPolicyAnalytics, listMcpTools, listToolRegistry, policyDryRun, simulateToolPolicy, simulateToolPolicyImpact, updateSearchTool, updateToolPolicy, updateToolRegistry, upsertToolRegistry } from '@/lib/api'
+import { createSearchTool, createToolPolicy, deleteSearchTool, deleteToolPolicy, deleteToolRegistry, getAccessGroups, getSearchTools, getToolPolicies, getToolPoliciesPage, getToolPolicyAnalytics, listMcpTools, listToolRegistry, policyDryRun, simulateToolPolicy, simulateToolPolicyImpact, updateSearchTool, updateToolPolicy, updateToolRegistry, upsertToolRegistry } from '@/lib/api'
 import type { AccessGroupResponse, McpToolListItem, SearchToolResponse, ToolPolicyResponse, ToolPolicySimulationResponse, ToolRegistryResponse, ToolUsageAnalyticsResponse, PolicyCheckResponse } from '@/types/api'
 import { num } from '@/lib/utils'
 import { useRole } from '@/components/rbac/useRole'
 import ReadOnlyNotice from '@/components/rbac/ReadOnlyNotice'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
 import { ScrollRegion } from '@/components/ui/scroll-region'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
@@ -314,6 +315,109 @@ export default function ToolGovernancePage() {
 
   const activeRegistry = tools.filter((t) => t.effective_action === 'block' || t.effective_action === 'require_approval').length
   const activeSearch = searchToolsList.filter((t) => t.is_active).length
+  // Tables on the shared DataTable (review W3.5 #30): tool policies page, sort and search on the
+  // server; the registry, search providers and telemetry are bounded (config, or an aggregate
+  // of the latest 250 calls) so they sort and search in the browser. Page/sort/search are in the URL.
+  const [policiesVersion, setPoliciesVersion] = useState(0)
+  useEffect(() => { setPoliciesVersion((v) => v + 1) }, [policies])
+  const fetchPoliciesPage = useCallback(
+    (q: DataTableQuery) => (apiKey ? getToolPoliciesPage(apiKey, { tool_name: filterTool ?? undefined }, q) : Promise.resolve({ items: [], total: 0 })),
+    [apiKey, filterTool],
+  )
+  const registryColumns: DataTableColumn<ToolRegistryResponse>[] = [
+    { key: 'tool_name', header: 'Tool', sortable: true, className: 'font-mono font-semibold text-slate-900 dark:text-slate-200' },
+    { key: 'policy', header: 'Policy', sortable: true },
+    {
+      key: 'effective_action',
+      header: 'Effective',
+      sortable: true,
+      value: (tool) => tool.effective_action ?? 'allow',
+      render: (tool) => (
+        <span title={tool.effective_policy_name ? `Decided by ${tool.effective_policy_name}` : 'No policy matches: allowed'} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${actionBadge[tool.effective_action ?? 'allow'] ?? actionBadge.allow}`}>
+          <Zap aria-hidden="true" className="h-2.5 w-2.5" />{tool.effective_action ?? 'allow'}
+        </span>
+      ),
+    },
+    { key: 'description', header: 'Description', value: (tool) => tool.description ?? '', className: 'max-w-[200px] truncate text-slate-500 dark:text-slate-400' },
+    { key: 'cost', header: 'Cost', value: () => '', render: () => <Link href="/chargeback?dimension=feature_tag" className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"><DollarSign aria-hidden="true" className="h-2.5 w-2.5" />View</Link> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      value: () => '',
+      render: (tool) => (
+        <div className="flex justify-end gap-1">
+          <button onClick={() => startEditRegistry(tool)} aria-label={`Edit ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-500"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+          <button onClick={() => void handleDeleteRegistry(tool.tool_name)} aria-label={`Remove ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+        </div>
+      ),
+    },
+  ]
+  const searchColumns: DataTableColumn<SearchToolResponse>[] = [
+    {
+      key: 'name',
+      header: 'Provider',
+      sortable: true,
+      value: (tool) => `${tool.name} ${tool.endpoint_url ?? ''}`.trim(),
+      render: (tool) => (
+        <div>
+          <div className="font-semibold text-slate-900 dark:text-slate-100">{tool.name}</div>
+          <div className="text-[10px] text-slate-500">{tool.endpoint_url || 'managed'}</div>
+        </div>
+      ),
+    },
+    { key: 'tool_type', header: 'Type', sortable: true },
+    { key: 'total_queries', header: 'Queries', sortable: true, value: (tool) => tool.total_queries, className: 'font-mono' },
+    { key: 'policy_count', header: 'Policies', sortable: true, value: (tool) => tool.policy_count, render: (tool) => <button onClick={() => changeTab('policies')} className="font-medium text-violet-600 hover:text-violet-500 dark:text-violet-400">{tool.policy_count} policies</button> },
+    {
+      key: 'actions',
+      header: 'Actions',
+      value: () => '',
+      render: (tool) => (
+        <div className="flex justify-end gap-1">
+          <button aria-label={`Edit search provider ${tool.name}`} onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:bg-violet-500/10 hover:text-violet-500"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+          <button aria-label={`Delete search provider ${tool.name}`} onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+        </div>
+      ),
+    },
+  ]
+  const policyColumns: DataTableColumn<ToolPolicyResponse>[] = [
+    {
+      key: 'name',
+      header: 'Policy',
+      sortable: true,
+      value: (p) => p.name,
+      render: (p) => (
+        <div>
+          <div className="font-semibold text-slate-900 dark:text-white">{p.name}</div>
+          <div className="text-[10px] text-slate-500">{p.condition_type || 'all'} · pri {p.priority}{p.is_active ? '' : ' · inactive'}</div>
+        </div>
+      ),
+    },
+    { key: 'tool_name', header: 'Tool', sortable: true, className: 'font-mono text-cyan-600 dark:text-cyan-400' },
+    { key: 'action', header: 'Action', sortable: true, render: (p) => <span className={`inline-block rounded-full border px-1.5 py-0.5 text-[10px] font-bold uppercase ${actionBadge[p.action] || 'bg-slate-100 text-slate-600'}`}>{p.action}</span> },
+    { key: 'priority', header: 'Priority', sortable: true, defaultHidden: true, value: (p) => p.priority },
+    { key: 'is_active', header: 'Active', sortable: true, defaultHidden: true, value: (p) => (p.is_active ? 'yes' : 'no') },
+    {
+      key: 'ops',
+      header: 'Ops',
+      value: () => '',
+      render: (p) => (
+        <div className="flex justify-end gap-1">
+          <button aria-label={`Edit tool policy ${p.name}`} onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:bg-amber-500/10 hover:text-amber-500"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
+          <button aria-label={`Delete tool policy ${p.name}`} onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:bg-red-500/10 hover:text-red-500"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
+        </div>
+      ),
+    },
+  ]
+  type TelemetryRow = ToolUsageAnalyticsResponse['items'][number]
+  const telemetryColumns: DataTableColumn<TelemetryRow>[] = [
+    { key: 'tool_name', header: 'Tool', sortable: true, render: (item) => <span className="flex items-center gap-1 font-semibold text-slate-900 dark:text-white"><Wrench aria-hidden="true" className="h-3 w-3 text-cyan-500" />{item.tool_name}</span> },
+    { key: 'total_calls', header: 'Total', sortable: true, className: 'font-mono' },
+    { key: 'allowed_calls', header: 'Allowed', sortable: true, className: 'font-mono text-emerald-600 dark:text-emerald-400' },
+    { key: 'denied_calls', header: 'Denied', sortable: true, className: 'font-mono text-red-500 dark:text-red-400' },
+    { key: 'avg_duration_ms', header: 'Avg duration', sortable: true, value: (item) => (item.avg_duration_ms != null ? Number(item.avg_duration_ms) : null), render: (item) => <span className="font-mono text-slate-400">{item.avg_duration_ms != null ? `${num(item.avg_duration_ms).toFixed(1)}ms` : '-'}</span> },
+  ]
+
   const activePolicies = policies.filter((p) => p.is_active).length
 
   if (!apiKey) return <div className="p-6 text-slate-400">Please sign in.</div>
@@ -455,41 +559,15 @@ export default function ToolGovernancePage() {
             ) : tools.length === 0 ? (
               <EntityEmptyState kind="tools" icon={Wrench} compact />
             ) : (
-              <ScrollRegion label="Tools">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
-                    <tr>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Tool</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policy</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Effective</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Description</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Cost</th>
-                      <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
-                    {tools.map((tool) => (
-                      <tr key={tool.tool_name} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                        <td className="px-3 py-1.5 font-mono font-semibold text-slate-900 dark:text-slate-200">{tool.tool_name}</td>
-                        <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.policy}</td>
-                        <td className="px-3 py-1.5">
-                          <span title={tool.effective_policy_name ? `Decided by ${tool.effective_policy_name}` : 'No policy matches: allowed'} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${actionBadge[tool.effective_action ?? 'allow'] ?? actionBadge.allow}`}>
-                            <Zap className="h-2.5 w-2.5" />{tool.effective_action ?? 'allow'}
-                          </span>
-                        </td>
-                        <td className="px-3 py-1.5 text-slate-500 dark:text-slate-400 max-w-[200px] truncate">{tool.description || '-'}</td>
-                        <td className="px-3 py-1.5"><Link href="/chargeback?dimension=feature_tag" className="inline-flex items-center gap-0.5 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"><DollarSign className="h-2.5 w-2.5" />View</Link></td>
-                        <td className="px-3 py-1.5">
-                          <div className="flex justify-end gap-1">
-                            <button onClick={() => startEditRegistry(tool)} aria-label={`Edit ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-cyan-500 hover:bg-cyan-500/10"><Pencil className="h-3 w-3" /></button>
-                            <button onClick={() => void handleDeleteRegistry(tool.tool_name)} aria-label={`Remove ${tool.tool_name}`} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 className="h-3 w-3" /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollRegion>
+              <DataTable
+                label="Tools"
+                urlPrefix="reg_"
+                rows={tools}
+                rowKey={(t) => t.tool_name}
+                columns={registryColumns}
+                searchPlaceholder="Search tools…"
+                csvFileName="tool-registry.csv"
+              />
             )}
           </div>
         </div>
@@ -562,40 +640,15 @@ export default function ToolGovernancePage() {
                 <p className="text-xs text-slate-500">No search providers yet</p>
               </div>
             ) : (
-              <ScrollRegion label="Search providers">
-                <table className="w-full text-xs">
-                  <thead className="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/60">
-                    <tr>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Provider</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Type</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Queries</th>
-                      <th className="px-3 py-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-slate-500">Policies</th>
-                      <th className="px-3 py-1.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-500">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100/80 dark:divide-slate-700/40">
-                    {searchToolsList.map((tool) => (
-                      <tr key={tool.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                        <td className="px-3 py-1.5">
-                          <div className="font-semibold text-slate-900 dark:text-slate-100">{tool.name}</div>
-                          <div className="text-[10px] text-slate-500">{tool.endpoint_url || 'managed'}</div>
-                        </td>
-                        <td className="px-3 py-1.5 text-slate-600 dark:text-slate-300">{tool.tool_type}</td>
-                        <td className="px-3 py-1.5 font-mono text-slate-600 dark:text-slate-300">{tool.total_queries}</td>
-                        <td className="px-3 py-1.5">
-                          <button onClick={() => changeTab('policies')} className="text-violet-600 hover:text-violet-500 dark:text-violet-400 font-medium">{tool.policy_count} policies</button>
-                        </td>
-                        <td className="px-3 py-1.5">
-                          <div className="flex justify-end gap-1">
-                            <button aria-label={`Edit search provider ${tool.name}`} onClick={() => startEditSearch(tool)} className="rounded p-1 text-slate-400 hover:text-violet-500 hover:bg-violet-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
-                            <button aria-label={`Delete search provider ${tool.name}`} onClick={() => void handleDeleteSearch(tool.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </ScrollRegion>
+              <DataTable
+                label="Search providers"
+                urlPrefix="sp_"
+                rows={searchToolsList}
+                rowKey={(t) => t.id}
+                columns={searchColumns}
+                searchPlaceholder="Search providers…"
+                csvFileName="search-providers.csv"
+              />
             )}
           </div>
         </div>
@@ -784,43 +837,21 @@ export default function ToolGovernancePage() {
             {/* Policy Rules */}
             <div className="rounded-xl border border-slate-200/60 dark:border-slate-700/60 bg-white/50 dark:bg-slate-900/50 p-3 space-y-2.5">
               <h3 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Active Rules ({policies.length})
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-500" /> Policy rules ({activePolicies} active)
               </h3>
-              <div role="region" aria-label="Active tool policies (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table aria-label="Active tool policies" className="w-full text-xs">
-                  <thead className="bg-slate-50/60 dark:bg-slate-800/40 text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200/60 dark:border-slate-700/60">
-                    <tr>
-                      <th className="py-1.5 px-2 text-left">Policy</th>
-                      <th className="py-1.5 px-2 text-left">Tool</th>
-                      <th className="py-1.5 px-2 text-left">Action</th>
-                      <th className="py-1.5 px-2 text-right">Ops</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100/60 dark:divide-slate-800/40">
-                    {policies.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/20">
-                        <td className="py-1.5 px-2">
-                          <div className="font-semibold text-slate-900 dark:text-white">{p.name}</div>
-                          <div className="text-[10px] text-slate-500">{p.condition_type || 'all'} · pri {p.priority}</div>
-                        </td>
-                        <td className="py-1.5 px-2 font-mono text-cyan-600 dark:text-cyan-400">{p.tool_name}</td>
-                        <td className="py-1.5 px-2">
-                          <span className={`inline-block rounded-full border px-1.5 py-0.5 text-[10px] font-bold uppercase ${actionBadge[p.action] || 'bg-slate-100 text-slate-600'}`}>{p.action}</span>
-                        </td>
-                        <td className="py-1.5 px-2">
-                          <div className="flex justify-end gap-1">
-                            <button aria-label={`Edit tool policy ${p.name}`} onClick={() => startEditPolicy(p)} className="rounded p-1 text-slate-400 hover:text-amber-500 hover:bg-amber-500/10"><Pencil aria-hidden="true" className="h-3 w-3" /></button>
-                            <button aria-label={`Delete tool policy ${p.name}`} onClick={() => void handleDeletePolicy(p.id)} className="rounded p-1 text-slate-400 hover:text-red-500 hover:bg-red-500/10"><Trash2 aria-hidden="true" className="h-3 w-3" /></button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {policies.length === 0 && !loading && (
-                      <tr><td colSpan={4}><EntityEmptyState kind="tool_policies" canCreate={false} compact /></td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              {apiKey && (
+                <DataTable
+                  key={`${filterTool ?? ''}-${policiesVersion}`}
+                  label="Tool policies"
+                  urlPrefix="pol_"
+                  fetchPage={fetchPoliciesPage}
+                  rowKey={(p) => p.id}
+                  columns={policyColumns}
+                  searchPlaceholder="Search policy, tool or description…"
+                  csvFileName="tool-policies.csv"
+                  empty={<EntityEmptyState kind="tool_policies" canCreate={false} compact />}
+                />
+              )}
             </div>
           </div>
 
@@ -830,28 +861,18 @@ export default function ToolGovernancePage() {
               <div className="px-3 py-2 border-b border-slate-200/60 dark:border-slate-700/60 bg-slate-50/60 dark:bg-slate-800/40">
                 <p className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><Activity className="h-3.5 w-3.5 text-cyan-500" /> Tool Telemetry</p>
               </div>
-              <table className="w-full text-xs">
-                <thead className="bg-slate-50/60 dark:bg-slate-800/40 text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-200/60 dark:border-slate-700/60">
-                  <tr>
-                    <th className="px-3 py-1.5 text-left">Tool</th>
-                    <th className="px-3 py-1.5 text-left">Total</th>
-                    <th className="px-3 py-1.5 text-left">Allowed</th>
-                    <th className="px-3 py-1.5 text-left">Denied</th>
-                    <th className="px-3 py-1.5 text-right">Avg Duration</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100/60 dark:divide-slate-800/40">
-                  {analytics.items.map((item) => (
-                    <tr key={item.tool_name} className="hover:bg-slate-50/40 dark:hover:bg-slate-800/20">
-                      <td className="px-3 py-1.5 font-semibold text-slate-900 dark:text-white flex items-center gap-1"><Wrench className="h-3 w-3 text-cyan-500" />{item.tool_name}</td>
-                      <td className="px-3 py-1.5 font-mono text-slate-600 dark:text-slate-300">{item.total_calls}</td>
-                      <td className="px-3 py-1.5 font-mono text-emerald-600 dark:text-emerald-400">{item.allowed_calls}</td>
-                      <td className="px-3 py-1.5 font-mono text-red-500 dark:text-red-400">{item.denied_calls}</td>
-                      <td className="px-3 py-1.5 text-right font-mono text-slate-400">{item.avg_duration_ms != null ? `${num(item.avg_duration_ms).toFixed(1)}ms` : '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="p-2">
+                <DataTable
+                  label="Tool telemetry"
+                  urlPrefix="tel_"
+                  rows={analytics.items}
+                  rowKey={(item) => item.tool_name}
+                  columns={telemetryColumns}
+                  searchPlaceholder="Search tools…"
+                  csvFileName="tool-telemetry.csv"
+                  emptyTitle="No tool calls recorded yet"
+                />
+              </div>
             </div>
           )}
         </div>

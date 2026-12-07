@@ -184,6 +184,45 @@ OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer rl_YOUR_API_KEY"`,
       'An access group gives a set of users or API keys the same governance profile: allowed models, budgets and IP rules. Create one to scope controls without per-key setup.',
     docs: 'administration/access-groups.mdx',
   },
+  outcomes: {
+    title: 'No outcomes recorded yet',
+    description:
+      'An outcome records what a run achieved (a refund resolved, a lead qualified) and what it was worth, so cost per success and ROI can be worked out per workflow.',
+    snippet: {
+      label: 'Record one with the API',
+      code: `curl -X POST ${PUBLIC_API_URL}/outcomes \\
+  -H "Authorization: Bearer $RUNLEDGER_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"outcome_type": "refund_resolved", "success": true, "value_usd": "12.00"}'`,
+    },
+    docs: 'finops/outcomes.mdx',
+  },
+  scores: {
+    title: 'No quality scores yet',
+    description:
+      'Scores rate a run or span: from people, from evaluators (LLM judge or rules) or from your own code. They feed experiments, routing recommendations and outcome correlation.',
+    secondary: { label: 'Set up an evaluator', href: '/evaluation?tab=evaluators' },
+    docs: 'governance/evaluations.mdx',
+  },
+  guardrail_events: {
+    title: 'No guardrail decisions yet',
+    description:
+      'Every time an active guardrail checks gateway traffic its decision is logged here: blocks, modifications and (with "All evaluations") allows.',
+    cta: { label: 'Review guardrails', href: '/guardrails?tab=rules' },
+    docs: 'gateway/runtime-controls.mdx',
+  },
+  users: {
+    title: 'No users yet',
+    description:
+      'Users in this organization sign in to the dashboard. Create one here or invite people from Organization; grant workspace access separately.',
+    docs: 'administration/users.mdx',
+  },
+  chargeback: {
+    title: 'No chargeback rows for this month',
+    description:
+      'The breakdown fills in once billable model calls are recorded for the selected month and dimension. Rules then allocate each row to a cost center.',
+    cta: { label: 'Add a chargeback rule', href: '/chargeback?tab=rules' },
+    docs: 'finops/chargeback.mdx',
+  },
 } satisfies Record<string, EmptyStateContent>
 
 export type EmptyStateKind = keyof typeof EMPTY_STATES

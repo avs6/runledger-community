@@ -20,7 +20,14 @@ from runledger_api.core.deps import (
     require_user,
     require_workspace_admin,
 )
-from runledger_api.core.pagination import PageParams, set_page_headers
+from runledger_api.core.pagination import (
+    PageParams,
+    SortDirQuery,
+    ilike_any,
+    set_page_headers,
+    sort_help,
+    sort_order,
+)
 from runledger_api.models.approvals import Approval
 from runledger_api.models.audit import AuditEvent
 from runledger_api.models.budgets import Budget
@@ -167,6 +174,16 @@ async def _assert_identity_manageable(
         )
 
 
+ORG_USER_SORTS: dict[str, Any] = {
+    "email": User.email,
+    "full_name": User.full_name,
+    "is_active": User.is_active,
+    "email_verified": User.email_verified,
+    "last_login_at": User.last_login_at,
+    "created_at": User.created_at,
+}
+
+
 @router.get("/all", response_model=list[OrgUserResponse])
 async def list_org_users(
     auth: OrgAdminDep,
@@ -174,8 +191,16 @@ async def list_org_users(
     response: Response,
     limit: int = Query(200, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    q: Annotated[
+        str | None, Query(max_length=200, description="Part of the email, name or username")
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(ORG_USER_SORTS))] = None,
+    direction: SortDirQuery = "asc",
 ) -> list[OrgUserResponse]:
-    """Every user in the caller's org — the identity registry (org-admin)."""
+    """Every user in the caller's org — the identity registry (org-admin). Oldest
+    first unless ``sort``/``dir`` say otherwise; ``q`` searches email, name and
+    username; paged with ``limit``/``offset`` and ``X-Total-Count``."""
+    order = sort_order(sort, direction, ORG_USER_SORTS, [User.created_at, User.id], User.id)
     workspace, actor, _tu = auth
     tenant_id = workspace.tenant_id
     tu_rows = (
@@ -207,19 +232,12 @@ async def list_org_users(
     if not user_ids:
         _page_rows([], response, 0, limit, offset)
         return []
-    users = (
-        (
-            await db.execute(
-                select(User)
-                .where(User.id.in_(list(user_ids)))
-                .order_by(User.created_at)
-                .limit(limit)
-                .offset(offset)
-            )
-        )
-        .scalars()
-        .all()
-    )
+    stmt = select(User).where(User.id.in_(list(user_ids)))
+    search = ilike_any(q, User.email, User.full_name, User.username)
+    if search is not None:
+        stmt = stmt.where(search)
+    total = int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
+    users = (await db.execute(stmt.order_by(*order).limit(limit).offset(offset))).scalars().all()
     out = []
     for u in users:
         manageable = actor.is_platform_admin or await is_tenant_managed_user(db, u, tenant_id)
@@ -231,7 +249,7 @@ async def list_org_users(
                 can_manage_identity=manageable,
             )
         )
-    return _page_rows(out, response, len(user_ids), limit, offset)
+    return _page_rows(out, response, total, limit, offset)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=OrgUserCreateResponse)

@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
 from runledger_api.core.deps import get_current_workspace, require_workspace_writer
+from runledger_api.core.pagination import SortDirQuery, ilike_any, sort_help, sort_order
 from runledger_api.core.ratelimit import analytics_rate_limit, management_rate_limit
 from runledger_api.models.events import AgentRun, ProviderCall
 from runledger_api.models.outcomes import Outcome, OutcomeRollupDaily
@@ -174,20 +175,37 @@ async def _load_outcome_or_404(
 # ── List outcomes ──────────────────────────────────────────────────────────────
 
 
+OUTCOME_SORTS: dict[str, Any] = {
+    "created_at": Outcome.created_at,
+    "outcome_type": Outcome.outcome_type,
+    "success": Outcome.success,
+    "value_usd": Outcome.value_usd,
+    "end_user_id": Outcome.end_user_id,
+}
+
+
 @router.get("", response_model=OutcomeList, dependencies=[Depends(analytics_rate_limit)])
 async def list_outcomes(
     workspace: WorkspaceDep,
     db: DbDep,
+    response: Response,
     outcome_type: Annotated[str | None, Query()] = None,
     success: Annotated[bool | None, Query()] = None,
     run_id: Annotated[uuid.UUID | None, Query()] = None,
     end_user_id: Annotated[str | None, Query()] = None,
     from_dt: Annotated[str | None, Query(alias="from")] = None,
     to_dt: Annotated[str | None, Query(alias="to")] = None,
-    limit: Annotated[int, Query(le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the outcome type, end user or session"),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(OUTCOME_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> OutcomeList:
-    """List outcomes with optional filters."""
+    """List outcomes with optional filters, newest first unless ``sort``/``dir`` say
+    otherwise. The total is in the body and in ``X-Total-Count``."""
     t_from = _parse_dt(from_dt, _default_from())
     t_to = _parse_dt(to_dt, _default_to())
 
@@ -204,11 +222,18 @@ async def list_outcomes(
         stmt = stmt.where(Outcome.run_id == run_id)
     if end_user_id:
         stmt = stmt.where(Outcome.end_user_id == end_user_id)
+    search = ilike_any(q, Outcome.outcome_type, Outcome.end_user_id, Outcome.session_id)
+    if search is not None:
+        stmt = stmt.where(search)
+    order = sort_order(
+        sort, direction, OUTCOME_SORTS, [Outcome.created_at.desc(), Outcome.id], Outcome.id
+    )
 
     count_result = await db.execute(select(func.count()).select_from(stmt.subquery()))
     total = int(count_result.scalar() or 0)
+    response.headers["X-Total-Count"] = str(total)
 
-    stmt = stmt.order_by(Outcome.created_at.desc()).limit(limit).offset(offset)
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     result = await db.execute(stmt)
     items = result.scalars().all()
 
