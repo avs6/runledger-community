@@ -12,7 +12,7 @@ install, or the CI smoke stack.
 | 30–34 | Governance |
 | 40–43 | FinOps |
 | 50–53 | Observability |
-| 60–63 | Build and improve |
+| 60–64 | Build and improve |
 | `ts/` | TypeScript SDK |
 
 ## Setup
@@ -81,6 +81,7 @@ calls an internal service port or needs an internal token.
 | [61_evaluations](61_evaluations.py) | Scores, rule evaluators, datasets, eval experiments through the gateway | [governance/evaluations](../docs/governance/evaluations.mdx), [observability/replay-lab](../docs/observability/replay-lab.mdx) |
 | [62_vector_stores_playground](62_vector_stores_playground.py) | Playground sessions and model comparison; vector store registry | [agentic/playground](../docs/agentic/playground.mdx), [agentic/vector-stores](../docs/agentic/vector-stores.mdx) |
 | [63_optimization](63_optimization.py) | Intelligent routing and context compiler through the gateway, agent memory, opportunities, simulator, flywheel | [optimization/intelligent-routing](../docs/optimization/intelligent-routing.mdx), [optimization/context-compiler](../docs/optimization/context-compiler.mdx), [optimization/cognitive-layer](../docs/optimization/cognitive-layer.mdx), [optimization/flywheel](../docs/optimization/flywheel.mdx) |
+| [64_headroom](64_headroom.py) | Headroom on a route: compress a tool-heavy request through the gateway (token, cache and off), then read the savings from `X-RunLedger-Decision`, the decision trace and the request record | [optimization/headroom](../docs/optimization/headroom.mdx), [optimization/context-compiler](../docs/optimization/context-compiler.mdx) |
 | [ts/01_openai](ts/01_openai.ts) | TypeScript: OpenAI through the gateway; `rl.instrument()` with sessions | [instrumentation/typescript-sdk](../docs/instrumentation/typescript-sdk.mdx) |
 | [ts/02_streaming](ts/02_streaming.ts) | TypeScript: streaming through the gateway and with SDK instrumentation | [instrumentation/typescript-sdk](../docs/instrumentation/typescript-sdk.mdx) |
 | [ts/03_workflow](ts/03_workflow.ts) | TypeScript: runs attributed to a workflow with `rl.withWorkflow()` | [instrumentation/typescript-sdk](../docs/instrumentation/typescript-sdk.mdx) |

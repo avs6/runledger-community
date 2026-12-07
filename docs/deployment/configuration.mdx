@@ -118,7 +118,6 @@ Host ports are chosen to avoid clashes with other local products. Override any w
 | `MCP_PORT` | 8206 | MCP gateway |
 | `CONTEXT_COMPILER_PORT` | 8207 | Context compiler |
 | `RERANKER_PORT` | 8208 | Reranker |
-| `COMPRESSION_PORT` | 8209 | Compression |
 | `ROUTER_PORT` | 8105 | Intelligent router |
 | `MEMORY_PORT` | 8211 | Memory service |
 | `KG_PORT` | 8212 | Knowledge graph |
@@ -135,7 +134,10 @@ MinIO (9010/9011), Redpanda (19092/18082), Redpanda Console (19091), OTel Collec
 | `QDRANT_URL` | in-compose Qdrant | Vector store. |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIM` | `bge-small-en-v1.5` / 384 | Shared embedding model of record. |
 | `SEMANTIC_CACHE_THRESHOLD` | `0.95` | Similarity floor for a cache hit. |
-| `RERANKER_MODEL` / `COMPRESSION_MODEL` | `flashrank` / `bert-base-multilingual` | Model choices for those services. |
+| `RERANKER_MODEL` | `flashrank` | Reranker model. |
+| `CONTEXT_COMPILER_MEMORY_LIMIT` | `1536M` | Compose memory limit for the Context Compiler; Headroom's Kompress model needs 0.6–0.8 GB while compressing. |
+| `HEADROOM_SELFCHECK_STRICT` | `0` | `1` = the compiler exits if the Headroom self-check fails (model not baked, offline env missing). |
+| `HEADROOM_REPLAY_TTL_SECONDS` | `3600` | How long Headroom cache mode keeps a conversation's replay state in Redis (encrypted with `SECRETS_MASTER_KEY`). |
 | `MCP_REQUIRE_AUTH` | `true` | MCP gateway requires a RunLedger API key on every tool call. Set `false` only for isolated local development. |
 
 ## Local LLMs (external)

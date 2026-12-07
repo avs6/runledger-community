@@ -1,0 +1,54 @@
+RunLedger
+Copyright the RunLedger authors.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or bundles third-party software and models. Their licences
+apply to those components. Per-image dependency inventories:
+
+  apps/context-compiler-svc/THIRD_PARTY_LICENSES.md   Context Compiler image
+
+------------------------------------------------------------------------------
+Bundled in the Context Compiler image (runledger-context-compiler)
+------------------------------------------------------------------------------
+
+Headroom (headroom-ai 0.45.0)
+  Copyright 2025 Headroom Contributors.
+  This product includes software developed by the Headroom Contributors.
+  Licensed under the Apache License, Version 2.0.
+  https://pypi.org/project/headroom-ai/
+  Used as a library compiler stage, unmodified. Headroom's own LICENSE and NOTICE
+  ship inside the image at
+  /usr/local/lib/python3.13/site-packages/headroom_ai-0.45.0.dist-info/licenses/,
+  with its CycloneDX SBOM in .../sboms/headroom-py.cyclonedx.json.
+
+Kompress model (chopratejas/kompress-v2-base, revision
+b1563631b35bfdcee37587ad530147497d820d4c, file onnx/kompress-int8-wo.onnx)
+  Licensed under the Apache License, Version 2.0 (per its model card).
+  https://huggingface.co/chopratejas/kompress-v2-base
+  A ModernBERT-base derivative (LoRA adapter plus a custom head), redistributed
+  unmodified inside the image.
+
+ModernBERT-base tokenizer (answerdotai/ModernBERT-base, revision
+8949b909ec900327062f0ebf497f51aef5e6f0c8)
+  Copyright Answer.AI and LightOn.
+  Licensed under the Apache License, Version 2.0.
+  https://huggingface.co/answerdotai/ModernBERT-base
+
+tiktoken 0.14.0 and its o200k_base / cl100k_base BPE files
+  Copyright OpenAI. Licensed under the MIT License.
+
+Notable transitive dependencies of headroom-ai and the Kompress runtime
+(all used unmodified; full list in the inventory above):
+  litellm 1.112.3             MIT License, Copyright Berri AI
+  onnxruntime 1.32.0          MIT License, Copyright Microsoft Corporation
+  transformers 5.27.0         Apache License 2.0, Copyright The Hugging Face team
+  tokenizers 0.23.3           Apache License 2.0, Copyright The Hugging Face team
+  huggingface_hub 2.6.0       Apache License 2.0, Copyright The Hugging Face team
+  openai 3.66.0               Apache License 2.0, Copyright OpenAI
+  boto3 / botocore 1.44.20    Apache License 2.0, Copyright Amazon.com, Inc.
+  numpy 2.5.5                 BSD-3-Clause and others, Copyright NumPy Developers
+  ast-grep-cli 0.51.3         MIT License
+  redis 6.4.0                 MIT License (replay store client)
+  cryptography 46.0.5         Apache License 2.0 or BSD-3-Clause (replay store encryption)
+  certifi, tqdm               Mozilla Public License 2.0 (tqdm also MIT)

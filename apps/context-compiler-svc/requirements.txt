@@ -1,2 +1,18 @@
 fastapi[standard]>=0.115.0
 httpx>=0.28.0
+# Headroom compiler stage (W4). Pinned exactly: upgrade only after re-running the spike
+# harness in docs/review/headroom-spike/ and meeting the quality threshold in
+# docs/optimization/headroom.mdx. Library only (no [proxy] extra).
+headroom-ai==0.45.0
+# Kompress (ONNX ModernBERT) runtime: onnxruntime for inference, transformers for the
+# tokenizer only (no torch). Pinned to the versions the spike measured.
+onnxruntime==1.32.0
+transformers==5.27.0
+tokenizers==0.23.3
+huggingface_hub==2.6.0
+tiktoken==0.14.0
+litellm==1.112.3
+# Headroom cache mode's per-session replay store: encrypted (Fernet, the core/secrets
+# envelope) state in Redis with a TTL.
+redis==6.4.0
+cryptography==46.0.5

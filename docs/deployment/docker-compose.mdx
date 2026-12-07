@@ -136,9 +136,8 @@ The optimization microservices also require `X-Internal-Token` (`INTERNAL_SERVIC
 | `runledger-embedding-svc` | 8204 | `EMBEDDING_PORT` | Shared embedding service |
 | `runledger-semantic-cache-svc` | 8205 | `SEMANTIC_CACHE_PORT` | Semantic similarity cache |
 | `runledger-mcp-gateway` | 8206 | `MCP_PORT` | Optimization MCP gateway |
-| `runledger-context-compiler` | 8207 | `CONTEXT_COMPILER_PORT` | Prompt compression / context compilation |
+| `runledger-context-compiler` | 8207 | `CONTEXT_COMPILER_PORT` | Context compilation and [Headroom](/optimization/headroom) compression |
 | `runledger-reranker` | 8208 | `RERANKER_PORT` | Cross-encoder reranker |
-| `runledger-compression` | 8209 | `COMPRESSION_PORT` | Token compression service |
 | ~~`runledger-router`~~ | ~~8105~~ | — | Deprecated — intelligent routing absorbed into `runledger-gateway-rs` (profile: `deprecated`) |
 | `runledger-memory-svc` | 8211 | `MEMORY_PORT` | Conversational memory |
 | `runledger-kg-svc` | 8212 | `KG_PORT` | Knowledge graph service |
@@ -152,6 +151,21 @@ The optimization microservices also require `X-Internal-Token` (`INTERNAL_SERVIC
 | `runledger-otel-collector` | 4317 (gRPC) / 4318 (HTTP) | OTLP receiver |
 | `runledger-otel-collector` | 13133 / 8888 / 8889 / 55679 | Health, self-metrics, span metrics, zPages |
 | `runledger-caddy` | 3443 / 8443 | Local HTTPS reverse proxy (web / API) |
+
+### Context Compiler sizing and offline mode
+
+The compiler runs [Headroom](/optimization/headroom) with its Kompress model (ONNX ModernBERT) loaded
+in process. Kompress adds 0.6–0.8 GB RSS while compressing (about 0.4 GB idle), so compose limits the
+container to `CONTEXT_COMPILER_MEMORY_LIMIT` (default `1536M`) and reserves 768 MB. The image is about
+410 MB compressed: the model, its tokenizer and tiktoken's BPE files are baked in at build time, so no
+model cache volume is needed and nothing is downloaded at runtime.
+
+The service sets `HEADROOM_OFFLINE=1`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`,
+`HEADROOM_TELEMETRY=off`, `HEADROOM_BEACON=off` and `DO_NOT_TRACK=1`, and logs a
+`headroom_selfcheck` line on start (`"offline": true, "kompress": "ready"`). Set
+`HEADROOM_SELFCHECK_STRICT=1` to make it exit when the check fails. Headroom's cache mode keeps
+per-conversation replay state in Redis, encrypted with `SECRETS_MASTER_KEY`; without that key it
+falls back to token mode.
 
 Local LLM runtimes (Ollama / vLLM) stay **external** — point `OLLAMA_BASE_URL` / `VLLM_BASE_URL` at them.
 See the [optimization overview](/optimization/overview) for the full service map.

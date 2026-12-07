@@ -156,7 +156,8 @@ optimistic updates in many places; then adopt it app-wide in one change, not pag
 ## 5. Optimization and agentic services
 
 Optional services the gateway and API call, all fail-open and internal (`X-Internal-Token`):
-embedding, semantic cache, context compiler, reranker, compression, memory (Letta), knowledge graph (Kùzu),
+embedding, semantic cache, context compiler (with the in-process Headroom compression stage), reranker,
+memory (Letta), knowledge graph (Kùzu),
 skill registry and flywheel, plus the MCP gateway (8206). See the
 [optimization overview](/optimization/overview).
 

@@ -3,7 +3,7 @@
 flywheel that learns which optimizations hold your quality bar.
 
 Everything here goes through the public API and the gateway with your own credentials.
-The optimization services behind them (context compiler, compression, router, memory,
+The optimization services behind them (context compiler, router, memory,
 knowledge graph, flywheel) are internal: they listen on cluster-only ports with an
 internal token, and you never call them directly.
 
@@ -13,11 +13,12 @@ internal token, and you never call them directly.
      "intelligent_routing": true.) Without the router service it falls back to a
      built-in heuristic.
   2. Context compiler: context_compiler_enabled on the route (or "context_compiler": true
-     per request) runs dedup → tool-output compression → rerank/prune → compaction →
-     token budget, plus the opt-in stages "skills" (inject matched skills), tool
-     filtering and "compress" (LLMLingua-2 prompt compression) set in
-     context_compiler_config.stages. Fail-open: without the compiler service the request
-     is served unchanged and the trace has no compiler entry.
+     per request) runs dedup → rerank/prune → compaction → token budget, plus the opt-in
+     stages "skills" (inject matched skills) and tool filtering set in
+     context_compiler_config.stages. Headroom compression (tool output, logs, prose) is
+     its own block, context_compiler_config.headroom: see 64_headroom.py. Fail-open:
+     without the compiler service the request is served unchanged and the trace has no
+     compiler entry.
   3. Agent memory (the cognitive layer's public face): store, search and list memories
      for an agent, scoped to your workspace.
   4. Optimization opportunities and the what-if simulator over your own traffic.
@@ -25,7 +26,7 @@ internal token, and you never call them directly.
      recommendations (apply / dismiss / rollback them under Optimization › Flywheel).
 
 Docs: docs/optimization.mdx, docs/optimization/intelligent-routing.mdx,
-      docs/optimization/context-compiler.mdx, docs/optimization/prompt-compression.mdx,
+      docs/optimization/context-compiler.mdx, docs/optimization/headroom.mdx,
       docs/optimization/tool-filtering.mdx, docs/optimization/cognitive-layer.mdx,
       docs/optimization/flywheel.mdx, docs/observability/optimization-simulator.mdx
 Dashboard: Optimization (/optimization-opportunities: Opportunities, Simulator), /gateway (routes)
@@ -83,12 +84,12 @@ def main() -> None:
     print(f"  asked for {smart['alias']}, served by {ir.get('alias')}: {ir.get('reason')} (effort {ir.get('reasoning_effort')})")
     check(ir.get("alias") == cheap["alias"], "a simple request should go to the cheap tier")
 
-    step("2. Context compiler (with tool filtering and compression stages)")
+    step("2. Context compiler (with skills and tool filtering)")
     compiled = ensure_chat_route(
         context_compiler_enabled=True,
         context_compiler_config={
             "token_threshold": 0,
-            "stages": {"dedup": True, "tool_output": True, "rerank": True, "compaction": True, "skills": True, "tool_filter": True, "compress": False},
+            "stages": {"dedup": True, "rerank": True, "compaction": True, "skills": True, "tool_filter": True},
         },
     )
     workflow = f"compiler-example-{suffix()}"

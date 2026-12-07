@@ -25,7 +25,6 @@ SERVICES = [
     "embedding-svc",
     "semantic-cache-svc",
     "reranker-svc",
-    "compression-svc",
     "router-svc",
     "flywheel-svc",
 ]

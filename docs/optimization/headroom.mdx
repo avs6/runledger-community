@@ -1,0 +1,207 @@
+---
+title: "Headroom"
+description: "Compress tool output, logs, search results and prose inside the Context Compiler: cache, token and lossless agent modes, fail-open, offline, with tokens and dollars saved recorded on every request."
+---
+
+Headroom is the Context Compiler's compression stage. It shrinks what goes into the model
+(JSON tool output, logs, search results, diffs, HTML, tables, config, and prose) before the
+request reaches the provider, and records what it saved on every request. It runs inside the
+`runledger-context-compiler` container as a library ([headroom-ai](https://pypi.org/project/headroom-ai/),
+Apache-2.0), on CPU, with no network access.
+
+Headroom replaced the compiler's old `tool_output` stage, the LLMLingua-2 `compress` stage and the
+separate compression service. Routes that still carry those keys keep working: the compiler
+ignores them and returns a deprecation note.
+
+## How it works
+
+```mermaid
+flowchart TB
+  req[Compiled request] --> gate{Enabled for this route?\nX-RunLedger-Headroom}
+  gate -- off --> pass[Unchanged]
+  gate -- on --> size{Over min_tokens?}
+  size -- no --> skip[skipped · reason]
+  size -- yes --> mode{mode}
+  mode -- cache --> replay[Resend last turn's forwarded\nprefix byte for byte\ncompress only what is new]
+  mode -- token --> whole[Compress the whole request\ndeterministic]
+  mode -- agent --> lossless[Lossless densification only]
+  replay --> out[Compressed request]
+  whole --> out
+  lossless --> out
+  out --> rec[(gateway_requests\nX-RunLedger-Decision)]
+  recent[System prompt + last\nprotect_recent_turns turns] -. never compressed .-> out
+```
+
+Headroom picks a compressor per content type: structural compressors for JSON, logs, search
+results, diffs, HTML, tables and config, and **Kompress**, an ONNX ModernBERT model, for prose.
+The newest turns (`protect_recent_turns`) and the system prompt are never compressed.
+
+## Modes
+
+| Mode | What it does | Use it for |
+|---|---|---|
+| `cache` *(default)* | Keeps, per conversation, the messages it forwarded last turn and resends them byte for byte; only what is new this turn is compressed. The provider's prompt cache keeps hitting. | Multi-turn agents and chats on providers with prefix caching. |
+| `token` | Compresses the whole request every turn. Stateless and deterministic: the same input gives the same bytes. | Single-shot requests, batch jobs, and conversations without a session id. |
+| `agent` | Lossless densification only: no ML text compression, nothing removed, every message verified to round-trip. | Routes where no content may be dropped. `lossless_only: true` forces it for a route. |
+
+### The replay store (cache mode)
+
+Cache mode needs to remember what it forwarded for each conversation. The compiler keeps that state
+in Redis:
+
+- **Scoped**: the key is derived from the workspace id and the request's `metadata.session_id`, and
+  both are sealed inside the encrypted value and checked on every read.
+- **Encrypted**: values use the same envelope as stored secrets, keyed by `SECRETS_MASTER_KEY`. There
+  is no plaintext fallback.
+- **Short-lived**: entries expire after `HEADROOM_REPLAY_TTL_SECONDS` (default 3600).
+
+Without a `session_id`, without `SECRETS_MASTER_KEY`, or with Redis unreachable, cache mode falls back
+to token mode for that request and the reason says why (`cache_fallback:no_session_id`,
+`cache_fallback:store_unavailable:…`).
+
+## Enabling it
+
+Headroom is **off** until a route turns it on.
+
+- **Per route**: set `context_compiler_enabled: true` and a `headroom` block in the route's
+  `context_compiler_config`:
+
+  ```json
+  {
+    "headroom": {
+      "enabled": true,
+      "mode": "cache",              // "cache" | "token" | "agent"
+      "kompress": true,             // ONNX ModernBERT for prose
+      "compressors": null,          // null = Headroom's defaults, or a subset of:
+                                    // smart_crusher, search, log, tabular, config,
+                                    // html, code_aware, dense_line_elision, image
+      "protect_recent_turns": 2,    // newest turns kept verbatim
+      "min_tokens": 500,            // smaller requests are skipped
+      "lossless_only": false,       // true = agent mode for this route
+      "verbosity_steering": false   // asks the model for shorter answers (see Limits)
+    }
+  }
+  ```
+
+- **Per request**: the `X-RunLedger-Headroom` header overrides the route for one request: `off`,
+  `cache`, `token` or `agent`. The override and its effect appear in the decision reason.
+- **Dashboard**: Gateway › route › optimization panel (toggle, mode and a preview on a sample request).
+
+Send `metadata.session_id` with each turn of a conversation so cache mode can replay it.
+
+## What gets recorded
+
+Every request the stage was asked to run on records the outcome on its gateway request
+(`GET /gateway/requests`, and Runs › Requests in the dashboard):
+
+| Field | Meaning |
+|---|---|
+| `headroom_status` | `applied`, `skipped` or `failed_open` |
+| `headroom_reason` | Why, when it didn't apply or fell back (for example `below_min_tokens`, `deadline_exceeded`, `cache_fallback:no_session_id`) |
+| `headroom_mode` | The mode that ran: `cache`, `token` or `agent` |
+| `headroom_tokens_before` / `_after` / `_saved` | Input tokens before and after the stage |
+| `headroom_cost_saved_usd` | Tokens saved priced at the served model's input rate |
+
+The `X-RunLedger-Decision` response header carries the short form
+(`headroom=applied/token; headroom_saved=4210; headroom_saved_usd=0.0105`), and the run's decision trace
+(`GET /gateway/runs/{run_id}/decision`) carries the full `headroom` object: `status`, `mode`,
+`tokens_saved`, `cost_saved_usd`, `reason`. Budgets and cost caps estimate on the compressed request.
+FinOps › Savings reports these as recorded savings, not modelled ones.
+
+## Fail-open
+
+The stage can never turn a working request into a failure:
+
+- `compress()` runs in a bounded worker pool, off the request event loop, under a per-request deadline
+  (`HEADROOM_DEADLINE_MS`, default 2000, well under the API's 5 s compiler timeout). A request that
+  misses it is sent uncompressed with `deadline_exceeded`.
+- An input gate protects messages Headroom handles badly (long runs of one repeated character) and skips
+  requests over `HEADROOM_MAX_INPUT_CHARS`.
+- Any error leaves the messages as they were, with `failed_open` and the reason. If the compiler itself
+  is down, the gateway serves the request unchanged.
+
+## Privacy and offline guarantees
+
+No prompt content leaves your deployment:
+
+- Headroom runs as a library inside the compiler container. Headroom's own proxy, cloud and telemetry
+  are not used.
+- **CCR is off.** Headroom's reversible retrieval (`headroom_retrieve`) would keep originals in a local
+  SQLite file with no tenant field, so the compiler runs with CCR disabled and no retrieval markers.
+- **No runtime downloads.** The image bakes the tiktoken BPE files, the Kompress INT8 ONNX model and the
+  ModernBERT tokenizer at build time, each pinned by revision and SHA-256
+  ([`bake_models.py`](https://github.com/avs6/runledger-community/blob/master/apps/context-compiler-svc/docker/bake_models.py)).
+- **Offline env.** The image, `docker-compose.yml` and the Helm chart all set
+  `HEADROOM_OFFLINE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HEADROOM_TELEMETRY=off HEADROOM_BEACON=off DO_NOT_TRACK=1`.
+  `HEADROOM_OFFLINE` alone is not enough: tiktoken and `huggingface_hub` have their own switches.
+  With all of them set, an egress capture during the evaluation saw zero packets.
+- **Startup self-check.** On start the compiler loads Kompress from the baked cache with downloads
+  refused and logs one line:
+  `{"event": "headroom_selfcheck", "ok": true, "offline": true, "kompress": "ready", ...}`.
+  Set `HEADROOM_SELFCHECK_STRICT=1` to make the container exit if the check fails (for example in
+  air-gapped installs that must prove the bake). Run it by hand with
+  `docker exec runledger-context-compiler python headroom_selfcheck.py`.
+
+## Quality threshold
+
+Headroom ships on by default only for the configuration that met this bar on the evaluation corpus,
+and any upgrade must meet it again:
+
+- answer quality **≥ 95% of the uncompressed baseline**;
+- **at most 1 regression per 30 items**, each reviewed;
+- **no regressions on tool JSON**;
+- scored with a 9B-class judge model.
+
+Measured on headroom-ai 0.45.0 (29 synthetic items in five gateway traffic shapes):
+
+| Configuration | Tokens saved | Added latency p50 / p99 | Correct | Regressions |
+|---|---|---|---|---|
+| Uncompressed | 0% | 0 | 23/29 | – |
+| Headroom, Kompress on | 34% | 10 / 227 ms | 24/29 | 1 (HTML table) |
+| Headroom, Kompress off | 41% | 12 / 254 ms | 22/29 | 3 (prose) |
+| Headroom agent mode (lossless) | 8.5% | 11 / 175 ms | 21/29 | 2 (tool JSON) |
+
+Savings by content: tool JSON 56%, logs and search 35%, diffs and HTML 32%, prose 16%, short chats ~1%.
+Kompress is on by default because it is the only configuration that met the threshold.
+
+## Upgrade policy
+
+`headroom-ai` is **pinned exactly** (`==0.45.0` in
+[`requirements.txt`](https://github.com/avs6/runledger-community/blob/master/apps/context-compiler-svc/requirements.txt)),
+together with the Kompress and tokenizer revisions and checksums. Headroom releases often, so upgrades
+are deliberate:
+
+1. Bump the pin (and the model pins if the new release changes them).
+2. Re-run the evaluation harness in
+   [`docs/review/headroom-spike/`](https://github.com/avs6/runledger-community/tree/master/docs/review/headroom-spike)
+   on the new version: compression, answers, judge, fail-open and egress checks.
+3. Ship only if it meets the quality threshold above and the egress capture is still zero.
+4. Update the measured table on this page, `NOTICE` and the image's
+   [dependency inventory](https://github.com/avs6/runledger-community/blob/master/apps/context-compiler-svc/THIRD_PARTY_LICENSES.md).
+
+## Deployment
+
+- **Memory**: Kompress adds 0.6–0.8 GB RSS while compressing (about 0.4 GB idle). Compose limits the
+  compiler to `CONTEXT_COMPILER_MEMORY_LIMIT` (default `1536M`); the Helm chart requests 1 Gi and limits
+  it to 1536 Mi per replica.
+- **Image**: about 410 MB compressed, most of it the ONNX model and runtime. No model cache volume is
+  needed because nothing is downloaded at runtime.
+- **Replay store**: the compiler needs `REDIS_URL` and `SECRETS_MASTER_KEY` for cache mode. Compose and
+  Helm pass both.
+
+See [Docker Compose](/deployment/docker-compose), [Configuration](/deployment/configuration) and
+[Helm](/helm).
+
+## Limits
+
+- **Cache mode needs a session id.** Without `metadata.session_id` it runs as token mode.
+- **Small requests save little.** Short chats are left nearly untouched (about 1%); `min_tokens` skips
+  them outright.
+- **Lossy outside agent mode.** Kompress drops low-information prose tokens. One HTML-table answer
+  regressed in the evaluation; use `agent` mode or turn `kompress` off for routes that can't accept that.
+- **Verbosity steering changes model behaviour**, not just the prompt: it asks the model for shorter
+  answers. It is off unless a route opts in, and the decision reason says when it was on.
+- **No reversible retrieval.** CCR is off, so the model can't ask for an elided original back.
+- **Text only.** Images pass through unchanged unless the `image` compressor is selected.
+- **Evaluation scope.** The threshold was measured on a synthetic corpus with one seed; watch your own
+  evaluations and the Flywheel after turning it on.

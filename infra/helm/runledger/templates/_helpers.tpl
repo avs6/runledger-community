@@ -119,8 +119,6 @@ env a given pod doesn't read is harmless; it keeps wiring in one place.
   value: {{ printf "http://%s-reranker:8102" $full | quote }}
 - name: CONTEXT_COMPILER_SVC_URL
   value: {{ printf "http://%s-context-compiler:8103" $full | quote }}
-- name: COMPRESSION_SVC_URL
-  value: {{ printf "http://%s-compression:8104" $full | quote }}
 - name: GATEWAY_RS_URL
   value: {{ printf "http://%s-gateway-rs:8210" $full | quote }}
 - name: KG_SVC_URL
@@ -158,8 +156,6 @@ env a given pod doesn't read is harmless; it keeps wiring in one place.
   value: {{ .Values.optimization.embeddingDim | quote }}
 - name: RERANKER_MODEL
   value: {{ .Values.optimization.rerankerModel | quote }}
-- name: COMPRESSION_MODEL
-  value: {{ .Values.optimization.compressionModel | quote }}
 {{- end }}
 
 {{/*
