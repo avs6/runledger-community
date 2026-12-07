@@ -70,6 +70,8 @@ ACTION_FOR_KEY: dict[str, str] = {
     "context_compiler": "stages",
     "compression_rate": "compression_rate",
     "semantic_cache": "cache_threshold",
+    # Headroom compression mode (off | cache | token | agent), recorded per request (Wave 4).
+    "headroom": "headroom",
 }
 
 
@@ -97,6 +99,7 @@ class AnalyzeRequest(BaseModel):
             "compression_rate",
             "cache_threshold",
             "routing",
+            "headroom",
         ]
     )
     segments: list[Segment]

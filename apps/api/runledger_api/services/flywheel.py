@@ -18,6 +18,21 @@ Design notes / honest limits:
   * Auto-apply only mutates routes for **alias**-segmented recommendations (segment == route);
     for `outcome_type` / `task_class` segments the recommendation is advisory (approval-only).
 
+Headroom dimension (Wave 4, W4-C):
+  * Each observation's config carries ``headroom``: the mode the request was compressed
+    with (``cache`` | ``token`` | ``agent``) when ``gateway_requests.headroom_status`` is
+    ``applied``, otherwise ``off``. It is read from the recorded columns, not the route.
+  * Quality for a Headroom config is measured on the runs those requests recorded
+    (``gateway_requests.run_id``), so on/off are judged on their own traffic rather than
+    sharing the model-grain number.
+  * A recommendation that turns Headroom on or changes its mode must pass the spike's
+    threshold (docs/review/headroom-spike.html): quality ≥ 95% of the uncompressed
+    baseline of the same config, on at least 30 samples (≤ 1 regression per 30 items).
+    One that fails is downgraded to ``explore`` (canary first) or dropped. The "none on
+    tool JSON" part of the threshold is checked on the evaluation set, not on traffic.
+  * ``headroom`` is its own action-space dimension. ``compression_rate`` belonged to the
+    retired LLMLingua-2 stage, so a workspace that permitted it permits ``headroom``.
+
 Fail-open: any error aborts the run without touching production config.
 """
 
@@ -36,7 +51,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.config import settings
 from runledger_api.models.flywheel import FlywheelRecommendation, FlywheelSettings
-from runledger_api.models.gateway import GatewayRoute
+from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 from runledger_api.services.pricing import calculate_cost
 
 log = logging.getLogger(__name__)
@@ -47,9 +62,29 @@ _TIMEOUT = float(os.getenv("FLYWHEEL_TIMEOUT_SECONDS", "30"))
 # cost comparisons remain orderable in dev/local setups.
 _FALLBACK_RATE = Decimal("0.000001")
 
+# Headroom quality gate, from the W4 spike's accepted threshold.
+HEADROOM_MIN_QUALITY_RATIO = 0.95
+HEADROOM_MIN_SAMPLE = 30
+HEADROOM_MODES = ("cache", "token", "agent")
+# Compiler stages retired by Wave 4: never re-enable them from an old fingerprint.
+_RETIRED_STAGES = frozenset({"compress", "tool_output"})
+
 
 def enabled() -> bool:
     return bool(_SVC_URL)
+
+
+def headroom_recorded() -> bool:
+    """True once ``gateway_requests`` carries the Headroom columns (W4-A migration)."""
+    return hasattr(GatewayRequest, "headroom_status")
+
+
+def effective_action_space(action_space: list[str] | None) -> list[str]:
+    """The action space sent to the analyzer: ``compression_rate`` (retired) → ``headroom``."""
+    out = [a for a in (action_space or []) if a != "compression_rate"]
+    if "compression_rate" in (action_space or []) and "headroom" not in out:
+        out.append("headroom")
+    return out
 
 
 def _uuid(workspace_id: Any) -> uuid.UUID:
@@ -164,6 +199,88 @@ async def _quality_by_model(
     return blended
 
 
+# Headroom mode a recorded request ran under: its mode when applied, otherwise "off".
+_HR_EXPR = (
+    "CASE WHEN headroom_status = 'applied' THEN COALESCE(headroom_mode, 'cache') ELSE 'off' END"
+)
+
+
+async def _quality_by_model_headroom(
+    db: AsyncSession, workspace_id: Any, cutoff: datetime, metric: dict[str, Any]
+) -> dict[tuple[str, str], float]:
+    """
+    Quality per ``(model, headroom mode)``, scored on the runs the gateway requests
+    recorded. Same metric as ``_quality_by_model`` (outcome success, eval score or blend).
+    Empty until the Headroom columns exist.
+    """
+    if not headroom_recorded():
+        return {}
+    mtype = metric.get("type", "blend")
+    weight = float(metric.get("weight", 0.5))
+    evaluator = metric.get("evaluator")
+    bind: dict[str, Any] = {"ws": _uuid(workspace_id), "cutoff": cutoff}
+    # One row per run: the model and Headroom mode of the gateway request that recorded it.
+    req = f"""
+        SELECT DISTINCT ON (run_id) run_id, model_used AS model, {_HR_EXPR} AS hr
+        FROM gateway_requests
+        WHERE workspace_id = :ws AND created_at >= :cutoff AND run_id IS NOT NULL
+        ORDER BY run_id, created_at ASC
+    """
+    outcome_q: dict[tuple[str, str], float] = {}
+    eval_q: dict[tuple[str, str], float] = {}
+    if mtype in ("outcome_success", "blend"):
+        rows = await db.execute(
+            text(f"""
+                SELECT gr.model, gr.hr, AVG(CASE WHEN o.success THEN 1.0 ELSE 0.0 END) AS q
+                FROM outcomes o JOIN ({req}) gr ON gr.run_id = o.run_id
+                WHERE o.workspace_id = :ws AND o.created_at >= :cutoff
+                GROUP BY gr.model, gr.hr
+            """).bindparams(**bind)
+        )
+        for r in rows.all():
+            outcome_q[(r[0], r[1])] = float(r.q)
+    if mtype in ("eval_score", "blend"):
+        name_clause = "AND se.name = :ev" if evaluator else ""
+        ebind = {**bind, **({"ev": evaluator} if evaluator else {})}
+        rows = await db.execute(
+            text(f"""
+                SELECT gr.model, gr.hr, AVG(se.value) AS q
+                FROM score_events se JOIN ({req}) gr ON gr.run_id = se.run_id
+                WHERE se.workspace_id = :ws AND se.created_at >= :cutoff {name_clause}
+                GROUP BY gr.model, gr.hr
+            """).bindparams(**ebind)
+        )
+        for r in rows.all():
+            eval_q[(r[0], r[1])] = max(0.0, min(1.0, float(r.q)))
+    if mtype == "outcome_success":
+        return outcome_q
+    if mtype == "eval_score":
+        return eval_q
+    out: dict[tuple[str, str], float] = {}
+    for k in set(outcome_q) | set(eval_q):
+        o, e = outcome_q.get(k), eval_q.get(k)
+        out[k] = (
+            weight * o + (1 - weight) * e
+            if o is not None and e is not None
+            else (o if o is not None else e)
+        )  # type: ignore[assignment]
+    return out
+
+
+def _observation_quality(
+    model: str | None,
+    hr: str,
+    model_quality: float | None,
+    hr_quality: dict[tuple[str, str], float],
+) -> float | None:
+    """Quality for one observation. Headroom-on configs only count their own runs' quality;
+    without it they stay unscored (so the analyzer can only explore them)."""
+    own = hr_quality.get((model or "", hr)) if model else None
+    if own is not None:
+        return own
+    return model_quality if hr == "off" else None
+
+
 async def _aggregate(
     db: AsyncSession, workspace_id: Any, s: FlywheelSettings
 ) -> list[dict[str, Any]]:
@@ -171,6 +288,7 @@ async def _aggregate(
     cutoff = datetime.now(UTC) - timedelta(days=int(s.lookback_days))
     seg_by = s.segment_by
     by_otype = seg_by == "outcome_type"
+    with_hr = headroom_recorded()
 
     if seg_by == "alias":
         seg_expr = "model_requested"
@@ -178,12 +296,15 @@ async def _aggregate(
         seg_expr = "COALESCE(segment_key, model_requested)"
     else:  # outcome_type — cost/config not segmentable in gateway_requests; segment via quality
         seg_expr = "'all'"
+    hr_select = f"{_HR_EXPR} AS hr" if with_hr else "'off' AS hr"
+    hr_group = ", hr" if with_hr else ""
 
     rows = await db.execute(
         text(f"""
             SELECT {seg_expr} AS seg,
                    config_fingerprint AS fp,
                    model_used AS model,
+                   {hr_select},
                    COUNT(*) AS n,
                    COALESCE(SUM(input_tokens), 0) AS in_tok,
                    COALESCE(SUM(output_tokens), 0) AS out_tok
@@ -191,7 +312,7 @@ async def _aggregate(
             WHERE workspace_id = :ws AND created_at >= :cutoff
               AND status = 'success' AND cache_hit = false
               AND config_fingerprint IS NOT NULL
-            GROUP BY seg, config_fingerprint, model_used
+            GROUP BY seg, config_fingerprint, model_used{hr_group}
         """).bindparams(ws=_uuid(workspace_id), cutoff=cutoff)
     )
     groups = rows.all()
@@ -202,6 +323,16 @@ async def _aggregate(
     quality = await _quality_by_model(
         db, workspace_id, cutoff, s.quality_metric, by_outcome_type=by_otype
     )
+    hr_quality = (
+        await _quality_by_model_headroom(db, workspace_id, cutoff, s.quality_metric)
+        if with_hr and not by_otype
+        else {}
+    )
+
+    def _config(g: Any) -> dict[str, Any]:
+        fp = dict(g.fp or {}) if isinstance(g.fp, dict) else {}
+        fp["headroom"] = getattr(g, "hr", None) or "off"
+        return fp
 
     async def _avg_cost(model: str | None, in_tok: int, out_tok: int, n: int) -> float:
         if n <= 0:
@@ -227,10 +358,15 @@ async def _aggregate(
         for ot in otypes:
             observations = []
             for g in groups:
-                q = quality.get((ot, g.model))
+                # Headroom-on traffic has no outcome-type grain quality of its own: unscored.
+                q = (
+                    quality.get((ot, g.model))
+                    if (getattr(g, "hr", "off") or "off") == "off"
+                    else None
+                )
                 observations.append(
                     {
-                        "config": g.fp,
+                        "config": _config(g),
                         "n": int(g.n),
                         "avg_cost_per_req": await _avg_cost(g.model, g.in_tok, g.out_tok, int(g.n)),
                         "quality": q,
@@ -244,10 +380,12 @@ async def _aggregate(
     # alias / task_class: segment_key from the query, quality by model (global)
     by_seg: dict[str, list[dict[str, Any]]] = {}
     for g in groups:
-        q = quality.get(g.model)
+        q = _observation_quality(
+            g.model, getattr(g, "hr", "off") or "off", quality.get(g.model), hr_quality
+        )
         by_seg.setdefault(g.seg, []).append(
             {
-                "config": g.fp,
+                "config": _config(g),
                 "n": int(g.n),
                 "avg_cost_per_req": await _avg_cost(g.model, g.in_tok, g.out_tok, int(g.n)),
                 "quality": q,
@@ -255,6 +393,85 @@ async def _aggregate(
             }
         )
     return [{"segment_key": k, "observations": v} for k, v in by_seg.items()]
+
+
+# ── Headroom quality gate ───────────────────────────────────────────────────────
+
+
+def _hr(config: dict[str, Any] | None) -> str:
+    value = (config or {}).get("headroom") or "off"
+    return value if value in HEADROOM_MODES else "off"
+
+
+def apply_headroom_gate(
+    rec: dict[str, Any], observations: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """
+    Judge a recommendation that turns Headroom on or changes its mode against the spike's
+    threshold: proposed quality ≥ 95% of the uncompressed baseline (the same config with
+    Headroom off) on ≥ 30 samples. Returns the recommendation (annotated with the check
+    under ``proposed_config._headroom_check``), downgraded to ``explore`` when the evidence
+    is short, or None when it fails. Recommendations that leave Headroom alone, or turn it
+    off, pass through unchanged.
+    """
+    current = rec.get("current_config") or {}
+    proposed = rec.get("proposed_config") or {}
+    cur_mode, new_mode = _hr(current), _hr(proposed)
+    if new_mode == cur_mode or new_mode == "off":
+        return rec
+
+    def _without_hr(cfg: dict[str, Any]) -> dict[str, Any]:
+        return {k: v for k, v in cfg.items() if k not in ("headroom", "_headroom_check")}
+
+    target = _without_hr(proposed)
+    baseline = next(
+        (
+            o
+            for o in observations
+            if _hr(o.get("config")) == "off" and _without_hr(o.get("config") or {}) == target
+        ),
+        None,
+    )
+    if baseline is None and cur_mode == "off":
+        baseline = next((o for o in observations if (o.get("config") or {}) == current), None)
+    base_q = baseline.get("quality") if baseline else None
+    prop_q = rec.get("proposed_quality")
+    n = int(rec.get("sample_size") or 0)
+    ratio = (prop_q / base_q) if (prop_q is not None and base_q) else None
+    check = {
+        "mode": new_mode,
+        "baseline_quality": base_q,
+        "proposed_quality": prop_q,
+        "quality_ratio": round(ratio, 4) if ratio is not None else None,
+        "threshold_ratio": HEADROOM_MIN_QUALITY_RATIO,
+        "sample_size": n,
+        "min_sample_size": HEADROOM_MIN_SAMPLE,
+    }
+    out = {**rec, "proposed_config": {**proposed, "_headroom_check": check}}
+    if ratio is not None and ratio < HEADROOM_MIN_QUALITY_RATIO:
+        return None  # measured below the threshold: never propose it
+    passed = ratio is not None and n >= HEADROOM_MIN_SAMPLE
+    check["passed"] = passed
+    if passed:
+        out["rationale"] = (
+            f"{rec.get('rationale') or ''} Headroom {new_mode}: quality is {ratio:.0%} of the "
+            f"uncompressed baseline (threshold {HEADROOM_MIN_QUALITY_RATIO:.0%}, n={n})."
+        ).strip()
+        return out
+    if rec.get("kind") == "guardrail":
+        return None  # a guardrail must hold quality; unproven compression can't
+    out["kind"] = "explore"
+    out["confidence"] = "low"
+    why = (
+        f"only n={n} (< {HEADROOM_MIN_SAMPLE})"
+        if ratio is not None
+        else "no uncompressed baseline or quality yet"
+    )
+    out["rationale"] = (
+        f"{rec.get('rationale') or ''} Headroom {new_mode} is not yet proven against the "
+        f"{HEADROOM_MIN_QUALITY_RATIO:.0%} quality threshold ({why}): canary it first."
+    ).strip()
+    return out
 
 
 # ── Run the loop ─────────────────────────────────────────────────────────────────
@@ -276,7 +493,7 @@ async def run_analysis(db: AsyncSession, workspace_id: Any) -> dict[str, Any]:
         "segment_by": s.segment_by,
         "min_quality": float(s.min_quality),
         "min_sample_size": int(s.min_sample_size),
-        "action_space": list(s.action_space or []),
+        "action_space": effective_action_space(list(s.action_space or [])),
         "segments": segments,
     }
     try:
@@ -289,6 +506,13 @@ async def run_analysis(db: AsyncSession, workspace_id: Any) -> dict[str, Any]:
     except Exception as exc:  # noqa: BLE001 — fail-open
         log.warning("flywheel_analyze_skipped ws=%s error=%s", workspace_id, str(exc))
         return {"status": "error", "recommendations": 0}
+
+    obs_by_seg = {seg["segment_key"]: seg["observations"] for seg in segments}
+    recs = [
+        g
+        for g in (apply_headroom_gate(r, obs_by_seg.get(r.get("segment_key"), [])) for r in recs)
+        if g is not None
+    ]
 
     # Supersede prior pending recs for this workspace; write the fresh set.
     await db.execute(
@@ -380,10 +604,21 @@ def _apply_config_to_route(route: GatewayRoute, proposed: dict[str, Any]) -> Non
         if "stages" in proposed and isinstance(proposed["stages"], list):
             stages = dict(cfg.get("stages") or {})
             for st in proposed["stages"]:
-                stages[st] = True
+                if st not in _RETIRED_STAGES:
+                    stages[st] = True
             cfg["stages"] = stages
-        if "compression_rate" in proposed:
-            cfg["compression_rate"] = proposed["compression_rate"]
+        route.context_compiler_config = cfg
+    if "headroom" in proposed:
+        mode = _hr(proposed)
+        cfg = dict(route.context_compiler_config or {})
+        hr_cfg = dict(cfg.get("headroom") or {})
+        if mode == "off":
+            hr_cfg["enabled"] = False
+        else:
+            hr_cfg["enabled"] = True
+            hr_cfg["mode"] = mode
+            route.context_compiler_enabled = True
+        cfg["headroom"] = hr_cfg
         route.context_compiler_config = cfg
     # Model swap: only when the proposed model is a concrete, different target.
     if proposed.get("model") and proposed["model"] != route.target_model:
