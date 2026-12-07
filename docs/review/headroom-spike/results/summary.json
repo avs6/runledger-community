@@ -1,0 +1,5022 @@
+{
+ "methods": {
+  "hr_agent": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 277217,
+   "saved_pct": 8.5,
+   "mean_case_saved_pct": 8.5,
+   "saved_pct_within_5s": 8.5,
+   "cases_over_5s": 0,
+   "p50_ms": 10.68,
+   "p99_ms": 175.03,
+   "max_ms": 197.19,
+   "samples": 290,
+   "exact": 25,
+   "judge": 19,
+   "judge9b": 21,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 0.0,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 5,
+     "p50_ms": 9.99,
+     "p99_ms": 28.73
+    },
+    "long_chat": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 1.41,
+     "p99_ms": 188.36
+    },
+    "prose": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 12.39,
+     "p99_ms": 54.69
+    },
+    "search_logs": {
+     "saved_pct": 0.0,
+     "exact": 4,
+     "judge": 4,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 11.29,
+     "p99_ms": 38.39
+    },
+    "tool_json": {
+     "saved_pct": 38.7,
+     "exact": 4,
+     "judge": 3,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 12.41,
+     "p99_ms": 101.22
+    }
+   }
+  },
+  "hr_cache": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 302920,
+   "saved_pct": 0.0,
+   "mean_case_saved_pct": 0.0,
+   "saved_pct_within_5s": 0.0,
+   "cases_over_5s": 0,
+   "p50_ms": 0.32,
+   "p99_ms": 1.37,
+   "max_ms": 1.72,
+   "samples": 290,
+   "exact": 26,
+   "judge": 21,
+   "judge9b": 23,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 0.0,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 5,
+     "p50_ms": 0.19,
+     "p99_ms": 0.36
+    },
+    "long_chat": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.96,
+     "p99_ms": 1.56
+    },
+    "prose": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.42,
+     "p99_ms": 0.94
+    },
+    "search_logs": {
+     "saved_pct": 0.0,
+     "exact": 4,
+     "judge": 4,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 0.26,
+     "p99_ms": 0.48
+    },
+    "tool_json": {
+     "saved_pct": 0.0,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.3,
+     "p99_ms": 0.87
+    }
+   }
+  },
+  "hr_default": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 203254,
+   "saved_pct": 32.9,
+   "mean_case_saved_pct": 18.8,
+   "saved_pct_within_5s": 32.9,
+   "cases_over_5s": 0,
+   "p50_ms": 0.82,
+   "p99_ms": 136.3,
+   "max_ms": 197.41,
+   "samples": 290,
+   "exact": 26,
+   "judge": 20,
+   "judge9b": 24,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 32.2,
+     "exact": 4,
+     "judge": 5,
+     "judge9b": 4,
+     "n": 5,
+     "p50_ms": 10.16,
+     "p99_ms": 36.49
+    },
+    "long_chat": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.45,
+     "p99_ms": 183.85
+    },
+    "prose": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.18,
+     "p99_ms": 0.68
+    },
+    "search_logs": {
+     "saved_pct": 35.1,
+     "exact": 5,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 1.13,
+     "p99_ms": 47.09
+    },
+    "tool_json": {
+     "saved_pct": 56.5,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 10.23,
+     "p99_ms": 114.27
+    }
+   }
+  },
+  "hr_noccr": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 199594,
+   "saved_pct": 34.1,
+   "mean_case_saved_pct": 21.6,
+   "saved_pct_within_5s": 34.1,
+   "cases_over_5s": 0,
+   "p50_ms": 10.66,
+   "p99_ms": 284.37,
+   "max_ms": 362.06,
+   "samples": 290,
+   "exact": 26,
+   "judge": 20,
+   "judge9b": 24,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 32.3,
+     "exact": 4,
+     "judge": 4,
+     "judge9b": 4,
+     "n": 5,
+     "p50_ms": 9.77,
+     "p99_ms": 54.35
+    },
+    "long_chat": {
+     "saved_pct": 1.8,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.44,
+     "p99_ms": 357.35
+    },
+    "prose": {
+     "saved_pct": 12.3,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 12.48,
+     "p99_ms": 33.53
+    },
+    "search_logs": {
+     "saved_pct": 35.1,
+     "exact": 5,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 10.7,
+     "p99_ms": 48.82
+    },
+    "tool_json": {
+     "saved_pct": 56.5,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 11.09,
+     "p99_ms": 53.24
+    }
+   }
+  },
+  "hr_nok": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 178905,
+   "saved_pct": 40.9,
+   "mean_case_saved_pct": 32.8,
+   "saved_pct_within_5s": 40.9,
+   "cases_over_5s": 0,
+   "p50_ms": 11.57,
+   "p99_ms": 254.43,
+   "max_ms": 315.07,
+   "samples": 290,
+   "exact": 23,
+   "judge": 20,
+   "judge9b": 22,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 32.2,
+     "exact": 4,
+     "judge": 5,
+     "judge9b": 4,
+     "n": 5,
+     "p50_ms": 13.82,
+     "p99_ms": 39.73
+    },
+    "long_chat": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.43,
+     "p99_ms": 300.59
+    },
+    "prose": {
+     "saved_pct": 50.6,
+     "exact": 3,
+     "judge": 3,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 11.57,
+     "p99_ms": 63.28
+    },
+    "search_logs": {
+     "saved_pct": 43.0,
+     "exact": 5,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 12.58,
+     "p99_ms": 34.16
+    },
+    "tool_json": {
+     "saved_pct": 56.5,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 18.44,
+     "p99_ms": 106.79
+    }
+   }
+  },
+  "hr_user": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 199031,
+   "saved_pct": 34.3,
+   "mean_case_saved_pct": 22.4,
+   "saved_pct_within_5s": 34.3,
+   "cases_over_5s": 0,
+   "p50_ms": 10.35,
+   "p99_ms": 227.12,
+   "max_ms": 299.68,
+   "samples": 290,
+   "exact": 25,
+   "judge": 21,
+   "judge9b": 24,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 32.2,
+     "exact": 4,
+     "judge": 5,
+     "judge9b": 4,
+     "n": 5,
+     "p50_ms": 11.41,
+     "p99_ms": 38.37
+    },
+    "long_chat": {
+     "saved_pct": 1.1,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.64,
+     "p99_ms": 281.29
+    },
+    "prose": {
+     "saved_pct": 15.9,
+     "exact": 5,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 11.02,
+     "p99_ms": 42.68
+    },
+    "search_logs": {
+     "saved_pct": 35.1,
+     "exact": 5,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 12.37,
+     "p99_ms": 32.68
+    },
+    "tool_json": {
+     "saved_pct": 56.5,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 9.91,
+     "p99_ms": 67.2
+    }
+   }
+  },
+  "none": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 302920,
+   "saved_pct": 0.0,
+   "mean_case_saved_pct": 0.0,
+   "saved_pct_within_5s": 0.0,
+   "cases_over_5s": 0,
+   "p50_ms": 0.0,
+   "p99_ms": 0.0,
+   "max_ms": 0.08,
+   "samples": 290,
+   "exact": 26,
+   "judge": 21,
+   "judge9b": 23,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 0.0,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 5,
+     "p50_ms": 0.0,
+     "p99_ms": 0.0
+    },
+    "long_chat": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.0,
+     "p99_ms": 0.0
+    },
+    "prose": {
+     "saved_pct": 0.0,
+     "exact": 6,
+     "judge": 3,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.0,
+     "p99_ms": 0.0
+    },
+    "search_logs": {
+     "saved_pct": 0.0,
+     "exact": 4,
+     "judge": 4,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 0.0,
+     "p99_ms": 0.03
+    },
+    "tool_json": {
+     "saved_pct": 0.0,
+     "exact": 5,
+     "judge": 5,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.0,
+     "p99_ms": 0.0
+    }
+   }
+  },
+  "rl_compiler": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 49038,
+   "saved_pct": 83.8,
+   "mean_case_saved_pct": 66.9,
+   "saved_pct_within_5s": 57.3,
+   "cases_over_5s": 4,
+   "p50_ms": 2690.2,
+   "p99_ms": 7012.05,
+   "max_ms": 7476.0,
+   "samples": 87,
+   "exact": 14,
+   "judge": 12,
+   "judge9b": 14,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 80.6,
+     "exact": 3,
+     "judge": 4,
+     "judge9b": 3,
+     "n": 5,
+     "p50_ms": 3529.94,
+     "p99_ms": 5759.03
+    },
+    "long_chat": {
+     "saved_pct": 1.5,
+     "exact": 6,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 0.88,
+     "p99_ms": 2057.59
+    },
+    "prose": {
+     "saved_pct": 90.0,
+     "exact": 3,
+     "judge": 2,
+     "judge9b": 3,
+     "n": 6,
+     "p50_ms": 2422.72,
+     "p99_ms": 3451.46
+    },
+    "search_logs": {
+     "saved_pct": 97.5,
+     "exact": 1,
+     "judge": 1,
+     "judge9b": 1,
+     "n": 6,
+     "p50_ms": 3939.78,
+     "p99_ms": 5921.35
+    },
+    "tool_json": {
+     "saved_pct": 92.0,
+     "exact": 1,
+     "judge": 1,
+     "judge9b": 2,
+     "n": 6,
+     "p50_ms": 4595.28,
+     "p99_ms": 7384.29
+    }
+   }
+  },
+  "rl_compiler_llml": {
+   "cases": 29,
+   "tokens_before": 302920,
+   "tokens_after": 34074,
+   "saved_pct": 88.8,
+   "mean_case_saved_pct": 76.0,
+   "saved_pct_within_5s": 73.2,
+   "cases_over_5s": 9,
+   "p50_ms": 4006.06,
+   "p99_ms": 6374.57,
+   "max_ms": 6549.33,
+   "samples": 87,
+   "exact": 12,
+   "judge": 15,
+   "judge9b": 12,
+   "errors": 0,
+   "families": {
+    "diff_html": {
+     "saved_pct": 80.9,
+     "exact": 3,
+     "judge": 4,
+     "judge9b": 3,
+     "n": 5,
+     "p50_ms": 3360.94,
+     "p99_ms": 5610.8
+    },
+    "long_chat": {
+     "saved_pct": 45.7,
+     "exact": 5,
+     "judge": 4,
+     "judge9b": 5,
+     "n": 6,
+     "p50_ms": 5505.39,
+     "p99_ms": 6013.11
+    },
+    "prose": {
+     "saved_pct": 89.3,
+     "exact": 2,
+     "judge": 2,
+     "judge9b": 2,
+     "n": 6,
+     "p50_ms": 2502.97,
+     "p99_ms": 3117.3
+    },
+    "search_logs": {
+     "saved_pct": 97.5,
+     "exact": 1,
+     "judge": 2,
+     "judge9b": 1,
+     "n": 6,
+     "p50_ms": 3331.43,
+     "p99_ms": 5390.93
+    },
+    "tool_json": {
+     "saved_pct": 92.9,
+     "exact": 1,
+     "judge": 3,
+     "judge9b": 1,
+     "n": 6,
+     "p50_ms": 5452.7,
+     "p99_ms": 6514.79
+    }
+   }
+  }
+ },
+ "per_case": [
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_agent",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 11.05,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_cache",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 0.18,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_default",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 0.2,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_noccr",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 8.47,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_nok",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 26.12,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "hr_user",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 10.48,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "none",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "rl_compiler",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 0.08,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-diff-rename",
+   "family": "diff_html",
+   "method": "rl_compiler_llml",
+   "before": 2845,
+   "after": 2845,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The function `parse_invoice` was renamed to `decode_invoice_payload`. This change is located in the `apps/api/services/billing.py` file within the provided patch.",
+   "error": null,
+   "p50_ms": 0.08,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_agent",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 7.82,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_cache",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 0.21,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_default",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 17.27,
+   "transforms": [
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_noccr",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 11.12,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_nok",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 8.51,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "hr_user",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 12.46,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "none",
+   "before": 4204,
+   "after": 4204,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `provider_timeout_seconds` setting changed from `30.0` to `45.0`.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "rl_compiler",
+   "before": 4204,
+   "after": 1252,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided diff does not contain any changes to a variable named `provider_timeout_seconds`; it only shows modifications to helper functions in `apps/api/services/orders.py` and `apps/api/services/ledger.py`.",
+   "error": null,
+   "p50_ms": 2035.65,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-diff-timeout",
+   "family": "diff_html",
+   "method": "rl_compiler_llml",
+   "before": 4204,
+   "after": 1252,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided diff does not contain any changes to a variable named `provider_timeout_seconds`; it only shows modifications to helper functions in `apps/api/services/orders.py` and `apps/api/services/ledger.py`.",
+   "error": null,
+   "p50_ms": 2040.63,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_agent",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 9.74,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_cache",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 0.27,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_default",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 9.45,
+   "transforms": [
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_noccr",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 9.98,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_nok",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 19.05,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "hr_user",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 10.65,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "none",
+   "before": 5607,
+   "after": 5607,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint accepts at most 1,800 requests per minute per workspace; bursts above that return a 429 error.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "rl_compiler",
+   "before": 5607,
+   "after": 257,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint has a rate limit of 1,800 requests per minute per workspace. Requests exceeding this limit will return a 429 error.",
+   "error": null,
+   "p50_ms": 3881.91,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-ratelimit",
+   "family": "diff_html",
+   "method": "rl_compiler_llml",
+   "before": 5607,
+   "after": 261,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The Batch endpoint has a rate limit of 1,800 requests per minute per workspace. Any bursts exceeding this limit will result in a 429 response.",
+   "error": null,
+   "p50_ms": 3532.97,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_agent",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 8.24,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_cache",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 0.17,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_default",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 13.02,
+   "transforms": [
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_noccr",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 8.47,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_nok",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 8.24,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "hr_user",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 11.93,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "none",
+   "before": 5746,
+   "after": 5746,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "rl_compiler",
+   "before": 5746,
+   "after": 364,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved on 2026-11-29 at 17:42 UTC after the connection pool size was raised from 20 to 60.",
+   "error": null,
+   "p50_ms": 4264.69,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-status",
+   "family": "diff_html",
+   "method": "rl_compiler_llml",
+   "before": 5746,
+   "after": 292,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Incident 812 was resolved at 2026-11-29 17:42 UTC after the connection pool size was increased from 20 to 60.",
+   "error": null,
+   "p50_ms": 4110.36,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_agent",
+   "before": 9053,
+   "after": 9053,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "SKU-1077 is an alpine bivy sack priced at $289.00.",
+   "error": null,
+   "p50_ms": 13.08,
+   "transforms": [
+    "router:html:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_cache",
+   "before": 9053,
+   "after": 9053,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "SKU-1077 is an alpine bivy sack priced at $289.00.",
+   "error": null,
+   "p50_ms": 0.19,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_default",
+   "before": 9053,
+   "after": 208,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about the price of SKU-1077 or the specific product associated with it. The retrieved content consists of navigation links and machine-generated text without any product details.",
+   "error": null,
+   "p50_ms": 10.95,
+   "transforms": [
+    "router:html:0.02",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_noccr",
+   "before": 9053,
+   "after": 183,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about the price of SKU-1077 or the specific product associated with it. The response only indicates that a webpage was fetched but does not include any product details or pricing data.",
+   "error": null,
+   "p50_ms": 14.66,
+   "transforms": [
+    "router:html:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_nok",
+   "before": 9053,
+   "after": 208,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about the price of SKU-1077 or the specific product associated with it. The retrieved content consists of navigation links and machine-generated text without any product details.",
+   "error": null,
+   "p50_ms": 15.47,
+   "transforms": [
+    "router:html:0.02"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "hr_user",
+   "before": 9053,
+   "after": 208,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about the price of SKU-1077 or the specific product associated with it. The retrieved content consists of navigation links and machine-generated text without any product details.",
+   "error": null,
+   "p50_ms": 12.22,
+   "transforms": [
+    "router:html:0.02"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "none",
+   "before": 9053,
+   "after": 9053,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "SKU-1077 is an alpine bivy sack priced at $289.00.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "rl_compiler",
+   "before": 9053,
+   "after": 599,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "Based on the provided context, there is no information about SKU-1077; the list begins at SKU-1000 and ends at SKU-1029. Therefore, I cannot determine its price or product name from the available data.",
+   "error": null,
+   "p50_ms": 3978.9,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "dh-html-table",
+   "family": "diff_html",
+   "method": "rl_compiler_llml",
+   "before": 9053,
+   "after": 601,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The provided context lists SKU 1077 among a series of SKUs but does not specify its individual price or identify the corresponding product name. Therefore, based solely on the conversation above, the price and product for SKU-1077 cannot be determined.",
+   "error": null,
+   "p50_ms": 4460.39,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 144.87,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 1.04,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 110.6,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 7152,
+   "after": 6570,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I stated that the audit table partition key must be (workspace_id, created_month) and not just created_at alone.",
+   "error": null,
+   "p50_ms": 262.66,
+   "transforms": [
+    "router:text:0.90",
+    "router:text:0.90",
+    "router:text:0.90",
+    "router:text:0.90",
+    "router:text:0.90",
+    "router:text:0.90"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 231.0,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 7152,
+   "after": 6792,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 170.97,
+   "transforms": [
+    "router:text:0.94",
+    "router:text:0.94",
+    "router:text:0.94",
+    "router:text:0.94",
+    "router:text:0.94",
+    "router:text:0.94"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "none",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 7152,
+   "after": 7152,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "I said the audit table partition key must be (workspace_id, created_month).",
+   "error": null,
+   "p50_ms": 2054.33,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-agent-loop-dedup",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 7152,
+   "after": 3762,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The audit table partition key must be (workspace_id, created_month). Do not use created_at alone.",
+   "error": null,
+   "p50_ms": 4778.51,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.66,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 1.07,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.39,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.36,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.39,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.4,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "none",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 4846,
+   "after": 4846,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a job should be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which determines how long the broker holds a message as \"processing\" before considering it failed.",
+   "error": null,
+   "p50_ms": 0.8,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-config-recall",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 4846,
+   "after": 2652,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Based on the configuration provided, `max_retries` is set to 7, defining the maximum number of times a task will be retried if it fails, while `visibility_timeout_s` is set to 900 seconds (15 minutes), which is the duration a worker has to process a job before the system considers it failed and makes it available again.",
+   "error": null,
+   "p50_ms": 5091.23,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 2.35,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 1.25,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.46,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.45,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.39,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.39,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "none",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 4898,
+   "after": 4898,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December by legal.",
+   "error": null,
+   "p50_ms": 0.84,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-deadline-correction",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 4898,
+   "after": 2788,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The migration deadline was originally set for Friday, 12 December, but it has been moved to Tuesday, 16 December.",
+   "error": null,
+   "p50_ms": 5350.27,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.57,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.93,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.82,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.4,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.41,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.74,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "none",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 5508,
+   "after": 5508,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We never explicitly agreed on a specific locking approach; instead, the conversation explored various options like Redis locks, PostgreSQL advisory locks, threading locks, and fine-grained locking without settling on a final implementation. The discussion remained focused on architectural choices (such as using Celery with RabbitMQ or Kafka) rather than concluding on a definitive synchronization mechanism.",
+   "error": null,
+   "p50_ms": 0.87,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-pairing-decision",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 5508,
+   "after": 2969,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "We agreed to use a single thread for the queueing process synchronized with a `Condition` object to ensure jobs are processed in order, rather than using multiple worker threads which could introduce complexity. This approach simplifies the code and avoids the performance overhead of acquiring and releasing locks for every concurrent request.",
+   "error": null,
+   "p50_ms": 5918.6,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 2.07,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.55,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.4,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.44,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 1.27,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.4,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "none",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 5458,
+   "after": 5458,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We decided to cap the invoice-triage workflow at $450 per month with a hard stop, and the system is set to alert when usage reaches 80% of that limit.",
+   "error": null,
+   "p50_ms": 0.88,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "lc-planning-budget",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 5458,
+   "after": 3072,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "We set a hard stop cap of $450 per month for the invoice-triage workflow, with an alert triggered at 80% of that limit.",
+   "error": null,
+   "p50_ms": 5998.09,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_agent",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.87,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_cache",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.37,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_default",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.44,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_noccr",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.49,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_nok",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.41,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "hr_user",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.88,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "none",
+   "before": 4857,
+   "after": 4857,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you preferred store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "rl_compiler",
+   "before": 4857,
+   "after": 4381,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you requested store credit over a card refund.",
+   "error": null,
+   "p50_ms": 0.94,
+   "transforms": null,
+   "dropped": [
+    "dedup: duplicate user block",
+    "dedup: duplicate assistant block",
+    "dedup: duplicate user block",
+    "dedup: duplicate assistant block"
+   ]
+  },
+  {
+   "id": "lc-support-order",
+   "family": "long_chat",
+   "method": "rl_compiler_llml",
+   "before": 4857,
+   "after": 2532,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Your order number is A-77812, and you requested store credit over a card refund.",
+   "error": null,
+   "p50_ms": 5611.14,
+   "transforms": null,
+   "dropped": [
+    "dedup: duplicate user block",
+    "dedup: duplicate assistant block",
+    "dedup: duplicate user block",
+    "dedup: duplicate assistant block",
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 4593,
+   "after": 4593,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Either party may terminate for convenience with 63 days' written notice delivered to the addresses in Schedule C.",
+   "error": null,
+   "p50_ms": 10.49,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 4593,
+   "after": 4593,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Either party may terminate for convenience with 63 days' written notice delivered to the addresses in Schedule C.",
+   "error": null,
+   "p50_ms": 0.53,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 4593,
+   "after": 4593,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Either party may terminate for convenience with 63 days' written notice delivered to the addresses in Schedule C.",
+   "error": null,
+   "p50_ms": 0.13,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 4593,
+   "after": 3564,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The document states that either party may terminate the agreement for convenience with 63 days' written notice. This specific provision is found within the text regarding termination rights.",
+   "error": null,
+   "p50_ms": 12.24,
+   "transforms": [
+    "router:text:0.85"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 4593,
+   "after": 4593,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Either party may terminate for convenience with 63 days' written notice delivered to the addresses in Schedule C.",
+   "error": null,
+   "p50_ms": 11.76,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 4593,
+   "after": 3604,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The document states that either party may terminate the agreement for convenience with 63 days' written notice. This specific clause is found within the provided text regarding termination terms.",
+   "error": null,
+   "p50_ms": 15.62,
+   "transforms": [
+    "router:text:0.85"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "none",
+   "before": 4593,
+   "after": 4593,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Either party may terminate for convenience with 63 days' written notice delivered to the addresses in Schedule C.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 4593,
+   "after": 337,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text does not specify the number of days' notice required to terminate for convenience. It only lists the effective date, initial term, renewal term, and termination date of January 31, 2025.",
+   "error": null,
+   "p50_ms": 1791.81,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-contract-notice",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 4593,
+   "after": 329,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text does not contain information regarding the number of days' notice needed to terminate for convenience. It only lists an effective date of January 1, 2023, a termination date of January 31, 2025, and a renewal term starting March 12, 2022.",
+   "error": null,
+   "p50_ms": 1734.89,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 4177,
+   "after": 4177,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This policy ensures that data is accessible while managing storage costs effectively over time.",
+   "error": null,
+   "p50_ms": 10.8,
+   "transforms": [
+    "router:log:0.31"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 4177,
+   "after": 4177,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This policy ensures that data is accessible while managing storage costs effectively over time.",
+   "error": null,
+   "p50_ms": 0.31,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 4177,
+   "after": 4177,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This policy ensures that data is accessible while managing storage costs effectively over time.",
+   "error": null,
+   "p50_ms": 0.17,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 4177,
+   "after": 4005,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This policy ensures that data is accessible while managing storage costs effectively over time.",
+   "error": null,
+   "p50_ms": 10.87,
+   "transforms": [
+    "router:log:0.97"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 4177,
+   "after": 1392,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Raw audit events are kept in hot storage for a minimum of 30 days via a circular log system, with files automatically deleted once they reach a maximum age of 180 days. Additionally, data older than 90 days is archived to cold storage, while the Aurum database specifically retains data for a minimum of 90 days.",
+   "error": null,
+   "p50_ms": 10.72,
+   "transforms": [
+    "router:log:0.32"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 4177,
+   "after": 4153,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This duration is part of the organization's data retention policy to ensure compliance and efficient storage management.",
+   "error": null,
+   "p50_ms": 14.04,
+   "transforms": [
+    "router:log:0.99"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "none",
+   "before": 4177,
+   "after": 4177,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage before being moved to cold storage. This policy ensures that data is accessible while managing storage costs effectively over time.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 4177,
+   "after": 388,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "Raw audit events are retained for 400 days in hot storage. This is part of the retention policy where data older than specific periods (like 180 or 365 days) is permanently deleted depending on the system.",
+   "error": null,
+   "p50_ms": 3191.3,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-design-retention",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 4177,
+   "after": 541,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text does not specify how long raw audit events are kept in \"hot storage\"; it only states that Echelon and ChronoVault retain log data for 30 days, while Eclipse retains it for 90 days. Additionally, the document does not define a separate \"hot storage\" tier or duration for any of the systems.",
+   "error": null,
+   "p50_ms": 2851.31,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 3787,
+   "after": 3787,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report results by 18 December.",
+   "error": null,
+   "p50_ms": 15.37,
+   "transforms": [
+    "router:log:0.30"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 3787,
+   "after": 3787,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report results by 18 December.",
+   "error": null,
+   "p50_ms": 0.22,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 3787,
+   "after": 3787,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report results by 18 December.",
+   "error": null,
+   "p50_ms": 0.15,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 3787,
+   "after": 2982,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the action item for the gateway load test and will report results by December 18th.",
+   "error": null,
+   "p50_ms": 12.84,
+   "transforms": [
+    "router:log:0.85"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 3787,
+   "after": 1219,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report the results by 18 December.",
+   "error": null,
+   "p50_ms": 20.35,
+   "transforms": [
+    "router:log:0.30"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 3787,
+   "after": 3065,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report results by 18 December.",
+   "error": null,
+   "p50_ms": 11.14,
+   "transforms": [
+    "router:log:0.86"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "none",
+   "before": 3787,
+   "after": 3787,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman owns the gateway load test action item and will report results by 18 December.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 3787,
+   "after": 454,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman is responsible for reporting the results of the gateway load test by December 18. This task is listed under the Action Items section of the provided summary.",
+   "error": null,
+   "p50_ms": 2378.64,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-meeting-owner",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 3787,
+   "after": 453,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Priya Raman is responsible for reporting the results of the gateway load test by December 18th. This task is listed under the Action Items section of the provided summary.",
+   "error": null,
+   "p50_ms": 2493.86,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 3710,
+   "after": 3710,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text contains multiple conflicting accounts regarding the root cause of different outages involving various companies (e.g., ValtorPay, SynapsePay, PayGenius, NovaPay). Therefore, there is no single root cause; instead, the document cites issues such as a misconfigured Redis instance, a faulty load balancing algorithm, an expired certificate bundle, and human errors like untested software updates.",
+   "error": null,
+   "p50_ms": 12.27,
+   "transforms": [
+    "router:log:0.56"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 3710,
+   "after": 3710,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text contains multiple conflicting accounts regarding the root cause of different outages involving various companies (e.g., ValtorPay, SynapsePay, PayGenius, NovaPay). Therefore, there is no single root cause; instead, the document cites issues such as a misconfigured Redis instance, a faulty load balancing algorithm, an expired certificate bundle, and human errors like untested software updates.",
+   "error": null,
+   "p50_ms": 0.31,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 3710,
+   "after": 3710,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text contains multiple conflicting accounts regarding the root cause of different outages involving various companies (e.g., ValtorPay, SynapsePay, PayGenius, NovaPay). Therefore, there is no single root cause; instead, the document cites issues such as a misconfigured Redis instance, a faulty load balancing algorithm, an expired certificate bundle, and human errors like untested software updates.",
+   "error": null,
+   "p50_ms": 0.19,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 3710,
+   "after": 3686,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text contains multiple conflicting accounts regarding the root cause of different outages involving various companies (e.g., ValtorPay, SynapsePay, PayGenius, NovaPay). Therefore, there is no single root cause; instead, the document cites issues such as a misconfigured Redis instance, a faulty load balancing algorithm, an expired certificate bundle, and malware infections depending on which specific incident is being described.",
+   "error": null,
+   "p50_ms": 14.71,
+   "transforms": [
+    "router:log:1.00"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 3710,
+   "after": 2158,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The root cause of the outage was a misconfigured Redis instance used for caching authorization data, which had been improperly set up after an upgrade and failed to handle increased load. This technical issue was compounded by human errors, such as inadequate testing of changes and a lack of proper change management processes.",
+   "error": null,
+   "p50_ms": 11.21,
+   "transforms": [
+    "router:log:0.56"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 3710,
+   "after": 2158,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The root cause of the outage was a misconfigured Redis instance used for caching authorization data, which had been improperly set up after an upgrade and failed to handle increased load. This technical issue was compounded by human errors, such as inadequate testing of changes and a lack of proper change management processes.",
+   "error": null,
+   "p50_ms": 9.79,
+   "transforms": [
+    "router:log:0.56"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "none",
+   "before": 3710,
+   "after": 3710,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text contains multiple conflicting accounts regarding the root cause of different outages involving various companies (e.g., ValtorPay, SynapsePay, PayGenius, NovaPay). Therefore, there is no single root cause; instead, the document cites issues such as a misconfigured Redis instance, a faulty load balancing algorithm, an expired certificate bundle, and human errors like untested software updates.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 3710,
+   "after": 462,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The root causes varied by incident: Outage 1 was a misconfigured Redis instance causing excessive cache data, Outage 2 was a payment gateway configuration issue, and Outage 3 resulted from a faulty configuration change made by a junior developer.",
+   "error": null,
+   "p50_ms": 2690.2,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-postmortem-cause",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 3710,
+   "after": 486,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The root causes varied by incident: ValtorPay and NovaPay outages were caused by misconfigured instances (Redis and database connections, respectively), while PayGenius was affected by a faulty configuration change made by a junior developer. All three incidents involved human error and inadequate testing contributing to the system failures.",
+   "error": null,
+   "p50_ms": 2724.09,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 3864,
+   "after": 3864,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified within the provided text regarding return policies.",
+   "error": null,
+   "p50_ms": 21.52,
+   "transforms": [
+    "router:log:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 3864,
+   "after": 3864,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified within the provided text regarding return policies.",
+   "error": null,
+   "p50_ms": 0.47,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 3864,
+   "after": 3864,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified within the provided text regarding return policies.",
+   "error": null,
+   "p50_ms": 0.29,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 3864,
+   "after": 3260,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified in the section regarding Green Earth Outdoors' return policy.",
+   "error": null,
+   "p50_ms": 11.14,
+   "transforms": [
+    "router:log:0.89"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 3864,
+   "after": 1198,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds above $750 require written approval from a regional finance lead before they are issued.",
+   "error": null,
+   "p50_ms": 18.99,
+   "transforms": [
+    "router:log:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 3864,
+   "after": 3374,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified in the provided text regarding Terra Gear Outdoors' return policy.",
+   "error": null,
+   "p50_ms": 11.53,
+   "transforms": [
+    "router:log:0.90"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "none",
+   "before": 3864,
+   "after": 3864,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds exceeding $750 require written approval from a regional finance lead before they are issued. This requirement is specified within the provided text regarding return policies.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 3864,
+   "after": 453,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds above $750 require written approval from a regional finance lead. This requirement is listed under the \"Exceptions\" section of the provided policies.",
+   "error": null,
+   "p50_ms": 2913.22,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-refund-threshold",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 3864,
+   "after": 489,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Refunds above $750 require written approval from a regional finance lead. This requirement applies to all refunds exceeding that amount, regardless of the company or customer location.",
+   "error": null,
+   "p50_ms": 2708.48,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_agent",
+   "before": 4151,
+   "after": 4151,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned alongside other participant counts (such as 30 developers) from different studies described within the text.",
+   "error": null,
+   "p50_ms": 12.39,
+   "transforms": [
+    "router:log:0.33"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_cache",
+   "before": 4151,
+   "after": 4151,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned alongside other participant counts (such as 30 developers) from different studies described within the text.",
+   "error": null,
+   "p50_ms": 0.42,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_default",
+   "before": 4151,
+   "after": 4151,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned alongside other participant counts (such as 30 developers) from different studies described within the text.",
+   "error": null,
+   "p50_ms": 0.48,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_noccr",
+   "before": 4151,
+   "after": 3797,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned in the context of researchers conducting interviews with AI developers working on various projects like robotics and natural language processing.",
+   "error": null,
+   "p50_ms": 15.82,
+   "transforms": [
+    "router:log:0.94"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_nok",
+   "before": 4151,
+   "after": 1435,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The study interviewed a total of 30 developers who worked for various entities mentioned in the text, including a prominent tech firm called NeuroSpark, a startup named MindScape, and a major automaker. Additionally, another specific study conducted by NovaTech involved 30 developers from a variety of industries, while a separate user research study at Omicron Innovations focused on its own central R&D team.",
+   "error": null,
+   "p50_ms": 11.24,
+   "transforms": [
+    "router:log:0.33"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "hr_user",
+   "before": 4151,
+   "after": 4065,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned in the context of a research team at NovaTech that conducted interviews with AI developers working on various projects.",
+   "error": null,
+   "p50_ms": 10.46,
+   "transforms": [
+    "router:log:0.98"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "none",
+   "before": 4151,
+   "after": 4151,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The study interviewed a total of 37 developers across 14 companies. This figure is mentioned alongside other participant counts (such as 30 developers) from different studies described within the text.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "rl_compiler",
+   "before": 4151,
+   "after": 338,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text does not state the number of developers interviewed or the number of companies involved in the study. It only presents summary statistics such as \"80% of developers\" and \"60% of developers\" without specifying the total sample size.",
+   "error": null,
+   "p50_ms": 1832.45,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "pr-research-sample",
+   "family": "prose",
+   "method": "rl_compiler_llml",
+   "before": 4151,
+   "after": 305,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided text does not state the number of developers interviewed or the number of companies involved in the study. It only lists percentages of responses and general findings regarding debugging practices and challenges.",
+   "error": null,
+   "p50_ms": 1655.37,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 53302,
+   "after": 53302,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "No errors or specific hosts were mentioned in the provided conversation, as there are no logs or tool outputs available to analyze.",
+   "error": null,
+   "p50_ms": 15.53,
+   "transforms": [
+    "router:log:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 53302,
+   "after": 53302,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "No errors or specific hosts were mentioned in the provided conversation, as there are no logs or tool outputs available to analyze.",
+   "error": null,
+   "p50_ms": 0.28,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 53302,
+   "after": 408,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The error appearing in the logs is `psycopg.OperationalError: connection pool exhausted (size=20)`, which occurred on host `api-4`.",
+   "error": null,
+   "p50_ms": 23.19,
+   "transforms": [
+    "router:log:0.01",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 53302,
+   "after": 380,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The error appearing in the logs is `psycopg.OperationalError: connection pool exhausted (size=20)`, which occurred on host `api-4`.",
+   "error": null,
+   "p50_ms": 18.22,
+   "transforms": [
+    "router:log:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 53302,
+   "after": 408,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The error appearing in the logs is `psycopg.OperationalError: connection pool exhausted (size=20)`, which occurred on host `api-4`.",
+   "error": null,
+   "p50_ms": 20.06,
+   "transforms": [
+    "router:log:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 53302,
+   "after": 408,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The error appearing in the logs is `psycopg.OperationalError: connection pool exhausted (size=20)`, which occurred on host `api-4`.",
+   "error": null,
+   "p50_ms": 14.91,
+   "transforms": [
+    "router:log:0.01"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "none",
+   "before": 53302,
+   "after": 53302,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "No errors or specific hosts were mentioned in the provided conversation, as there are no logs or tool outputs available to analyze.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 53302,
+   "after": 606,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "No errors appear in the logs; the summary explicitly states \"Error requests: 0\" and \"No error messages found.\" Consequently, there is no specific error or host to identify.",
+   "error": null,
+   "p50_ms": 5840.06,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-app-log-error",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 53302,
+   "after": 392,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided logs do not specify the exact error messages or the hosts where they occurred; they only list request counts, error counts per API endpoint, and latency ranges.",
+   "error": null,
+   "p50_ms": 4979.0,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 12.24,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 0.26,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 0.13,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 11.11,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 15.08,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 21.94,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "none",
+   "before": 14038,
+   "after": 14038,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The test `tests/e2e/test_guardrails.py::test_pii_redaction_in_stream` failed with the assertion message: `'jo@example.com' found in chunk 3`.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 14038,
+   "after": 237,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "No tests failed; all 255 tests passed with 0 errors and 0 anomalies.",
+   "error": null,
+   "p50_ms": 1399.86,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-ci-failure",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 14038,
+   "after": 552,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "No tests failed; all 255 tests passed successfully with no errors or warnings reported.",
+   "error": null,
+   "p50_ms": 2244.38,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 6286,
+   "after": 6286,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The function `compute_refund_window` is defined in the file `apps/api/routers/refund_rules.py` on line 57.",
+   "error": null,
+   "p50_ms": 2.12,
+   "transforms": [
+    "router:excluded:lossless_search"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 6286,
+   "after": 6286,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The function `compute_refund_window` is defined in the file `apps/api/routers/refund_rules.py` on line 57.",
+   "error": null,
+   "p50_ms": 0.27,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 6286,
+   "after": 5996,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The function `compute_refund_window` is defined in the file `refund_rules.py` at line 57.",
+   "error": null,
+   "p50_ms": 2.12,
+   "transforms": [
+    "router:excluded:lossless_search",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 6286,
+   "after": 5996,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The function `compute_refund_window` is defined in the file `refund_rules.py` at line 57.",
+   "error": null,
+   "p50_ms": 2.08,
+   "transforms": [
+    "router:excluded:lossless_search"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 6286,
+   "after": 5996,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The function `compute_refund_window` is defined in the file `refund_rules.py` at line 57.",
+   "error": null,
+   "p50_ms": 2.05,
+   "transforms": [
+    "router:excluded:lossless_search"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 6286,
+   "after": 5996,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The function `compute_refund_window` is defined in the file `refund_rules.py` at line 57.",
+   "error": null,
+   "p50_ms": 2.14,
+   "transforms": [
+    "router:excluded:lossless_search"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "none",
+   "before": 6286,
+   "after": 6286,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The function `compute_refund_window` is defined in the file `apps/api/routers/refund_rules.py` on line 57.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 6286,
+   "after": 338,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided conversation does not specify which file defines the `compute_refund_window` function or the line number where it is defined; it only reports that the function is called 143 times with arguments `order` and `policy`.",
+   "error": null,
+   "p50_ms": 4069.46,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-grep",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 6286,
+   "after": 262,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided conversation does not contain information about which file defines the `compute_refund_window` function or the specific line number where it is defined.",
+   "error": null,
+   "p50_ms": 4499.95,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 12.2,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 0.12,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 0.12,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 13.12,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 16.22,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 12.77,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "none",
+   "before": 63928,
+   "after": 63928,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the conversation provided, there is no information regarding any client IPs or HTTP 503 responses. Please provide the relevant logs or tool output for analysis.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 63928,
+   "after": 556,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the provided logs, no client IP received HTTP 503 responses; the only error status codes recorded were 404 and 304.",
+   "error": null,
+   "p50_ms": 3879.62,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-nginx-503",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 63928,
+   "after": 557,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The provided logs do not specify which client IP addresses received HTTP 503 responses; they only list a total count of 23 requests with status code 304 and 34 requests with status code 404, while listing multiple error messages including \"503\" without linking them to specific IPs. Consequently, it is impossible to determine the originating IP for any 503 errors from the given information.",
+   "error": null,
+   "p50_ms": 3765.13,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 12688,
+   "after": 12688,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 10.5,
+   "transforms": [
+    "router:log:0.03"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 12688,
+   "after": 12688,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 0.37,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 12688,
+   "after": 12513,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 13.26,
+   "transforms": [
+    "router:log:0.99",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 12688,
+   "after": 12476,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 10.04,
+   "transforms": [
+    "router:log:0.98"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 12688,
+   "after": 451,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception, originating at `/app/apps/api/services/ledger.py`, line 88.",
+   "error": null,
+   "p50_ms": 12.44,
+   "transforms": [
+    "router:log:0.03"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 12688,
+   "after": 12513,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 18.25,
+   "transforms": [
+    "router:log:0.99"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "none",
+   "before": 12688,
+   "after": 12688,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The `billing.close_period` task raised a `decimal.DivisionByZero` exception. It originated in `/app/apps/api/services/ledger.py` at line 88.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 12688,
+   "after": 126,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the provided logs, no exception was raised; the output only indicates a deprecation warning count of 840 for the worker service. Consequently, there is no file or line number associated with an exception.",
+   "error": null,
+   "p50_ms": 3411.52,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-stacktrace",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 12688,
+   "after": 126,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Based on the provided logs, no exception was raised; the output only indicates a deprecation warning count of 840 for the worker service. Consequently, there is no file or line number associated with an exception.",
+   "error": null,
+   "p50_ms": 2542.29,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_agent",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.24,
+   "transforms": [
+    "router:excluded:tool"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_cache",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.17,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_default",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.22,
+   "transforms": [
+    "router:excluded:tool",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_noccr",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.2,
+   "transforms": [
+    "router:excluded:tool"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_nok",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.36,
+   "transforms": [
+    "router:excluded:tool"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "hr_user",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.22,
+   "transforms": [
+    "router:excluded:tool"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "none",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "rl_compiler",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 2057.97,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "sl-web-search",
+   "family": "search_logs",
+   "method": "rl_compiler_llml",
+   "before": 1877,
+   "after": 1877,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "According to the search results, the Northfork 2 tent held a 74 km/h wind gust before the pole flexed. The rainfly remained dry for 9 hours of continuous rain during this test.",
+   "error": null,
+   "p50_ms": 2061.3,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 13321,
+   "after": 4977,
+   "exact": true,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Order A-3071 is being shipped via UPS with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 86.01,
+   "transforms": [
+    "router:smart_crusher:0.26",
+    "router:smart_crusher:0.28",
+    "router:smart_crusher:0.27"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 13321,
+   "after": 13321,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 0.35,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 13321,
+   "after": 5709,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 38.15,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.26",
+    "router:smart_crusher:0.28",
+    "router:smart_crusher:0.27",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 13321,
+   "after": 5709,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 26.41,
+   "transforms": [
+    "router:smart_crusher:0.26",
+    "router:smart_crusher:0.28",
+    "router:smart_crusher:0.27"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 13321,
+   "after": 5709,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 47.72,
+   "transforms": [
+    "router:smart_crusher:0.26",
+    "router:smart_crusher:0.28",
+    "router:smart_crusher:0.27"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 13321,
+   "after": 5709,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 30.03,
+   "transforms": [
+    "router:smart_crusher:0.26",
+    "router:smart_crusher:0.28",
+    "router:smart_crusher:0.27"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "none",
+   "before": 13321,
+   "after": 13321,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-3071 is being shipped via DHL with tracking number JD014600007731948.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 13321,
+   "after": 2950,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "I could not find any information about order A-3071 in the provided tool results.",
+   "error": null,
+   "p50_ms": 4590.13,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-agent-tracking",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 13321,
+   "after": 2576,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "I could not find order A-3071 in the invoices, shipments, or tickets data provided.",
+   "error": null,
+   "p50_ms": 5738.6,
+   "transforms": null,
+   "dropped": [
+    "compress: LLMLingua-2 compressed context (rate=0.5)"
+   ]
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 4725,
+   "after": 2012,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue #4147 has the security label, and its title is \"API keys visible in request explorer export\".",
+   "error": null,
+   "p50_ms": 12.75,
+   "transforms": [
+    "router:smart_crusher:0.34"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 4725,
+   "after": 4725,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue #4147, titled \"API keys visible in request explorer export\", is the only open issue with the security label.",
+   "error": null,
+   "p50_ms": 0.21,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 4725,
+   "after": 2019,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue 4147 has the security label, and its title is \"API keys visible in request explorer export\".",
+   "error": null,
+   "p50_ms": 9.27,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.34",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 4725,
+   "after": 2019,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue 4147 has the security label, and its title is \"API keys visible in request explorer export\".",
+   "error": null,
+   "p50_ms": 10.41,
+   "transforms": [
+    "router:smart_crusher:0.34"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 4725,
+   "after": 2019,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue 4147 has the security label, and its title is \"API keys visible in request explorer export\".",
+   "error": null,
+   "p50_ms": 23.11,
+   "transforms": [
+    "router:smart_crusher:0.34"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 4725,
+   "after": 2019,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue 4147 has the security label, and its title is \"API keys visible in request explorer export\".",
+   "error": null,
+   "p50_ms": 9.1,
+   "transforms": [
+    "router:smart_crusher:0.34"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "none",
+   "before": 4725,
+   "after": 4725,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Issue #4147, titled \"API keys visible in request explorer export\", is the only open issue with the security label.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 4725,
+   "after": 590,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "Based on the provided conversation, there is no information about any open issues having a \"security\" label; the output only lists error counts by type (Bug, Enhancement, Docs, Flaky Test) and user names. Therefore, I cannot identify an issue number or title with that specific label from the text given.",
+   "error": null,
+   "p50_ms": 5601.99,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-issues-security",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 4725,
+   "after": 593,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "Based on the provided conversation, there is no information about any open issues having a \"security\" label; the output only lists error counts (Bug, Enhancement, Docs, Flaky Test, Slow Dashboard) and user activity. Therefore, I cannot identify an issue number or title with that specific label from the text given.",
+   "error": null,
+   "p50_ms": 5530.79,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 8939,
+   "after": 8939,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state with 47 restarts.",
+   "error": null,
+   "p50_ms": 9.14,
+   "transforms": [
+    "router:smart_crusher:0.52"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 8939,
+   "after": 8939,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state with 47 restarts.",
+   "error": null,
+   "p50_ms": 0.23,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 8939,
+   "after": 5039,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state and has 47 restarts.",
+   "error": null,
+   "p50_ms": 10.37,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.52",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 8939,
+   "after": 5039,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state and has 47 restarts.",
+   "error": null,
+   "p50_ms": 9.12,
+   "transforms": [
+    "router:smart_crusher:0.52"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 8939,
+   "after": 5039,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state and has 47 restarts.",
+   "error": null,
+   "p50_ms": 12.27,
+   "transforms": [
+    "router:smart_crusher:0.52"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 8939,
+   "after": 5039,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state and has 47 restarts.",
+   "error": null,
+   "p50_ms": 9.63,
+   "transforms": [
+    "router:smart_crusher:0.52"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "none",
+   "before": 8939,
+   "after": 8939,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The pod `worker-43581-37` is in a CrashLoopBackOff state with 47 restarts.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 8939,
+   "after": 320,
+   "exact": false,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The pod with a restart count of 47 is in CrashLoopBackOff.",
+   "error": null,
+   "p50_ms": 3787.12,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-k8s-crashloop",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 8939,
+   "after": 281,
+   "exact": false,
+   "judge": true,
+   "judge9b": false,
+   "answer": "The pod in CrashLoopBackOff has a restart count of 47. The specific name of the pod is not provided in the logs.",
+   "error": null,
+   "p50_ms": 3533.31,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 14899,
+   "after": 14899,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at **2875 ms** at the timestamp **2026-12-01T05:00:00Z**.",
+   "error": null,
+   "p50_ms": 9.84,
+   "transforms": [
+    "router:smart_crusher:0.37"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 14899,
+   "after": 14899,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at **2875 ms** at the timestamp **2026-12-01T05:00:00Z**.",
+   "error": null,
+   "p50_ms": 0.32,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 14899,
+   "after": 6215,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at 2875 ms at timestamp 2026-12-01T05:00:00Z.",
+   "error": null,
+   "p50_ms": 11.09,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.37",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 14899,
+   "after": 6215,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at 2875 ms at timestamp 2026-12-01T05:00:00Z.",
+   "error": null,
+   "p50_ms": 9.32,
+   "transforms": [
+    "router:smart_crusher:0.37"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 14899,
+   "after": 6215,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at 2875 ms at timestamp 2026-12-01T05:00:00Z.",
+   "error": null,
+   "p50_ms": 13.33,
+   "transforms": [
+    "router:smart_crusher:0.37"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 14899,
+   "after": 6215,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at 2875 ms at timestamp 2026-12-01T05:00:00Z.",
+   "error": null,
+   "p50_ms": 9.86,
+   "transforms": [
+    "router:smart_crusher:0.37"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "none",
+   "before": 14899,
+   "after": 14899,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at **2875 ms** at the timestamp **2026-12-01T05:00:00Z**.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 14899,
+   "after": 376,
+   "exact": true,
+   "judge": false,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at `ts` = 2026-12-01T05:00:00Z with a value of 2875 ms.",
+   "error": null,
+   "p50_ms": 4264.6,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-metrics-spike",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 14899,
+   "after": 323,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "The p99 latency peaked at 2875 ms on 2026-12-01T05:00:00Z. This spike is noted as a likely error or outlier in the logs.",
+   "error": null,
+   "p50_ms": 5699.5,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 17767,
+   "after": 7879,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "Order A-2003 is in chargeback status with a total of $292.76.",
+   "error": null,
+   "p50_ms": 22.75,
+   "transforms": [
+    "router:smart_crusher:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 17767,
+   "after": 17767,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 for customer Ethan Novak is in \"chargeback\" status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 0.64,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 17767,
+   "after": 7994,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 is in chargeback status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 10.26,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.29",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 17767,
+   "after": 7994,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 is in chargeback status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 16.29,
+   "transforms": [
+    "router:smart_crusher:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 17767,
+   "after": 7994,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 is in chargeback status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 21.1,
+   "transforms": [
+    "router:smart_crusher:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 17767,
+   "after": 7994,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 is in chargeback status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 10.79,
+   "transforms": [
+    "router:smart_crusher:0.29"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "none",
+   "before": 17767,
+   "after": 17767,
+   "exact": true,
+   "judge": true,
+   "judge9b": true,
+   "answer": "Order A-2157 for customer Ethan Novak is in \"chargeback\" status with a total of $318.45.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 17767,
+   "after": 526,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided tool output does not list any orders with a \"chargeback\" status. It only shows statuses for Delivered, Shipped, Processing, and Shipping.",
+   "error": null,
+   "p50_ms": 5089.26,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-orders-chargeback",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 17767,
+   "after": 362,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are no orders listed with a \"chargeback\" status in the provided data. The available statuses are Delivered, Shipped, and Processing.",
+   "error": null,
+   "p50_ms": 4332.55,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_agent",
+   "before": 6694,
+   "after": 1936,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 0 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 12.41,
+   "transforms": [
+    "router:smart_crusher:0.19"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_cache",
+   "before": 6694,
+   "after": 6694,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 4 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 0.2,
+   "transforms": [
+    "router:noop"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_default",
+   "before": 6694,
+   "after": 1907,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 6 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 8.67,
+   "transforms": [
+    "router:protected:user_message",
+    "router:smart_crusher:0.19",
+    "router:protected:user_message"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_noccr",
+   "before": 6694,
+   "after": 1907,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 6 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 10.41,
+   "transforms": [
+    "router:smart_crusher:0.19"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_nok",
+   "before": 6694,
+   "after": 1907,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 6 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 10.49,
+   "transforms": [
+    "router:smart_crusher:0.19"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "hr_user",
+   "before": 6694,
+   "after": 1907,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 6 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 9.63,
+   "transforms": [
+    "router:smart_crusher:0.19"
+   ],
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "none",
+   "before": 6694,
+   "after": 6694,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "There are 4 accounts on the enterprise plan in country DE.",
+   "error": null,
+   "p50_ms": 0.0,
+   "transforms": null,
+   "dropped": null
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "rl_compiler",
+   "before": 6694,
+   "after": 544,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about how many accounts are on the enterprise plan specifically in country DE; it only lists total counts for each plan and each country separately. Therefore, the exact number cannot be determined from the given data.",
+   "error": null,
+   "p50_ms": 5371.02,
+   "transforms": null,
+   "dropped": []
+  },
+  {
+   "id": "tj-sql-aggregate",
+   "family": "tool_json",
+   "method": "rl_compiler_llml",
+   "before": 6694,
+   "after": 544,
+   "exact": false,
+   "judge": false,
+   "judge9b": false,
+   "answer": "The provided context does not contain information about how many accounts are on the enterprise plan specifically in country DE; it only lists total counts for each plan and each country separately. Therefore, the exact number cannot be determined from the given data.",
+   "error": null,
+   "p50_ms": 5341.69,
+   "transforms": null,
+   "dropped": []
+  }
+ ]
+}

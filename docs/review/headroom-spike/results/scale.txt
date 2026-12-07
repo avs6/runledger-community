@@ -1,0 +1,25 @@
+compress() latency for one long single-line user message (compress_user_messages=True),
+headroom-ai 0.45.0, w4spike/cc-hrk, --network none --cpus 4. Produced by scale_probe.py.
+
+kind      size     latency      tokens saved
+words     50 KB      361 ms     0
+words    200 KB       42 ms     0
+words    500 KB      106 ms     0
+words   1000 KB      221 ms     0
+json      50 KB      475 ms     8371
+json     200 KB      141 ms     33471
+json     500 KB      485 ms     83632
+json    1000 KB     1307 ms     167296
+base64    50 KB      747 ms     0
+base64   200 KB     1129 ms     136355
+base64   500 KB      537 ms     340809
+base64  1000 KB      122 ms     0
+rule      50 KB     1303 ms     0          (log with 100-char "=" rules every 5 lines)
+rule     200 KB       93 ms     0
+rule     500 KB      403 ms     73967
+rule    1000 KB     1077 ms     148967
+repeat    50 KB    17736 ms     6172       (one character repeated: "xxxx...")
+repeat   200 KB   266827 ms     24924
+repeat  2000 KB   > 60 s (killed by the fail-open harness; checks-failopen.json)
+
+Same "xxxx..." run as a role=tool message: 5 KB 991 ms, 10 KB 25 ms, 20 KB 47 ms.

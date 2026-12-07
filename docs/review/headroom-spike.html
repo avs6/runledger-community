@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave 4 step 1: Headroom spike</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#14171f;--mute:#5b6372;--line:#e3e6ec;--acc:#3b5bdb;--acc-bg:#edf1ff;--ok:#2b8a3e;--ok-bg:#e9f7ec;--warn:#b35c00;--warn-bg:#fff3e0;--bad:#c92a2a;--bad-bg:#fdecec;--code:#f1f3f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#171b23;--ink:#e6e9ef;--mute:#9aa3b2;--line:#2a303c;--acc:#7c95ff;--acc-bg:#1d2540;--ok:#5fcf7a;--ok-bg:#15291b;--warn:#ffb057;--warn-bg:#2e2213;--bad:#ff7b7b;--bad-bg:#331a1a;--code:#1f2430}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#171b23;--ink:#e6e9ef;--mute:#9aa3b2;--line:#2a303c;--acc:#7c95ff;--acc-bg:#1d2540;--ok:#5fcf7a;--ok-bg:#15291b;--warn:#ffb057;--warn-bg:#2e2213;--bad:#ff7b7b;--bad-bg:#331a1a;--code:#1f2430}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:16px;margin:0 0 6px}
+p.lede{color:var(--mute);margin:0 0 20px;max-width:760px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}nav.toc a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--card)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mute);font-size:13px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.wrap{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;font-weight:600}
+.w0{background:var(--bad-bg);color:var(--bad)}.w4{background:var(--acc-bg);color:var(--acc)}.w5{background:var(--warn-bg);color:var(--warn)}.w6{background:var(--code);color:var(--ink)}.w1{background:var(--acc-bg);color:var(--acc)}.w2{background:var(--warn-bg);color:var(--warn)}.w3{background:var(--ok-bg);color:var(--ok)}
+.stream{margin:14px 0}
+details.card summary{cursor:pointer;font-weight:600;list-style:none}details.card summary::-webkit-details-marker{display:none}
+details.card summary::before{content:"▸ ";color:var(--mute)}details.card[open] summary::before{content:"▾ "}
+.own{font-size:13px;color:var(--mute);margin:8px 0}
+ul.items{margin:6px 0 0;padding-left:18px}ul.items li{margin:2px 0}
+.ids{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--acc)}
+.enh{color:var(--warn);font-weight:600;font-size:12px}
+li.done,tr.done td{text-decoration:line-through;opacity:.55}
+s.idone{opacity:.55}
+.status{background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:10px 14px;margin:12px 0}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;position:relative}
+button.copy{position:absolute;top:6px;right:6px;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:2px 8px;cursor:pointer}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.flow .card{flex:1 1 200px}
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);padding:10px 14px;border-radius:6px;margin:12px 0}
+.sb{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.sb.ok{background:var(--ok-bg);color:var(--ok)}.sb.pt{background:var(--warn-bg);color:var(--warn)}
+.left{display:inline-block;width:100%;color:var(--warn);font-size:13px;margin-top:2px}
+li.done .left{text-decoration:none}
+.card.done h3,.card.done{text-decoration:line-through;text-decoration-color:var(--mute)}.card.done{opacity:.7}.card.done .sb,.card.done .left{text-decoration:none}
+p.legend{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<h1>Wave 4 step 1: Headroom spike</h1>
+<p class="lede">Can Headroom (<code>headroom-ai</code>, Apache-2.0) be a token-saving stage in RunLedger's Context Compiler? This page has the measurements, the method, the placement recommendation, which existing stages it should replace, the version to pin, a proposed quality threshold, the risks, and the questions the owner needs to answer for go/no-go. Research only: no product code changed. Harness and raw results: <code>docs/review/headroom-spike/</code>. Run on 2026-12-07.</p>
+
+<nav class="toc"><a href="#verdict">Verdict</a><a href="#numbers">Headline numbers</a><a href="#quality">Quality</a><a href="#families">By content type</a><a href="#compiler">Current compiler</a><a href="#cache">Prefix caching</a><a href="#egress">Offline and egress</a><a href="#image">Image, memory, cold start</a><a href="#deps">Dependencies</a><a href="#formats">Formats and streaming</a><a href="#failopen">Fail-open</a><a href="#ccr">CCR store</a><a href="#placement">Stage or service</a><a href="#owners">One owner per content type</a><a href="#config">W4-A defaults</a><a href="#threshold">Quality threshold</a><a href="#pin">Pinned version</a><a href="#risks">Risks</a><a href="#questions">Owner decisions</a><a href="#method">Method</a></nav>
+
+<div class="status" id="verdict"><b>Recommendation: go, as a library stage inside <code>apps/context-compiler-svc</code></b>, with Kompress on and CCR off. Headroom should replace the compiler's <code>tool_output</code> stage and the LLMLingua-2 <code>compress</code> stage, and the <code>runledger-compression</code> service should be retired. Two changes to the Wave 4 plan: (1) the default mode should be Headroom's stateless <b>token</b> mode, not "cache". Without the proxy's per-session replay store, cache mode either compresses nothing or breaks the provider prefix cache. (2) W4-A must add a hard per-call deadline and an input gate, because one class of input stalls <code>compress()</code> for minutes.</div>
+
+<h2 id="numbers">Headline numbers</h2>
+<div class="grid">
+<div class="card stat"><b>24 / 29</b><span>answers correct with Headroom (Kompress on, user turns included), against 23 / 29 uncompressed and 14 / 29 with the current compiler (qwen3.5:9b judge)</span></div>
+<div class="card stat"><b>34%</b><span>tokens saved by Headroom over the whole corpus (56% on tool JSON, 35% on logs and search, 32% on diffs and HTML, 16% on prose, ~1% on chats)</span></div>
+<div class="card stat"><b>10 / 227 ms</b><span>Headroom added latency, p50 / p99, in process (Linux container, 4 CPUs). Current compiler: 2,690 / 7,012 ms</span></div>
+<div class="card stat"><b>0 packets</b><span>outbound with the offline env and pre-baked caches (tcpdump). <code>HEADROOM_OFFLINE</code> alone is not enough: tiktoken still downloads</span></div>
+<div class="card stat"><b>+420 MB</b><span>compressed image growth with Kompress baked in (72 → 492 MB). Peak RSS +0.6–0.8 GB. The LLMLingua service it replaces uses 1.2 GB</span></div>
+<div class="card stat"><b>&gt; 60 s</b><span>a 2 MB single-character run stalls <code>compress()</code> (200 KB: 267 s). Realistic blobs of 1 MB (logs, JSON, base64) take ≤ 1.3 s</span></div>
+</div>
+
+<h2 id="quality">Savings, latency and quality by method</h2>
+<p>29 synthetic requests in gateway traffic shapes; each asks a question whose answer is a "needle" in the bulk of the context. The reader is qwen3.5:9b (thinking off). The primary score is qwen3.5:9b as judge against a reference answer; the requested llama3.2:3b judge and a deterministic needle check are shown as well. <b>Regressions</b> are questions answered correctly uncompressed but wrongly after compression. "Saved ≤ 5 s" counts a request as saving nothing when its compile takes longer than the API's 5 s compiler timeout, which makes the whole compile fail open.</p>
+<div class="wrap"><table><thead><tr><th>Method</th><th>Saved</th><th>Saved ≤ 5 s</th><th>p50 ms</th><th>p99 ms</th><th>Judge 9B</th><th>Regressions</th><th>Judge 3B</th><th>Needle</th><th>Peak RSS added</th></tr></thead><tbody>
+<tr><td><code>none</code> (uncompressed)</td><td>0%</td><td>0%</td><td>0</td><td>0</td><td>23/29</td><td>–</td><td>21</td><td>26</td><td>–</td></tr>
+<tr><td><code>rl_compiler</code>: current compiler, default stages</td><td>83.8%</td><td>57.3%</td><td>2,690</td><td>7,012</td><td><b>14/29</b></td><td><b>9</b></td><td>12</td><td>14</td><td>+41 MB, plus an LLM (Ollama)</td></tr>
+<tr><td><code>rl_compiler_llml</code>: the same plus LLMLingua-2 (rate 0.5, always)</td><td>88.8%</td><td>73.2%</td><td>4,006</td><td>6,375</td><td><b>12/29</b></td><td><b>11</b></td><td>15</td><td>12</td><td>+1.2–1.27 GB in <code>runledger-compression</code></td></tr>
+<tr><td><code>hr_default</code>: library defaults (user turns skipped)</td><td>32.9%</td><td>32.9%</td><td>0.8</td><td>136</td><td>24/29</td><td>1</td><td>20</td><td>26</td><td>+605 MB</td></tr>
+<tr><td><code>hr_user</code>: + <code>compress_user_messages</code></td><td>34.3%</td><td>34.3%</td><td>10.4</td><td>227</td><td><b>24/29</b></td><td>1</td><td>21</td><td>25</td><td>+781 MB</td></tr>
+<tr><td><code>hr_noccr</code>: as hr_user, CCR off</td><td>34.1%</td><td>34.1%</td><td>10.7</td><td>284</td><td><b>24/29</b></td><td>1</td><td>20</td><td>26</td><td>+709 MB</td></tr>
+<tr><td><code>hr_nok</code>: as hr_user, Kompress off</td><td>40.9%</td><td>40.9%</td><td>11.6</td><td>254</td><td>22/29</td><td>3</td><td>20</td><td>23</td><td>+70 MB</td></tr>
+<tr><td><code>hr_cache</code>: as hr_user, cache-mode freeze, stateless</td><td>0.0%</td><td>0.0%</td><td>0.3</td><td>1.4</td><td>23/29</td><td>0</td><td>21</td><td>26</td><td>as hr_user</td></tr>
+<tr><td><code>hr_agent</code>: <code>mode="agent"</code>, lossless densify</td><td>8.5%</td><td>8.5%</td><td>10.7</td><td>175</td><td>21/29</td><td>2</td><td>19</td><td>25</td><td>+70 MB</td></tr>
+</tbody></table></div>
+<p>Headroom's one regression (in every lossy variant) is an HTML product table compressed 98%: the row asked about was dropped, and nothing can retrieve it without CCR. Its two gains over the uncompressed run are a 53k-token app log the reader could not handle raw (99% compressed, error line kept) and a grep dump. Kompress matters for prose: without it, the log compressor drops whole paragraphs (two prose regressions). Lossless agent mode lost two tool-JSON answers because its dictionary encoding (<code>@status=[…]</code>, then indices in the rows) is byte-lossless but the 9B reader decoded it wrongly. Lossless does not mean safe for small models.</p>
+<p class="note"><b>Scorer reliability.</b> The llama3.2:3b judge rejected clearly correct answers ("400 days in hot storage", "37 developers across 14 companies") and accepted a clearly wrong one. The needle check has false positives (an answer that mentions "advisory locks" while saying nothing was agreed). The qwen3.5:9b judge disagreed with the needle check 18 times. On inspection it was right 17 times; the 18th time it was too lenient, accepting an answer that gave the restart count but not the pod name (one generous point for <code>rl_compiler</code>). So it is the primary score. The six questions the uncompressed baseline gets wrong are reader limits: logs of 53k and 64k tokens at the edge of the reader's window, a count over 200 rows, a grep answer with the wrong directory, and two contexts whose LLM-written filler contradicts the needle. Headroom fixes two of them by shrinking the app log and the grep output.</p>
+
+<h2 id="families">By content type (saved % / correct, qwen3.5:9b judge)</h2>
+<div class="wrap"><table><thead><tr><th>Family (n)</th><th>none</th><th>rl_compiler</th><th>rl_compiler_llml</th><th>hr_default</th><th>hr_user</th><th>hr_noccr</th><th>hr_nok</th><th>hr_agent</th></tr></thead><tbody>
+<tr><td>tool_json (6): JSON arrays and objects from tool calls</td><td>0 / 5</td><td>92.0 / 2</td><td>92.9 / 1</td><td>56.5 / 5</td><td>56.5 / 5</td><td>56.5 / 5</td><td>56.5 / 5</td><td>38.7 / 3</td></tr>
+<tr><td>search_logs (6): search results, app/nginx/CI logs, grep</td><td>0 / 3</td><td>97.5 / 1</td><td>97.5 / 1</td><td>35.1 / 5</td><td>35.1 / 5</td><td>35.1 / 5</td><td>43.0 / 5</td><td>0 / 3</td></tr>
+<tr><td>diff_html (5): unified diffs, HTML pages</td><td>0 / 5</td><td>80.6 / 3</td><td>80.9 / 3</td><td>32.2 / 4</td><td>32.2 / 4</td><td>32.3 / 4</td><td>32.2 / 4</td><td>0 / 5</td></tr>
+<tr><td>long_chat (6): 27–47-turn chats</td><td>0 / 5</td><td>1.5 / 5</td><td>45.7 / 5</td><td>0 / 5</td><td>1.1 / 5</td><td>1.8 / 5</td><td>0 / 5</td><td>0 / 5</td></tr>
+<tr><td>prose (6): long documents in a user turn</td><td>0 / 5</td><td>90.0 / 3</td><td>89.3 / 2</td><td>0 / 5</td><td>15.9 / 5</td><td>12.3 / 5</td><td>50.6 / 3</td><td>0 / 5</td></tr>
+</tbody></table></div>
+<p>Against Headroom's own claims (JSON 70–90%, logs 80–95%, whole sessions 21–57%): tool JSON came in at 44–72% per case, logs ranged from 99% (a repetitive app log) to 0% (a 64k-token nginx access log and a CI log were left untouched), and the whole corpus came to 34%. Headroom does not compress chat history in library mode: each turn is below <code>min_tokens_to_compress</code> (250), and the history-compaction stage was retired upstream. Its README quotes 0.21 ms p50 for JSON; per-request p50 here is ~10 ms, because the whole pipeline (content detection, routing, every message) runs in a Docker container on a laptop.</p>
+
+<h2 id="compiler">What the benchmark says about the current compiler</h2>
+<ul class="items">
+<li><b>The <code>tool_output</code> stage is where answers are lost.</b> Any <code>role=tool</code> message, and any message over 4,000 characters (so also documents and logs pasted into user turns), is cut to head+tail (2,000 + 1,000 characters) or, above 12,000 characters, replaced by a summary from the local LLM. That accounts for 9 of the 23 baseline-correct answers being lost.</li>
+<li><b>It is slow enough to fail its own timeout.</b> p50 is 2.7 s and p99 is 7.0 s with llama3.2:3b on an RTX 4090. 4 of 29 requests (9 of 29 with LLMLingua-2) exceed the 5 s client timeout in <code>services/context_compiler.py</code>. Then the whole compile fails open: nothing is saved, and the caller has already waited 5 s.</li>
+<li><b>Savings are not recorded.</b> The preflight discards the <code>token_report</code> (<code>messages, effective_tools, _ = await context_compiler.compile_messages(…)</code>, <code>routers/gateway_runtime.py:904</code>). W4-A needs it for the decision trace and FinOps.</li>
+<li><b>LLM summaries are not byte-stable by construction</b> (sampling at temperature 0.1), so a summarised earlier message can change between turns and miss the provider prefix cache. This follows from the code; the spike did not measure it.</li>
+<li><code>rerank</code> and <code>compaction</code> only engage above <code>token_budget</code> (32,000 estimated tokens), which only the two largest cases reach. <code>dedup</code> is cheap, exact and lossless.</li>
+</ul>
+
+<h2 id="cache">Cache mode against provider prefix caching</h2>
+<p>Each session has 8 agent turns: each turn adds a tool call and its result, alternating a 150-row JSON array and a 400-line log. There are four variants: OpenAI and Anthropic shapes, each with a constant question or a new user question every turn. A turn counts as "prefix stable" when the previous turn's forwarded messages are a byte-identical prefix of this turn's forwarded messages. Billed input uses Anthropic's prompt-cache multipliers (cached read 0.1×, 5-minute write 1.25×). Results were the same with constant and changing questions.</p>
+<div class="wrap"><table><thead><tr><th>Strategy</th><th>OpenAI: saved / stable / billed</th><th>Anthropic: saved / stable / billed</th><th>Deterministic</th></tr></thead><tbody>
+<tr><td>none</td><td>0% / 7 of 7 / baseline</td><td>0% / 7 of 7 / baseline</td><td>–</td></tr>
+<tr><td><b>token</b>: compress the full request every turn, stateless</td><td>85.7% / 7 of 7 / −87.2%</td><td>85.8% / 7 of 7 / −87.2%</td><td>yes</td></tr>
+<tr><td>agent: lossless densify, stateless</td><td>18.6% / 7 of 7 / −16.6%</td><td>18.6% / 7 of 7 / −16.6%</td><td>yes</td></tr>
+<tr><td>cache, stateless (freeze everything before the newest user turn, as <code>HEADROOM_MODE=cache</code> does per request)</td><td><b>0%</b> / 7 of 7 / 0%</td><td>20.5% / <b>0 of 7</b> / −10.1%</td><td>yes</td></tr>
+<tr><td>cache with replay (the proxy's per-session store: resend last turn's forwarded bytes, compress only new messages)</td><td>85.7% / 7 of 7 / −87.2%</td><td>85.8% / 7 of 7 / −87.2%</td><td>–</td></tr>
+</tbody></table></div>
+<p><b>Why stateless cache mode fails.</b> OpenAI agent-loop requests end in <code>role=tool</code>, so the freeze rule freezes everything and nothing is compressed. In Anthropic shape the newest <code>tool_result</code> sits in a user turn, so it is compressed when it is new. On the next turn it is frozen and sent raw, so its bytes differ from what the provider cached, and every turn misses. Headroom's proxy avoids this by keeping the forwarded bytes per session. RunLedger's compiler is stateless, so in library mode "cache" only makes sense with a replay store (for example in Redis, keyed by run or session). Token mode was deterministic, and earlier messages re-compressed to the same bytes every turn. That holds for these sessions; W4-A should still assert it on recorded traffic. The 85% in this synthetic session comes mostly from the log compressor collapsing 400 near-identical heartbeat lines.</p>
+
+<h2 id="egress">Offline and egress</h2>
+<p>Two checks were used. A Python audit hook (<code>egress_probe.py</code>) records every DNS lookup, connect, urllib and http.client call and subprocess spawn. tcpdump in the container (<code>run_egress_docker.sh</code>) catches anything the Rust core might open natively. Both run import → Kompress warm-up → two <code>compress()</code> calls. Full table: <code>results/egress.md</code>.</p>
+<div class="wrap"><table><thead><tr><th>Run</th><th>Result</th></tr></thead><tbody>
+<tr><td>Image defaults: <code>HEADROOM_OFFLINE=1</code>, <code>HEADROOM_TELEMETRY=off</code>, <code>HEADROOM_BEACON=off</code>, <code>DO_NOT_TRACK=1</code>, <code>HF_HUB_OFFLINE=1</code>, <code>TRANSFORMERS_OFFLINE=1</code>, tiktoken and Kompress baked</td><td><b>0 TCP/UDP packets, 0 DNS queries</b>; 0 Python-level events. Works the same under <code>--network none</code></td></tr>
+<tr><td>Offline switches on, tiktoken <b>not</b> baked</td><td>DNS and HTTPS to <code>openaipublic.blob.core.windows.net</code>: tiktoken downloads <code>o200k_base</code>. <b><code>HEADROOM_OFFLINE</code> does not cover tiktoken.</b> Under <code>--network none</code> it falls back to an estimator and still compresses</td></tr>
+<tr><td><code>HEADROOM_OFFLINE=1</code> without <code>HF_HUB_OFFLINE</code> (library mode)</td><td>huggingface_hub fetches an "agent registry" from <code>huggingface.co</code> when it builds headers. In library mode Headroom never calls its own <code>apply_offline_env()</code>, so set <code>HF_HUB_OFFLINE=1</code> explicitly</td></tr>
+<tr><td>All switches cleared, nothing baked (control)</td><td>DNS for <code>huggingface.co</code> and <code>openaipublic.blob.core.windows.net</code>, 7,229 packets: the capture works</td></tr>
+<tr><td>All switches cleared, caches baked</td><td>0 packets. The anonymous beacon is <b>opt-out</b> (<code>BEACON_DEFAULT_ON = True</code>) but is wired into the proxy, the MCP server and framework integrations, not into library <code>compress()</code>. Keep it off explicitly anyway</td></tr>
+</tbody></table></div>
+<p><b>Downloads:</b> nothing at install beyond the wheels. On first use: tiktoken BPE files (5 MB for <code>o200k_base</code> and <code>cl100k_base</code>), the Kompress model <code>chopratejas/kompress-v2-base</code> <code>onnx/kompress-int8-wo.onnx</code> (274 MB), and the <code>answerdotai/ModernBERT-base</code> tokenizer (2 MB). All of them pre-bake into the image (<code>TIKTOKEN_CACHE_DIR</code>, <code>HF_HOME</code>; see <code>Dockerfile.spike</code>). The remote Kompress endpoint (<code>HEADROOM_KOMPRESS_ENDPOINT</code>) and Headroom Cloud are only used when configured, and are refused under offline mode.</p>
+
+<h2 id="image">Image size, memory and cold start</h2>
+<div class="wrap"><table><thead><tr><th>Image</th><th>Compressed</th><th>On disk</th><th>Packages</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>apps/context-compiler-svc</code> today</td><td>72 MB</td><td>309 MB</td><td>62</td><td>idle RSS 41 MB</td></tr>
+<tr><td>+ <code>headroom-ai==0.45.0</code>, no Kompress</td><td>222 MB</td><td>957 MB</td><td>102</td><td>structural compressors only; prose goes to the log compressor (quality loss above)</td></tr>
+<tr><td>+ onnxruntime, transformers (tokenizer only, no torch), Kompress model baked</td><td><b>492 MB</b></td><td>1.8 GB</td><td>108</td><td>site-packages 803 MB + model 264 MB. Largest: litellm 235 MB, transformers 128 MB, onnxruntime 78 MB, numpy 66 MB, headroom 53 MB, botocore 32 MB, openai 30 MB</td></tr>
+</tbody></table></div>
+<p><b>Memory:</b> peak RSS over the corpus in a fresh process is +605–781 MB with Kompress loaded and +70 MB without it. The always-on <code>runledger-compression</code> container this would retire peaked at 1.27 GB, and its torch image would go too (not rebuilt in this spike). <b>Cold start</b> in the container, offline, from the baked cache: import 51 ms, Kompress warm-up 1.13–1.17 s, first compression 347–363 ms, the same request again ~24 ms. Warm Kompress at startup (it is otherwise loaded in the background, and early requests skip ML compression) and have readiness report it. On 4 CPUs, one 5,320-word message exceeded Kompress's time budget and was passed through uncompressed, so CPU sizing matters.</p>
+
+<h2 id="deps">Dependency conflicts</h2>
+<p><b>None.</b> The compiler's <code>requirements.txt</code> plus <code>headroom-ai==0.45.0</code>, onnxruntime and transformers resolve together (uv, Python 3.13, manylinux_2_28). Shared packages keep identical versions: fastapi 0.165.2, httpx 0.29.0, pydantic 2.14.4, starlette 1.10.0, uvicorn 0.56.0. <code>pip check</code> is clean in all three images. The wheel is <code>cp310-abi3</code> for linux x86_64 and aarch64, so it fits the <code>python:3.13-slim</code> base. Watch the size of the hard dependency tree: litellm (used for its pricing map), openai, ast-grep-cli, opentelemetry-api, hf-xet, truststore and tiktoken come with a plain install. That roughly doubles the package count, and W4-D's SBOM and NOTICE work has to cover it.</p>
+
+<h2 id="formats">Message formats and streaming</h2>
+<div class="wrap"><table><thead><tr><th>Request</th><th>Shape preserved</th><th>Saved</th><th>Notes</th></tr></thead><tbody>
+<tr><td>OpenAI chat: <code>tool_calls</code>, <code>role=tool</code> with <code>tool_call_id</code></td><td>yes</td><td>85.4% token, 19.6% agent</td><td>roles, ids and call/result pairing intact</td></tr>
+<tr><td>Anthropic Messages: <code>tool_use</code> / <code>tool_result</code> blocks, <code>cache_control</code></td><td>yes</td><td>19.4% token, 19.7% agent</td><td>block types, ids and the <code>cache_control</code> marker kept. A log inside a list-form <code>tool_result</code> (<code>[{"type":"text"}]</code>) was left uncompressed, which is why the saving is lower</td></tr>
+</tbody></table></div>
+<p>RunLedger's gateway takes OpenAI-format requests and translates to Anthropic on the way out (<code>python_adapter</code>), so the compiler only sees OpenAI shape today. <b>Streaming:</b> the compiler runs in the preflight, before the provider call, whether or not the request streams (<code>gateway_runtime.py:897–909</code>), so streamed requests are compressed the same way. The only interaction is CCR retrieval: a model calling <code>headroom_retrieve</code> mid-stream has to be intercepted. Headroom's proxy buffers the response for that (<code>proxy/buffered_ccr_response.py</code>), which is the same streamed-hold problem noted in W2-E. Shipping without CCR avoids it. The spike did not run a live streamed request through a gateway stack (no stack was used); the conclusion comes from the code path.</p>
+
+<h2 id="failopen">Fail-open on bad input</h2>
+<p>13 malformed inputs, each in a child process with a 60 s timeout (<code>results/checks-failopen.json</code>). <b>No exception escaped</b>: <code>compress()</code> catches everything and returns the original. 12 returned in 0.1–1.2 s. Missing or unknown roles and orphan tool messages are still compressed, and Latin-1 binary noise was "compressed" by the tabular path. Image blocks, <code>None</code> or non-string content, truncated JSON, 5,000-deep nesting and an empty list come back unchanged.</p>
+<p class="note"><b>The one failure is a stall.</b> A long run of a single repeated character in a user turn grows super-linearly: 50 KB takes 18 s, 200 KB takes 267 s, and 2 MB was still running at 60 s (<code>results/scale.txt</code>). Realistic large inputs are fine: 1 MB of base64, minified JSON, words or a log with long separator rules each took ≤ 1.3 s. The API's 5 s timeout protects the request, but in process the compiler thread keeps burning a CPU. W4-A needs a size and low-entropy-run gate before <code>compress()</code>, plus a deadline that can actually stop the work (a small process pool, or the gate alone if it is proven to cover the class).</p>
+
+<h2 id="ccr">CCR and <code>headroom_retrieve</code> storage (input for W4-B)</h2>
+<ul class="items">
+<li>With CCR on (the library default), dropped content is replaced by a marker such as <code>[600 lines compressed to 0. Retrieve more: hash=05b7c0328a2c3f8c14d0d8ae]</code>. The original is stored in a <b>local SQLite file</b>, <code>&lt;workspace_dir&gt;/ccr_store.db</code> (WAL, file mode 0600), with columns <code>hash, entry_json, created_at, ttl</code>.</li>
+<li><code>entry_json</code> holds the <b>original content in plaintext</b> together with the compressed text, tool name, tool-call id and query context. The TTL is 1,800 s (<code>HEADROOM_CCR_TTL_SECONDS</code>).</li>
+<li>The key is a 96-bit content hash (sha256 truncated to 24 hex characters). It has <b>no workspace or tenant field</b>: anyone holding a hash can retrieve the entry from a shared store, and identical content from two tenants maps to one row.</li>
+<li>Alternatives built in: <code>HEADROOM_CCR_BACKEND=memory</code> (or stateless mode: nothing on disk), <code>HEADROOM_CCR_BACKEND=redis</code> with <code>HEADROOM_REDIS_URL</code> (one global prefix), and an entry point for custom backends. There is also a per-request hook, <code>set_request_compression_store()</code> (a ContextVar), that lets a caller supply its own store per request. W4-B can build a workspace-scoped, encrypted store on that hook without forking Headroom.</li>
+<li>Library <code>compress()</code> does not add the <code>headroom_retrieve</code> tool to the request. With CCR on and no gateway handling, the model sees markers it cannot act on. In this eval, CCR off (<code>hr_noccr</code>) matched CCR on in both quality (24/29) and savings (34.1% against 34.3%).</li>
+</ul>
+<p><b>Recommendation for W4-B:</b> ship W4-A with CCR off (<code>ccr_enabled=False</code>, <code>ccr_inject_marker=False</code>) and an in-memory store, so no plaintext originals reach disk. Build retrieval only if the owner wants the HTML/table-type losses back: a workspace-scoped store behind <code>set_request_compression_store()</code>, keyed by workspace and hash, encrypted with <code>core/secrets</code>, with the retrieve tool call handled in the gateway and RLS-style isolation tests.</p>
+
+<h2 id="placement">Stage or service</h2>
+<p><b>Stage</b>: import Headroom as a library inside <code>apps/context-compiler-svc</code>. The plan's conditions for falling back to a service are not met: there are no dependency conflicts, and the memory and image growth is more than offset by retiring <code>runledger-compression</code>. In process the call costs ~10 ms p50 with no extra network hop, and it reuses the compiler's per-route config, per-request flag, fail-open behaviour and <code>token_report</code>. Two implementation constraints: <code>compress()</code> is synchronous and CPU-bound, so it must run off the event loop with bounded concurrency; and it needs the stall guard above. A separate service is only worth it for a deployment that must keep the compiler image small, and then the "lite" image without Kompress loses prose quality.</p>
+
+<h2 id="owners">One owner per content type</h2>
+<div class="wrap"><table><thead><tr><th>Content</th><th>Today</th><th>Recommended owner</th></tr></thead><tbody>
+<tr><td>JSON tool output (arrays, records, nested objects)</td><td><code>tool_output</code>: head+tail or LLM summary</td><td><b>Headroom</b> SmartCrusher (tabular densify)</td></tr>
+<tr><td>Logs, search results, grep, CI output</td><td><code>tool_output</code></td><td><b>Headroom</b> log and search compressors</td></tr>
+<tr><td>Diffs</td><td><code>tool_output</code> head+tail (lost a needle)</td><td><b>Headroom</b> diff compressor</td></tr>
+<tr><td>HTML</td><td><code>tool_output</code></td><td><b>Headroom</b> HTML path (tune or watch tables: 98% and one loss)</td></tr>
+<tr><td>Long prose in user turns</td><td><code>tool_output</code> LLM summary above 4,000 chars, plus opt-in LLMLingua-2 <code>compress</code></td><td><b>Headroom</b> Kompress</td></tr>
+<tr><td>Exact duplicate blocks</td><td><code>dedup</code></td><td>compiler <code>dedup</code> (keep: Headroom's cross-turn dedupe is proxy-only)</td></tr>
+<tr><td>Old turns over the token budget</td><td><code>compaction</code></td><td>compiler <code>compaction</code> (keep: Headroom has no history compaction in library mode)</td></tr>
+<tr><td>Bulk context over budget, by relevance</td><td><code>rerank</code></td><td>compiler <code>rerank</code> (keep, over budget only)</td></tr>
+<tr><td>Tool schemas</td><td><code>tools</code> filter</td><td>compiler <code>tools</code> (keep)</td></tr>
+<tr><td>Memory and skill injection</td><td><code>memory</code>, <code>skills</code></td><td>unchanged (they add context)</td></tr>
+</tbody></table></div>
+<p><b>Retire</b> (W4-D): the <code>tool_output</code> stage, including its LLM-summary path; the <code>compress</code> stage and its config fields (<code>compression_model</code>, <code>compression_rate</code>, <code>compress_when</code>, <code>compress_budget_pct</code>); the <code>runledger-compression</code> service in Compose and Helm; <code>docs/optimization/prompt-compression.mdx</code>; and the compression controls in the Gateway compiler popover. Stage order: memory → skills → dedup → <b>headroom</b> → rerank → compaction.</p>
+
+<h2 id="config">Recommended W4-A defaults</h2>
+<div class="wrap"><table><thead><tr><th>Setting</th><th>Default</th><th>Why</th></tr></thead><tbody>
+<tr><td>mode</td><td><b>token</b> (stateless, deterministic)</td><td>Stateless cache mode compresses nothing on OpenAI agent loops and misses the prefix cache on every Anthropic turn. Offer "cache" only with a per-session replay store</td></tr>
+<tr><td>compress_user_messages</td><td>true</td><td>pasted logs and documents arrive as user turns; prose savings 0% → 16% at equal quality</td></tr>
+<tr><td>Kompress</td><td>on, model pinned and baked</td><td>off costs two prose regressions</td></tr>
+<tr><td>CCR</td><td>off, in-memory store</td><td>same quality and savings here; no plaintext originals on disk; no retrieve tool to handle yet</td></tr>
+<tr><td>lossless-only (<code>mode="agent"</code>)</td><td>opt-in per route</td><td>byte-lossless, but 2 regressions with a 9B reader; 8.5% saved</td></tr>
+<tr><td>min tokens / protect recent</td><td>250 / 4 (library defaults)</td><td><code>protect_recent</code> only shields code, not JSON or logs</td></tr>
+<tr><td>deadline and gate</td><td>e.g. 1.5 s per request, fail-open; skip messages with long single-character runs or above a size cap</td><td>the stall above</td></tr>
+<tr><td>env</td><td><code>HEADROOM_OFFLINE=1 HEADROOM_TELEMETRY=off HEADROOM_BEACON=off DO_NOT_TRACK=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TIKTOKEN_CACHE_DIR HF_HOME</code></td><td>zero egress (measured)</td></tr>
+</tbody></table></div>
+
+<h2 id="threshold">Proposed quality threshold</h2>
+<p>On the W4 eval set (this corpus, or its successor in <code>tests/e2e/</code>), with a fixed reader and judge at temperature 0, a compression configuration may be the default (or recommended by the Flywheel) only if:</p>
+<ol>
+<li>its judge-correct count is at least <b>95% of the uncompressed baseline</b> (baseline 23 means at least 22 here), <b>and</b></li>
+<li>it has at most <b>one regression per 30 items</b> (≈3%), each one reviewed and explained, <b>and</b></li>
+<li>it has <b>no regression on tool JSON</b>, the family that carries the most traffic and the largest savings.</li>
+</ol>
+<p>Applied to this run: <code>hr_user</code>, <code>hr_default</code> and <code>hr_noccr</code> pass (24 correct, 1 reviewed regression, on HTML). <code>hr_nok</code> fails (3 regressions), <code>hr_agent</code> fails (2 regressions, both on tool JSON), and the current compiler fails (14 and 12 correct). Use the qwen3.5:9b judge (or RunLedger's evaluation system with an equivalent judge), not llama3.2:3b, which was too noisy to gate on.</p>
+
+<h2 id="pin">Pinned version</h2>
+<p><b><code>headroom-ai==0.45.0</code></b> (released 2026-11-22, latest at spike time), with the model revisions pinned in the image bake: <code>chopratejas/kompress-v2-base@b1563631b35bfdcee37587ad530147497d820d4c</code> (<code>onnx/kompress-int8-wo.onnx</code>) and <code>answerdotai/ModernBERT-base@8949b909ec900327062f0ebf497f51aef5e6f0c8</code> (tokenizer). Headroom shipped 8 releases between 26 September and 22 November 2026 (0.39.1 to 0.45.0). Upgrade deliberately, re-running this harness and the threshold each time.</p>
+
+<h2 id="risks">Risks</h2>
+<ul class="items">
+<li><b>Input stall</b> (single-character runs; no internal time budget on that path). Must be gated and deadlined in W4-A.</li>
+<li><b>Egress depends on env and baking, not on one switch.</b> tiktoken ignores <code>HEADROOM_OFFLINE</code>, and library mode needs <code>HF_HUB_OFFLINE</code>. The beacon defaults to on in non-library paths. W4-D's verification should keep a no-egress assertion (<code>--network none</code> smoke test).</li>
+<li><b>Lossy without retrieval.</b> HTML tables (98%) and repetitive logs (99%) are compressed hard. One loss in 29 here; real traffic may differ.</li>
+<li><b>Cache-mode semantics.</b> Adopting Headroom's "cache" name without its session store would cost money (cache misses) instead of saving it.</li>
+<li><b>CCR store</b>: plaintext originals and no tenant scoping. Not safe to enable as shipped.</li>
+<li><b>Dependency weight and churn</b>: 105 packages (litellm alone is 235 MB) and a fast release cadence. SBOM, NOTICE and pinning work for W4-D.</li>
+<li><b>Gaps it does not cover</b>: chat history (left to compaction), a 64k-token access log and a CI log in user turns (untouched), and list-form Anthropic <code>tool_result</code> content.</li>
+<li><b>CPU sizing</b>: Kompress gave up on a 5,320-word message on 4 CPUs (passed through uncompressed). Concurrency is bounded by <code>HEADROOM_KOMPRESS_MAX_CONCURRENT</code>.</li>
+<li><b>Evidence limits</b>: synthetic corpus (29 items, one seed, filler written by a 3B model), one 9B reader, latency measured on a laptop under Docker Desktop. The ranking is clear; the absolute percentages need confirming on recorded traffic during W4-A.</li>
+</ul>
+
+<h2 id="questions">Decisions for the owner</h2>
+<ol>
+<li><b>Go / no-go</b> for Wave 4 step 2.</li>
+<li><b>Placement</b>: stage in the compiler (recommended) or a separate <code>runledger-headroom</code> service.</li>
+<li><b>Replace or keep</b>: retire <code>tool_output</code>, the LLMLingua-2 <code>compress</code> stage and the <code>runledger-compression</code> service (recommended), or keep them as an alternative.</li>
+<li><b>Default mode</b>: token mode (recommended), or fund a per-session replay store so a real "cache" mode can exist. This changes the plan's "mode (cache default)".</li>
+<li><b>CCR</b>: ship without it (recommended), and decide later whether W4-B builds the workspace-scoped store and gateway-handled retrieval.</li>
+<li><b>Kompress by default</b> (+420 MB compressed image, +0.6–0.8 GB RSS) or a lite image with an opt-in Kompress variant.</li>
+<li><b>Quality threshold</b>: accept the rule above (95% of baseline, ≤ 1 regression per 30, none on tool JSON, 9B-class judge).</li>
+<li><b>Lossless-only option</b>: expose <code>mode="agent"</code> per route despite the small-model regressions, or leave it out.</li>
+<li><b>Upgrade policy</b> for a dependency that releases roughly weekly.</li>
+</ol>
+
+<h2 id="method">Method</h2>
+<ul class="items">
+<li><b>Corpus</b> (<code>generate_corpus.py</code>): 29 synthetic requests of 1,877 to 63,928 tiktoken tokens, in five shapes taken from the code and <code>examples/</code>. <i>tool_json</i>: an order list with one chargeback, a three-tool support-agent run, a metrics series with one spike, a Kubernetes pod list, an issue list, rows to aggregate. <i>search_logs</i>: web results, a 1,400-line app log with one error, a 1,200-line nginx log, a stack trace among warnings, grep output, a CI log. <i>diff_html</i>: two diffs, three HTML pages with navigation boilerplate. <i>long_chat</i>: 27–47-turn support, pairing and planning chats, one with a corrected deadline and one agent loop that resends context. <i>prose</i>: six ~4k-token documents. Needles in tool output, logs, pages and documents sit in the middle 35–65% of the content (not where head+tail truncation keeps text); chat facts sit early in the conversation, never in the last turns. No data was taken from any stack.</li>
+<li><b>Methods</b> (<code>methods.py</code>): the compiler's <code>compile_context</code> imported in process with its default config (reranker unreachable, which fails open; compaction and tool summaries on local Ollama <code>llama3.2:3b</code>, standing in for the default <code>llama3.1:8b</code>, which is not installed); the same with the LLMLingua-2 stage calling a local <code>runledger-compression</code> (bert-base-multilingual, rate 0.5, always); and Headroom 0.45.0 <code>compress(model="gpt-4o")</code> in seven configurations.</li>
+<li><b>Environment</b>: Headroom in <code>w4spike/cc-hrk</code> (Linux, Python 3.13, offline, <code>--network none</code>, 4 CPUs). The compiler and LLMLingua ran in Windows venvs on the same RTX 4090 laptop, with Ollama on the GPU. Latency is warm, per request: 1 untimed warm-up plus 10 timed calls per case for Headroom, 3 for the compiler (LLM-bound).</li>
+<li><b>Tokens</b>: tiktoken <code>o200k_base</code> over message content and tool calls, the same counter for every method. Memory: peak RSS of a fresh process that runs the method over the whole corpus, minus its post-import baseline.</li>
+<li><b>Quality</b>: the reader is <code>qwen3.5:9b</code>, thinking off, temperature 0, 64k context, answering the final question over each method's forwarded messages. Judges: <code>qwen3.5:9b</code> (primary) and <code>llama3.2:3b</code>, both CORRECT/INCORRECT against a reference answer, plus a deterministic needle check.</li>
+<li><b>Checks</b>: <code>checks.py</code> (formats, prefix stability, fail-open, CCR), <code>egress_probe.py</code> with <code>run_egress_docker.sh</code> (audit hook and tcpdump), <code>scale_probe.py</code>, and image builds from <code>Dockerfile.spike</code>. Results are in <code>docs/review/headroom-spike/results/</code>; steps to reproduce are in its <code>README.md</code>.</li>
+</ul>
+</main>
+</body>
+</html>

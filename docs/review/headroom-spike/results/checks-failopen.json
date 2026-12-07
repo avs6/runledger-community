@@ -1,0 +1,125 @@
+{
+ "failopen": {
+  "content_none": {
+   "raised": null,
+   "hung": false,
+   "ms": 354.4,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": [
+    "router:noop"
+   ]
+  },
+  "content_int": {
+   "raised": null,
+   "hung": false,
+   "ms": 270.1,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": [
+    "router:noop"
+   ]
+  },
+  "unknown_role": {
+   "raised": null,
+   "hung": false,
+   "ms": 401.2,
+   "unchanged": false,
+   "saved": 8662,
+   "transforms": [
+    "router:log:0.01"
+   ]
+  },
+  "missing_role": {
+   "raised": null,
+   "hung": false,
+   "ms": 313.3,
+   "unchanged": false,
+   "saved": 8662,
+   "transforms": [
+    "router:log:0.01"
+   ]
+  },
+  "non_dict_message": {
+   "raised": null,
+   "hung": false,
+   "ms": 395.6,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": []
+  },
+  "tool_without_call": {
+   "raised": null,
+   "hung": false,
+   "ms": 455.9,
+   "unchanged": false,
+   "saved": 3386,
+   "transforms": [
+    "router:smart_crusher:0.27"
+   ]
+  },
+  "bad_tool_calls": {
+   "raised": null,
+   "hung": false,
+   "ms": 584.7,
+   "unchanged": false,
+   "saved": 3386,
+   "transforms": [
+    "router:smart_crusher:0.27"
+   ]
+  },
+  "truncated_json": {
+   "raised": null,
+   "hung": false,
+   "ms": 1235.5,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": [
+    "router:noop"
+   ]
+  },
+  "binary_like": {
+   "raised": null,
+   "hung": false,
+   "ms": 371.3,
+   "unchanged": false,
+   "saved": 42562,
+   "transforms": [
+    "router:tabular:0.01"
+   ]
+  },
+  "image_block": {
+   "raised": null,
+   "hung": false,
+   "ms": 344.1,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": [
+    "router:noop"
+   ]
+  },
+  "huge_single_line": {
+   "raised": null,
+   "hung": true,
+   "ms": 60057
+  },
+  "deep_nesting": {
+   "raised": null,
+   "hung": false,
+   "ms": 465.9,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": [
+    "router:noop"
+   ]
+  },
+  "empty_list": {
+   "raised": null,
+   "hung": false,
+   "ms": 0.1,
+   "unchanged": true,
+   "saved": 0,
+   "transforms": []
+  }
+ }
+}
