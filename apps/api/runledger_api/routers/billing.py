@@ -61,7 +61,7 @@ from runledger_api.core.deps import (
     require_org_admin,
     require_workspace_admin,
 )
-from runledger_api.core.pagination import PageDep, paginate, paginate_list
+from runledger_api.core.pagination import PageDep, check_sort, paginate, paginate_list
 from runledger_api.core.ratelimit import management_rate_limit
 from runledger_api.models.access_groups import AccessGroup, AccessGroupMember
 from runledger_api.models.approvals import Approval
@@ -1085,6 +1085,20 @@ async def delete_chargeback_rule(rule_id: uuid.UUID, auth: WorkspaceAdminAuth, d
 # ── Chargeback reports ────────────────────────────────────────────────────────
 
 
+# Public sort key -> ChargebackBreakdownItem field (the report is built in memory).
+CHARGEBACK_BREAKDOWN_SORTS: dict[str, str] = {
+    "dimension_value": "dimension_value",
+    "cost_usd": "cost_usd",
+    "pct_of_total": "pct_of_total",
+    "run_count": "run_count",
+    "call_count": "call_count",
+    "budget_usd": "budget_usd",
+    "variance_usd": "variance_usd",
+    "allocation_status": "allocation_status",
+    "coverage_status": "coverage_status",
+}
+
+
 @router.get("/chargeback-report", response_model=ChargebackReportList)
 async def get_chargeback_report(
     auth: BillingReadAuth,
@@ -1094,9 +1108,25 @@ async def get_chargeback_report(
     access_group_id: Annotated[uuid.UUID | None, Query()] = None,
     api_key_id: Annotated[uuid.UUID | None, Query()] = None,
     end_user_id: Annotated[str | None, Query(max_length=255)] = None,
+    q: Annotated[
+        str | None, Query(max_length=200, description="Part of the breakdown value")
+    ] = None,
+    exceptions_only: Annotated[
+        bool,
+        Query(description="Only rows that are unallocated or not covered by a budget"),
+    ] = False,
+    sort: Annotated[
+        str | None, Query(description="Sort key: " + ", ".join(CHARGEBACK_BREAKDOWN_SORTS))
+    ] = None,
+    direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
     page: PageDep = None,  # type: ignore[assignment]
     response: Response = None,  # type: ignore[assignment]
 ) -> ChargebackReportList:
+    """One month's chargeback by a dimension. Totals cover the whole month; the
+    ``breakdown`` rows are filtered (``q``, ``exceptions_only``), sorted
+    (``sort``/``dir``, default cost high to low) and paged (``limit``/``offset``,
+    ``X-Total-Count``)."""
+    check_sort(sort, CHARGEBACK_BREAKDOWN_SORTS)
     try:
         report = await build_chargeback_report(
             db,
@@ -1109,8 +1139,26 @@ async def get_chargeback_report(
         )
     except ValueError as exc:
         raise _bad(exc) from exc
-    # Totals cover the whole month; only the breakdown rows are paged.
-    report.breakdown = paginate_list(report.breakdown, page, response)
+    # Totals cover the whole month; only the breakdown rows are filtered and paged.
+    rows = report.breakdown
+    if exceptions_only:
+        rows = [
+            r for r in rows if r.allocation_status != "allocated" or r.coverage_status != "budgeted"
+        ]
+    if q and q.strip():
+        needle = q.strip().lower()
+        rows = [
+            r
+            for r in rows
+            if needle in r.dimension_value.lower() or needle in (r.dimension_key or "").lower()
+        ]
+    if sort is not None:
+        key = CHARGEBACK_BREAKDOWN_SORTS[sort]
+        present = [r for r in rows if getattr(r, key) is not None]
+        missing = [r for r in rows if getattr(r, key) is None]
+        present.sort(key=lambda r: getattr(r, key), reverse=direction == "desc")
+        rows = present + missing
+    report.breakdown = paginate_list(rows, page, response)
     return ChargebackReportList(items=[report])
 
 

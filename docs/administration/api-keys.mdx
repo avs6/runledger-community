@@ -24,6 +24,8 @@ The **API Keys** page is the control-plane entry point for long-lived workspace 
 - The list is one server-paged table: search by name, prefix, creator or owner, sort by name,
   prefix, created, last used, expiry or ownership, column chooser and CSV
   (`GET /settings/api-keys?q=&sort=&dir=&limit=&offset=`, total in `X-Total-Count`).
+- Inline rename checks the name (and owner reference) before saving and shows any error under the field, which is
+  focused; names and owner references are at most 255 characters (`422` on that field from the API).
 - Create, edit, rotate, and revoke are written to the audit log.
 
 Dashboard sign-in sessions are also stored as keys, but they are hidden here; manage them under **Account → Sessions** (see [Sign-in & Sessions](/administration/authentication)).

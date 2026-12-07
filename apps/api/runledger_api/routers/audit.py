@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
 from runledger_api.core.deps import require_audit_access
+from runledger_api.core.pagination import SortDirQuery, ilike_any, sort_help, sort_order
 from runledger_api.core.ratelimit import management_rate_limit
 from runledger_api.models.audit import AuditEvent
 from runledger_api.models.tenant import Workspace
@@ -137,6 +138,15 @@ class AuditFilters:
 FiltersDep = Annotated[AuditFilters, Depends()]
 
 
+AUDIT_EVENT_SORTS: dict[str, Any] = {
+    "created_at": AuditEvent.created_at,
+    "action": AuditEvent.action,
+    "actor_label": AuditEvent.actor_label,
+    "actor_type": AuditEvent.actor_type,
+    "target_type": AuditEvent.target_type,
+}
+
+
 @router.get("/events", response_model=AuditEventList)
 async def list_audit_events(
     auth: AdminDep,
@@ -145,15 +155,41 @@ async def list_audit_events(
     response: Response,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    q: Annotated[
+        str | None,
+        Query(
+            max_length=200,
+            description="Part of the action, actor, key prefix, target type or target id",
+        ),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(AUDIT_EVENT_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> AuditEventList:
-    """Return paginated audit events for this workspace, newest first."""
+    """Return paginated audit events for this workspace, newest first unless
+    ``sort``/``dir`` say otherwise (sorting changes the view only; the hash chain is
+    unaffected)."""
     ws: Workspace = auth[0]
+    order = sort_order(
+        sort,
+        direction,
+        AUDIT_EVENT_SORTS,
+        [AuditEvent.created_at.desc(), AuditEvent.id],
+        AuditEvent.id,
+    )
     base = await filters.apply(db, select(AuditEvent).where(AuditEvent.workspace_id == ws.id))
+    search = ilike_any(
+        q,
+        AuditEvent.action,
+        AuditEvent.actor_label,
+        AuditEvent.actor_api_key_prefix,
+        AuditEvent.target_type,
+        AuditEvent.target_id,
+    )
+    if search is not None:
+        base = base.where(search)
 
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar() or 0
-    result = await db.execute(
-        base.order_by(AuditEvent.created_at.desc(), AuditEvent.id).limit(limit).offset(offset)
-    )
+    result = await db.execute(base.order_by(*order).limit(limit).offset(offset))
     items = result.scalars().all()
     response.headers["X-Total-Count"] = str(total)
     return AuditEventList(

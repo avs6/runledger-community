@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
@@ -18,8 +18,10 @@ import {
 import { useRole } from '@/components/rbac/useRole'
 import ChargebackRulesPanel from '@/components/chargeback/ChargebackRulesPanel'
 import CostCenterReportPanel from '@/components/chargeback/CostCenterReportPanel'
-import { exportChargebackReport, getChargebackReport, listChargebackRules } from '@/lib/api'
-import type { ChargebackReport, ChargebackRuleResponse } from '@/types/api'
+import { exportChargebackReport, getChargebackBreakdownPage, getChargebackSummary, listChargebackRules } from '@/lib/api'
+import type { ChargebackBreakdownItem, ChargebackReport, ChargebackRuleResponse } from '@/types/api'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 import { num } from '@/lib/utils'
 import { formatCurrency, formatPercent } from '@/lib/format'
 
@@ -75,7 +77,19 @@ export default function ChargebackPage() {
   const apiKey = (session as { apiKey?: string })?.apiKey ?? ''
   const { canManageOrgSettings } = useRole()
 
-  const [activeTab, setActiveTab] = useState<Tab>('overview')
+  // Tab, period and dimension live in the URL (W3.5 #30) so a view can be shared and reloaded.
+  const router = useRouter()
+  const pathname = usePathname()
+  const setUrl = useCallback((patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams.toString())
+    for (const [k, v] of Object.entries(patch)) { if (v == null) next.delete(k); else next.set(k, v) }
+    // A new period or dimension returns the tables to their first page.
+    if ('period' in patch || 'dimension' in patch) { next.delete('alloc_page'); next.delete('exc_page') }
+    const qs = next.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }, [pathname, router, searchParams])
+  const activeTab: Tab = TABS.some(([t]) => t === searchParams.get('tab')) ? (searchParams.get('tab') as Tab) : 'overview'
+  const setActiveTab = (t: Tab) => setUrl({ tab: t === 'overview' ? null : t })
   const [rules, setRules] = useState<ChargebackRuleResponse[]>([])
   const [loadingRules, setLoadingRules] = useState(true)
 
@@ -87,9 +101,14 @@ export default function ChargebackPage() {
     requestedDimension && DIMENSIONS.some((item) => item.value === requestedDimension)
       ? (requestedDimension as DimensionType)
       : 'feature_tag'
-  const [selectedPeriod, setSelectedPeriod] = useState(months[0])
-  const [reportDimension, setReportDimension] = useState<DimensionType>(initialDimension)
+  const selectedPeriod = months.includes(searchParams.get('period') ?? '') ? (searchParams.get('period') as string) : months[0]
+  const setSelectedPeriod = (m: string) => setUrl({ period: m === months[0] ? null : m })
+  const reportDimension: DimensionType = initialDimension
+  const setReportDimension = (d: DimensionType) => setUrl({ dimension: d === 'feature_tag' ? null : d })
   const [report, setReport] = useState<ChargebackReport | null>(null)
+  const [rowCount, setRowCount] = useState(0)
+  const [exceptionCount, setExceptionCount] = useState(0)
+  const [reportVersion, setReportVersion] = useState(0)
   const [loadingReport, setLoadingReport] = useState(false)
   const [exporting, setExporting] = useState<'csv' | 'json' | null>(null)
 
@@ -111,13 +130,16 @@ export default function ChargebackPage() {
     if (!apiKey || !canManageOrgSettings) return
     try {
       setLoadingReport(true)
-      const data = await getChargebackReport(apiKey, {
+      const data = await getChargebackSummary(apiKey, {
         period: selectedPeriod,
         dimension: reportDimension,
         access_group_id: requestedAccessGroupId || undefined,
         api_key_id: requestedApiKeyId || undefined,
       })
-      setReport(data.items[0] ?? null)
+      setReport(data.report)
+      setRowCount(data.rows)
+      setExceptionCount(data.exceptions)
+      setReportVersion((v) => v + 1)
     } catch (err) {
       console.error(err)
       toast.error('Failed to load chargeback report')
@@ -146,6 +168,51 @@ export default function ChargebackPage() {
   const refreshCounters = useCallback(() => {
     void fetchRules()
     }, [fetchRules, apiKey])
+
+  const breakdownFilters = useMemo(() => ({
+    period: selectedPeriod,
+    dimension: reportDimension,
+    access_group_id: requestedAccessGroupId || undefined,
+    api_key_id: requestedApiKeyId || undefined,
+  }), [selectedPeriod, reportDimension, requestedAccessGroupId, requestedApiKeyId])
+  // Allocation rows can run to thousands (end users), so both tables page, sort and search on
+  // the server; the month's totals above always cover every row (W3.5 #30).
+  const fetchAllocations = useCallback(
+    (q: DataTableQuery) => getChargebackBreakdownPage(apiKey, breakdownFilters, { ...q, sort: q.sort ?? 'cost_usd', dir: q.sort ? q.dir : 'desc' }),
+    [apiKey, breakdownFilters],
+  )
+  const fetchExceptions = useCallback(
+    (q: DataTableQuery) => getChargebackBreakdownPage(apiKey, { ...breakdownFilters, exceptions_only: true }, { ...q, sort: q.sort ?? 'cost_usd', dir: q.sort ? q.dir : 'desc' }),
+    [apiKey, breakdownFilters],
+  )
+  const statusPill = (ok: boolean, text: string) => (
+    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${ok ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'}`}>{text}</span>
+  )
+  const allocationColumns: DataTableColumn<ChargebackBreakdownItem>[] = [
+    { key: 'dimension_value', header: 'Value', sortable: true, className: 'font-semibold text-slate-900 dark:text-white' },
+    { key: 'allocation_status', header: 'Allocation', sortable: true, render: (item) => statusPill(item.allocation_status === 'allocated', item.allocation_status) },
+    { key: 'cost_usd', header: 'Cost', sortable: true, value: (item) => Number(item.cost_usd), render: (item) => <span className="font-mono font-semibold">{money(item.cost_usd)}</span>, className: 'text-right' },
+    { key: 'pct_of_total', header: '% of total', sortable: true, value: (item) => Number(item.pct_of_total), render: (item) => pct(item.pct_of_total), className: 'text-right' },
+    { key: 'run_count', header: 'Runs', sortable: true, className: 'text-right' },
+    { key: 'call_count', header: 'Model calls', sortable: true, className: 'text-right' },
+    { key: 'budget_usd', header: 'Budget', sortable: true, value: (item) => (item.budget_usd ? Number(item.budget_usd) : null), render: (item) => <span className="font-mono">{item.budget_usd ? money(item.budget_usd) : '—'}</span>, className: 'text-right' },
+    {
+      key: 'variance_usd',
+      header: 'Variance',
+      sortable: true,
+      value: (item) => (item.variance_usd ? Number(item.variance_usd) : null),
+      render: (item) => <span className={`font-mono ${item.variance_usd && Number.parseFloat(item.variance_usd) > 0 ? 'text-rose-600 dark:text-rose-400' : ''}`}>{item.variance_usd ? money(item.variance_usd) : '—'}</span>,
+      className: 'text-right',
+    },
+  ]
+  const exceptionColumns: DataTableColumn<ChargebackBreakdownItem>[] = [
+    { key: 'dimension_value', header: 'Value', sortable: true, className: 'font-semibold text-slate-900 dark:text-white' },
+    { key: 'allocation_status', header: 'Allocation', sortable: true, render: (item) => statusPill(item.allocation_status === 'allocated', item.allocation_status) },
+    { key: 'coverage_status', header: 'Coverage', sortable: true, render: (item) => statusPill(item.coverage_status === 'budgeted', item.coverage_status) },
+    { key: 'cost_usd', header: 'Cost', sortable: true, value: (item) => Number(item.cost_usd), render: (item) => <span className="font-mono font-semibold">{money(item.cost_usd)}</span>, className: 'text-right' },
+    { key: 'run_count', header: 'Runs', sortable: true, className: 'text-right' },
+    { key: 'call_count', header: 'Model calls', sortable: true, className: 'text-right' },
+  ]
 
   async function handleExport(format: 'csv' | 'json') {
     try {
@@ -223,8 +290,8 @@ export default function ChargebackPage() {
             { label: 'Rules', value: String(rules.length) },
             { label: 'Period', value: selectedPeriod },
             { label: 'Dimension', value: DIMENSIONS.find((d) => d.value === reportDimension)?.label ?? reportDimension },
-            { label: 'Breakdown Rows', value: report ? String(report.breakdown.length) : '0' },
-            { label: 'Exceptions', value: report ? String(report.breakdown.filter((r) => r.allocation_status !== 'allocated' || r.coverage_status !== 'budgeted').length) : '0' },
+            { label: 'Breakdown Rows', value: report ? rowCount.toLocaleString() : '0' },
+            { label: 'Exceptions', value: report ? exceptionCount.toLocaleString() : '0' },
           ].map((kpi) => (
             <div key={kpi.label} className="rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
               <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{kpi.label}</p>
@@ -350,124 +417,39 @@ export default function ChargebackPage() {
       {activeTab === 'cost-centers' && <CostCenterReportPanel apiKey={apiKey} period={selectedPeriod} />}
 
       {activeTab === 'allocations' && (
-        loadingReport ? (
-          <p className="text-xs text-slate-500">Loading allocation report…</p>
-        ) : report ? (
-          <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-            <div role="region" aria-label="Chargeback allocation (scrollable)" tabIndex={0} className="overflow-x-auto">
-              <table aria-label="Chargeback allocation" className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
-                    {['Value', 'Allocation', 'Cost', '% of Total', 'Runs', 'Calls', 'Budget', 'Variance'].map((h) => (
-                      <th key={h} className={`px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${['Cost', '% of Total', 'Runs', 'Calls', 'Budget', 'Variance'].includes(h) ? 'text-right' : 'text-left'}`}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {report.breakdown.length === 0 ? (
-                    <tr className="bg-white dark:bg-slate-900">
-                      <td colSpan={8} className="px-4 py-6 text-center text-slate-500">No allocation rows for this period.</td>
-                    </tr>
-                  ) : (
-                    report.breakdown.map((item) => (
-                      <tr key={`${item.dimension}-${item.dimension_value}`} className="bg-white hover:bg-rose-50/30 dark:bg-slate-900 dark:hover:bg-slate-800/50">
-                        <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-white">{item.dimension_value}</td>
-                        <td className="px-4 py-2.5">
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            item.allocation_status === 'allocated'
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                              : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                          }`}>
-                            {item.allocation_status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 dark:text-white">{money(item.cost_usd)}</td>
-                        <td className="px-4 py-2.5 text-right text-slate-700 dark:text-slate-300">{pct(item.pct_of_total)}</td>
-                        <td className="px-4 py-2.5 text-right text-slate-700 dark:text-slate-300">{item.run_count}</td>
-                        <td className="px-4 py-2.5 text-right text-slate-700 dark:text-slate-300">{item.call_count}</td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-700 dark:text-slate-300">
-                          {item.budget_usd ? money(item.budget_usd) : '—'}
-                        </td>
-                        <td className={`px-4 py-2.5 text-right font-mono ${
-                          item.variance_usd && Number.parseFloat(item.variance_usd) > 0
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}>
-                          {item.variance_usd ? money(item.variance_usd) : '—'}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-slate-300 p-6 text-xs text-slate-500 dark:border-slate-700">
-            No allocation data is available for this selection.
-          </div>
-        )
+        <DataTable
+          key={`alloc-${selectedPeriod}-${reportDimension}-${reportVersion}`}
+          label="Chargeback allocation"
+          urlPrefix="alloc_"
+          columns={allocationColumns}
+          rowKey={(item) => `${item.dimension}-${item.dimension_key ?? item.dimension_value}`}
+          fetchPage={fetchAllocations}
+          searchPlaceholder="Search values…"
+          csvFileName={`chargeback-${selectedPeriod}-${reportDimension}.csv`}
+          empty={<EntityEmptyState kind="chargeback" compact />}
+        />
       )}
 
       {activeTab === 'exceptions' && (
-        loadingReport ? (
-          <p className="text-xs text-slate-500">Loading allocation exceptions…</p>
-        ) : report ? (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800/30 dark:bg-amber-950/20">
-              <h2 className="text-xs font-bold text-amber-900 dark:text-amber-200">Allocation Exceptions</h2>
-              <p className="mt-1 text-[11px] text-amber-800/80 dark:text-amber-300/70">
-                Unallocated or weakly covered rows stay visible here so finance operators can fix attribution gaps.
-              </p>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
-              <div role="region" aria-label="Allocation Exceptions (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60">
-                      {['Value', 'Allocation', 'Coverage', 'Cost', 'Runs', 'Calls'].map((h) => (
-                        <th key={h} className={`px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 ${['Cost', 'Runs', 'Calls'].includes(h) ? 'text-right' : 'text-left'}`}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {report.breakdown.filter(
-                      (item) =>
-                        item.allocation_status !== 'allocated' || item.coverage_status !== 'budgeted'
-                    ).length === 0 ? (
-                      <tr className="bg-white dark:bg-slate-900">
-                        <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
-                          No allocation exceptions for this selection.
-                        </td>
-                      </tr>
-                    ) : (
-                      report.breakdown
-                        .filter(
-                          (item) =>
-                            item.allocation_status !== 'allocated' ||
-                            item.coverage_status !== 'budgeted'
-                        )
-                        .map((item) => (
-                          <tr key={`${item.dimension}-${item.dimension_value}`} className="bg-white hover:bg-rose-50/30 dark:bg-slate-900 dark:hover:bg-slate-800/50">
-                            <td className="px-4 py-2.5 font-semibold text-slate-900 dark:text-white">{item.dimension_value}</td>
-                            <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">{item.allocation_status}</td>
-                            <td className="px-4 py-2.5 text-slate-700 dark:text-slate-300">{item.coverage_status}</td>
-                            <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 dark:text-white">{money(item.cost_usd)}</td>
-                            <td className="px-4 py-2.5 text-right text-slate-700 dark:text-slate-300">{item.run_count}</td>
-                            <td className="px-4 py-2.5 text-right text-slate-700 dark:text-slate-300">{item.call_count}</td>
-                          </tr>
-                        ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800/30 dark:bg-amber-950/20">
+            <h2 className="text-xs font-bold text-amber-900 dark:text-amber-200">Allocation Exceptions</h2>
+            <p className="mt-1 text-[11px] text-amber-800/80 dark:text-amber-300/70">
+              Unallocated or weakly covered rows stay visible here so finance operators can fix attribution gaps.
+            </p>
           </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-slate-300 p-6 text-xs text-slate-500 dark:border-slate-700">
-            No allocation exception data is available for this selection.
-          </div>
-        )
+          <DataTable
+            key={`exc-${selectedPeriod}-${reportDimension}-${reportVersion}`}
+            label="Allocation exceptions"
+            urlPrefix="exc_"
+            columns={exceptionColumns}
+            rowKey={(item) => `${item.dimension}-${item.dimension_key ?? item.dimension_value}`}
+            fetchPage={fetchExceptions}
+            searchPlaceholder="Search values…"
+            csvFileName={`chargeback-exceptions-${selectedPeriod}-${reportDimension}.csv`}
+            emptyTitle="No allocation exceptions for this selection"
+          />
+        </div>
       )}
 
       {activeTab === 'exports' && (

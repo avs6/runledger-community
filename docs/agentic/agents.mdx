@@ -52,6 +52,9 @@ curl http://localhost:8201/agents/{agent_id} \
 |-----------|------|-------------|
 | `q` | string | Name contains |
 | `api_key_id` | UUID | Agents with runs sent by this API key |
+| `sort`, `dir` | string | `name`, `agent_type`, `status`, `owner`, `default_model`, `created_at`, `updated_at` |
+
+The total is in `X-Total-Count`; the **Agents** table sorts on the server by the same keys.
 
 `GET /agents/{id}/runs` takes `status`, `workflow_id` and `api_key_id`.
 

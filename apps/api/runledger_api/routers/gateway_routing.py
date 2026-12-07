@@ -2,11 +2,18 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 
 from runledger_api.core import role_matrix
 from runledger_api.core.deps import require_workspace_admin
-from runledger_api.core.pagination import PageDep, paginate
+from runledger_api.core.pagination import (
+    PageDep,
+    SortDirQuery,
+    ilike_any,
+    paginate,
+    sort_help,
+    sort_order,
+)
 from runledger_api.schemas.gateway import (
     ROUTE_CONFIG_FIELDS,
     GatewayRoleMatrixResponse,
@@ -454,6 +461,17 @@ async def create_gateway_route(
     return _serialize_gateway_route(route, routing_group_name=routing_group_name)
 
 
+ROUTE_SORTS: dict[str, Any] = {
+    "alias": GatewayRoute.alias,
+    "provider": GatewayRoute.provider,
+    "target_model": GatewayRoute.target_model,
+    "priority": GatewayRoute.priority,
+    "is_active": GatewayRoute.is_active,
+    "region": GatewayRoute.region,
+    "created_at": GatewayRoute.created_at,
+}
+
+
 @router.get("/routes", response_model=GatewayRouteList)
 async def list_gateway_routes(
     auth: RoutesReadDep,
@@ -461,13 +479,31 @@ async def list_gateway_routes(
     page: PageDep,
     response: Response,
     include_inactive: bool = Query(False),
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the alias, target model or provider"),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(ROUTE_SORTS))] = None,
+    direction: SortDirQuery = "asc",
 ) -> GatewayRouteList:
+    """Routes in priority order (the order the gateway tries them) unless
+    ``sort``/``dir`` say otherwise; ``q`` matches alias, target model or provider
+    (trigram-indexed). Paged with ``limit``/``offset`` and ``X-Total-Count``."""
     workspace = auth[0]
     stmt = select(GatewayRoute).where(GatewayRoute.workspace_id == workspace.id)
     if not include_inactive:
         stmt = stmt.where(GatewayRoute.is_active.is_(True))
+    search = ilike_any(q, GatewayRoute.alias, GatewayRoute.target_model, GatewayRoute.provider)
+    if search is not None:
+        stmt = stmt.where(search)
     stmt = stmt.order_by(
-        GatewayRoute.priority.asc(), GatewayRoute.created_at.asc(), GatewayRoute.id
+        *sort_order(
+            sort,
+            direction,
+            ROUTE_SORTS,
+            [GatewayRoute.priority.asc(), GatewayRoute.created_at.asc(), GatewayRoute.id],
+            GatewayRoute.id,
+        )
     )
     routes = await paginate(db, stmt, page, response)
     group_names: dict[uuid.UUID, str] = {}

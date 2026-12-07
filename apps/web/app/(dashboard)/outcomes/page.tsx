@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
 import {
@@ -10,15 +11,15 @@ import {
   getOutcomeTrend,
   getQualityCorrelation,
   getWorkflowROI,
-  listOutcomes,
+  getOutcomesPage,
   updateOutcome,
 } from '@/lib/api'
 import type {
-  OutcomeList,
   OutcomeResponse,
   OutcomeSummary,
   OutcomeTrend,
   QualityOutcomeCorrelation,
+  WorkflowROIItem,
   WorkflowROIList,
 } from '@/types/api'
 import type { ValueType } from 'recharts/types/component/DefaultTooltipContent'
@@ -42,9 +43,10 @@ import { describeSeries, fmtPct } from '@/lib/chart-summary'
 import { useFormErrors, type FormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
 import { formatCurrency } from '@/lib/format'
+import { DataTable, type DataTableColumn, type DataTableQuery } from '@/components/ui/data-table'
+import { EntityEmptyState } from '@/components/ui/empty-state'
 
 const WINDOWS = [7, 14, 30, 90]
-const LEDGER_PAGE_SIZE = 12
 
 type DraftOutcome = {
   outcome_type: string
@@ -216,22 +218,69 @@ function OutcomeForm({
   )
 }
 
+const ROI_COLUMNS: DataTableColumn<WorkflowROIItem>[] = [
+  { key: 'feature_tag', header: 'Feature tag', sortable: true, render: (r) => <span className="font-mono font-medium text-slate-800 dark:text-slate-200">{r.feature_tag}</span> },
+  { key: 'outcome_type', header: 'Outcome', sortable: true },
+  { key: 'run_count', header: 'Runs', sortable: true, value: (r) => r.run_count },
+  { key: 'success_rate', header: 'Success', sortable: true, value: (r) => parseFloat(r.success_rate), render: (r) => `${(parseFloat(r.success_rate) * 100).toFixed(1)}%` },
+  { key: 'total_cost_usd', header: 'Cost', sortable: true, value: (r) => parseFloat(r.total_cost_usd), render: (r) => money(r.total_cost_usd, 4) },
+  { key: 'total_value_usd', header: 'Value', sortable: true, value: (r) => (r.total_value_usd == null ? null : parseFloat(r.total_value_usd)), render: (r) => money(r.total_value_usd, 2) },
+  {
+    key: 'roi', header: 'ROI', sortable: true,
+    value: (r) => (r.roi == null ? null : parseFloat(r.roi)),
+    render: (r) => (
+      <span className={`font-medium ${r.roi === null ? 'text-slate-400' : parseFloat(r.roi) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+        {r.roi !== null ? `${parseFloat(r.roi).toFixed(1)}%` : '—'}
+      </span>
+    ),
+  },
+]
+
+const QUALITY_COLUMNS: DataTableColumn<QualityOutcomeCorrelation>[] = [
+  { key: 'outcome_type', header: 'Outcome type', sortable: true },
+  { key: 'avg_score', header: 'Avg score', sortable: true, value: (r) => (r.avg_score ? parseFloat(r.avg_score) : null), render: (r) => (r.avg_score ? parseFloat(r.avg_score).toFixed(1) : '—') },
+  { key: 'success_rate', header: 'Success rate', sortable: true, value: (r) => parseFloat(r.success_rate), render: (r) => `${(parseFloat(r.success_rate) * 100).toFixed(1)}%` },
+  { key: 'sample_count', header: 'Samples', sortable: true, value: (r) => r.sample_count },
+]
+
 export default function OutcomesPage() {
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string } | null)?.apiKey ?? ''
   const { canWrite } = useRole()
 
-  const [windowDays, setWindowDays] = useState(30)
+  // Window and ledger filters live in the URL (review W3.5 #30); the ledger table owns
+  // led_page / led_sort / led_dir / led_q, the two analytics tables roi_* and qual_*.
+  const params = useSearchParams()
+  const pathname = usePathname()
+  const router = useRouter()
+  const windowDays = WINDOWS.includes(Number(params.get('days'))) ? Number(params.get('days')) : 30
+  const filterOutcomeType = params.get('otype') ?? ''
+  const filterSuccess: 'all' | 'true' | 'false' = params.get('success') === 'true' ? 'true' : params.get('success') === 'false' ? 'false' : 'all'
+  const setUrl = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params.toString())
+    for (const [k, v] of Object.entries(patch)) {
+      if (v == null || v === '') next.delete(k)
+      else next.set(k, v)
+    }
+    next.delete('led_page')
+    const qs = next.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }
+  const setWindowDays = (d: number) => setUrl({ days: d === 30 ? null : String(d) })
+  const [typeDraft, setTypeDraft] = useState(filterOutcomeType)
+  useEffect(() => { setTypeDraft(filterOutcomeType) }, [filterOutcomeType])
+  useEffect(() => {
+    if (typeDraft === filterOutcomeType) return
+    const t = setTimeout(() => setUrl({ otype: typeDraft.trim() || null }), 300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeDraft])
   const [summary, setSummary] = useState<OutcomeSummary | null>(null)
   const [trend, setTrend] = useState<OutcomeTrend | null>(null)
   const [workflows, setWorkflows] = useState<WorkflowROIList | null>(null)
   const [quality, setQuality] = useState<QualityOutcomeCorrelation[] | null>(null)
-  const [ledger, setLedger] = useState<OutcomeList | null>(null)
   const [loading, setLoading] = useState(true)
-  const [ledgerLoading, setLedgerLoading] = useState(true)
-  const [ledgerOffset, setLedgerOffset] = useState(0)
-  const [filterOutcomeType, setFilterOutcomeType] = useState('')
-  const [filterSuccess, setFilterSuccess] = useState<'all' | 'true' | 'false'>('all')
+  const [ledgerVersion, setLedgerVersion] = useState(0)
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState<DraftOutcome>(emptyDraft)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -269,33 +318,19 @@ export default function OutcomesPage() {
     }
   }, [apiKey, windowDays])
 
-  const loadLedger = useCallback(async () => {
-    if (!apiKey) {
-      setLedgerLoading(false)
-      return
-    }
-    setLedgerLoading(true)
-    try {
-      const data = await listOutcomes(apiKey, {
+  const fetchLedger = useCallback(
+    (q: DataTableQuery) => {
+      if (!apiKey) return Promise.resolve({ items: [], total: 0 })
+      return getOutcomesPage(apiKey, {
         outcome_type: filterOutcomeType || undefined,
         success: filterSuccess === 'all' ? undefined : filterSuccess === 'true',
-        limit: LEDGER_PAGE_SIZE,
-        offset: ledgerOffset,
-      })
-      setLedger(data)
-    } catch {
-      toast.error('Failed to load outcomes ledger')
-    } finally {
-      setLedgerLoading(false)
-    }
-  }, [apiKey, filterOutcomeType, filterSuccess, ledgerOffset])
+      }, q)
+    },
+    [apiKey, filterOutcomeType, filterSuccess],
+  )
+  const loadLedger = useCallback(async () => setLedgerVersion((v) => v + 1), [])
 
   useEffect(() => { void loadAnalytics() }, [loadAnalytics])
-  useEffect(() => { void loadLedger() }, [loadLedger])
-
-  useEffect(() => {
-    if (!apiKey) return
-  }, [apiKey])
 
   const trendByType = useMemo(
     () =>
@@ -319,8 +354,6 @@ export default function OutcomesPage() {
   const trendTypes = Object.keys(trendByType)
   const selectedTrendType = trendTypes[0] ?? null
   const trendChartData = selectedTrendType ? trendByType[selectedTrendType] : []
-  const ledgerPageCount = ledger ? Math.max(1, Math.ceil(ledger.total / LEDGER_PAGE_SIZE)) : 1
-  const currentPage = Math.floor(ledgerOffset / LEDGER_PAGE_SIZE) + 1
 
   async function handleCreate() {
     if (!apiKey || !checkOutcome(createErrors, draft)) return
@@ -337,7 +370,6 @@ export default function OutcomesPage() {
       })
       setDraft(emptyDraft)
       setShowForm(false)
-      setLedgerOffset(0)
       await Promise.all([loadLedger(), loadAnalytics()])
       toast.success('Outcome recorded')
     } catch (error) {
@@ -375,9 +407,6 @@ export default function OutcomesPage() {
     try {
       setDeletingId(id)
       await deleteOutcome(apiKey, id)
-      if (ledger && ledger.items.length === 1 && ledgerOffset > 0) {
-        setLedgerOffset(Math.max(0, ledgerOffset - LEDGER_PAGE_SIZE))
-      }
       await Promise.all([loadLedger(), loadAnalytics()])
       toast.success('Outcome deleted')
     } catch {
@@ -386,6 +415,38 @@ export default function OutcomesPage() {
       setDeletingId(null)
     }
   }
+
+  const ledgerColumns: DataTableColumn<OutcomeResponse>[] = [
+    { key: 'created_at', header: 'Recorded', sortable: true, value: (o) => o.created_at, render: (o) => <span className="whitespace-nowrap text-slate-500"><Time iso={o.created_at} /></span> },
+    { key: 'outcome_type', header: 'Outcome', sortable: true, render: (o) => <span className="font-semibold text-slate-800 dark:text-slate-200">{o.outcome_type}</span> },
+    { key: 'success', header: 'Result', sortable: true, value: (o) => (o.success ? 'success' : 'failed'), render: (o) => <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${outcomePill(o.success)}`}>{o.success ? 'OK' : 'Fail'}</span> },
+    { key: 'value_usd', header: 'Value', sortable: true, value: (o) => o.value_usd ?? '', render: (o) => (o.value_usd ? money(o.value_usd, 2) : '—') },
+    { key: 'end_user_id', header: 'End user', sortable: true, value: (o) => o.end_user_id ?? '', render: (o) => (o.end_user_id ? <span className="font-mono">{o.end_user_id}</span> : '—') },
+    { key: 'run_id', header: 'Run', value: (o) => o.run_id ?? '', render: (o) => (o.run_id ? <Link href={`/runs/${o.run_id}`} className="font-mono text-blue-600 hover:underline dark:text-blue-400">{o.run_id.slice(0, 8)}</Link> : '—') },
+    { key: 'session_id', header: 'Session', defaultHidden: true, value: (o) => o.session_id ?? '' },
+    ...(canWrite
+      ? [{
+          key: 'actions', header: '', value: () => '',
+          render: (o: OutcomeResponse) => (
+            <div className="flex items-center justify-end gap-1">
+              <button aria-label={`Edit outcome ${o.outcome_type} from ${formatDate(o.created_at)}`}
+                onClick={() => { setEditingId(o.id); setEditDraft(draftFromOutcome(o)) }}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+              >
+                <Pencil aria-hidden="true" className="h-3 w-3" />
+              </button>
+              <button aria-label={`Delete outcome ${o.outcome_type} from ${formatDate(o.created_at)}`}
+                disabled={deletingId === o.id}
+                onClick={() => handleDelete(o.id)}
+                className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 disabled:opacity-50"
+              >
+                <Trash2 aria-hidden="true" className="h-3 w-3" />
+              </button>
+            </div>
+          ),
+        } satisfies DataTableColumn<OutcomeResponse>]
+      : []),
+  ]
 
   return (
     <div className="space-y-3">
@@ -523,35 +584,17 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Workflow ROI by Feature Tag</p>
               </div>
-              <div role="region" aria-label="Outcomes by feature tag (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table aria-label="Outcomes by feature tag" className="w-full text-xs">
-                  <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    <tr>
-                      <th className="px-3 py-1.5 text-left">Feature Tag</th>
-                      <th className="px-3 py-1.5 text-left">Outcome</th>
-                      <th className="px-3 py-1.5 text-right">Runs</th>
-                      <th className="px-3 py-1.5 text-right">Success</th>
-                      <th className="px-3 py-1.5 text-right">Cost</th>
-                      <th className="px-3 py-1.5 text-right">Value</th>
-                      <th className="px-3 py-1.5 text-right">ROI</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {workflows.items.map((row, i) => (
-                      <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="px-3 py-1.5 font-mono font-medium text-slate-800 dark:text-slate-200">{row.feature_tag}</td>
-                        <td className="px-3 py-1.5 text-slate-500">{row.outcome_type}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{row.run_count}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{(parseFloat(row.success_rate) * 100).toFixed(1)}%</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{money(row.total_cost_usd, 4)}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{money(row.total_value_usd, 2)}</td>
-                        <td className={`px-3 py-1.5 text-right font-medium ${row.roi === null ? 'text-slate-400' : parseFloat(row.roi) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                          {row.roi !== null ? `${parseFloat(row.roi).toFixed(1)}%` : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="p-2">
+                <DataTable
+                  label="Outcomes by feature tag"
+                  columns={ROI_COLUMNS}
+                  rows={workflows.items}
+                  rowKey={(r) => `${r.feature_tag}|${r.outcome_type}`}
+                  urlPrefix="roi_"
+                  pageSize={10}
+                  searchPlaceholder="Search feature tag or outcome…"
+                  csvFileName="workflow-roi.csv"
+                />
               </div>
             </div>
           )}
@@ -562,27 +605,17 @@ export default function OutcomesPage() {
               <div className="border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Quality Score vs Success Rate</p>
               </div>
-              <div role="region" aria-label="Outcome types (scrollable)" tabIndex={0} className="overflow-x-auto">
-                <table aria-label="Outcome types" className="w-full text-xs">
-                  <thead className="bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                    <tr>
-                      <th className="px-3 py-1.5 text-left">Outcome Type</th>
-                      <th className="px-3 py-1.5 text-right">Avg Score</th>
-                      <th className="px-3 py-1.5 text-right">Success Rate</th>
-                      <th className="px-3 py-1.5 text-right">Samples</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {quality.map((row, i) => (
-                      <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="px-3 py-1.5 text-slate-800 dark:text-slate-200">{row.outcome_type}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{row.avg_score ? parseFloat(row.avg_score).toFixed(1) : '—'}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{(parseFloat(row.success_rate) * 100).toFixed(1)}%</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">{row.sample_count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="p-2">
+                <DataTable
+                  label="Outcome types"
+                  columns={QUALITY_COLUMNS}
+                  rows={quality}
+                  rowKey={(r) => r.outcome_type}
+                  urlPrefix="qual_"
+                  pageSize={10}
+                  searchPlaceholder="Search outcome type…"
+                  csvFileName="quality-vs-success.csv"
+                />
               </div>
             </div>
           )}
@@ -595,14 +628,14 @@ export default function OutcomesPage() {
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Outcome Ledger</p>
           <div className="flex items-center gap-2">
             <input aria-label="Filter type"
-              value={filterOutcomeType}
-              onChange={(e) => { setLedgerOffset(0); setFilterOutcomeType(e.target.value) }}
+              value={typeDraft}
+              onChange={(e) => setTypeDraft(e.target.value)}
               placeholder="Filter type"
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
             />
             <select aria-label="Filter success"
               value={filterSuccess}
-              onChange={(e) => { setLedgerOffset(0); setFilterSuccess(e.target.value as 'all' | 'true' | 'false') }}
+              onChange={(e) => setUrl({ success: e.target.value === 'all' ? null : e.target.value })}
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
             >
               <option value="all">All</option>
@@ -627,68 +660,19 @@ export default function OutcomesPage() {
             />
           )}
 
-          {ledgerLoading ? (
-            <div className="space-y-1.5">
-              {[0, 1, 2].map(i => <div key={i} className="h-12 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />)}
-            </div>
-          ) : ledger && ledger.items.length > 0 ? (
-            ledger.items.map(item => (
-              <div key={item.id} className="rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2 dark:border-slate-800 dark:bg-slate-950/40">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{item.outcome_type}</span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${outcomePill(item.success)}`}>
-                      {item.success ? 'OK' : 'Fail'}
-                    </span>
-                    <span className="text-[10px] text-slate-400"><Time iso={item.created_at} /></span>
-                    {item.value_usd && <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">{money(item.value_usd, 2)}</span>}
-                  </div>
-                  {canWrite && <div className="flex items-center gap-1">
-                    <button aria-label={`Edit outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
-                      onClick={() => { setEditingId(item.id); setEditDraft(draftFromOutcome(item)) }}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
-                    >
-                      <Pencil aria-hidden="true" className="h-3 w-3" />
-                    </button>
-                    <button aria-label={`Delete outcome ${item.outcome_type} from ${formatDate(item.created_at)}`}
-                      disabled={deletingId === item.id}
-                      onClick={() => handleDelete(item.id)}
-                      className="rounded p-1 text-red-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 disabled:opacity-50"
-                    >
-                      <Trash2 aria-hidden="true" className="h-3 w-3" />
-                    </button>
-                  </div>}
-                </div>
-                <div className="mt-1 flex flex-wrap gap-3 text-[10px] text-slate-400">
-                  {item.run_id && <span>Run: <span className="font-mono">{item.run_id.slice(0, 8)}</span></span>}
-                  {item.session_id && <span>Session: <span className="font-mono">{item.session_id.slice(0, 8)}</span></span>}
-                  {item.end_user_id && <span>User: <span className="font-mono">{item.end_user_id}</span></span>}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="py-4 text-center text-xs text-slate-400 dark:text-slate-500">No outcomes match filters.</div>
-          )}
-        </div>
-
-        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Page {currentPage}/{ledgerPageCount} &middot; {ledger?.total.toLocaleString() ?? 0} total</span>
-          <div className="flex gap-1">
-            <button
-              disabled={currentPage <= 1}
-              onClick={() => setLedgerOffset(Math.max(0, ledgerOffset - LEDGER_PAGE_SIZE))}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              Prev
-            </button>
-            <button
-              disabled={currentPage >= ledgerPageCount}
-              onClick={() => setLedgerOffset(ledgerOffset + LEDGER_PAGE_SIZE)}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              Next
-            </button>
-          </div>
+          <DataTable
+            key={`${filterOutcomeType}|${filterSuccess}|${ledgerVersion}`}
+            label="Outcome ledger"
+            columns={ledgerColumns}
+            rowKey={(o) => o.id}
+            fetchPage={fetchLedger}
+            urlPrefix="led_"
+            pageSize={25}
+            searchPlaceholder="Search type, end user or session…"
+            csvFileName="outcomes.csv"
+            emptyTitle={filterOutcomeType || filterSuccess !== 'all' ? 'No outcomes match these filters' : undefined}
+            empty={filterOutcomeType || filterSuccess !== 'all' ? undefined : <EntityEmptyState kind="outcomes" compact />}
+          />
         </div>
       </div>
     </div>

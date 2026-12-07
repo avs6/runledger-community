@@ -198,10 +198,13 @@ export function listAuditPage(
   filters: AuditFilters,
   limit: number,
   offset: number,
+  view: { q?: string; sort?: string; dir?: 'asc' | 'desc' } = {},
 ): Promise<Page<AuditRow>> {
   const q = auditQuery(filters)
   q.set('limit', String(limit))
   q.set('offset', String(offset))
+  if (view.q) q.set('q', view.q)
+  if (view.sort) { q.set('sort', view.sort); q.set('dir', view.dir ?? 'asc') }
   return apiFetchPage<AuditRow>(`/audit/events?${q}`, apiKey)
 }
 

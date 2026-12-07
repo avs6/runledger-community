@@ -117,7 +117,8 @@ class ApplicationResponse(BaseModel):
 
 
 class ApiKeyCreate(BaseModel):
-    name: str | None = None
+    # 255 = the column width; longer names get a 422 on `name`, not a database error.
+    name: str | None = Field(default=None, max_length=255)
     # Which workspace the key is minted for. Must belong to the caller's org.
     # Defaults to the caller's current workspace when omitted.
     workspace_id: uuid.UUID | None = None
@@ -129,7 +130,7 @@ class ApiKeyCreate(BaseModel):
     scopes: list[str] = []
     created_by: str | None = None
     ownership_type: str = "user"
-    owner_reference: str | None = None
+    owner_reference: str | None = Field(default=None, max_length=255)
     # Optional expiry. Keys without one never expire (rotate them instead).
     expires_at: datetime | None = None
 
@@ -140,9 +141,9 @@ class ApiKeyCreate(BaseModel):
 
 
 class ApiKeyUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=255)
     ownership_type: str | None = None
-    owner_reference: str | None = None
+    owner_reference: str | None = Field(default=None, max_length=255)
     # Replace the key's scopes; [] removes all limits (full access).
     scopes: list[str] | None = None
 

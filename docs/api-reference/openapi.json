@@ -4276,6 +4276,35 @@
        "default": 0,
        "title": "Offset"
       }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: detected_at, event_type, tool_name, end_user_id",
+       "title": "Sort"
+      },
+      "description": "Sort key: detected_at, event_type, tool_name, end_user_id"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
+      }
      }
     ],
     "responses": {
@@ -4403,6 +4432,35 @@
        "default": 0,
        "title": "Offset"
       }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: fired_at, rule_name, metric_value, resolved_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: fired_at, rule_name, metric_value, resolved_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
+      }
      }
     ],
     "responses": {
@@ -4529,6 +4587,35 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, model_requested, model_used, status, latency_ms, input_tokens, output_tokens",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, model_requested, model_used, status, latency_ms, input_tokens, output_tokens"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -4785,7 +4872,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -4806,7 +4894,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5087,7 +5176,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5108,7 +5198,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5471,7 +5562,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5492,7 +5584,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5783,7 +5876,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -5804,7 +5898,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -10501,6 +10596,7 @@
      "billing"
     ],
     "summary": "Get Chargeback Report",
+    "description": "One month's chargeback by a dimension. Totals cover the whole month; the\n``breakdown`` rows are filtered (``q``, ``exceptions_only``), sorted\n(``sort``/``dir``, default cost high to low) and paged (``limit``/``offset``,\n``X-Total-Count``).",
     "operationId": "get_chargeback_report_billing_chargeback_report_get",
     "security": [
      {
@@ -10590,6 +10686,66 @@
         }
        ],
        "title": "End User Id"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the breakdown value",
+       "title": "Q"
+      },
+      "description": "Part of the breakdown value"
+     },
+     {
+      "name": "exceptions_only",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "Only rows that are unallocated or not covered by a budget",
+       "default": false,
+       "title": "Exceptions Only"
+      },
+      "description": "Only rows that are unallocated or not covered by a budget"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: dimension_value, cost_usd, pct_of_total, run_count, call_count, budget_usd, variance_usd, allocation_status, coverage_status",
+       "title": "Sort"
+      },
+      "description": "Sort key: dimension_value, cost_usd, pct_of_total, run_count, call_count, budget_usd, variance_usd, allocation_status, coverage_status"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      },
      {
@@ -16382,6 +16538,7 @@
      "gateway"
     ],
     "summary": "List Gateway Routes",
+    "description": "Routes in priority order (the order the gateway tries them) unless\n``sort``/``dir`` say otherwise; ``q`` matches alias, target model or provider\n(trigram-indexed). Paged with ``limit``/``offset`` and ``X-Total-Count``.",
     "operationId": "list_gateway_routes_gateway_routes_get",
     "security": [
      {
@@ -16397,6 +16554,54 @@
        "type": "boolean",
        "default": false,
        "title": "Include Inactive"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the alias, target model or provider",
+       "title": "Q"
+      },
+      "description": "Part of the alias, target model or provider"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: alias, provider, target_model, priority, is_active, region, created_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: alias, provider, target_model, priority, is_active, region, created_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "asc",
+       "title": "Dir"
       }
      },
      {
@@ -19285,7 +19490,7 @@
      "evaluations"
     ],
     "summary": "List Scores",
-    "description": "List quality scores for the workspace with optional filters.",
+    "description": "List quality scores for the workspace with optional filters, newest first unless\n``sort``/``dir`` say otherwise. Paged with ``limit``/``offset``; the total matching\ncount is in ``X-Total-Count``.",
     "operationId": "list_scores_evaluations_scores_get",
     "security": [
      {
@@ -19413,8 +19618,68 @@
       "schema": {
        "type": "integer",
        "maximum": 200,
+       "minimum": 1,
        "default": 50,
        "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the score name, label, source or end user",
+       "title": "Q"
+      },
+      "description": "Part of the score name, label, source or end user"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, name, value, source, label",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, name, value, source, label"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -21069,7 +21334,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -21088,7 +21354,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -21276,7 +21543,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -21295,7 +21563,8 @@
          "type": "number"
         },
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -21650,7 +21919,7 @@
      "users"
     ],
     "summary": "List Org Users",
-    "description": "Every user in the caller's org — the identity registry (org-admin).",
+    "description": "Every user in the caller's org — the identity registry (org-admin). Oldest\nfirst unless ``sort``/``dir`` say otherwise; ``q`` searches email, name and\nusername; paged with ``limit``/``offset`` and ``X-Total-Count``.",
     "operationId": "list_org_users_users_all_get",
     "security": [
      {
@@ -21679,6 +21948,54 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the email, name or username",
+       "title": "Q"
+      },
+      "description": "Part of the email, name or username"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: email, full_name, is_active, email_verified, last_login_at, created_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: email, full_name, is_active, email_verified, last_login_at, created_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "asc",
+       "title": "Dir"
       }
      }
     ],
@@ -23638,7 +23955,7 @@
      "outcomes"
     ],
     "summary": "List Outcomes",
-    "description": "List outcomes with optional filters.",
+    "description": "List outcomes with optional filters, newest first unless ``sort``/``dir`` say\notherwise. The total is in the body and in ``X-Total-Count``.",
     "operationId": "list_outcomes_outcomes_get",
     "security": [
      {
@@ -23750,6 +24067,7 @@
       "schema": {
        "type": "integer",
        "maximum": 200,
+       "minimum": 1,
        "default": 50,
        "title": "Limit"
       }
@@ -23763,6 +24081,54 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the outcome type, end user or session",
+       "title": "Q"
+      },
+      "description": "Part of the outcome type, end user or session"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, outcome_type, success, value_usd, end_user_id",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, outcome_type, success, value_usd, end_user_id"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -24333,7 +24699,7 @@
      "approvals"
     ],
     "summary": "List Approvals",
-    "description": "List approval requests for this workspace.",
+    "description": "List approval requests for this workspace, newest first unless ``sort``/``dir``\nsay otherwise. The total is in the body and ``X-Total-Count``.",
     "operationId": "list_approvals_approvals_get",
     "security": [
      {
@@ -24429,6 +24795,7 @@
       "schema": {
        "type": "integer",
        "maximum": 200,
+       "minimum": 1,
        "default": 50,
        "title": "Limit"
       }
@@ -24442,6 +24809,54 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the requester, decider or request type",
+       "title": "Q"
+      },
+      "description": "Part of the requester, decider or request type"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, status, request_type, requested_by, decided_by, decided_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, status, request_type, requested_by, decided_by, decided_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -24883,7 +25298,7 @@
      "audit"
     ],
     "summary": "List Audit Events",
-    "description": "Return paginated audit events for this workspace, newest first.",
+    "description": "Return paginated audit events for this workspace, newest first unless\n``sort``/``dir`` say otherwise (sorting changes the view only; the hash chain is\nunaffected).",
     "operationId": "list_audit_events_audit_events_get",
     "security": [
      {
@@ -24912,6 +25327,54 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the action, actor, key prefix, target type or target id",
+       "title": "Q"
+      },
+      "description": "Part of the action, actor, key prefix, target type or target id"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, action, actor_label, actor_type, target_type",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, action, actor_label, actor_type, target_type"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      },
      {
@@ -26908,6 +27371,7 @@
      "guardrails"
     ],
     "summary": "List Guardrails",
+    "description": "Guardrail rules in evaluation order (priority, then newest) unless\n``sort``/``dir`` say otherwise. The total is in the body and ``X-Total-Count``.",
     "operationId": "list_guardrails_guardrails_get",
     "security": [
      {
@@ -26970,6 +27434,7 @@
       "schema": {
        "type": "integer",
        "maximum": 200,
+       "minimum": 1,
        "default": 50,
        "title": "Limit"
       }
@@ -26983,6 +27448,54 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the name or description",
+       "title": "Q"
+      },
+      "description": "Part of the name or description"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: name, status, mode, severity, rule_type, priority, created_at, updated_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: name, status, mode, severity, rule_type, priority, created_at, updated_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "asc",
+       "title": "Dir"
       }
      }
     ],
@@ -27166,6 +27679,7 @@
      "guardrails"
     ],
     "summary": "List Events",
+    "description": "Guardrail decisions, newest first unless ``sort``/``dir`` say otherwise.\nThe total is in the body and ``X-Total-Count``.",
     "operationId": "list_events_guardrails_events_get",
     "security": [
      {
@@ -27254,6 +27768,7 @@
       "schema": {
        "type": "integer",
        "maximum": 200,
+       "minimum": 1,
        "default": 50,
        "title": "Limit"
       }
@@ -27267,6 +27782,35 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: created_at, decision, guardrail_name, mode, model, latency_ms",
+       "title": "Sort"
+      },
+      "description": "Sort key: created_at, decision, guardrail_name, mode, model, latency_ms"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -30062,6 +30606,7 @@
      "agents"
     ],
     "summary": "List Agents",
+    "description": "Agents in the workspace, newest first unless ``sort``/``dir`` say otherwise.\nThe total is in the body and ``X-Total-Count``.",
     "operationId": "list_agents_agents_get",
     "security": [
      {
@@ -30156,6 +30701,35 @@
        "minimum": 0,
        "default": 0,
        "title": "Offset"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: name, agent_type, status, owner, default_model, created_at, updated_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: name, agent_type, status, owner, default_model, created_at, updated_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "desc",
+       "title": "Dir"
       }
      }
     ],
@@ -33775,6 +34349,7 @@
      "tool-policies"
     ],
     "summary": "List Tool Policies",
+    "description": "Tool policies in evaluation order (priority, then oldest) unless ``sort``/``dir``\nsay otherwise. Paged with ``limit``/``offset``; ``total`` and ``X-Total-Count`` give\nthe full match count.",
     "operationId": "list_tool_policies_tool_policies_get",
     "security": [
      {
@@ -33807,6 +34382,81 @@
        "default": false,
        "title": "Include Inactive"
       }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 200
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Part of the name, tool or description",
+       "title": "Q"
+      },
+      "description": "Part of the name, tool or description"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key: name, tool_name, action, priority, is_active, created_at",
+       "title": "Sort"
+      },
+      "description": "Sort key: name, tool_name, action, priority, is_active, created_at"
+     },
+     {
+      "name": "dir",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^(asc|desc)$",
+       "default": "asc",
+       "title": "Dir"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000,
+       "minimum": 1,
+       "description": "Max rows to return",
+       "default": 200,
+       "title": "Limit"
+      },
+      "description": "Max rows to return"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "description": "Rows to skip",
+       "default": 0,
+       "title": "Offset"
+      },
+      "description": "Rows to skip"
      }
     ],
     "responses": {
@@ -37530,7 +38180,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -37604,7 +38255,8 @@
      "envelope_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -37614,13 +38266,15 @@
      },
      "spent_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spent Usd",
       "default": "0"
      },
      "remaining_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -38167,7 +38821,8 @@
      "budget_envelope": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -38307,7 +38962,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -38391,6 +39047,7 @@
      },
      "total_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost",
       "default": "0"
      },
@@ -38553,7 +39210,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -38634,6 +39292,7 @@
      },
      "metric_value": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Metric Value"
      },
      "resolved_at": {
@@ -38732,7 +39391,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Threshold"
@@ -38813,6 +39473,7 @@
      },
      "threshold": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Threshold"
      },
      "window_minutes": {
@@ -38909,7 +39570,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -38972,6 +39634,7 @@
     "properties": {
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "total_input_tokens": {
@@ -38992,12 +39655,14 @@
      },
      "prev_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Prev Cost Usd"
      },
      "cost_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -39008,7 +39673,8 @@
      "success_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -39028,6 +39694,7 @@
      },
      "total_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Savings Usd",
       "default": "0"
      },
@@ -39150,14 +39817,17 @@
      },
      "daily_spend": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Daily Spend"
      },
      "mean_spend": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Mean Spend"
      },
      "zscore": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Zscore"
      },
      "reason": {
@@ -39376,7 +40046,8 @@
      "name": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -39427,7 +40098,8 @@
      "owner_reference": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -39724,7 +40396,8 @@
      "name": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -39746,7 +40419,8 @@
      "owner_reference": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "maxLength": 255
        },
        {
         "type": "null"
@@ -41822,7 +42496,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Amount Usd"
@@ -41868,14 +42543,17 @@
      },
      "total_credits_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Credits Usd"
      },
      "total_surcharges_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Surcharges Usd"
      },
      "net_adjustment_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Net Adjustment Usd"
      }
     },
@@ -41906,6 +42584,7 @@
      },
      "amount_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount Usd"
      },
      "description": {
@@ -41981,7 +42660,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42041,7 +42721,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Exchange Rate To Usd",
@@ -42110,7 +42791,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42121,7 +42803,8 @@
      "net_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42136,6 +42819,7 @@
      },
      "exchange_rate_to_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Exchange Rate To Usd",
       "default": "1.0"
      },
@@ -42223,14 +42907,17 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "billable_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Billable Cost Usd"
      },
      "non_billable_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Non Billable Cost Usd"
      },
      "total_calls": {
@@ -42299,7 +42986,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42408,7 +43096,6 @@
     "properties": {
      "file": {
       "type": "string",
-      "format": "binary",
       "contentMediaType": "application/octet-stream",
       "title": "File",
       "description": "A pricing YAML file"
@@ -42539,7 +43226,8 @@
      "spend_at_breach_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42597,6 +43285,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "users": {
@@ -42630,6 +43319,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -42653,10 +43343,12 @@
      },
      "spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spend Usd"
      },
      "cumulative_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cumulative Usd"
      },
      "forecast": {
@@ -42709,20 +43401,24 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "daily_run_rate_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Daily Run Rate Usd"
      },
      "projected_period_spend_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -42884,7 +43580,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Limit Usd"
@@ -43001,7 +43698,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Override Limit Usd"
@@ -43069,10 +43767,12 @@
      },
      "original_limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Original Limit Usd"
      },
      "override_limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Override Limit Usd"
      },
      "starts_at": {
@@ -43203,6 +43903,7 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "action": {
@@ -43231,10 +43932,12 @@
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "pct_used": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct Used"
      },
      "breakdown": {
@@ -43288,18 +43991,22 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "remaining_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Remaining Usd"
      },
      "pct_used": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct Used"
      },
      "exceeded_count": {
@@ -43354,18 +44061,22 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "remaining_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Remaining Usd"
      },
      "pct_used": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct Used"
      },
      "exceeded_count": {
@@ -43400,6 +44111,7 @@
      },
      "spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spend Usd"
      },
      "call_count": {
@@ -43424,6 +44136,7 @@
      },
      "affected_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Affected Cost Usd"
      }
     },
@@ -43480,7 +44193,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Limit Usd"
@@ -43525,6 +44239,7 @@
      },
      "total_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Spend Usd"
      },
      "total_calls": {
@@ -43548,6 +44263,7 @@
      },
      "affected_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Affected Cost Usd"
      },
      "first_breach_at": {
@@ -43598,7 +44314,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -43691,7 +44408,8 @@
      "max_spend_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -43795,7 +44513,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -43924,7 +44643,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -43978,6 +44698,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -43990,6 +44711,7 @@
      },
      "pct_of_total": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct Of Total"
      }
     },
@@ -44069,7 +44791,8 @@
      "sampled_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44132,7 +44855,8 @@
      "sampled_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44187,7 +44911,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44224,7 +44949,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44262,16 +44988,19 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "pct_of_total": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct Of Total"
      },
      "budget_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44282,7 +45011,8 @@
      "variance_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44332,14 +45062,17 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "covered_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Covered Cost Usd"
      },
      "unallocated_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Unallocated Cost Usd"
      },
      "breakdown": {
@@ -44404,7 +45137,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Weight"
@@ -44474,6 +45208,7 @@
      },
      "weight": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Weight"
      },
      "cost_center_id": {
@@ -44591,7 +45326,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -44729,10 +45465,12 @@
      },
      "avg_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Usd"
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      }
     },
@@ -45003,6 +45741,7 @@
      },
      "total_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Usd"
      }
     },
@@ -45047,10 +45786,12 @@
      },
      "pool_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pool Usd"
      },
      "amount_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Amount Usd"
      },
      "created_by": {
@@ -45092,6 +45833,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "call_count": {
@@ -45261,22 +46003,27 @@
      },
      "total_billable_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Billable Usd"
      },
      "assigned_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Assigned Usd"
      },
      "unassigned_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Unassigned Usd"
      },
      "shared_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Shared Usd"
      },
      "unassigned_shared_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Unassigned Shared Usd",
       "default": "0"
      },
@@ -45324,14 +46071,17 @@
      },
      "direct_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Direct Usd"
      },
      "shared_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Shared Usd"
      },
      "total_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Usd"
      }
     },
@@ -46207,7 +46957,8 @@
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -46218,7 +46969,8 @@
      "p95_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -46228,14 +46980,17 @@
      },
      "error_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Error Pct"
      },
      "retry_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Retry Pct"
      },
      "cache_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cache Pct"
      },
      "total_requests": {
@@ -46249,7 +47004,8 @@
      "avg_cost_per_request": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47273,6 +48029,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -47443,24 +48200,29 @@
      },
      "current_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Cost Usd"
      },
      "projected_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Projected Cost Usd"
      },
      "projected_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Projected Savings Usd"
      },
      "savings_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Pct"
      },
      "current_avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47471,7 +48233,8 @@
      "projected_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47482,7 +48245,8 @@
      "latency_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47581,7 +48345,8 @@
      "est_cost_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47592,7 +48357,8 @@
      "est_cost_delta_per_req": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47603,7 +48369,8 @@
      "current_quality": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47614,7 +48381,8 @@
      "proposed_quality": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -47624,6 +48392,7 @@
      },
      "min_quality": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Min Quality"
      },
      "sample_size": {
@@ -47753,6 +48522,7 @@
      },
      "min_quality": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Min Quality"
      },
      "segment_by": {
@@ -47837,7 +48607,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48044,12 +48815,14 @@
      },
      "throughput_rpm": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Throughput Rpm"
      },
      "p50_gateway_overhead_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48060,7 +48833,8 @@
      "p95_gateway_overhead_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48071,7 +48845,8 @@
      "p99_gateway_overhead_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48082,7 +48857,8 @@
      "avg_provider_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48093,7 +48869,8 @@
      "avg_end_to_end_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48104,7 +48881,8 @@
      "avg_gateway_overhead_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48115,7 +48893,8 @@
      "overhead_vs_provider_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48579,7 +49358,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48684,7 +49464,8 @@
      "cost_per_call_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48741,7 +49522,8 @@
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48752,7 +49534,8 @@
      "p50_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48763,7 +49546,8 @@
      "p95_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48774,7 +49558,8 @@
      "p99_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48800,7 +49585,8 @@
      "rate_limit_utilization_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48811,7 +49597,8 @@
      "estimated_total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48822,7 +49609,8 @@
      "estimated_24h_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -48961,7 +49749,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49491,7 +50280,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49506,7 +50296,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49733,7 +50524,8 @@
      "est_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49744,7 +50536,8 @@
      "p50_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49755,7 +50548,8 @@
      "p95_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49881,7 +50675,8 @@
      "est_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -49892,7 +50687,8 @@
      "p50_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -50024,7 +50820,8 @@
      "daily_cost_limit_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -50035,7 +50832,8 @@
      "monthly_cost_limit_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -50278,12 +51076,14 @@
      },
      "cache_hit_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cache Hit Rate"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -50416,7 +51216,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -50431,7 +51232,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -51040,12 +51842,14 @@
      },
      "cache_hit_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cache Hit Rate"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -51055,6 +51859,7 @@
      },
      "error_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Error Rate"
      },
      "active_routes": {
@@ -52416,7 +53221,8 @@
      "daily_cost_limit_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -52427,7 +53233,8 @@
      "monthly_cost_limit_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -52893,12 +53700,14 @@
      },
      "cache_hit_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cache Hit Rate"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -53167,6 +53976,7 @@
      },
      "metric_value": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Metric Value"
      },
      "resolved_at": {
@@ -53362,6 +54172,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "models_used": {
@@ -53414,10 +54225,12 @@
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      }
     },
@@ -53484,6 +54297,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "first_used": {
@@ -53718,7 +54532,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55147,7 +55962,8 @@
      "input_cost_per_1k": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55158,7 +55974,8 @@
      "output_cost_per_1k": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55172,10 +55989,12 @@
      },
      "total_budget_limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Budget Limit Usd"
      },
      "current_spend_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Spend Usd"
      },
      "billing_period_count": {
@@ -55184,6 +56003,7 @@
      },
      "chargeback_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Chargeback Cost Usd"
      },
      "budgets": {
@@ -55266,7 +56086,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55280,7 +56101,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55469,7 +56291,8 @@
      "input_cost_per_1k": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55480,7 +56303,8 @@
      "output_cost_per_1k": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55621,7 +56445,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55635,7 +56460,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -55762,6 +56588,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      }
     },
@@ -57602,14 +58429,17 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "covered_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Covered Cost Usd"
      },
      "unallocated_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Unallocated Cost Usd"
      },
      "breakdown_count": {
@@ -57647,7 +58477,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -57658,7 +58489,8 @@
      "net_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -57804,6 +58636,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "model_breakdown": {
@@ -58162,6 +58995,7 @@
      },
      "pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pct"
      }
     },
@@ -58973,7 +59807,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59283,6 +60118,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "call_count": {
@@ -59315,6 +60151,7 @@
      },
      "total_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost"
      },
      "total_tokens": {
@@ -59420,7 +60257,8 @@
      "avg_quality_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59430,12 +60268,14 @@
      },
      "error_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Error Rate"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59445,6 +60285,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      }
     },
@@ -59495,6 +60336,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "call_count": {
@@ -59503,12 +60345,14 @@
      },
      "avg_cost_per_call": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Per Call"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59519,7 +60363,8 @@
      "p95_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59529,12 +60374,14 @@
      },
      "error_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Error Rate"
      },
      "cache_hit_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59545,7 +60392,8 @@
      "avg_quality_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -59630,6 +60478,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "input_tokens": {
@@ -60884,6 +61733,7 @@
      },
      "total_potential_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Potential Savings Usd"
      }
     },
@@ -60902,6 +61752,7 @@
      },
      "potential_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Potential Savings Usd"
      },
      "affected_calls": {
@@ -61015,10 +61866,12 @@
      },
      "org_spend_30d_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Org Spend 30D Usd"
      },
      "org_total_budget_limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Org Total Budget Limit Usd"
      },
      "active_budget_count": {
@@ -61554,7 +62407,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61708,7 +62562,8 @@
      "value_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61779,16 +62634,19 @@
      },
      "success_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Success Rate"
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "cost_per_success_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61799,7 +62657,8 @@
      "total_value_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61810,7 +62669,8 @@
      "roi": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61861,12 +62721,14 @@
      },
      "success_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Success Rate"
      },
      "cost_per_success_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61881,7 +62743,8 @@
      "roi": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -61954,7 +62817,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -62510,14 +63374,17 @@
      },
      "gross_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Gross Cost Usd"
      },
      "net_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Net Cost Usd"
      },
      "total_adjustments_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Adjustments Usd"
      },
      "by_application": {
@@ -63137,7 +64004,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -64070,7 +64938,8 @@
      "budget_remaining_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -64081,7 +64950,8 @@
      "budget_limit_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -64150,7 +65020,8 @@
      "score_latest_value": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -64161,7 +65032,8 @@
      "score_gate_threshold": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65022,7 +65894,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65177,7 +66050,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65208,7 +66082,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65245,7 +66120,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65293,7 +66169,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Input Cost Per 1M"
@@ -65305,7 +66182,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Output Cost Per 1M"
@@ -65317,7 +66195,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65332,7 +66211,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65414,16 +66294,19 @@
      },
      "input_cost_per_1m": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Input Cost Per 1M"
      },
      "output_cost_per_1m": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Output Cost Per 1M"
      },
      "cached_input_cost_per_1m": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65434,7 +66317,8 @@
      "cache_write_cost_per_1m": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65542,7 +66426,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65557,7 +66442,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65572,7 +66458,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65587,7 +66474,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65842,7 +66730,8 @@
      "avg_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -65852,6 +66741,7 @@
      },
      "success_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Success Rate"
      },
      "sample_count": {
@@ -65881,14 +66771,17 @@
      },
      "provider_calls_sum": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Provider Calls Sum"
      },
      "usage_daily_sum": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Usage Daily Sum"
      },
      "delta_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Delta Pct"
      },
      "orphaned_calls": {
@@ -65981,14 +66874,17 @@
      },
      "current_avg_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Avg Cost"
      },
      "prior_avg_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Prior Avg Cost"
      },
      "change_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Change Pct"
      },
      "run_count": {
@@ -66146,7 +67042,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -66157,7 +67054,8 @@
      "baseline_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -66168,7 +67066,8 @@
      "savings_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -66295,7 +67194,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Similarity Threshold",
@@ -66387,6 +67287,7 @@
      },
      "similarity_threshold": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Similarity Threshold"
      },
      "embedding_model": {
@@ -66417,6 +67318,7 @@
      },
      "total_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Savings Usd"
      },
      "config": {
@@ -66524,7 +67426,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -66605,6 +67508,7 @@
      },
      "total_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Savings Usd"
      },
      "live_entry_count": {
@@ -67120,7 +68024,8 @@
      "significance_p_value": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67321,6 +68226,7 @@
      },
      "allocation_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Allocation Pct"
      },
      "total_requests": {
@@ -67329,16 +68235,19 @@
      },
      "success_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Success Rate"
      },
      "error_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Error Rate"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67349,7 +68258,8 @@
      "avg_input_tokens": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67360,7 +68270,8 @@
      "avg_output_tokens": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67392,7 +68303,8 @@
       "additionalProperties": {
        "anyOf": [
         {
-         "type": "string"
+         "type": "string",
+         "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
         },
         {
          "type": "null"
@@ -67463,6 +68375,7 @@
      },
      "savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Usd"
      }
     },
@@ -67551,7 +68464,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67720,6 +68634,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "cost_by_span_type": {
@@ -67738,6 +68653,7 @@
      },
      "retry_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Retry Cost"
      }
     },
@@ -67777,7 +68693,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -67968,6 +68885,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "total_input_tokens": {
@@ -67999,6 +68917,7 @@
      },
      "savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Usd"
      },
      "savings_category": {
@@ -68275,7 +69194,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -68598,7 +69518,8 @@
      "success_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -68608,12 +69529,14 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "avg_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -68761,6 +69684,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd",
       "default": "0"
      },
@@ -69014,6 +69938,7 @@
      },
      "savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Usd"
      },
      "call_count": {
@@ -69033,20 +69958,24 @@
     "properties": {
      "total_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Savings Usd"
      },
      "total_baseline_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Baseline Usd"
      },
      "total_actual_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Actual Usd"
      },
      "savings_rate_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69088,14 +70017,17 @@
      },
      "savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Usd"
      },
      "baseline_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Baseline Cost Usd"
      },
      "actual_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Actual Cost Usd"
      }
     },
@@ -69116,10 +70048,12 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "total_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Savings Usd"
      },
      "total_input_tokens": {
@@ -69149,7 +70083,8 @@
      "avg_cost_per_run": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69174,7 +70109,8 @@
      "cost_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69185,7 +70121,8 @@
      "success_rate": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69205,6 +70142,7 @@
      },
      "prev_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Prev Cost Usd",
       "default": "0"
      },
@@ -69297,7 +70235,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Value"
@@ -69327,7 +70266,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69369,7 +70309,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Min Value"
@@ -69430,14 +70371,17 @@
      },
      "current_avg": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Avg"
      },
      "prior_avg": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Prior Avg"
      },
      "change_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Change Pct"
      },
      "sample_count": {
@@ -69519,6 +70463,7 @@
      },
      "value": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Value"
      },
      "label": {
@@ -69539,7 +70484,8 @@
      "confidence": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69607,12 +70553,14 @@
      },
      "avg_value": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Value"
      },
      "p50": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69623,7 +70571,8 @@
      "p90": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69638,7 +70587,8 @@
      "prev_avg_value": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69649,7 +70599,8 @@
      "change_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69839,7 +70790,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Cost Per Query",
@@ -69856,7 +70808,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -69996,6 +70949,7 @@
      },
      "cost_per_query": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Per Query"
      },
      "is_active": {
@@ -70008,12 +70962,14 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "avg_quality_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70151,7 +71107,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70176,7 +71133,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70521,7 +71479,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70683,7 +71642,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70711,7 +71671,8 @@
      "avg_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70883,7 +71844,8 @@
      "total_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70962,7 +71924,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -70976,7 +71939,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71005,6 +71969,7 @@
      },
      "pool_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Pool Usd"
      },
      "formula_type": {
@@ -71045,7 +72010,8 @@
         "exclusiveMinimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        }
       ],
       "title": "Pool Usd"
@@ -71269,7 +72235,8 @@
      "delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71401,24 +72368,29 @@
      },
      "current_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current Cost Usd"
      },
      "projected_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Projected Cost Usd"
      },
      "projected_savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Projected Savings Usd"
      },
      "savings_pct": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Pct"
      },
      "current_avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71429,7 +72401,8 @@
      "projected_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71440,7 +72413,8 @@
      "latency_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71578,7 +72552,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71644,7 +72619,8 @@
         "type": "number"
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71746,6 +72722,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      }
     },
@@ -71764,16 +72741,19 @@
      },
      "baseline_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Baseline Cost"
      },
      "comparison_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Comparison Cost"
      },
      "delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -71884,6 +72864,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "input_tokens": {
@@ -71921,10 +72902,12 @@
      },
      "total_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost"
      },
      "avg_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost"
      },
      "invocation_count": {
@@ -72347,6 +73330,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "model_breakdown": {
@@ -72903,6 +73887,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      }
     },
@@ -72941,12 +73926,14 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "avg_cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -74197,16 +75184,19 @@
      },
      "current": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Current"
      },
      "previous": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Previous"
      },
      "change_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -74267,7 +75257,8 @@
      "cost_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -74277,6 +75268,7 @@
      },
      "cumulative_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cumulative Cost Usd"
      }
     },
@@ -74479,6 +75471,7 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "is_active": {
@@ -74520,10 +75513,12 @@
      },
      "spend_30d_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spend 30D Usd"
      },
      "spend_total_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spend Total Usd"
      },
      "run_count_30d": {
@@ -74698,6 +75693,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -74710,6 +75706,7 @@
      },
      "avg_cost_per_run": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Per Run"
      },
      "last_active": {
@@ -74754,6 +75751,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -74766,6 +75764,7 @@
      },
      "avg_cost_per_run": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Per Run"
      },
      "last_active": {
@@ -75081,10 +76080,12 @@
      },
      "total_query_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Query Cost"
      },
      "total_embed_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Embed Cost"
      },
      "status": {
@@ -75163,14 +76164,17 @@
      },
      "total_query_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Query Cost"
      },
      "total_embed_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Embed Cost"
      },
      "total_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost"
      },
      "avg_query_latency_ms": {
@@ -75328,7 +76332,8 @@
      "threshold": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75343,7 +76348,8 @@
      "best_score": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75364,10 +76370,12 @@
      },
      "embed_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Embed Cost"
      },
      "query_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Query Cost"
      },
      "results": {
@@ -75409,6 +76417,7 @@
     "properties": {
      "score": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Score"
      },
      "payload": {
@@ -75446,7 +76455,8 @@
         "minimum": 0.0
        },
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75491,11 +76501,13 @@
      },
      "embed_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Embed Cost",
       "default": "0"
      },
      "query_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Query Cost",
       "default": "0"
      }
@@ -75534,7 +76546,8 @@
      "cost_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75545,7 +76558,8 @@
      "token_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75556,7 +76570,8 @@
      "latency_delta_pct": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75885,20 +76900,24 @@
      },
      "avg_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Usd"
      },
      "avg_input_tokens": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Input Tokens"
      },
      "avg_output_tokens": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Output Tokens"
      },
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -75935,6 +76954,7 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      }
     },
@@ -75975,6 +76995,7 @@
      },
      "limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Limit Usd"
      },
      "action": {
@@ -75983,6 +77004,7 @@
      },
      "spent_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spent Usd",
       "default": "0"
      }
@@ -76096,14 +77118,17 @@
      },
      "total_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost"
      },
      "avg_cost_per_run": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Per Run"
      },
      "steps_cost": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Steps Cost",
       "default": "0"
      },
@@ -76521,13 +77546,15 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd",
       "default": "0"
      },
      "cost_per_success": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -76693,16 +77720,19 @@
      },
      "success_rate": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Success Rate"
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "total_value_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -76713,7 +77743,8 @@
      "roi": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -76724,7 +77755,8 @@
      "cost_per_success_usd": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -76797,13 +77829,15 @@
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd",
       "default": "0"
      },
      "cost_per_success": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -76908,6 +77942,7 @@
      },
      "spend_30d_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Spend 30D Usd"
      },
      "active_budget_count": {
@@ -76916,6 +77951,7 @@
      },
      "total_budget_limit_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Budget Limit Usd"
      },
      "active_override_count": {
@@ -77316,6 +78352,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd",
       "default": "0"
      },
@@ -77366,6 +78403,7 @@
      },
      "cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Cost Usd"
      },
      "run_count": {
@@ -77383,7 +78421,8 @@
      "avg_latency_ms": {
       "anyOf": [
        {
-        "type": "string"
+        "type": "string",
+        "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
        },
        {
         "type": "null"
@@ -77393,6 +78432,7 @@
      },
      "savings_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Savings Usd"
      }
     },
@@ -77454,14 +78494,17 @@
      },
      "avg_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Avg Cost Usd"
      },
      "p95_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "P95 Cost Usd"
      },
      "total_cost_usd": {
       "type": "string",
+      "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
       "title": "Total Cost Usd"
      },
      "call_count": {

@@ -3,8 +3,8 @@
  * 18 and 30). Every `get*Page` returns a DataTable `Page` (rows plus X-Total-Count), so sort,
  * search and paging cover every matching row, not just a loaded page.
  */
-import type { AlertRule, ApiKeyResponse, LedgerSnapshotResponse, LedgerVerifyResult, RequestRecord, RunListItem, SessionItem } from '@/types/api'
-import { apiFetch, apiFetchPage, type Page } from './client'
+import type { AlertRule, ApiKeyResponse, ChargebackBreakdownItem, ChargebackReportList, GatewayRoute, GuardrailRuleResponse, LedgerSnapshotResponse, LedgerVerifyResult, OutcomeResponse, RequestRecord, RunListItem, ScoreEvent, SessionItem, ToolPolicyResponse } from '@/types/api'
+import { apiFetch, apiFetchPage, type OrgUser, type Page } from './client'
 import { runFilterQs, type RunFilterParams } from './observe'
 
 /** Paging, sort and search as the DataTable sends them. */
@@ -121,4 +121,84 @@ export async function getLedgerAnchorStatus(apiKey: string): Promise<LedgerAncho
 
 export async function verifyTenantLedgerSnapshot(apiKey: string, workspaceId: string, snapshotDate: string): Promise<LedgerVerifyResult> {
   return apiFetch<LedgerVerifyResult>(`/ledger/tenant/verify/${encodeURIComponent(workspaceId)}/${encodeURIComponent(snapshotDate)}`, apiKey)
+}
+
+// ── Capability-matrix lists (review Wave 3.5 #30, W3.5-D) ────────────────────
+// Each list below pages, sorts and searches on the server; extra filters ride in `base`.
+
+function withBase(base: Record<string, string | number | boolean | undefined | null>): URLSearchParams {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+  return qs
+}
+
+/** Outcome ledger (`/outcomes`): `q` matches type, end user or session. */
+export async function getOutcomesPage(apiKey: string, filters: { outcome_type?: string; success?: boolean; from?: string; to?: string }, q: ListQuery): Promise<Page<OutcomeResponse>> {
+  return apiFetchPage<OutcomeResponse>(`/outcomes?${listQs(withBase(filters), q)}`, apiKey)
+}
+
+/** Quality scores (`/evaluations/scores`): `q` matches name, label, source or end user. */
+export async function getScoresPage(apiKey: string, filters: { name?: string; source?: string; from?: string; to?: string; access_group_id?: string; api_key_id?: string }, q: ListQuery): Promise<Page<ScoreEvent>> {
+  return apiFetchPage<ScoreEvent>(`/evaluations/scores?${listQs(withBase(filters), q)}`, apiKey)
+}
+
+/** Gateway routes, priority order by default; inactive routes included. */
+export async function getGatewayRoutesPage(apiKey: string, q: ListQuery): Promise<Page<GatewayRoute>> {
+  return apiFetchPage<GatewayRoute>(`/gateway/routes?${listQs(withBase({ include_inactive: true }), q)}`, apiKey)
+}
+
+/** Guardrail rules (`/guardrails`): `status` filter, `q` matches name or description. */
+export async function getGuardrailRulesPage(apiKey: string, filters: { status?: string }, q: ListQuery): Promise<Page<GuardrailRuleResponse>> {
+  return apiFetchPage<GuardrailRuleResponse>(`/guardrails?${listQs(withBase(filters), q)}`, apiKey)
+}
+
+/** Tool policies (`/tool-policies`), inactive included: `q` matches name, tool or description. */
+export async function getToolPoliciesPage(apiKey: string, filters: { tool_name?: string }, q: ListQuery): Promise<Page<ToolPolicyResponse>> {
+  return apiFetchPage<ToolPolicyResponse>(`/tool-policies?${listQs(withBase({ ...filters, include_inactive: true }), q)}`, apiKey)
+}
+
+/** Org users (`/users/all`): `q` matches email, name or username. */
+export async function getOrgUsersPage(apiKey: string, q: ListQuery): Promise<Page<OrgUser>> {
+  return apiFetchPage<OrgUser>(`/users/all?${listQs(new URLSearchParams(), q)}`, apiKey)
+}
+
+/** One month's chargeback breakdown rows (the report's totals are not paged). */
+export async function getChargebackBreakdownPage(
+  apiKey: string,
+  filters: { period?: string; dimension?: string; access_group_id?: string; api_key_id?: string; exceptions_only?: boolean },
+  q: ListQuery,
+): Promise<Page<ChargebackBreakdownItem>> {
+  return apiFetchPage<ChargebackBreakdownItem>(
+    `/billing/chargeback-report?${listQs(withBase(filters), q)}`,
+    apiKey,
+    (body: ChargebackReportList) => body?.items?.[0]?.breakdown ?? [],
+  )
+}
+
+/**
+ * Chargeback month summary: the report totals, the top rows by cost (for the overview) and
+ * accurate row and exception counts across the whole breakdown (from X-Total-Count).
+ */
+export async function getChargebackSummary(
+  apiKey: string,
+  filters: { period?: string; dimension?: string; access_group_id?: string; api_key_id?: string },
+  top = 6,
+): Promise<{ report: import('@/types/api').ChargebackReport | null; rows: number; exceptions: number }> {
+  let report: import('@/types/api').ChargebackReport | null = null
+  const [all, exceptions] = await Promise.all([
+    apiFetchPage<import('@/types/api').ChargebackReport>(
+      `/billing/chargeback-report?${listQs(withBase(filters), { limit: top, offset: 0, sort: 'cost_usd', dir: 'desc' })}`,
+      apiKey,
+      (body: ChargebackReportList) => {
+        report = body?.items?.[0] ?? null
+        return body?.items ?? []
+      },
+    ),
+    apiFetchPage<ChargebackBreakdownItem>(
+      `/billing/chargeback-report?${listQs(withBase({ ...filters, exceptions_only: true }), { limit: 1, offset: 0 })}`,
+      apiKey,
+      (body: ChargebackReportList) => body?.items?.[0]?.breakdown ?? [],
+    ),
+  ])
+  return { report, rows: all.total, exceptions: exceptions.total }
 }

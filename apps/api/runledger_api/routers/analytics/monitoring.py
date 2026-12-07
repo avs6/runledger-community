@@ -13,6 +13,7 @@ firings and gateway requests for org admins (as ``/alerts/history`` and
 from __future__ import annotations
 
 from runledger_api.core.deps import require_org_admin
+from runledger_api.core.pagination import SortDirQuery, sort_help, sort_order
 from runledger_api.models.alerts import AlertFiring, AlertRule
 from runledger_api.models.gateway import GatewayRequest
 from runledger_api.schemas.alerts import AlertFiringResponse, AlertHistoryList
@@ -22,6 +23,29 @@ from runledger_api.schemas.tools import SecurityEventList, SecurityEventResponse
 from ._shared import *  # noqa: F403
 
 OrgAdminDep = Annotated[tuple[Any, ...], Depends(require_org_admin)]
+
+# Sortable columns per feed (``sort``/``dir``; default newest first).
+SECURITY_EVENT_SORTS: dict[str, Any] = {
+    "detected_at": SecurityEvent.detected_at,
+    "event_type": SecurityEvent.event_type,
+    "tool_name": SecurityEvent.tool_name,
+    "end_user_id": SecurityEvent.end_user_id,
+}
+ALERT_FIRING_SORTS: dict[str, Any] = {
+    "fired_at": AlertFiring.fired_at,
+    "rule_name": AlertRule.name,
+    "metric_value": AlertFiring.metric_value,
+    "resolved_at": AlertFiring.resolved_at,
+}
+GATEWAY_REQUEST_SORTS: dict[str, Any] = {
+    "created_at": GatewayRequest.created_at,
+    "model_requested": GatewayRequest.model_requested,
+    "model_used": GatewayRequest.model_used,
+    "status": GatewayRequest.status,
+    "latency_ms": GatewayRequest.latency_ms,
+    "input_tokens": GatewayRequest.input_tokens,
+    "output_tokens": GatewayRequest.output_tokens,
+}
 
 
 def _window(from_dt: str | None, to_dt: str | None) -> tuple[datetime, datetime]:
@@ -40,7 +64,16 @@ async def monitoring_security_events(
     q: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Annotated[str | None, Query(description=sort_help(SECURITY_EVENT_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> SecurityEventList:
+    order = sort_order(
+        sort,
+        direction,
+        SECURITY_EVENT_SORTS,
+        [SecurityEvent.detected_at.desc(), SecurityEvent.id],
+        SecurityEvent.id,
+    )
     t_from, t_to = _window(from_dt, to_dt)
     where: list[Any] = [
         SecurityEvent.workspace_id == workspace.id,
@@ -62,11 +95,7 @@ async def monitoring_security_events(
     response.headers["X-Total-Count"] = str(total)
     rows = (
         await db.execute(
-            select(SecurityEvent)
-            .where(*where)
-            .order_by(SecurityEvent.detected_at.desc(), SecurityEvent.id)
-            .limit(limit)
-            .offset(offset)
+            select(SecurityEvent).where(*where).order_by(*order).limit(limit).offset(offset)
         )
     ).scalars()
     return SecurityEventList(
@@ -97,8 +126,17 @@ async def monitoring_alerts(
     q: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Annotated[str | None, Query(description=sort_help(ALERT_FIRING_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> AlertHistoryList:
     workspace: Workspace = auth[0]
+    order = sort_order(
+        sort,
+        direction,
+        ALERT_FIRING_SORTS,
+        [AlertFiring.fired_at.desc(), AlertFiring.id],
+        AlertFiring.id,
+    )
     t_from, t_to = _window(from_dt, to_dt)
     where: list[Any] = [
         AlertFiring.workspace_id == workspace.id,
@@ -122,14 +160,7 @@ async def monitoring_alerts(
         )
     ).scalar_one()
     response.headers["X-Total-Count"] = str(total)
-    rows = (
-        await db.execute(
-            base.where(*where)
-            .order_by(AlertFiring.fired_at.desc(), AlertFiring.id)
-            .limit(limit)
-            .offset(offset)
-        )
-    ).all()
+    rows = (await db.execute(base.where(*where).order_by(*order).limit(limit).offset(offset))).all()
     return AlertHistoryList(
         items=[
             AlertFiringResponse(
@@ -157,8 +188,17 @@ async def monitoring_gateway_requests(
     q: Annotated[str | None, Query(max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 25,
     offset: Annotated[int, Query(ge=0)] = 0,
+    sort: Annotated[str | None, Query(description=sort_help(GATEWAY_REQUEST_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> GatewayRequestList:
     workspace: Workspace = auth[0]
+    order = sort_order(
+        sort,
+        direction,
+        GATEWAY_REQUEST_SORTS,
+        [GatewayRequest.created_at.desc(), GatewayRequest.id],
+        GatewayRequest.id,
+    )
     t_from, t_to = _window(from_dt, to_dt)
     where: list[Any] = [
         GatewayRequest.workspace_id == workspace.id,
@@ -176,11 +216,7 @@ async def monitoring_gateway_requests(
     response.headers["X-Total-Count"] = str(total)
     rows = (
         await db.execute(
-            select(GatewayRequest)
-            .where(*where)
-            .order_by(GatewayRequest.created_at.desc(), GatewayRequest.id)
-            .limit(limit)
-            .offset(offset)
+            select(GatewayRequest).where(*where).order_by(*order).limit(limit).offset(offset)
         )
     ).scalars()
     return GatewayRequestList(

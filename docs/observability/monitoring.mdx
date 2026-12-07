@@ -21,7 +21,10 @@ range covers 30 days, not the newest 100 rows:
 | Alert firings | `GET /analytics/monitoring/alerts?from&to&state=firing\|resolved&q&limit&offset` | org admins |
 | Gateway requests | `GET /analytics/monitoring/gateway-requests?from&to&status&q&limit&offset` | org admins |
 
-Each returns the page's rows and the total in `X-Total-Count`. Tab, range and filters are kept in the URL.
+Each returns the page's rows and the total in `X-Total-Count`, and takes `sort`/`dir` (security events:
+`detected_at`, `event_type`, `tool_name`, `end_user_id`; alerts: `fired_at`, `rule_name`, `metric_value`, `resolved_at`;
+gateway requests: `created_at`, `model_requested`, `model_used`, `status`, `latency_ms`, `input_tokens`, `output_tokens`), newest first by
+default. Tab, range, filters, search, sort and page are kept in the URL; the sortable columns sort on the server.
 
 Monitoring is not the place to configure everything. It is the page you land on to triage a problem and then branch into the right operational owner.
 

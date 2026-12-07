@@ -28,10 +28,10 @@ const selectCls =
   'h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
 
 const eventColumns: DataTableColumn<SecurityEventResponse>[] = [
-  { key: 'detected_at', header: 'Time', render: r => <Time iso={r.detected_at} />, value: r => r.detected_at },
-  { key: 'event_type', header: 'Event type', render: r => <span className="font-mono">{r.event_type}</span> },
-  { key: 'tool_name', header: 'Tool / source', value: r => r.tool_name ?? 'system' },
-  { key: 'end_user_id', header: 'End user', value: r => r.end_user_id ?? '' },
+  { key: 'detected_at', header: 'Time', sortable: true, render: r => <Time iso={r.detected_at} />, value: r => r.detected_at },
+  { key: 'event_type', header: 'Event type', sortable: true, render: r => <span className="font-mono">{r.event_type}</span> },
+  { key: 'tool_name', header: 'Tool / source', sortable: true, value: r => r.tool_name ?? 'system' },
+  { key: 'end_user_id', header: 'End user', sortable: true, value: r => r.end_user_id ?? '' },
   {
     key: 'run_id',
     header: 'Run',
@@ -42,9 +42,9 @@ const eventColumns: DataTableColumn<SecurityEventResponse>[] = [
 ]
 
 const alertColumns: DataTableColumn<AlertFiring>[] = [
-  { key: 'fired_at', header: 'Fired', render: r => <Time iso={r.fired_at} />, value: r => r.fired_at },
-  { key: 'rule_name', header: 'Rule' },
-  { key: 'metric_value', header: 'Metric value' },
+  { key: 'fired_at', header: 'Fired', sortable: true, render: r => <Time iso={r.fired_at} />, value: r => r.fired_at },
+  { key: 'rule_name', header: 'Rule', sortable: true },
+  { key: 'metric_value', header: 'Metric value', sortable: true },
   {
     key: 'resolved_at',
     header: 'State',
@@ -54,12 +54,12 @@ const alertColumns: DataTableColumn<AlertFiring>[] = [
 ]
 
 const gatewayColumns: DataTableColumn<GatewayRequestLog>[] = [
-  { key: 'created_at', header: 'Time', render: r => <Time iso={r.created_at} />, value: r => r.created_at },
-  { key: 'model_requested', header: 'Requested', render: r => <span className="font-mono">{r.model_requested}</span> },
-  { key: 'model_used', header: 'Used', render: r => <span className="font-mono">{r.model_used ?? '—'}</span>, value: r => r.model_used ?? '' },
-  { key: 'status', header: 'Status', render: r => <span className={r.status === 'success' ? 'text-status-success' : 'text-status-error'}>{r.status}</span> },
+  { key: 'created_at', header: 'Time', sortable: true, render: r => <Time iso={r.created_at} />, value: r => r.created_at },
+  { key: 'model_requested', header: 'Requested', sortable: true, render: r => <span className="font-mono">{r.model_requested}</span> },
+  { key: 'model_used', header: 'Used', sortable: true, render: r => <span className="font-mono">{r.model_used ?? '—'}</span>, value: r => r.model_used ?? '' },
+  { key: 'status', header: 'Status', sortable: true, render: r => <span className={r.status === 'success' ? 'text-status-success' : 'text-status-error'}>{r.status}</span> },
   { key: 'cache_hit', header: 'Cache', value: r => (r.cache_hit ? 'hit' : 'miss') },
-  { key: 'latency_ms', header: 'Latency', value: r => (r.latency_ms != null ? `${r.latency_ms} ms` : '') },
+  { key: 'latency_ms', header: 'Latency', sortable: true, value: r => (r.latency_ms != null ? `${r.latency_ms} ms` : '') },
   { key: 'decision_reason', header: 'Why', value: r => r.decision_reason ?? '', className: 'max-w-[260px] truncate' },
 ]
 
@@ -94,7 +94,10 @@ function MonitoringInner() {
     [params, pathname, router],
   )
 
-  const windowFor = useCallback((q: DataTableQuery) => ({ ...rangeToWindow(range), q: q.q || undefined, limit: q.limit, offset: q.offset }), [range])
+  const windowFor = useCallback(
+    (q: DataTableQuery) => ({ ...rangeToWindow(range), q: q.q || undefined, limit: q.limit, offset: q.offset, sort: q.sort, dir: q.sort ? q.dir : undefined }),
+    [range],
+  )
 
   const fetchEvents = useMemo(
     () => (q: DataTableQuery) => listMonitoringSecurityEvents(apiKey, { ...windowFor(q), event_type: kind || undefined }),

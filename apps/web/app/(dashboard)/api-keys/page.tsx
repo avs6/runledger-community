@@ -71,6 +71,8 @@ export default function ApiKeysPage() {
   const refresh = useCallback(() => setVersion((v) => v + 1), [])
   const [newKeyName, setNewKeyName] = useState('')
   const keyForm = useFormErrors({ name: 'api-key-new-name', owner_reference: 'api-key-new-owner' })
+  // Inline edit row: errors sit under the field they belong to (review W2-B3 / W3.5 #24).
+  const editForm = useFormErrors({ name: 'api-key-edit-name', owner_reference: 'api-key-edit-owner' })
   const [newKeyWs, setNewKeyWs] = useState('')
   const [newOwnershipType, setNewOwnershipType] = useState('user')
   const [newOwnerReference, setNewOwnerReference] = useState('')
@@ -164,6 +166,7 @@ export default function ApiKeysPage() {
   }
 
   function startEdit(key: ApiKeyResponse) {
+    editForm.clear()
     setEditingKeyId(key.id)
     setEditName(key.name ?? '')
     setEditOwnershipType(key.ownership_type)
@@ -173,6 +176,10 @@ export default function ApiKeysPage() {
 
   async function handleSaveEdit(key: ApiKeyResponse) {
     if (!apiKey) return
+    if (!editForm.check({
+      name: editName.trim().length > 255 && 'Keep the name to 255 characters or fewer',
+      owner_reference: editOwnerReference.trim().length > 255 && 'Keep the owner reference to 255 characters or fewer',
+    })) return
     setSavingKeyId(key.id)
     try {
       const updated = await updateApiKey(apiKey, key.id, {
@@ -184,10 +191,11 @@ export default function ApiKeysPage() {
       setApiKeys((prev) => prev.map((item) => (item.id === updated.id ? updated : item)))
       refresh()
       setEditingKeyId(null)
+      editForm.clear()
       toast.success('API key updated')
     } catch (err) {
       console.error(err)
-      toast.error(apiErrorMessage(err, 'Failed to update API key'))
+      editForm.fail(err, 'Failed to update API key')
     } finally {
       setSavingKeyId(null)
     }
@@ -253,7 +261,10 @@ export default function ApiKeysPage() {
       value: (key) => key.name ?? '',
       render: (key) =>
         editingKeyId === key.id ? (
-          <input aria-label="Edit name" value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+          <div>
+            <input id="api-key-edit-name" aria-label="Edit name" {...editForm.field('name')} value={editName} onChange={(e) => setEditName(e.target.value)} className={`${inputCls} w-full`} />
+            <FieldError form={editForm} name="name" />
+          </div>
         ) : (
           <Link href={`/api-keys/${key.id}`} className="text-gray-600 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-300">{key.name ?? '—'}</Link>
         ),
@@ -275,8 +286,9 @@ export default function ApiKeysPage() {
             </select>
             <label className="grid min-w-0 gap-1">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Owner reference</span>
-              <input value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
+              <input id="api-key-edit-owner" {...editForm.field('owner_reference')} value={editOwnerReference} onChange={(e) => setEditOwnerReference(e.target.value)} placeholder="Owner reference" className={inputCls} />
             </label>
+            <FieldError form={editForm} name="owner_reference" />
           </div>
         ) : (
           <span className="text-xs text-slate-500 dark:text-slate-400"><span className="font-medium">{key.ownership_type}</span>{key.owner_reference ? ` · ${key.owner_reference}` : ''}</span>
@@ -310,7 +322,7 @@ export default function ApiKeysPage() {
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 {savingKeyId === key.id ? 'Saving…' : 'Save'}
               </button>
-              <button onClick={() => setEditingKeyId(null)} className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
+              <button onClick={() => { setEditingKeyId(null); editForm.clear() }} className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400">Cancel</button>
             </>
           ) : (
             <>

@@ -32,7 +32,9 @@ Units are labelled everywhere and kept apart: a **run** is one execution of a wo
 gateway (it can be served from cache or blocked, so it isn't always a model call). Each chart shows
 one unit; the call count for the spend chart is in its table view.
 - **Top intents**: which workflows drive demand and cost.
-- **Model mix** and **recent activity**.
+- **Model mix** and **recent activity**. The per-model tables (beside the spend-by-model chart and the
+  full **Model Breakdown**) hold one row per model for the window, so they sort, search and export CSV
+  in the browser; their sort and page are kept in the URL (`mdl_*`, `mb_*`).
 - **Drill-downs** into [Runs](/observability/runs) (including the Requests tab),
   [Request Flow](/observability/request-flow), [Model Usage](/observability/model-usage),
   [Economics](/observability/economics) and [Cost & Savings](/finops/cost-savings).

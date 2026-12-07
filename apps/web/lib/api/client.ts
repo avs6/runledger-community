@@ -77,14 +77,15 @@ export interface Page<T> {
 
 /**
  * GET a paginated list (`?limit=&offset=`) and read the total from X-Total-Count. Accepts
- * endpoints that return either a bare array or `{ items: [...] }`.
+ * endpoints that return either a bare array or `{ items: [...] }`; `pick` reads the rows from
+ * any other shape (e.g. `{ agents: [...] }`, or a report whose `breakdown` is the paged list).
  */
-export async function apiFetchPage<T>(path: string, apiKey: string): Promise<Page<T>> {
+export async function apiFetchPage<T>(path: string, apiKey: string, pick?: (body: any) => T[]): Promise<Page<T>> {
   const res = await apiRequest(path, apiKey, { headers: { 'Content-Type': 'application/json' } })
   if (res.status === 401) await redirectToLogin()
   if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`)
   const body = await res.json()
-  const items: T[] = Array.isArray(body) ? body : (body?.items ?? [])
+  const items: T[] = pick ? (pick(body) ?? []) : Array.isArray(body) ? body : (body?.items ?? [])
   const header = res.headers.get('x-total-count')
   const total = header != null ? Number(header) : typeof body?.total === 'number' ? body.total : items.length
   return { items, total }

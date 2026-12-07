@@ -24,11 +24,11 @@ stored as an encrypted ``gateway_key_ref``, never returned), provider keys and
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
@@ -38,7 +38,14 @@ from runledger_api.core.deps import (
     require_workspace_admin,
     require_workspace_writer,
 )
-from runledger_api.core.pagination import PageDep, paginate
+from runledger_api.core.pagination import (
+    PageDep,
+    SortDirQuery,
+    ilike_any,
+    paginate,
+    sort_help,
+    sort_order,
+)
 from runledger_api.core.ratelimit import management_rate_limit
 from runledger_api.models.evaluators import Evaluator
 from runledger_api.models.scores import ScoreEvent
@@ -143,10 +150,20 @@ async def create_score(
     return ScoreResponse.model_validate(score)
 
 
+SCORE_SORTS: dict[str, Any] = {
+    "created_at": ScoreEvent.created_at,
+    "name": ScoreEvent.name,
+    "value": ScoreEvent.value,
+    "source": ScoreEvent.source,
+    "label": ScoreEvent.label,
+}
+
+
 @router.get("/scores", response_model=ScoreList)
 async def list_scores(
     workspace: WorkspaceDep,
     db: DbDep,
+    response: Response,
     run_id: Annotated[uuid.UUID | None, Query()] = None,
     name: Annotated[str | None, Query()] = None,
     source: Annotated[str | None, Query()] = None,
@@ -154,9 +171,18 @@ async def list_scores(
     to_dt: Annotated[str | None, Query(alias="to")] = None,
     access_group_id: Annotated[str | None, Query()] = None,
     api_key_id: Annotated[str | None, Query()] = None,
-    limit: Annotated[int, Query(le=200)] = 50,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the score name, label, source or end user"),
+    ] = None,
+    sort: Annotated[str | None, Query(description=sort_help(SCORE_SORTS))] = None,
+    direction: SortDirQuery = "desc",
 ) -> ScoreList:
-    """List quality scores for the workspace with optional filters."""
+    """List quality scores for the workspace with optional filters, newest first unless
+    ``sort``/``dir`` say otherwise. Paged with ``limit``/``offset``; the total matching
+    count is in ``X-Total-Count``."""
     from datetime import UTC, datetime
 
     stmt = select(ScoreEvent).where(ScoreEvent.workspace_id == workspace.id)
@@ -208,7 +234,17 @@ async def list_scores(
         )
         stmt = stmt.where(ScoreEvent.run_id.in_(run_ids_sub))
 
-    stmt = stmt.order_by(ScoreEvent.created_at.desc()).limit(limit)
+    search = ilike_any(
+        q, ScoreEvent.name, ScoreEvent.label, ScoreEvent.source, ScoreEvent.end_user_id
+    )
+    if search is not None:
+        stmt = stmt.where(search)
+    order = sort_order(
+        sort, direction, SCORE_SORTS, [ScoreEvent.created_at.desc(), ScoreEvent.id], ScoreEvent.id
+    )
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    response.headers["X-Total-Count"] = str(total)
+    stmt = stmt.order_by(*order).limit(limit).offset(offset)
     result = await db.execute(stmt)
     items = result.scalars().all()
     return ScoreList(items=[ScoreResponse.model_validate(s) for s in items])

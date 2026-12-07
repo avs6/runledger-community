@@ -45,7 +45,10 @@ rl.score("relevance", 0.92, run_id=run_id, source="human")   # value is 0–1
 ```
 
 Or `POST /evaluations/scores` with `name` and `value` (required) plus `run_id`, `span_id`, `session_id`,
-`end_user_id`, `label`, `source`, `confidence` and `evidence`; `GET /evaluations/scores` lists them.
+`end_user_id`, `label`, `source`, `confidence` and `evidence`; `GET /evaluations/scores` lists them (filters `name`,
+`source`, `run_id`, `from`/`to`; `q` matches name, label, source or end user; `sort` = `created_at`, `name`, `value`,
+`source` or `label`; paged with `limit`/`offset` and `X-Total-Count`). **Evaluation › Scores** shows them in a
+server-paged table with search, sort and CSV.
 Evaluators (heuristic or LLM judge) live under `/evaluations/evaluators`, and
 `POST /evaluations/evaluators/{id}/run` scores recent runs with one. Scores feed `quality_optimized` routing and the
 [optimization flywheel](/optimization/flywheel)'s quality signal.

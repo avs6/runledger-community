@@ -54,12 +54,14 @@ With `require_approval`, the rule is created as `pending_approval` with a linked
 
 | Method | Path | Returns |
 |---|---|---|
-| `GET` | `/billing/chargeback-report?period=YYYY-MM&dimension=…` | Billable cost per value, `dimension_key`, share of total, calls, runs, budget and variance. Filters: `access_group_id`, `api_key_id`, `end_user_id` |
+| `GET` | `/billing/chargeback-report?period=YYYY-MM&dimension=…` | Billable cost per value, `dimension_key`, share of total, calls, runs, budget and variance. Filters: `access_group_id`, `api_key_id`, `end_user_id`. Rows: `q` (value contains), `exceptions_only` (unallocated or unbudgeted), `sort`/`dir` (default cost, high to low), `limit`/`offset`; totals always cover the whole month |
 | `GET` | `/billing/chargeback-report/export?format=csv\|json` | Same report as a file (same filters) |
 | `GET` | `/billing/chargeback-report/cost-centers?period=YYYY-MM` | Per cost center: `direct_usd` (rules), `shared_usd` (applied shared costs), `total_usd`; plus `assigned_usd`, `unassigned_usd` |
 
 - **Budget variance** compares like with like: monthly budgets as-is, daily × days in the month, weekly prorated; budgets with no monthly equivalent (e.g. `total`) show the budget with `coverage_status: budgeted_other_period` and no variance.
 - **Access groups**: each user is attributed to one group (their earliest membership), so users in two groups aren't counted twice.
+- **Page**: the tab, month and dimension are in the URL; **Allocations** and **Exceptions** are server-paged tables
+  over the report rows (search, sort, CSV of the page; the export endpoint gives the whole month).
 - **CSV safety**: text cells starting with `=`, `+`, `-`, `@`, tab or CR are prefixed with `'` so spreadsheets don't evaluate them.
 
 ## Shared costs

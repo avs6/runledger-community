@@ -84,6 +84,9 @@ export interface MonitoringQuery {
   event_type?: string
   state?: 'firing' | 'resolved'
   status?: string
+  /** Server-side sort (review W3.5 #30); each feed lists its keys in the API reference. */
+  sort?: string
+  dir?: 'asc' | 'desc'
 }
 
 function monitoringPath(feed: 'security-events' | 'alerts' | 'gateway-requests', query: MonitoringQuery): string {

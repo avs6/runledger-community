@@ -124,3 +124,21 @@ Covered: API keys, users, org members, prompts, gateway routes, alert rules, bud
 notifications, billing periods, chargeback report rows, annotations, regressions, replay
 datasets and experiments, evaluators, MCP servers and tools, hub models, ledger snapshots,
 security events, email log. Runs (cursor) and sessions (page) keep their existing paging.
+
+### Sorting and search
+
+Lists that back a dashboard table also take `?sort=<key>&dir=asc|desc` and, where it makes
+sense, `?q=` (a case-insensitive substring of the listed fields; `%` and `_` match literally).
+Each endpoint names its sort keys in its parameter description in the
+[endpoint reference](/reference/endpoints). An unknown key is `422` with the allowed keys in the
+message, and `dir` other than `asc`/`desc` is `422`. Sorting is applied before paging, empty
+values sort last, and ties break on the row id so pages never repeat or skip a row.
+
+```bash
+curl -i "http://localhost:8201/gateway/routes?q=gpt&sort=target_model&dir=desc&limit=25" \
+  -H "Authorization: Bearer $KEY"
+```
+
+Covered: outcomes, quality scores, gateway routes, guardrail rules and decisions, tool
+policies, the three Monitoring feeds, agents, approvals, audit events, org users, API keys and
+the chargeback report rows.

@@ -21,7 +21,9 @@ The **Users** page is where admins manage people and access inside an organizati
 - **Sign out everywhere:** this revokes every live dashboard session of the user (`POST /users/{id}/sessions/revoke`).
 - **Remove from org or workspace:** this revokes the user's sessions in the affected workspaces.
 
-The user list is paginated (`GET /users/all?limit=&offset=`, at most 500 per page).
+The user list is a server-paged table (`GET /users/all?q=&sort=&dir=&limit=&offset=`, at most 500 per page, total in
+`X-Total-Count`): `q` searches email, name and username; sort keys are `email`, `full_name`, `is_active`,
+`email_verified`, `last_login_at` and `created_at`. Search, sort and page are kept in the URL, with CSV of the page.
 
 ## Role Model
 

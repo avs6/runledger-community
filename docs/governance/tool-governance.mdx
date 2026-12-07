@@ -118,11 +118,14 @@ There is no separate dry-run report or "promote" action. Recent-traffic replay i
 `block` or `require_approval`), which is audited as `tool_policy.updated`. Single dry-run checks are not
 recorded.
 
+The Registry, Search providers, Policies and Telemetry tabs use the shared table (search, sort, CSV, state in the URL).
+Policies page on the server; the registry, providers and telemetry are small catalogs sorted in the browser.
+
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST | `/tool-policies` | List / create |
+| GET/POST | `/tool-policies` | List (`q`, `tool_name`, `include_inactive`, `sort`/`dir` = `name`, `tool_name`, `action`, `priority`, `is_active`, `created_at`; `limit`/`offset`, `X-Total-Count`) / create |
 | PUT/DELETE | `/tool-policies/{id}` | Update / archive |
 | POST | `/tool-policies/simulate` | Dry run one call |
 | POST | `/tool-policies/simulate-impact` | Replay recent traffic against a draft |

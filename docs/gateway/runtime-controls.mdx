@@ -146,6 +146,12 @@ flowchart LR
 All controls are set per route on **Gateway › Model Gateway › Routes** (`/gateway?tab=routes`) or via `POST /gateway/routes` and
 `PUT /gateway/routes/{route_id}`.
 
+**Guardrails › Rules** and **Guardrails › Violations** are server-paged tables. `GET /guardrails` takes `status`, `q`
+(name or description) and `sort`/`dir` (`name`, `status`, `mode`, `severity`, `rule_type`, `priority`, `created_at`,
+`updated_at`); `GET /guardrails/events` takes `decision`, `mode`, `false_positive`, `violations_only`,
+`guardrail_name` and `sort`/`dir` (`created_at`, `decision`, `guardrail_name`, `mode`, `model`, `latency_ms`). Both send
+`X-Total-Count`; the pages keep filters, search, sort and page in the URL.
+
 ## Related
 
 <CardGroup cols={2}>

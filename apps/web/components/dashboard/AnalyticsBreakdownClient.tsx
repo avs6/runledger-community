@@ -17,9 +17,10 @@ import {
 } from '@/lib/api'
 import { SectionError } from '@/components/ui/async-card'
 import type {
-  AnalyticsSummary, SpendOverTime, SpendByModel,
+  AnalyticsSummary, SpendOverTime, SpendByModel, ModelSpend,
   SpendByFeature, RunListItem,
 } from '@/types/api'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -293,6 +294,32 @@ function TokenChart({ data }: { data: SpendOverTime }) {
   )
 }
 
+/**
+ * Per-model aggregates for the selected window: one row per model, so the list stays small and
+ * the shared DataTable runs in client mode (sort, search, CSV, URL state; review W3.5 #30).
+ */
+const modelName = (m: ModelSpend) => (
+  <span className="inline-flex items-center gap-1.5 font-mono text-slate-800 dark:text-slate-200">
+    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: modelColor(m.model) }} />
+    {m.model}
+  </span>
+)
+const MODEL_COLUMNS: DataTableColumn<ModelSpend>[] = [
+  { key: 'model', header: 'Model', sortable: true, value: (m) => m.model, render: modelName },
+  { key: 'cost_usd', header: 'Cost', sortable: true, value: (m) => parseFloat(m.cost_usd), render: (m) => fmt$(m.cost_usd) },
+  { key: 'tokens', header: 'Tokens', sortable: true, value: (m) => m.input_tokens + m.output_tokens, render: (m) => fmtTokens(m.input_tokens + m.output_tokens) },
+  { key: 'call_count', header: 'Model calls', sortable: true, value: (m) => m.call_count },
+]
+const MODEL_BREAKDOWN_COLUMNS: DataTableColumn<ModelSpend>[] = [
+  { key: 'provider', header: 'Provider', sortable: true },
+  { key: 'model', header: 'Model', sortable: true, value: (m) => m.model, render: modelName },
+  { key: 'cost_usd', header: 'Cost', sortable: true, value: (m) => parseFloat(m.cost_usd), render: (m) => <span className="font-mono font-semibold text-violet-700 dark:text-violet-400">{fmt$(m.cost_usd)}</span> },
+  { key: 'input_tokens', header: 'Input tokens', sortable: true, value: (m) => m.input_tokens, render: (m) => m.input_tokens.toLocaleString() },
+  { key: 'output_tokens', header: 'Output tokens', sortable: true, value: (m) => m.output_tokens, render: (m) => m.output_tokens.toLocaleString() },
+  { key: 'call_count', header: 'Model calls', sortable: true, value: (m) => m.call_count },
+]
+const modelRowKey = (m: ModelSpend) => `${m.provider}|${m.model}`
+
 function ModelChart({ data }: { data: SpendByModel }) {
   if (data.items.length === 0) return <EmptyState label="No model data" />
   const pie = data.items.map(m => ({
@@ -338,31 +365,7 @@ function ModelChart({ data }: { data: SpendByModel }) {
           </span>
         ))}
       </div>
-      <ScrollRegion label="Models">
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="border-b border-slate-100 text-slate-400 dark:border-slate-700 dark:text-slate-500">
-              <th scope="col" className="pb-1.5 text-left font-medium">Model</th>
-              <th scope="col" className="pb-1.5 text-right font-medium">Cost</th>
-              <th scope="col" className="pb-1.5 text-right font-medium">Tokens</th>
-              <th scope="col" className="pb-1.5 text-right font-medium">Model calls</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-            {data.items.map((m, i) => (
-              <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="flex items-center gap-1.5 py-1.5 font-mono text-slate-800 dark:text-slate-200">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: modelColor(m.model) }} />
-                  {m.model}
-                </td>
-                <td className="py-1.5 text-right font-medium text-slate-700 dark:text-slate-300">{fmt$(m.cost_usd)}</td>
-                <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{fmtTokens(m.input_tokens + m.output_tokens)}</td>
-                <td className="py-1.5 text-right text-slate-400 dark:text-slate-500">{m.call_count}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </ScrollRegion>
+      <DataTable label="Models" columns={MODEL_COLUMNS} rows={data.items} rowKey={modelRowKey} urlPrefix="mdl_" pageSize={10} searchPlaceholder="Search model…" csvFileName="spend-by-model.csv" />
     </div>
   )
 }
@@ -1576,35 +1579,7 @@ export default function AnalyticsBreakdownClient({ embedded, initialPreset = '24
       {/* Full model breakdown table (non-embedded only) */}
       {!embedded && byModel && byModel.items.length > 0 && (
         <Card title="Model Breakdown" sub="Full cost, token, and call detail per model" icon={Layers}>
-          <div role="region" aria-label="Model breakdown (scrollable)" tabIndex={0} className="overflow-x-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-            <table className="w-full text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-                <tr>
-                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Provider</th>
-                  <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Model</th>
-                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Cost</th>
-                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Input Tokens</th>
-                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Output Tokens</th>
-                  <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Model calls</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {byModel.items.map((m, i) => (
-                  <tr key={i} className="transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-2.5 text-slate-500 dark:text-slate-400">{m.provider}</td>
-                    <td className="px-4 py-2.5 font-mono text-sm font-medium dark:text-slate-200">
-                      <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: modelColor(m.model) }} />
-                      {m.model}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-violet-700 dark:text-violet-400">{fmt$(m.cost_usd)}</td>
-                    <td className="px-4 py-2.5 text-right text-slate-500">{m.input_tokens.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right text-slate-500">{m.output_tokens.toLocaleString()}</td>
-                    <td className="px-4 py-2.5 text-right text-slate-500">{m.call_count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable label="Model breakdown" columns={MODEL_BREAKDOWN_COLUMNS} rows={byModel.items} rowKey={modelRowKey} urlPrefix="mb_" pageSize={25} searchPlaceholder="Search provider or model…" csvFileName="model-breakdown.csv" />
         </Card>
       )}
     </div>

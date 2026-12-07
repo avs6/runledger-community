@@ -5,7 +5,8 @@
   2. Record business outcomes with the SDK and the workspace API key:
      rl.outcome("ticket_resolved", success, run_id=..., value_usd=...) — the value of a
      resolved ticket (agent time saved). rl.score() adds a quality score to the run.
-  3. Correct one outcome after the fact (PUT), then list them.
+  3. Correct one outcome after the fact (PUT), then list them the way the ledger does:
+     searched (q), sorted (sort/dir) and paged (limit, X-Total-Count) by the API.
   4. Read the results: outcome summary, ROI per workflow (value vs cost), and how
      quality scores correlate with cost.
 
@@ -61,6 +62,10 @@ def main() -> None:
         s.put(f"/outcomes/{wrong['id']}", json={"outcome_type": "ticket_resolved", "success": True, "run_id": wrong["run_id"], "value_usd": "5.00", "labels": {"channel": "email", "corrected": True}})
     )
     print(f"  corrected outcome {fixed['id'][:8]}: success={fixed['success']} value=${fixed['value_usd']}")
+    ledger = s.get("/outcomes", params={"q": "ticket_resolved", "sort": "value_usd", "dir": "desc", "limit": 5})
+    top = expect(ledger)["items"]
+    check(top, "the ledger search should find the ticket_resolved outcomes")
+    print(f"  ledger: {ledger.headers.get('x-total-count')} match 'ticket_resolved'; highest value first: " + ", ".join(f"${o['value_usd']}" for o in top))
 
     step("4. Summary, ROI per workflow, quality vs cost")
     summary = expect(s.get("/outcomes/summary", params={"window_days": 1}))
