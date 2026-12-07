@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sqlalchemy import false
+
 from runledger_api.models.outcomes import Outcome
 from runledger_api.services.observe import (
     call_access_clauses,
@@ -29,6 +31,27 @@ REQUEST_SORTS: dict[str, Any] = {
 }
 
 
+# Headroom sorts map to the per-run summary subquery's columns.
+HEADROOM_SORTS: dict[str, str] = {
+    "headroom_tokens_saved": "hr_tokens_saved",
+    "headroom_cost_saved_usd": "hr_cost_saved_usd",
+}
+
+
+def _headroom_fields(row: Any, hr_mod: Any) -> dict[str, Any]:
+    status = hr_mod.status_from_rank(getattr(row, "hr_rank", None))
+    if status is None:
+        return {}
+    saved = getattr(row, "hr_tokens_saved", None)
+    return {
+        "headroom_status": status,
+        "headroom_mode": getattr(row, "hr_mode", None),
+        "headroom_reason": getattr(row, "hr_reason", None),
+        "headroom_tokens_saved": int(saved) if saved is not None else None,
+        "headroom_cost_saved_usd": getattr(row, "hr_cost_saved_usd", None),
+    }
+
+
 @router.get("/request-explorer", response_model=RequestExplorerResponse)
 async def request_explorer(
     response: Response,
@@ -51,6 +74,13 @@ async def request_explorer(
     security_event_only: Annotated[bool, Query()] = False,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 50,
+    headroom: Annotated[
+        str | None,
+        Query(
+            pattern="^(applied|skipped|failed_open|any|none)$",
+            description="Headroom outcome recorded on the run's gateway request",
+        ),
+    ] = None,
     sort: Annotated[str | None, Query(description="Sort key (default newest first)")] = None,
     direction: Annotated[str, Query(alias="dir", pattern="^(asc|desc)$")] = "desc",
 ) -> RequestExplorerResponse:
@@ -59,10 +89,13 @@ async def request_explorer(
     ``sort``/``dir`` order every matching request on the server (review Wave 3.5 #17);
     the total is also sent as ``X-Total-Count`` for the shared DataTable.
     """
-    if sort is not None and sort not in REQUEST_SORTS:
+    from runledger_api.services import headroom_recorded  # noqa: PLC0415
+
+    sorts = {**REQUEST_SORTS, **HEADROOM_SORTS}
+    if sort is not None and sort not in sorts:
         raise HTTPException(
             http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Unknown sort {sort!r}; allowed: {', '.join(REQUEST_SORTS)}",
+            f"Unknown sort {sort!r}; allowed: {', '.join(sorts)}",
         )
     t_from = _parse_dt(from_dt, _default_from())
     t_to = _parse_dt(to_dt, _default_to())
@@ -136,6 +169,21 @@ async def request_explorer(
         .join(AgentRun, AgentRun.id == ProviderCall.run_id)
         .where(*filters)
     )
+    # Headroom (Wave 4): the outcome recorded on the run's gateway request(s).
+    hr = headroom_recorded.run_summary_subquery(workspace.id)
+    if hr is not None:
+        query = query.outerjoin(hr, hr.c.run_id == ProviderCall.run_id).add_columns(
+            hr.c.hr_rank, hr.c.hr_mode, hr.c.hr_reason, hr.c.hr_tokens_saved, hr.c.hr_cost_saved_usd
+        )
+    if headroom:
+        if hr is None:
+            query = query.where(false()) if headroom != "none" else query
+        elif headroom == "any":
+            query = query.where(hr.c.hr_rank.is_not(None))
+        elif headroom == "none":
+            query = query.where(hr.c.hr_rank.is_(None))
+        else:
+            query = query.where(hr.c.hr_rank == headroom_recorded.STATUS_TO_RANK[headroom])
     if intent:
         query = query.where(AgentRun.intent == intent)
     if feature_tag:
@@ -167,12 +215,18 @@ async def request_explorer(
     response.headers["X-Total-Count"] = str(total)
     response.headers["X-Has-More"] = "true" if page * page_size < total else "false"
 
+    if sort in HEADROOM_SORTS:
+        sort_col = (
+            getattr(hr.c, HEADROOM_SORTS[sort]) if hr is not None else ProviderCall.created_at
+        )
+    elif sort is not None:
+        sort_col = REQUEST_SORTS[sort]
     if sort is None:
         order = [ProviderCall.created_at.desc(), ProviderCall.id.desc()]
     elif direction == "asc":
-        order = [REQUEST_SORTS[sort].asc().nulls_last(), ProviderCall.id.asc()]
+        order = [sort_col.asc().nulls_last(), ProviderCall.id.asc()]
     else:
-        order = [REQUEST_SORTS[sort].desc().nulls_last(), ProviderCall.id.desc()]
+        order = [sort_col.desc().nulls_last(), ProviderCall.id.desc()]
     rows = (
         await db.execute(query.order_by(*order).offset((page - 1) * page_size).limit(page_size))
     ).all()
@@ -204,6 +258,7 @@ async def request_explorer(
                     ]
                     + ([r.feature_tag] if r.feature_tag else [])
                 ),
+                **_headroom_fields(r, headroom_recorded),
             )
             for r in rows
         ],

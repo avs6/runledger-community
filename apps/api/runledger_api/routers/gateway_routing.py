@@ -832,7 +832,24 @@ async def preview_gateway_route(
         for r in (fallback_cfg.get("fallbacks") or [])
         if isinstance(r, dict) and r.get("alias")
     ]
+    headroom_preview = None
+    if body.include_headroom:
+        from runledger_api.services import headroom_recorded  # noqa: PLC0415
+
+        chosen_rates = (
+            await _lookup_model_rates(db, chosen.target_model, chosen.provider, workspace.id)
+            if chosen is not None
+            else None
+        )
+        headroom_preview = await headroom_recorded.preview(
+            messages,
+            chosen.context_compiler_config if chosen is not None else None,
+            body.headroom,
+            workspace=str(workspace.id),
+            input_rate_per_1m=chosen_rates[0] if chosen_rates is not None else None,
+        )
     return GatewayRoutePreviewResponse(
+        headroom=headroom_preview,
         alias=body.model,
         decision_reason=reason,
         policy_type=policy.policy_type if policy is not None else None,
