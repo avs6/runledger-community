@@ -664,6 +664,8 @@ export async function getRequestExplorer(
     tag?: string
     tool_name?: string
     security_event_only?: boolean
+    /** Headroom outcome on the run's gateway request: applied | skipped | failed_open | any | none. */
+    headroom?: string
   } & TimeWindow = {}
 ): Promise<RequestExplorerResponse> {
   const qs: Record<string, string | undefined> = {}
@@ -682,6 +684,7 @@ export async function getRequestExplorer(
   if (params.tag) qs.tag = params.tag
   if (params.tool_name) qs.tool_name = params.tool_name
   if (params.security_event_only) qs.security_event_only = 'true'
+  if (params.headroom) qs.headroom = params.headroom
   if (params.page) qs.page = String(params.page)
   if (params.page_size) qs.page_size = String(params.page_size)
   return apiFetch<RequestExplorerResponse>(

@@ -1,6 +1,6 @@
 /** Shared form state types and helpers for the Gateway page tabs and panels. */
 import { num } from '@/lib/utils'
-import type { GatewayRoutingGroupStrategy, RoutingPolicyType } from '@/types/api'
+import type { GatewayRoutingGroupStrategy, RoutingPolicyType, HeadroomConfig } from '@/types/api'
 
 export const inputCls =
   'w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 text-xs placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500'
@@ -37,6 +37,8 @@ export interface RouteEditState {
   piiRedactionEnabled: boolean
   semanticCacheEnabled: boolean
   contextCompilerEnabled: boolean
+  /** context_compiler_config.headroom (Wave 4). */
+  headroom: HeadroomConfig
   intelligentRoutingEnabled: boolean
 }
 

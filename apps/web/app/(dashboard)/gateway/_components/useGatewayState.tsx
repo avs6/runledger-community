@@ -11,6 +11,8 @@ import { listGatewayRoutes, createGatewayRoute, updateGatewayRoute, deleteGatewa
 import type { FlywheelRecommendation, GatewayRoute, GatewayRoutingGroup, GatewayRoutingGroupStrategy, GatewayRoutingStrategyComparisonItem, GatewayStats, GatewayRequestLog, RoutingPolicy, RoutingPolicyAnalysis, RoutingPolicyType, ProviderPricingResponse, GatewayRateLimitOverview, ResponseCacheConfigResponse, ResponseCacheStatsResponse } from '@/types/api'
 import { parseCsvTags, RouteEditState, RoutingGroupEditState, RoutingPolicyEditState, CacheConfigEditState } from './shared'
 import { useFormErrors } from '@/lib/form-errors'
+import { HEADROOM_DEFAULTS, headroomFromConfig, headroomRules } from '@/components/gateway/headroom'
+import type { HeadroomConfig } from '@/types/api'
 
 /** Gateway page state and actions, shared with the tab components through context (review Wave 0.2). */
 
@@ -52,13 +54,13 @@ export function useGatewayState() {
   const [newRouteConfigStr, setNewRouteConfigStr] = useState('')
   const [newRouteConfigError, setNewRouteConfigError] = useState('')
   // Inline field errors for the create forms (WCAG 3.3.1); the tabs render <FieldError> from these.
-  const routeForm = useFormErrors({ alias: 'routestab-alias-route-name', target_model: 'routestab-provider-amp-model', base_url: 'route-new-base-url', config: 'routestab-provider-config-json-optional-azure-depl', priority: 'route-new-priority', daily_cost_limit_usd: 'routestab-daily-cost-cap-usd', monthly_cost_limit_usd: 'routestab-monthly-cost-cap-usd', per_user_rpm_limit: 'routestab-per-user-rpm-limit', routing_config: 'routestab-routing-config-json-tiers-matrix-classif' })
+  const routeForm = useFormErrors({ alias: 'routestab-alias-route-name', target_model: 'routestab-provider-amp-model', base_url: 'route-new-base-url', config: 'routestab-provider-config-json-optional-azure-depl', priority: 'route-new-priority', daily_cost_limit_usd: 'routestab-daily-cost-cap-usd', monthly_cost_limit_usd: 'routestab-monthly-cost-cap-usd', per_user_rpm_limit: 'routestab-per-user-rpm-limit', routing_config: 'routestab-routing-config-json-tiers-matrix-classif', protect_recent_turns: 'route-new-headroom-protect', min_tokens: 'route-new-headroom-min-tokens' })
   const groupForm = useFormErrors({ alias: 'group-new-alias', name: 'group-new-name', strategy_config: 'group-new-strategy-config' })
   const policyForm = useFormErrors({ alias: 'policy-new-alias', config: 'policy-new-config' })
   const cacheForm = useFormErrors({ name: 'cache-new-name', ttl_seconds: 'cache-new-ttl', max_entries: 'cache-new-max-entries', similarity_threshold: 'cache-new-similarity', config: 'cache-new-config' })
   // In-place edit rows (review W2-B3, W3.5 #24): errors sit under the field they belong to and
   // are linked with aria-describedby; only errors no field owns go to the row's alert or a toast.
-  const routeEditForm = useFormErrors({ alias: 'route-edit-alias', target_model: 'route-edit-target-model', base_url: 'route-edit-base-url', priority: 'route-edit-priority', region: 'route-edit-region', daily_cost_limit_usd: 'route-edit-daily-cap', monthly_cost_limit_usd: 'route-edit-monthly-cap', per_user_rpm_limit: 'route-edit-rpm', mirror_sample_pct: 'route-edit-mirror-pct', config: 'route-edit-config', routing_config: 'route-edit-routing-config' })
+  const routeEditForm = useFormErrors({ alias: 'route-edit-alias', target_model: 'route-edit-target-model', base_url: 'route-edit-base-url', priority: 'route-edit-priority', region: 'route-edit-region', daily_cost_limit_usd: 'route-edit-daily-cap', monthly_cost_limit_usd: 'route-edit-monthly-cap', per_user_rpm_limit: 'route-edit-rpm', mirror_sample_pct: 'route-edit-mirror-pct', config: 'route-edit-config', routing_config: 'route-edit-routing-config', protect_recent_turns: 'route-edit-headroom-protect', min_tokens: 'route-edit-headroom-min-tokens' })
   const groupEditForm = useFormErrors({ alias: 'group-edit-alias', name: 'group-edit-name', strategy_config: 'group-edit-strategy-config' })
   const policyEditForm = useFormErrors({ config: 'policy-edit-config' })
   const cacheEditForm = useFormErrors({ name: 'cache-edit-name', ttl_seconds: 'cache-edit-ttl', max_entries: 'cache-edit-max-entries', similarity_threshold: 'cache-edit-similarity', config: 'cache-edit-config' })
@@ -70,11 +72,8 @@ export function useGatewayState() {
   const [newRouteCompilerModel, setNewRouteCompilerModel] = useState('')
   const [newRouteRerankerModel, setNewRouteRerankerModel] = useState('flashrank')
   const [newRouteCompilerThreshold, setNewRouteCompilerThreshold] = useState('2000')
-  const [newRouteCompress, setNewRouteCompress] = useState(false)
-  const [newRouteCompressModel, setNewRouteCompressModel] = useState('bert-base-multilingual')
-  const [newRouteCompressRate, setNewRouteCompressRate] = useState('0.5')
-  const [newRouteCompressWhen, setNewRouteCompressWhen] = useState('over_budget')
-  const [newRouteCompressPct, setNewRouteCompressPct] = useState('0.8')
+  // Headroom (Wave 4) replaces the retired LLMLingua-2 `compress` and `tool_output` stages.
+  const [newRouteHeadroom, setNewRouteHeadroom] = useState<HeadroomConfig>(HEADROOM_DEFAULTS)
   const [newRouteToolFilter, setNewRouteToolFilter] = useState(true)
   const [newRouteToolK, setNewRouteToolK] = useState('8')
   const [newRouteSkills, setNewRouteSkills] = useState(false)
@@ -365,6 +364,7 @@ export function useGatewayState() {
       piiRedactionEnabled: route.pii_redaction_enabled,
       semanticCacheEnabled: route.semantic_cache_enabled,
       contextCompilerEnabled: route.context_compiler_enabled,
+      headroom: headroomFromConfig(route.context_compiler_config?.headroom),
       intelligentRoutingEnabled: route.intelligent_routing_enabled,
     })
   }
@@ -516,6 +516,10 @@ export function useGatewayState() {
     if (edit.piiRedactionEnabled !== original.pii_redaction_enabled) body.pii_redaction_enabled = edit.piiRedactionEnabled
     if (edit.semanticCacheEnabled !== original.semantic_cache_enabled) body.semantic_cache_enabled = edit.semanticCacheEnabled
     if (edit.contextCompilerEnabled !== original.context_compiler_enabled) body.context_compiler_enabled = edit.contextCompilerEnabled
+    // Headroom: merge mode replaces only the `headroom` key of context_compiler_config.
+    if (!same(edit.headroom, headroomFromConfig(original.context_compiler_config?.headroom))) {
+      body.context_compiler_config = { headroom: { ...edit.headroom } }
+    }
     if (edit.intelligentRoutingEnabled !== original.intelligent_routing_enabled) body.intelligent_routing_enabled = edit.intelligentRoutingEnabled
     // Configs: only sent when edited. Turning intelligent routing off keeps its config.
     if (!same(routeConfig ?? {}, original.config ?? {})) body.config = routeConfig
@@ -555,6 +559,7 @@ export function useGatewayState() {
       mirror_sample_pct: routeEditState.mirrorSamplePct !== '' && !(pct >= 0 && pct <= 100) && 'Enter a percentage between 0 and 100',
       config: !rcOk && 'Provider config must be valid JSON',
       routing_config: !rtcOk && 'Routing config must be valid JSON',
+      ...headroomRules(routeEditState.headroom),
     })) return
     routeConfig = rc
     routingConfig = rtc
@@ -732,6 +737,7 @@ export function useGatewayState() {
       target_model: !newRouteTargetModel.trim() && 'Choose a provider and model',
       config: configError,
       routing_config: routingError,
+      ...(newRouteContextCompiler ? headroomRules(newRouteHeadroom) : {}),
     })) return
     setCreatingRoute(true)
     try {
@@ -756,15 +762,8 @@ export function useGatewayState() {
               token_threshold: parseInt(newRouteCompilerThreshold, 10) || 0,
               tool_k: parseInt(newRouteToolK, 10) || 8,
               skill_k: parseInt(newRouteSkillK, 10) || 2,
-              stages: { compress: newRouteCompress, tools: newRouteToolFilter, skills: newRouteSkills },
-              ...(newRouteCompress
-                ? {
-                    compression_model: newRouteCompressModel,
-                    compression_rate: parseFloat(newRouteCompressRate) || 0.5,
-                    compress_when: newRouteCompressWhen,
-                    compress_budget_pct: parseFloat(newRouteCompressPct) || 0.8,
-                  }
-                : {}),
+              stages: { tools: newRouteToolFilter, skills: newRouteSkills },
+              headroom: { ...newRouteHeadroom },
             }
           : null,
         intelligent_routing_enabled: newRouteIntelligent,
@@ -795,11 +794,7 @@ export function useGatewayState() {
       setNewRouteCompilerModel('')
       setNewRouteRerankerModel('flashrank')
       setNewRouteCompilerThreshold('2000')
-      setNewRouteCompress(false)
-      setNewRouteCompressModel('bert-base-multilingual')
-      setNewRouteCompressRate('0.5')
-      setNewRouteCompressWhen('over_budget')
-      setNewRouteCompressPct('0.8')
+      setNewRouteHeadroom(HEADROOM_DEFAULTS)
       setNewRouteToolFilter(true)
       setNewRouteToolK('8')
       setNewRouteSkills(false)
@@ -1148,16 +1143,8 @@ export function useGatewayState() {
     setNewRouteRerankerModel,
     newRouteCompilerThreshold,
     setNewRouteCompilerThreshold,
-    newRouteCompress,
-    setNewRouteCompress,
-    newRouteCompressModel,
-    setNewRouteCompressModel,
-    newRouteCompressRate,
-    setNewRouteCompressRate,
-    newRouteCompressWhen,
-    setNewRouteCompressWhen,
-    newRouteCompressPct,
-    setNewRouteCompressPct,
+    newRouteHeadroom,
+    setNewRouteHeadroom,
     newRouteToolFilter,
     setNewRouteToolFilter,
     newRouteToolK,

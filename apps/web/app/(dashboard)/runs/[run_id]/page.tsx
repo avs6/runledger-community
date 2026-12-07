@@ -2,7 +2,7 @@ import { getServerSession } from 'next-auth'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { authOptions } from '@/lib/auth'
-import { getAccessGroupDashboard, getGatewayRunDecision, getRun, getRunGovernanceContext, getRunGraph } from '@/lib/api'
+import { getAccessGroupDashboard, getGatewayRunDecision, getRun, getRunGovernanceContext, getRunGraph, listGatewayRequestsForRun } from '@/lib/api'
 import DecisionPanel from './_components/DecisionPanel'
 import CancelRunButton from '@/components/runs/CancelRunButton'
 import RunSummaryBar from '@/components/runs/RunSummaryBar'
@@ -258,13 +258,16 @@ export default async function RunDetailPage({
     if (err instanceof Error && /API (404|422)/.test(err.message)) notFound()
     throw err
   }
-  const [graphResult, governance, decision] = await Promise.all([
+  const [graphResult, governance, decision, runRequests] = await Promise.all([
     getRunGraph(session.apiKey, params.run_id, { access_group_id: accessGroupId })
       .then(g => ({ graph: g, error: null as string | null }))
       .catch((err: unknown) => ({ graph: null, error: err instanceof Error ? err.message : 'Graph failed to load' })),
     getRunGovernanceContext(session.apiKey, params.run_id, { access_group_id: accessGroupId }).catch(() => null),
     getGatewayRunDecision(session.apiKey, params.run_id).catch((): GatewayRunDecision | null => null),
+    // Recorded Headroom token counts live on the gateway request (needs gateway read access).
+    listGatewayRequestsForRun(session.apiKey, params.run_id).then((r) => r.items).catch(() => []),
   ])
+  const headroomRequest = runRequests.find((r) => r.headroom_status) ?? runRequests[0] ?? null
   const graph = graphResult.graph
 
   const hasError = run.status === 'failed'
@@ -347,7 +350,7 @@ export default async function RunDetailPage({
 
       <GovernanceEvidencePanel governance={governance} />
 
-      <DecisionPanel data={decision} />
+      <DecisionPanel data={decision} request={headroomRequest} />
 
       {/* Run actions — inline */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-700/60 dark:bg-slate-900">

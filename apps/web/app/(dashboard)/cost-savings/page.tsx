@@ -26,6 +26,7 @@ import {
   type HeatmapRow,
   type SavingsCategoryPoint,
 } from '@/components/dashboard/FinOpsCharts'
+import { HeadroomRecordedSavingsCard } from '@/components/gateway/headroom'
 import type { BudgetRollupResponse, BudgetRollupWorkspace, RunFlowRecord, SavingsResponse } from '@/types/api'
 import { seriesColor } from '@/lib/tokens'
 import { formatCurrency, formatPercent } from '@/lib/format'
@@ -486,6 +487,11 @@ export default async function CostSavingsPage({
             </div>
           ) : (
             <SavingsAttributionCards data={savings} />
+          )}
+          {selectedScope === 'workspace' && (
+            <div className="mt-4">
+              <HeadroomRecordedSavingsCard data={realSavings?.headroom} />
+            </div>
           )}
         </div>
       )}

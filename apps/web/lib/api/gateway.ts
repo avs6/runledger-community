@@ -196,12 +196,35 @@ export interface GatewayRoutePreview {
   fallback_aliases: string[]
   candidates: GatewayRoutePreviewCandidate[]
   warnings: string[]
+  /** Present when the request asked for `include_headroom`. */
+  headroom?: GatewayRouteHeadroomPreview | null
 }
 
-/** Test request (dry run): chosen route, estimated cost and recent latency. */
+/** What the Headroom stage did to the sample: the decision's `headroom` object plus tokens. */
+export interface GatewayRouteHeadroomPreview {
+  status: 'applied' | 'skipped' | 'failed_open'
+  mode: 'cache' | 'token' | 'agent' | null
+  reason: string | null
+  tokens_before: number | null
+  tokens_after: number | null
+  tokens_saved: number
+  cost_saved_usd: string | null
+  config: Record<string, unknown>
+}
+
+/** Test request (dry run): chosen route, estimated cost and recent latency; with
+ * `include_headroom`, also the Headroom stage on the sample (optionally with an unsaved config). */
 export async function previewGatewayRoute(
   apiKey: string,
-  body: { model: string; prompt?: string; tags?: string[]; region?: string | null; expected_output_tokens?: number },
+  body: {
+    model: string
+    prompt?: string
+    tags?: string[]
+    region?: string | null
+    expected_output_tokens?: number
+    include_headroom?: boolean
+    headroom?: Record<string, unknown> | null
+  },
 ): Promise<GatewayRoutePreview> {
   return apiFetch<GatewayRoutePreview>('/gateway/routes/preview', apiKey, {
     method: 'POST',
@@ -301,7 +324,7 @@ export async function getGatewayRateLimitOverview(
 
 export async function listGatewayRequests(
   apiKey: string,
-  params?: { alias?: string; status?: string; limit?: number; offset?: number }
+  params?: { alias?: string; status?: string; run_id?: string; headroom_status?: string; sort?: string; limit?: number; offset?: number }
 ): Promise<GatewayRequestList> {
   const qs = params ? '?' + new URLSearchParams(
     Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)])

@@ -1,5 +1,5 @@
 /** Gateway runtime: per-run decision trace ("why this route") and run-linked requests. */
-import type { GatewayRequestList } from '@/types/api'
+import type { GatewayRequestList, HeadroomDecision } from '@/types/api'
 import { apiFetch } from './client'
 
 export interface GatewayDecisionRoute {
@@ -45,6 +45,8 @@ export interface GatewayDecision {
   intelligent_routing?: { alias?: string | null; reason?: string | null; task_class?: string | null }
   candidates?: GatewayDecisionCandidate[]
   skipped_routes?: Array<{ route_id: string; alias: string; why: string }>
+  /** Headroom compression (Wave 4): status, mode, tokens and dollars saved, reason. */
+  headroom?: HeadroomDecision
 }
 
 export interface GatewayRunDecision {
