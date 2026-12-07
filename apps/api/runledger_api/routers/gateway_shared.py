@@ -333,10 +333,12 @@ def _config_fingerprint(
     if compiler_enabled and isinstance(compiler_config, dict):
         stages = compiler_config.get("stages") or {}
         if isinstance(stages, dict):
-            fp["stages"] = sorted(k for k, v in stages.items() if v)
-        rate = compiler_config.get("compression_rate")
-        if rate is not None and (stages.get("compress") if isinstance(stages, dict) else False):
-            fp["compression_rate"] = rate
+            fp["stages"] = sorted(
+                k for k, v in stages.items() if v and k not in ("tool_output", "compress")
+            )
+        headroom = compiler_config.get("headroom")
+        if isinstance(headroom, dict) and headroom.get("enabled"):
+            fp["headroom"] = str(headroom.get("mode") or "cache")
     if ir_decision and ir_decision.get("tier"):
         fp["tier"] = ir_decision.get("tier")
     return fp

@@ -218,6 +218,17 @@ class GatewayRequest(Base):
     run_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     api_key_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
     workflow: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    # Headroom compression (W4-A): what the compiler's headroom stage did to this
+    # request, and the input tokens / dollars it saved at the serving route's price.
+    headroom_status: Mapped[str | None] = mapped_column(sa.String(16), nullable=True)
+    headroom_reason: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    headroom_mode: Mapped[str | None] = mapped_column(sa.String(16), nullable=True)
+    headroom_tokens_before: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    headroom_tokens_after: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    headroom_tokens_saved: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    headroom_cost_saved_usd: Mapped[Decimal | None] = mapped_column(
+        sa.Numeric(18, 8), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False
     )

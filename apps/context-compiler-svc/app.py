@@ -1,44 +1,58 @@
 """
 Context Compiler service (Phase 2).
 
-Shrinks an OpenAI-compatible `messages` array *before* it reaches the model, in five toggleable,
+Shrinks an OpenAI-compatible `messages` array *before* it reaches the model, in toggleable,
 fail-open stages:
 
+  0. memory / skills  — opt-in: inject recalled facts or matched skill bodies
   1. dedup            — drop exact-duplicate message blocks (agent loops resend context)
-  2. tool_output      — compress role=tool / oversized outputs (line-dedupe, head+tail, LLM summary)
+  2. headroom         — Headroom compression (W4): JSON/tool output, logs, search, diffs, HTML,
+                        tables, config and (Kompress) prose; cache / token / agent modes. Opt-in
+                        per route via `config.headroom.enabled`. See headroom_stage.py.
   3. rerank           — rerank context chunks against the question, prune low-relevance overflow
   4. compaction       — summarize older turns into a checkpoint when over the token budget
-  5. token_budget     — final hard trim + emit a token_report
+  5. token_report     — before / after / saved per stage, plus the Headroom outcome
 
 Every stage is wrapped so any failure leaves the input for that stage untouched (fail-open).
-Only engages when estimated input tokens exceed `config.token_threshold` (0 = always).
+The message stages other than headroom only engage when estimated input tokens exceed
+`config.token_threshold` (0 = always); headroom has its own `min_tokens` gate.
+
+Retired in W4: the `tool_output` stage (head+tail / LLM summary) and the LLMLingua-2 `compress`
+stage with its runledger-compression service. Their config keys are still accepted and ignored,
+with a deprecation note in the response, so stored route configs keep working.
 
 Calls out to: reranker-svc (/rerank), an external local LLM (Ollama, OpenAI-compatible) for
-compaction / large tool summaries. Token counts are estimates (~4 chars/token).
+compaction. Token counts are estimates (~4 chars/token) except Headroom's (tiktoken).
 
 Endpoints
 ---------
 GET  /health
-POST /compile { messages, query?, config } -> { messages, token_report, dropped[] }
+POST /compile { messages, query?, config, workspace?, session_id?, model?, headroom_override? }
+     -> { messages, token_report, dropped[], deprecations[] }
 """
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import hmac
 import json
 import os
 import re
-from typing import Any
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any, Literal
 
+# headroom_stage sets the offline env (no telemetry, no downloads) on import, before
+# anything imports headroom itself.
+import headroom_stage
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from headroom_stage import HeadroomConfig, run_headroom
+from pydantic import BaseModel, Field, model_validator
 
 RERANKER_SVC_URL = os.getenv("RERANKER_SVC_URL", "http://runledger-reranker:8102").rstrip("/")
-COMPRESSION_SVC_URL = os.getenv("COMPRESSION_SVC_URL", "http://runledger-compression:8104").rstrip(
-    "/"
-)
 MEMORY_SVC_URL = os.getenv("MEMORY_SVC_URL", "http://runledger-memory-svc:8107").rstrip("/")
 SKILL_REGISTRY_URL = os.getenv("SKILL_REGISTRY_URL", "http://runledger-skill-registry:8108").rstrip(
     "/"
@@ -46,10 +60,26 @@ SKILL_REGISTRY_URL = os.getenv("SKILL_REGISTRY_URL", "http://runledger-skill-reg
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434/v1").rstrip("/")
 DEFAULT_LLM_MODEL = os.getenv("COMPILER_LLM_MODEL", "llama3.1:8b")
 DEFAULT_RERANKER = os.getenv("RERANKER_MODEL", "flashrank")
-DEFAULT_COMPRESSION_MODEL = os.getenv("COMPRESSION_MODEL", "bert-base-multilingual")
 TIMEOUT = float(os.getenv("COMPILER_TIMEOUT_SECONDS", "20"))
 
-app = FastAPI(title="RunLedger Context Compiler", version="1.0.0-beta.2")
+
+async def _warm_headroom() -> None:
+    """Load Headroom (and Kompress, when baked in) before the first request, so the
+    first compile doesn't spend its deadline on imports. Fail-open: a warm-up error
+    only means the first request pays the cost (or fails open)."""
+    if os.getenv("HEADROOM_WARMUP", "1") != "1":
+        return
+    with contextlib.suppress(Exception):
+        await asyncio.get_running_loop().run_in_executor(None, headroom_stage.warm_up)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    await _warm_headroom()
+    yield
+
+
+app = FastAPI(title="RunLedger Context Compiler", version="1.0.0-beta.3", lifespan=_lifespan)
 
 
 # ── Internal access control ──────────────────────────────────────────────────
@@ -93,12 +123,7 @@ class CompileConfig(BaseModel):
     reranker_model: str = DEFAULT_RERANKER
     token_threshold: int = 2000  # 0 = always engage
     token_budget: int = 32000
-    keep_recent: int = 4  # recent messages kept verbatim by compaction/compression
-    # Prompt compression (Phase 3) — opt-in, lossy.
-    compression_model: str = DEFAULT_COMPRESSION_MODEL
-    compression_rate: float = 0.5  # fraction of tokens to keep (lower = more aggressive)
-    compress_when: str = "over_budget"  # always | over_budget | over_pct
-    compress_budget_pct: float = 0.8  # used when compress_when == "over_pct"
+    keep_recent: int = 4  # recent messages kept verbatim by rerank/compaction
     memory_k: int = 5  # top-k memories injected by the (opt-in) memory stage
     # Skill injection (Phase 6) — opt-in, inject-body-on-match.
     skill_k: int = 2  # max skills whose body is injected
@@ -116,19 +141,56 @@ class CompileConfig(BaseModel):
             "skills": False,  # opt-in: inject matched skill bodies (adds context)
             "tools": True,  # filter the tool schemas to the relevant subset
             "dedup": True,
-            "tool_output": True,
             "rerank": True,
             "compaction": True,
-            "compress": False,  # opt-in: prompt compression is lossy
         }
     )
+    # Headroom compression (W4). Off unless the route (or X-RunLedger-Headroom) turns it on.
+    headroom: HeadroomConfig = Field(default_factory=HeadroomConfig)
+    # Notes about retired keys found in the stored config (set by the validator).
+    deprecations: list[str] = Field(default_factory=list, exclude=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _retired_keys(cls, data: Any) -> Any:
+        """Accept configs written for the retired stages and say they're ignored."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        notes: list[str] = []
+        for key in sorted(RETIRED_CONFIG_KEYS & set(data)):
+            data.pop(key, None)
+            notes.append(f"config.{key} is retired (W4: replaced by Headroom) and ignored")
+        stages = data.get("stages")
+        if isinstance(stages, dict):
+            stages = dict(stages)
+            for key in sorted(RETIRED_STAGES & set(stages)):
+                stages.pop(key, None)
+                notes.append(f"stages.{key} is retired (W4: replaced by Headroom) and ignored")
+            data["stages"] = stages
+        if not isinstance(data.get("headroom"), dict | HeadroomConfig):
+            data.pop("headroom", None)
+        data["deprecations"] = notes
+        return data
+
+
+RETIRED_STAGES = frozenset({"tool_output", "compress"})
+RETIRED_CONFIG_KEYS = frozenset(
+    {"compression_model", "compression_rate", "compress_when", "compress_budget_pct"}
+)
 
 
 class CompileRequest(BaseModel):
     messages: list[dict[str, Any]]
     tools: list[dict[str, Any]] | None = None  # OpenAI-style tool definitions
     query: str | None = None
-    workspace: str | None = None  # required for the memory/skills stages
+    workspace: str | None = None  # required for memory/skills and headroom cache mode
+    # Conversation id (the request's metadata.session_id): scopes Headroom's replay state.
+    session_id: str | None = Field(default=None, max_length=512)
+    # Model the request will be served by; picks Headroom's tokenizer.
+    model: str | None = None
+    # Per-request X-RunLedger-Headroom value; wins over config.headroom.mode.
+    headroom_override: Literal["off", "cache", "token", "agent"] | None = None
     config: CompileConfig = Field(default_factory=CompileConfig)
 
 
@@ -138,6 +200,7 @@ class CompileResponse(BaseModel):
     token_report: dict[str, Any]
     dropped: list[str]
     degraded: bool = False
+    deprecations: list[str] = Field(default_factory=list)
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -222,19 +285,6 @@ def _tool_name(tool: dict[str, Any]) -> str:
     return tool.get("function", tool).get("name", "")
 
 
-async def _compress(text: str, rate: float, model: str) -> str | None:
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT, headers=_internal_headers()) as c:
-            r = await c.post(
-                f"{COMPRESSION_SVC_URL}/compress",
-                json={"text": text, "rate": rate, "model": model},
-            )
-            r.raise_for_status()
-            return r.json().get("compressed_text")
-    except Exception:
-        return None
-
-
 async def _llm_summarize(text: str, model: str, instruction: str) -> str | None:
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT) as c:
@@ -271,52 +321,6 @@ def stage_dedup(messages: list[dict[str, Any]], dropped: list[str]) -> list[dict
         seen.add(key)
         out.append(m)
     return out
-
-
-# ── Stage 2: tool-output compression ──────────────────────────────────────────
-async def stage_tool_output(
-    messages: list[dict[str, Any]], cfg: CompileConfig
-) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for m in messages:
-        content = str(m.get("content", ""))
-        is_tool = m.get("role") in ("tool", "function")
-        if not (is_tool or len(content) > 4000):
-            out.append(m)
-            continue
-        # 1) collapse consecutive duplicate lines
-        lines = content.splitlines()
-        deduped: list[str] = []
-        for ln in lines:
-            if deduped and deduped[-1] == ln:
-                continue
-            deduped.append(ln)
-        compressed = "\n".join(deduped)
-        # 2) very large → LLM summary, else head+tail truncation
-        if len(compressed) > 12000:
-            summary = await _llm_summarize(
-                compressed[:16000],
-                cfg.model,
-                "Summarize this tool/log output. Keep errors, anomalies, key values, and counts. "
-                "Be terse; drop repetition and boilerplate.",
-            )
-            if summary:
-                compressed = f"[tool output summarized]\n{summary}"
-            else:
-                compressed = _head_tail(compressed)
-        elif len(compressed) > 4000:
-            compressed = _head_tail(compressed)
-        nm = dict(m)
-        nm["content"] = compressed
-        out.append(nm)
-    return out
-
-
-def _head_tail(text: str, head: int = 2000, tail: int = 1000) -> str:
-    if len(text) <= head + tail:
-        return text
-    omitted = len(text) - head - tail
-    return f"{text[:head]}\n… [{omitted} chars omitted] …\n{text[-tail:]}"
 
 
 # ── Stage 3: rerank + prune ───────────────────────────────────────────────────
@@ -484,42 +488,19 @@ async def stage_memory(
     return [{"role": "system", "content": block}, *messages]
 
 
-# ── Stage 6: prompt compression (LLMLingua-2, opt-in, lossy) ──────────────────
-async def stage_compress(
-    messages: list[dict[str, Any]], cfg: CompileConfig, dropped: list[str]
-) -> list[dict[str, Any]]:
-    total = total_tokens(messages)
-    when = cfg.compress_when
-    if when == "over_budget" and total <= cfg.token_budget:
-        return messages
-    if when == "over_pct" and total <= cfg.token_budget * cfg.compress_budget_pct:
-        return messages
-    # else "always" (or over-threshold met) → engage
-    protected = _protected_indices(messages, cfg.keep_recent)
-    out: list[dict[str, Any]] = []
-    compressed_any = False
-    for i, m in enumerate(messages):
-        content = str(m.get("content", ""))
-        if i in protected or est(content) < 100:
-            out.append(m)
-            continue
-        c = await _compress(content, cfg.compression_rate, cfg.compression_model)
-        if c is not None and c != content:
-            compressed_any = True
-            nm = dict(m)
-            nm["content"] = c
-            out.append(nm)
-        else:
-            out.append(m)
-    if compressed_any:
-        dropped.append(f"compress: LLMLingua-2 compressed context (rate={cfg.compression_rate})")
-    return out
-
-
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 @app.get("/health")
 def health() -> dict[str, object]:
-    return {"status": "ok", "reranker": RERANKER_SVC_URL, "llm": OLLAMA_BASE_URL}
+    store = headroom_stage.replay_store()
+    return {
+        "status": "ok",
+        "reranker": RERANKER_SVC_URL,
+        "llm": OLLAMA_BASE_URL,
+        "headroom": {
+            "version": headroom_stage.headroom_version(),
+            "replay_store": store.unavailable_reason() or "configured",
+        },
+    }
 
 
 @app.get("/health/ready")
@@ -561,21 +542,59 @@ async def compile_context(req: CompileRequest) -> CompileResponse:
         except Exception:
             degraded = True
 
-    # Below the engage threshold (and threshold != 0) → skip the message stages.
+    deprecations = list(cfg.deprecations)
+    headroom_outcome: dict[str, Any] | None = None
+
+    async def run_headroom_stage() -> None:
+        nonlocal messages, headroom_outcome
+        pre = total_tokens(messages)
+        messages, headroom_outcome = await run_headroom(
+            messages,
+            cfg.headroom,
+            workspace=req.workspace,
+            session_id=req.session_id,
+            model=req.model,
+            override=req.headroom_override,
+        )
+        per_stage["headroom"] = pre - total_tokens(messages)
+        if headroom_outcome.get("status") == "failed_open":
+            dropped.append(f"headroom: failed open ({headroom_outcome.get('reason')})")
+        elif headroom_outcome.get("status") == "applied":
+            dropped.append(
+                f"headroom: {headroom_outcome.get('mode')} mode saved "
+                f"{headroom_outcome.get('tokens_saved', 0)} tokens"
+            )
+
+    def report(after: int) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "before": before,
+            "after": after,
+            "saved": before - after,
+            "per_stage": per_stage,
+        }
+        if headroom_outcome is not None:
+            out["headroom"] = headroom_outcome
+        return out
+
+    # Below the engage threshold (and threshold != 0) → skip the other message stages.
+    # Headroom still runs: it has its own min_tokens gate, and cache mode must see every
+    # turn of a session to keep the replayed prefix in step.
     if cfg.token_threshold and before <= cfg.token_threshold:
+        await run_headroom_stage()
         return CompileResponse(
             messages=messages,
             tools=tools if tools is not req.tools else None,
-            token_report={"before": before, "after": before, "saved": 0, "per_stage": per_stage},
+            token_report=report(total_tokens(messages)),
             dropped=dropped,
+            deprecations=deprecations,
         )
 
     import inspect
 
     async def run(name: str, fn):
         nonlocal messages, degraded
-        # All stages default on, except memory + skills + compress (opt-in).
-        if not cfg.stages.get(name, name not in ("compress", "memory", "skills")):
+        # All stages default on, except memory + skills (opt-in).
+        if not cfg.stages.get(name, name not in ("memory", "skills")):
             return
         pre = total_tokens(messages)
         try:
@@ -591,23 +610,17 @@ async def compile_context(req: CompileRequest) -> CompileResponse:
     await run("memory", lambda: stage_memory(messages, req.workspace, query, cfg, dropped))
     await run("skills", lambda: stage_skills(messages, req.workspace, query, cfg, dropped))
     await run("dedup", lambda: stage_dedup(messages, dropped))
-    await run("tool_output", lambda: stage_tool_output(messages, cfg))
+    await run_headroom_stage()
     await run("rerank", lambda: stage_rerank(messages, query, cfg, dropped))
     await run("compaction", lambda: stage_compaction(messages, cfg, dropped))
-    await run("compress", lambda: stage_compress(messages, cfg, dropped))
 
-    after = total_tokens(messages)
     return CompileResponse(
         messages=messages,
         tools=tools if tools is not req.tools else None,
-        token_report={
-            "before": before,
-            "after": after,
-            "saved": before - after,
-            "per_stage": per_stage,
-        },
+        token_report=report(total_tokens(messages)),
         dropped=dropped,
         degraded=degraded,
+        deprecations=deprecations,
     )
 
 

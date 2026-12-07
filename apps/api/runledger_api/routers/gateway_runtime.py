@@ -12,6 +12,7 @@ from runledger_api.core.deps import require_gateway_internal, require_runtime_ke
 from runledger_api.core.redis import get_redis
 from runledger_api.core.scopes import GATEWAY as GATEWAY_SCOPE
 from runledger_api.core.scopes import normalize_scopes
+from runledger_api.schemas.gateway import HEADROOM_MODES, HEADROOM_OVERRIDES
 from runledger_api.services import auto_tagging, tool_holds
 from runledger_api.services.agent_policy import enforce_agent_policy_for_request
 from runledger_api.services.budgets import (
@@ -320,6 +321,87 @@ async def _enforce_request_budgets(
             raise exc
         return route_alias, f"budget_throttle:{check.budget_id}"
     return route_alias, None
+
+
+def _headroom_override(header: str | None) -> str | None:
+    """The ``X-RunLedger-Headroom`` value (off | cache | token | agent), or None. 400 on
+    anything else, so a typo isn't silently ignored."""
+    if header is None or not header.strip():
+        return None
+    value = header.strip().lower()
+    if value not in HEADROOM_OVERRIDES:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            f"X-RunLedger-Headroom must be one of: {', '.join(HEADROOM_OVERRIDES)}",
+        )
+    return value
+
+
+def _session_id_from(metadata: dict[str, Any]) -> str | None:
+    """The conversation id, from the same metadata keys runs and runaway holds use."""
+    for key in ("runledger.session_id", "session_id", "session"):
+        value = metadata.get(key)
+        if isinstance(value, str | int) and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def _route_headroom_enabled(compiler_config: dict[str, Any] | None) -> bool:
+    block = (compiler_config or {}).get("headroom") if isinstance(compiler_config, dict) else None
+    return bool(isinstance(block, dict) and block.get("enabled"))
+
+
+def _headroom_decision(report: dict[str, Any] | None, *, requested: bool) -> dict[str, Any] | None:
+    """The decision trace's ``headroom`` object from the compiler's token_report.
+
+    None when Headroom wasn't asked for; ``failed_open`` / ``compiler_unavailable`` when
+    it was but the compiler gave no report (down, timed out, not deployed)."""
+    hr = report.get("headroom") if isinstance(report, dict) else None
+    if isinstance(hr, dict) and hr.get("status") in ("applied", "skipped", "failed_open"):
+        if hr.get("status") == "skipped" and not requested:
+            return None  # compiler ran, Headroom wasn't configured: nothing to say
+        return {
+            "status": hr.get("status"),
+            "mode": hr.get("mode"),
+            "tokens_before": _optional_int(hr.get("tokens_before")) or 0,
+            "tokens_after": _optional_int(hr.get("tokens_after")) or 0,
+            "tokens_saved": _optional_int(hr.get("tokens_saved")) or 0,
+            "cost_saved_usd": None,
+            "reason": (str(hr["reason"])[:500] if hr.get("reason") else None),
+        }
+    if not requested:
+        return None
+    return {
+        "status": "failed_open",
+        "mode": None,
+        "tokens_before": 0,
+        "tokens_after": 0,
+        "tokens_saved": 0,
+        "cost_saved_usd": None,
+        "reason": "compiler_unavailable",
+    }
+
+
+async def _headroom_cost_saved(
+    db: AsyncSession, route: GatewayRoute, workspace_id: Any, tokens_saved: int
+) -> str | None:
+    """Saved input tokens priced at ``route``'s input rate (None if unpriced)."""
+    if tokens_saved <= 0:
+        return None
+    try:
+        cost = await calculate_cost(
+            db,
+            provider=route.provider,
+            model=route.target_model,
+            input_tokens=tokens_saved,
+            output_tokens=0,
+            at_time=datetime.now(UTC),
+            workspace_id=workspace_id,
+        )
+    except Exception:  # noqa: BLE001 — pricing never fails a request
+        log.warning("gateway_headroom_pricing_failed", route_id=str(route.id))
+        return None
+    return str(cost) if cost is not None else None
 
 
 def _optional_int(value: Any) -> int | None:
@@ -899,13 +981,60 @@ async def _preflight(
     if context_compiler.enabled() and seed_routes:
         compiler_config = seed_routes[0].context_compiler_config
         compiler_enabled = compiler_enabled or seed_routes[0].context_compiler_enabled
+    # Headroom (W4): on when the route's compiler config enables it, or for this request
+    # alone via X-RunLedger-Headroom (cache | token | agent); "off" skips it.
+    headroom_override = _headroom_override(body.headroom_header)
+    headroom_only = headroom_override in HEADROOM_MODES and not compiler_enabled
+    headroom_requested = headroom_override in HEADROOM_MODES or (
+        compiler_enabled and headroom_override != "off" and _route_headroom_enabled(compiler_config)
+    )
     effective_tools = body.body.tools
-    if compiler_enabled:
-        messages, effective_tools, _ = await context_compiler.compile_messages(
+    compile_report: dict[str, Any] | None = None
+    if compiler_enabled or headroom_only:
+        call_config = compiler_config
+        if headroom_only:
+            # Only Headroom was asked for: the route's other compiler stages stay off.
+            call_config = {
+                **(compiler_config or {}),
+                "stages": dict(context_compiler.HEADROOM_ONLY_STAGES),
+            }
+        messages, effective_tools, compile_report = await context_compiler.compile_messages(
             messages,
-            compiler_config,
+            call_config,
             workspace=str(workspace.id),
             tools=body.body.tools,
+            session_id=_session_id_from(metadata),
+            model=seed_routes[0].target_model if seed_routes else body.body.model,
+            headroom_override=headroom_override,
+        )
+        if compile_report and compile_report.get("deprecations"):
+            log.info(
+                "context_compiler_retired_keys",
+                workspace_id=str(workspace.id),
+                notes=compile_report["deprecations"],
+            )
+    if headroom_override == "off":
+        trace.headroom = {
+            "status": "skipped",
+            "mode": None,
+            "tokens_before": 0,
+            "tokens_after": 0,
+            "tokens_saved": 0,
+            "cost_saved_usd": None,
+            "reason": "request_override:off",
+        }
+    else:
+        trace.headroom = _headroom_decision(compile_report, requested=headroom_requested)
+    if trace.headroom and trace.headroom["status"] == "applied":
+        # Budgets estimate on what is actually sent: the tier TPM reservation taken on
+        # the uncompressed prompt is rebased onto the compressed one.
+        from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
+            estimate_tokens,
+            rebase_tier_estimate,
+        )
+
+        await rebase_tier_estimate(
+            await get_redis(), request_id, estimate_tokens(messages, body.body.max_tokens)
         )
 
     route_alias = body.body.model
@@ -1231,6 +1360,11 @@ async def _preflight(
         "reason": decision_reason,
         "primary_route_id": str(primary_route.id),
     }
+    if trace.headroom and trace.headroom["status"] == "applied":
+        # Priced at the primary route here; finalize re-prices at the route that served.
+        trace.headroom["cost_saved_usd"] = await _headroom_cost_saved(
+            db, primary_route, workspace.id, int(trace.headroom.get("tokens_saved") or 0)
+        )
     return GatewayRuntimePreflightResponse(
         api_key_id=api_key.id if api_key is not None else None,
         workspace_id=workspace.id,
@@ -1389,6 +1523,17 @@ async def gateway_runtime_finalize(
             or f"key:{body.api_key_id or 'oidc'}|user:{body.end_user_id or ''}",
         )
     gateway_overhead_ms = max((body.total_wall_ms or 0) - (body.latency_ms or 0), 0)
+    # Headroom savings are recorded at the price of the route that actually served.
+    headroom = (body.decision or {}).get("headroom")
+    if isinstance(headroom, dict):
+        headroom = dict(headroom)
+        if headroom.get("status") == "applied":
+            headroom["cost_saved_usd"] = await _headroom_cost_saved(
+                db, route, workspace.id, _optional_int(headroom.get("tokens_saved")) or 0
+            )
+        body.decision = {**(body.decision or {}), "headroom": headroom}
+    else:
+        headroom = None
     cost, run_id, provider_call_id, feature_tag = await _record_canonical_gateway_run(
         db,
         workspace_id=workspace.id,
@@ -1430,6 +1575,7 @@ async def gateway_runtime_finalize(
         run_id=run_id,
         api_key_id=body.api_key_id,
         workflow=feature_tag,
+        headroom=headroom,
     )
     # Pre- and post-call guardrail events of this request now point at its run (G-19).
     await link_guardrail_events_to_run(

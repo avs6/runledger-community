@@ -19,6 +19,7 @@ import logging
 import random
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -687,6 +688,39 @@ async def stream_request(
             yield chunk
 
 
+_HEADROOM_STATUSES = frozenset({"applied", "skipped", "failed_open"})
+
+
+def headroom_columns(headroom: dict[str, Any] | None) -> dict[str, Any]:
+    """``gateway_requests`` headroom_* values from a decision's ``headroom`` object."""
+    if not isinstance(headroom, dict) or headroom.get("status") not in _HEADROOM_STATUSES:
+        return {}
+
+    def _int(key: str) -> int | None:
+        value = headroom.get(key)
+        try:
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    cost = headroom.get("cost_saved_usd")
+    try:
+        cost_dec = Decimal(str(cost)) if cost is not None else None
+    except (ArithmeticError, ValueError):
+        cost_dec = None
+    reason = headroom.get("reason")
+    mode = headroom.get("mode")
+    return {
+        "headroom_status": headroom["status"],
+        "headroom_reason": str(reason)[:1000] if reason else None,
+        "headroom_mode": str(mode)[:16] if mode else None,
+        "headroom_tokens_before": _int("tokens_before"),
+        "headroom_tokens_after": _int("tokens_after"),
+        "headroom_tokens_saved": _int("tokens_saved"),
+        "headroom_cost_saved_usd": cost_dec,
+    }
+
+
 async def record_gateway_request(
     db: AsyncSession,
     workspace_id: Any,
@@ -706,6 +740,7 @@ async def record_gateway_request(
     run_id: Any = None,
     api_key_id: Any = None,
     workflow: str | None = None,
+    headroom: dict[str, Any] | None = None,
 ) -> GatewayRequest:
     """Insert (or, for a known ``request_id``, complete) a GatewayRequest log entry.
 
@@ -729,6 +764,7 @@ async def record_gateway_request(
         "run_id": run_id,
         "api_key_id": api_key_id,
         "workflow": workflow[:255] if workflow else None,
+        **headroom_columns(headroom),
     }
     existing = await db.get(GatewayRequest, request_id) if request_id is not None else None
     prior_in = prior_out = 0

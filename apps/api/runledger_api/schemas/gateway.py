@@ -5,9 +5,91 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# ── Context Compiler: Headroom (W4) ────────────────────────────────────────────
+
+HEADROOM_MODES = ("cache", "token", "agent")
+#: Values of the per-request ``X-RunLedger-Headroom`` header.
+HEADROOM_OVERRIDES = ("off", *HEADROOM_MODES)
+#: Built-in Headroom compressors a route may pick (``compressors``); ``null`` keeps
+#: Headroom's defaults. Kompress (prose) is controlled by ``kompress``.
+HEADROOM_COMPRESSORS = (
+    "smart_crusher",
+    "search",
+    "log",
+    "tabular",
+    "config",
+    "html",
+    "code_aware",
+    "dense_line_elision",
+    "image",
+)
+#: Keys of the stages Headroom replaced. Stored configs that still carry them keep
+#: working: the compiler ignores them and returns a deprecation note.
+RETIRED_COMPILER_KEYS = frozenset(
+    {"compression_model", "compression_rate", "compress_when", "compress_budget_pct"}
+)
+RETIRED_COMPILER_STAGES = frozenset({"tool_output", "compress"})
+
+
+class HeadroomSettings(BaseModel):
+    """``context_compiler_config.headroom``: the Headroom stage of the Context Compiler.
+
+    ``mode``: ``cache`` (per-session replay; needs ``metadata.session_id``, otherwise
+    token mode), ``token`` (stateless, byte-stable) or ``agent`` (lossless only).
+    ``verbosity_steering`` asks the model for shorter answers: it changes model
+    behaviour, not only the prompt, so it is off unless a route opts in."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = False
+    mode: Literal["cache", "token", "agent"] = "cache"
+    kompress: bool = True
+    compressors: list[str] | None = None
+    protect_recent_turns: int = Field(2, ge=0, le=100)
+    min_tokens: int = Field(500, ge=0, le=1_000_000)
+    lossless_only: bool = False
+    verbosity_steering: bool = False
+
+    @field_validator("compressors")
+    @classmethod
+    def _known_compressors(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        unknown = sorted(set(value) - set(HEADROOM_COMPRESSORS))
+        if unknown:
+            raise ValueError(
+                f"unknown compressor(s): {', '.join(unknown)}; "
+                f"choose from {', '.join(HEADROOM_COMPRESSORS)}"
+            )
+        return list(dict.fromkeys(value))
+
+
+def validate_context_compiler_config(
+    value: dict[str, Any] | None, *, partial: bool = False
+) -> dict[str, Any] | None:
+    """Validate the ``headroom`` block of a route's ``context_compiler_config``.
+
+    Other keys pass through unchanged (retired keys included, so stored configs and
+    older clients keep working). With ``partial`` (a merge update), ``null`` values
+    mean "remove this key" and are not validated."""
+    if value is None:
+        return None
+    block = value.get("headroom")
+    if block is None:
+        return value
+    if not isinstance(block, dict):
+        raise ValueError("context_compiler_config.headroom must be an object")
+    candidate = {k: v for k, v in block.items() if not (partial and v is None)}
+    settings = HeadroomSettings.model_validate(candidate)
+    if partial:
+        sent = {k: getattr(settings, k) for k in candidate}
+        return {**value, "headroom": {**sent, **{k: None for k in block if block[k] is None}}}
+    return {**value, "headroom": settings.model_dump()}
+
 
 # ── Route schemas ──────────────────────────────────────────────────────────────
 
@@ -143,6 +225,11 @@ class GatewayRouteCreate(BaseModel):
     mirror_config: dict[str, Any] | None = None
     health_auto_disable: bool = True
 
+    @field_validator("context_compiler_config")
+    @classmethod
+    def _compiler_config(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return validate_context_compiler_config(value)
+
 
 ROUTE_CONFIG_FIELDS = (
     "config",
@@ -190,6 +277,11 @@ class GatewayRouteUpdate(BaseModel):
     region: str | None = None
     mirror_config: dict[str, Any] | None = None
     health_auto_disable: bool | None = None
+
+    @field_validator("context_compiler_config")
+    @classmethod
+    def _compiler_config(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return validate_context_compiler_config(value, partial=True)
 
 
 class GatewayRouteResponse(BaseModel):
@@ -306,7 +398,7 @@ class GatewayCompletionRequest(BaseModel):
     )
     context_compiler: bool = Field(
         False,
-        description="Run the Context Compiler on this request (dedup / tool-output compression / "
+        description="Run the Context Compiler on this request (dedup / Headroom compression / "
         "rerank / compaction) before routing. Default off; fail-open.",
     )
     intelligent_routing: bool = Field(
@@ -392,9 +484,24 @@ class GatewayRequestResponse(BaseModel):
     run_id: uuid.UUID | None = None
     api_key_id: uuid.UUID | None = None
     workflow: str | None = None
+    # Headroom compression (W4): recorded per request, not modelled.
+    headroom_status: str | None = None  # applied | skipped | failed_open
+    headroom_reason: str | None = None
+    headroom_mode: str | None = None  # cache | token | agent
+    headroom_tokens_before: int | None = None
+    headroom_tokens_after: int | None = None
+    headroom_tokens_saved: int | None = None
+    headroom_cost_saved_usd: Decimal | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class GatewayRequestDetail(GatewayRequestResponse):
+    """One request, with the optimization config and decision trace it ran under."""
+
+    config_fingerprint: dict[str, Any] | None = None
+    segment_key: str | None = None
 
 
 class GatewayRequestList(BaseModel):
@@ -598,6 +705,8 @@ class GatewayRuntimePreflightRequest(BaseModel):
     end_user_id: str | None = None
     tags_header: str | None = None
     region_header: str | None = None
+    # X-RunLedger-Headroom: off | cache | token | agent (per-request Headroom override).
+    headroom_header: str | None = None
     timeout_ms: int | None = Field(default=None, ge=1000, le=300000)
     completion_timeout_ms: int | None = Field(default=None, ge=1000, le=300000)
     stream_timeout_ms: int | None = Field(default=None, ge=1000, le=300000)
