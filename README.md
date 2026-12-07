@@ -88,7 +88,6 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 - [Optimization overview](docs/optimization/overview.mdx)
 - [Semantic cache](docs/optimization/semantic-cache.mdx)
 - [Context compiler](docs/optimization/context-compiler.mdx)
-- [Prompt compression](docs/optimization/prompt-compression.mdx)
 - [Intelligent routing](docs/optimization/intelligent-routing.mdx)
 - [Tool filtering](docs/optimization/tool-filtering.mdx)
 - [Optimization flywheel](docs/optimization/flywheel.mdx)
@@ -371,7 +370,6 @@ flowchart TB
     compiler["Context compiler"]
     router["Intelligent router"]
     rerank["Reranker"]
-    compress["Compression"]
     flywheel["Flywheel"]
   end
 
