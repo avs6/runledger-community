@@ -10,6 +10,8 @@ RunLedger has two backup paths:
 
 This document covers both.
 
+> **Backups are off by default, in production too.** RunLedger doesn't guess where your backups should go, so `BACKUP_ENABLED` defaults to `false` in compose and `.env.example`, and `backup.enabled` defaults to `false` in the Helm chart. A production install has no scheduled backups until you turn them on. Configure a target, set `BACKUP_ENABLED=true` (compose) or `backup.enabled: true` (Helm), run one backup and a restore drill (see [Connectivity checks and restore drills](#connectivity-checks-and-restore-drills)), or rely on your database provider's managed backups and point-in-time recovery instead.
+
 ## What should be backed up
 
 The control-plane PostgreSQL database is the system of record and should always be backed up. Depending on your deployment, you may also want to include:

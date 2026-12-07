@@ -43,6 +43,8 @@ The version scheme is in the [versioning policy](/versioning-policy); the next r
 - Summarize the most important added and changed behavior.
 - Call out known limitations or manual follow-up where relevant.
 - Note any migration or environment changes operators must make.
+- Remind operators that scheduled backups are off by default and must be turned on
+  ([Backup and restore](/backup-restore)).
 
 ## 6. Post-release verification
 

@@ -247,7 +247,7 @@ migrations:
 # the optimization-layer durable stores are toggled individually. See
 # docs/ha.md and docs/backup-restore.md for the restore runbook (scripts/ops/restore.sh).
 backup:
-  enabled: false
+  enabled: false          # off by default, production too: turn it on (docs/backup-restore.md)
   schedule: "0 2 * * *"   # 02:00 UTC daily
   image: abijith13/runledger-postgres:v1beta1   # has pg_dump; awscli + curl + tar installed at runtime
   s3Bucket: ""             # s3://my-bucket/runledger-backups

@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Licence: the package is Apache-2.0, matching the repository and the Python SDK (`package.json`
+  said MIT). The package now ships its `LICENSE` file.
+
 ### Fixed
 - OpenAI streaming: an instrumented `chat.completions.create({ stream: true })` threw
   `TypeError: stream is not async iterable` (the wrapper iterated the unresolved promise).

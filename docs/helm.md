@@ -146,7 +146,7 @@ The referenced Secret must carry the provider credentials (`AWS_KMS_KEY_ID` for 
 
 ## Backup CronJob
 
-The chart includes an optional nightly **multi-store** backup CronJob → S3. The control-plane Postgres is always dumped; the optimization-layer durable stores are toggled individually:
+The chart includes an optional nightly **multi-store** backup CronJob → S3. It is **off by default** (`backup.enabled: false`), production included: turn it on, or rely on your database provider's managed backups. The control-plane Postgres is always dumped; the optimization-layer durable stores are toggled individually:
 
 ```yaml
 backup:

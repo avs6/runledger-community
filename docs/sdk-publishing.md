@@ -29,9 +29,8 @@ Before publishing, the job checks that the tag version equals `packages/sdk/pypr
 3. **GitHub.** Create two environments under Settings → Environments: `pypi` and `npm`. Add the npm
    token to the `npm` environment as `NPM_TOKEN`. Add required reviewers if you want an approval step
    before each publish.
-4. **Licence.** The repository is Apache-2.0 and the Python SDK declares Apache-2.0 (with a copy of
-   `LICENSE`). `packages/ts-sdk/package.json` declares MIT: confirm which licence the TypeScript SDK
-   ships under before its first publish, and add the matching `LICENSE` file to `packages/ts-sdk/`.
+4. **Licence.** The repository and both SDKs are Apache-2.0; each SDK package ships a copy of
+   `LICENSE`.
 
 ## Releasing
 
