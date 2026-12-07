@@ -136,9 +136,8 @@ The optimization microservices also require `X-Internal-Token` (`INTERNAL_SERVIC
 | `runledger-embedding-svc` | 8204 | `EMBEDDING_PORT` | Shared embedding service |
 | `runledger-semantic-cache-svc` | 8205 | `SEMANTIC_CACHE_PORT` | Semantic similarity cache |
 | `runledger-mcp-gateway` | 8206 | `MCP_PORT` | Optimization MCP gateway |
-| `runledger-context-compiler` | 8207 | `CONTEXT_COMPILER_PORT` | Prompt compression / context compilation |
+| `runledger-context-compiler` | 8207 | `CONTEXT_COMPILER_PORT` | Context compilation, including Headroom compression |
 | `runledger-reranker` | 8208 | `RERANKER_PORT` | Cross-encoder reranker |
-| `runledger-compression` | 8209 | `COMPRESSION_PORT` | Token compression service |
 | ~~`runledger-router`~~ | ~~8105~~ | — | Deprecated — intelligent routing absorbed into `runledger-gateway-rs` (profile: `deprecated`) |
 | `runledger-memory-svc` | 8211 | `MEMORY_PORT` | Conversational memory |
 | `runledger-kg-svc` | 8212 | `KG_PORT` | Knowledge graph service |

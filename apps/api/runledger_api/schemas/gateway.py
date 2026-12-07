@@ -306,7 +306,7 @@ class GatewayCompletionRequest(BaseModel):
     )
     context_compiler: bool = Field(
         False,
-        description="Run the Context Compiler on this request (dedup / tool-output compression / "
+        description="Run the Context Compiler on this request (dedup / Headroom compression / "
         "rerank / compaction) before routing. Default off; fail-open.",
     )
     intelligent_routing: bool = Field(
