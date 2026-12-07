@@ -218,7 +218,7 @@ flowchart LR
   cache -- hit --> respond["Return cached response"]
   cache -- miss --> sem{"Semantic cache?"}
   sem -- hit --> respond
-  sem -- miss --> compress["Context compiler\n+ prompt compression"]
+  sem -- miss --> compress["Context compiler\n+ Headroom compression"]
   compress --> ir["Intelligent router\nselects model + route"]
   ir --> provider["Provider call\nwith fallback chain"]
   provider --> guard["Post-call guardrails"]
