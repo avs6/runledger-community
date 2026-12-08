@@ -124,6 +124,11 @@ def check(name: str, condition: bool, detail: Any = "") -> None:
 
 class _Upstream(BaseHTTPRequestHandler):
     def _reply(self) -> None:
+        # Drain the request body: closing a socket with unread data makes Windows
+        # send a reset that can beat the response, so the client sees a failure.
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(length)
         if self.path.startswith("/redirect"):
             self.send_response(302)
             self.send_header("Location", "http://169.254.169.254/latest/meta-data/")
