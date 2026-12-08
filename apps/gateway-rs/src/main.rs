@@ -524,12 +524,19 @@ async fn main() {
         .await
         .unwrap_or_else(|err| panic!("failed to bind {}: {}", bind, err));
     info!("runledger-gateway-rs listening on {}", bind);
+    serve(listener, app).await.unwrap();
+}
+
+/// Serve with TCP_NODELAY on every accepted socket. Without it Nagle's algorithm holds
+/// the last small write of a streamed response (the chunked terminator) until the
+/// client's delayed ACK arrives: +43 ms at the end of every stream (W5-0, spike #1).
+async fn serve(listener: tokio::net::TcpListener, app: Router) -> std::io::Result<()> {
     axum::serve(
         listener,
         app.into_make_service_with_connect_info::<SocketAddr>(),
     )
+    .tcp_nodelay(true)
     .await
-    .unwrap();
 }
 
 async fn health_live() -> impl IntoResponse {
@@ -684,11 +691,19 @@ async fn gateway_chat_completions(
                         &started_at,
                         &Utc::now().to_rfc3339(),
                     );
-                    if let Err(err) =
-                        emit_runtime_events(&state, &preflight.workspace_id, vec![event]).await
-                    {
-                        error!("runtime event emit failed: {}", err);
-                    }
+                    // Off the time-to-first-byte path (W5-0, spike #3): the event is sent in
+                    // the background, and the stream's finalize waits for it, so the API
+                    // still sees the event (which may create the request row) before the
+                    // finalize that completes that row.
+                    let events_state = state.clone();
+                    let workspace_id = preflight.workspace_id.clone();
+                    let event_sent = tokio::spawn(async move {
+                        if let Err(err) =
+                            emit_runtime_events(&events_state, &workspace_id, vec![event]).await
+                        {
+                            error!("runtime event emit failed: {}", err);
+                        }
+                    });
                     // Meter streamed calls (review G-03): tee the stream and, once it ends
                     // (or the client disconnects), finalize with the reassembled completion.
                     let finalize_template = RuntimeFinalizeRequest {
@@ -729,6 +744,7 @@ async fn gateway_chat_completions(
                         state.clone(),
                         finalize_template,
                         step.target_model.clone(),
+                        Some(event_sent),
                     );
                     set_decision_header(
                         &mut streamed,
@@ -1232,7 +1248,7 @@ async fn call_finalize(state: &AppState, payload: RuntimeFinalizeRequest) -> Res
 }
 
 async fn call_provider_execute(
-    state: &AppState,
+    state: &Arc<AppState>,
     step: &RuntimeExecutionStep,
     stream: bool,
 ) -> Result<ProviderSuccess, ProviderFailure> {
@@ -1268,7 +1284,7 @@ async fn call_provider_execute(
         })?;
     let latency_ms = started.elapsed().as_millis() as i64;
     if stream && resp.status().is_success() {
-        let _ = call_route_result(state, &step.route_id, true, false, None).await;
+        spawn_route_success(state, &step.route_id);
         let content_type = resp
             .headers()
             .get("content-type")
@@ -1296,7 +1312,7 @@ async fn call_provider_execute(
         });
     }
     if resp.status().is_success() {
-        let _ = call_route_result(state, &step.route_id, true, false, None).await;
+        spawn_route_success(state, &step.route_id);
         return resp
             .json::<Value>()
             .await
@@ -1330,7 +1346,7 @@ async fn call_provider_execute(
 // ── Provider execution ──────────────────────────────────────────────────────────
 
 async fn execute_step(
-    state: &AppState,
+    state: &Arc<AppState>,
     step: &RuntimeExecutionStep,
     stream: bool,
 ) -> Result<ProviderSuccess, ProviderFailure> {
@@ -1391,12 +1407,12 @@ async fn execute_step(
     let latency_ms = started.elapsed().as_millis() as i64;
 
     if stream && resp.status().is_success() {
-        let _ = call_route_result(state, &step.route_id, true, false, None).await;
+        spawn_route_success(state, &step.route_id);
         return execute_streaming_response(resp, step, latency_ms).await;
     }
 
     if resp.status().is_success() {
-        let _ = call_route_result(state, &step.route_id, true, false, None).await;
+        spawn_route_success(state, &step.route_id);
         return resp
             .json::<Value>()
             .await
@@ -1540,6 +1556,20 @@ async fn execute_streaming_response(
 }
 
 // ── Route health ────────────────────────────────────────────────────────────────
+
+/// Report a successful provider call in the background (W5-0, spike #2): the client
+/// never waits for it, and the API writes the route row only when this clears a failure
+/// or cooldown. Failures are still reported inline (`call_route_result(...).await`), so
+/// the next request's preflight already sees the failure count and cooldown.
+fn spawn_route_success(state: &Arc<AppState>, route_id: &str) {
+    let state = state.clone();
+    let route_id = route_id.to_string();
+    tokio::spawn(async move {
+        if let Err(err) = call_route_result(&state, &route_id, true, false, None).await {
+            error!("route-result report failed: {}", err);
+        }
+    });
+}
 
 async fn call_route_result(
     state: &AppState,
@@ -1789,6 +1819,9 @@ struct StreamFinalizer {
     template: Option<RuntimeFinalizeRequest>,
     model: String,
     started: Instant,
+    /// Background work that must reach the API before this finalize does (the stream's
+    /// `gateway.request.completed` event).
+    after: Option<tokio::task::JoinHandle<()>>,
 }
 
 impl Drop for StreamFinalizer {
@@ -1806,8 +1839,12 @@ impl Drop for StreamFinalizer {
         request.latency_ms = Some(provider_ms);
         request.total_wall_ms =
             Some((request.total_wall_ms.unwrap_or(0) + stream_ms).max(provider_ms));
+        let after = self.after.take();
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
+                if let Some(after) = after {
+                    let _ = after.await;
+                }
                 if let Err(resp) = call_finalize(&state, request).await {
                     error!("stream finalize failed: status {}", resp.status());
                 }
@@ -1822,6 +1859,7 @@ fn tee_stream_for_finalize(
     state: Arc<AppState>,
     template: RuntimeFinalizeRequest,
     model: String,
+    after: Option<tokio::task::JoinHandle<()>>,
 ) -> Response {
     let (parts, body) = response.into_parts();
     let upstream = body.into_data_stream();
@@ -1831,6 +1869,7 @@ fn tee_stream_for_finalize(
         template: Some(template),
         model,
         started: Instant::now(),
+        after,
     };
     let teed = futures_util::stream::unfold(
         (upstream, finalizer),
@@ -2374,5 +2413,140 @@ mod contract {
         })
         .unwrap();
         check("runtime_event_batch.json", batch);
+    }
+}
+
+#[cfg(test)]
+mod background_tests {
+    use super::*;
+    use std::sync::Mutex;
+
+    /// A fake control plane that records the order calls arrive in; events/signed and
+    /// route-result answer slowly, the way a busy API would.
+    async fn fake_control_plane() -> (String, Arc<Mutex<Vec<String>>>) {
+        let seen: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let (s1, s2, s3) = (seen.clone(), seen.clone(), seen.clone());
+        let app = Router::new()
+            .route(
+                "/gateway/runtime/events/signed",
+                post(move || {
+                    let seen = s1.clone();
+                    async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+                        seen.lock().unwrap().push("events".to_string());
+                        (StatusCode::ACCEPTED, Json(json!({"accepted": 1})))
+                    }
+                }),
+            )
+            .route(
+                "/gateway/runtime/internal/finalize",
+                post(move || {
+                    let seen = s2.clone();
+                    async move {
+                        seen.lock().unwrap().push("finalize".to_string());
+                        Json(json!({"ok": true}))
+                    }
+                }),
+            )
+            .route(
+                "/gateway/runtime/internal/route-result",
+                post(move || {
+                    let seen = s3.clone();
+                    async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+                        seen.lock().unwrap().push("route-result".to_string());
+                        Json(json!({"ok": true}))
+                    }
+                }),
+            );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+        (url, seen)
+    }
+
+    fn state(url: String) -> Arc<AppState> {
+        Arc::new(AppState {
+            http: Client::new(),
+            control_plane_url: url,
+            admin_secret: "secret".into(),
+            internal_auth_header: "x-gateway-internal-token",
+            event_signing_secret: "signing".into(),
+            trusted_proxies: Vec::new(),
+            control_plane_timeout: std::time::Duration::from_secs(5),
+        })
+    }
+
+    fn template() -> RuntimeFinalizeRequest {
+        RuntimeFinalizeRequest {
+            workspace_id: "ws".into(),
+            route_id: "route".into(),
+            api_key_id: None,
+            model_requested: "m".into(),
+            prepared_messages: Vec::new(),
+            response_json: Value::Null,
+            request_metadata: json!({}),
+            request_tags: Vec::new(),
+            latency_ms: Some(1),
+            total_wall_ms: Some(2),
+            decision_reason: None,
+            end_user_id: None,
+            cache: false,
+            semantic_cache_enabled: false,
+            guardrails_enabled: false,
+            compiler_enabled: false,
+            compiler_config: None,
+            ir_decision: None,
+            cache_key: None,
+            semantic_scope: None,
+            request_id: None,
+            decision: None,
+        }
+    }
+
+    async fn wait_for(seen: &Arc<Mutex<Vec<String>>>, n: usize) -> Vec<String> {
+        for _ in 0..100 {
+            if seen.lock().unwrap().len() >= n {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        seen.lock().unwrap().clone()
+    }
+
+    #[tokio::test]
+    async fn stream_is_returned_before_its_event_and_finalized_after_it() {
+        let (url, seen) = fake_control_plane().await;
+        let state = state(url);
+        let events_state = state.clone();
+        let started = Instant::now();
+        let event_sent = tokio::spawn(async move {
+            emit_runtime_events(&events_state, "ws", vec![json!({"event_type": "x"})])
+                .await
+                .unwrap();
+        });
+        let upstream = Response::new(Body::from("data: {}\n\ndata: [DONE]\n\n"));
+        let streamed =
+            tee_stream_for_finalize(upstream, state, template(), "m".into(), Some(event_sent));
+        let body = axum::body::to_bytes(streamed.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        // The whole stream reached the client while the event was still in flight.
+        assert!(started.elapsed() < std::time::Duration::from_millis(150));
+        assert!(body.ends_with(b"[DONE]\n\n"));
+        assert!(seen.lock().unwrap().is_empty());
+        assert_eq!(wait_for(&seen, 2).await, vec!["events", "finalize"]);
+    }
+
+    #[tokio::test]
+    async fn route_success_is_reported_in_the_background() {
+        let (url, seen) = fake_control_plane().await;
+        let state = state(url);
+        let started = Instant::now();
+        spawn_route_success(&state, "route");
+        assert!(started.elapsed() < std::time::Duration::from_millis(50));
+        assert_eq!(wait_for(&seen, 1).await, vec!["route-result"]);
     }
 }

@@ -30,7 +30,11 @@ Replays what a gateway admin does and asserts every step:
        (two 700-token reservations fit a 1000 TPM tier because each call used ~10 tokens),
        and still refuses a request whose reservation would overflow it (429 tier_tpm);
      - a route's daily cost cap is enforced from its Redis counters once spend reaches it
-       (429, X-Cost-Cap-Reason: daily_limit_exceeded).
+       (429, X-Cost-Cap-Reason: daily_limit_exceeded);
+     - streamed calls (W5-0): the stream ends right after its last event (no Nagle stall at the
+       end, gateway-rs serves with TCP_NODELAY), each stream is recorded once with its real
+       tokens (its runtime event, sent in the background, still lands before its finalize),
+       and the route stays healthy after the background route-health reports.
 
 Everything created is deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 
@@ -180,6 +184,106 @@ def _live_calls(
         and capped.headers.get("x-runledger-spend-control") == "route_cap",
         "the route's daily cost cap refuses the next call (429 daily_limit_exceeded)",
         f"{capped.status_code} {dict(capped.headers).get('x-cost-cap-reason')} {capped.text[:120]}",
+    )
+
+
+def _live_streams(
+    api: Api,
+    check: Check,
+    args: argparse.Namespace,
+    session: str,
+    suffix: str,
+    created: dict[str, list[str]],
+) -> None:
+    """Streamed calls through gateway-rs (W5-0): end-of-stream stall, one recorded row per
+    stream with real tokens, route health after background route-result reports."""
+    print("\n→ live streamed calls (end-of-stream stall, recording, route health)")
+    alias = f"verify-stream-{suffix}"
+    key_resp = api.call("POST", "/settings/api-keys", session, {"name": f"verify-stream-{suffix}"})
+    check(key_resp.status_code in (200, 201), "stream key created", key_resp.text[:200])
+    if key_resp.status_code not in (200, 201):
+        return
+    created["keys"].append(key_resp.json()["id"])
+    stream_key = key_resp.json()["key"]
+    route = api.call(
+        "POST",
+        "/gateway/routes",
+        session,
+        {"alias": alias, "provider": "ollama", "target_model": f"verify-stream-model-{suffix}"},
+    )
+    check(route.status_code == 201, "stream route created", route.text[:200])
+    if route.status_code != 201:
+        return
+    route_id = route.json()["id"]
+    created["routes"].append(route_id)
+
+    calls = 5
+    stalls: list[float] = []
+    complete = 0
+    for _ in range(calls):
+        with httpx.stream(
+            "POST",
+            f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
+            headers={"Authorization": f"Bearer {stream_key}"},
+            json={
+                "model": alias,
+                "messages": [{"role": "user", "content": "ping"}],
+                "stream": True,
+                "cache": False,
+            },
+            timeout=60,
+        ) as resp:
+            if resp.status_code != 200:
+                check(False, "streamed call 200", f"{resp.status_code} {resp.read()[:200]!r}")
+                return
+            done_at = None
+            for line in resp.iter_lines():
+                if line.strip() == "data: [DONE]":
+                    done_at = time.perf_counter()
+            ended_at = time.perf_counter()
+        if done_at is not None:
+            complete += 1
+            stalls.append((ended_at - done_at) * 1000)
+    check(complete == calls, f"{calls} streams arrive whole, ending in [DONE]", complete)
+    stalls.sort()
+    median = stalls[len(stalls) // 2] if stalls else None
+    # Nagle held the 5-byte end-of-stream chunk for the client's delayed ACK: ~40 ms or more.
+    # Docker Desktop's port proxy (a Windows or macOS host) acknowledges at once and hides it;
+    # a Linux host, or docs/review/rust-hot-path-spike/stream_end_probe.py in the compose
+    # network, sees it.
+    check(
+        median is not None and median < 20,
+        "the stream ends right after [DONE] (no end-of-stream stall)",
+        f"median {median} ms, all {[round(x, 1) for x in stalls]}",
+    )
+
+    rows: list[dict[str, Any]] = []
+    for _ in range(20):  # finalize runs after each stream ends
+        time.sleep(0.5)
+        listed = api.call("GET", f"/gateway/requests?alias={alias}&limit=50", session)
+        rows = listed.json().get("items", []) if listed.status_code == 200 else []
+        if len(rows) >= calls and all(r.get("input_tokens") for r in rows):
+            break
+    check(
+        len(rows) == calls,
+        "each stream is recorded once (event row completed in place by finalize)",
+        len(rows),
+    )
+    check(
+        bool(rows)
+        and all(r.get("status") == "success" and (r.get("input_tokens") or 0) > 0 for r in rows),
+        "every streamed row has its real tokens and success status",
+        [(r.get("status"), r.get("input_tokens")) for r in rows],
+    )
+    health = api.call("GET", f"/gateway/routes/{route_id}", session)
+    body = health.json() if health.status_code == 200 else {}
+    check(
+        health.status_code == 200
+        and not body.get("consecutive_health_failures")
+        and body.get("disabled_reason") is None
+        and body.get("cooldown_until") is None,
+        "route stays healthy after background route-health reports",
+        {k: body.get(k) for k in ("consecutive_health_failures", "disabled_reason")},
     )
 
 
@@ -546,6 +650,7 @@ def run(args: argparse.Namespace) -> int:
 
         if args.gateway_url and args.live_calls:
             _live_calls(api, check, args, session, suffix, created)
+            _live_streams(api, check, args, session, suffix, created)
         else:
             print(
                 "\n→ live gateway calls skipped (set RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_MOCK_PROVIDER_PORT)"

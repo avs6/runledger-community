@@ -253,14 +253,18 @@ async def _live_cache_entry(
     return result.scalar_one_or_none()
 
 
-async def increment_hit_count(db: AsyncSession, cache_entry: PromptCache) -> None:
-    """Bump hit_count without fetching the row again."""
+async def increment_hit_count(
+    db: AsyncSession, cache_entry: PromptCache, *, commit: bool = True
+) -> None:
+    """Bump hit_count without fetching the row again. ``commit=False`` leaves it in the
+    caller's transaction (a cache hit records everything in one commit, W5-0)."""
     await db.execute(
         update(PromptCache)
         .where(PromptCache.id == cache_entry.id)
         .values(hit_count=PromptCache.hit_count + 1)
     )
-    await db.commit()
+    if commit:
+        await db.commit()
 
 
 async def store_cache(
@@ -669,23 +673,38 @@ async def stream_request(
     )
 
     adapter = get_adapter(route.provider)
-    with timeout_override(stream=True, timeout_ms=timeout_override_ms):
-        async for chunk in adapter.stream(
-            route,
-            messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            top_p=top_p,
-            frequency_penalty=frequency_penalty,
-            presence_penalty=presence_penalty,
-            seed=seed,
-            stop=stop,
-            response_format=response_format,
-            tools=tools,
-            tool_choice=tool_choice,
-            reasoning_effort=reasoning_effort,
-        ):
+    chunks = adapter.stream(
+        route,
+        messages,
+        temperature=temperature,
+        max_tokens=max_tokens,
+        top_p=top_p,
+        frequency_penalty=frequency_penalty,
+        presence_penalty=presence_penalty,
+        seed=seed,
+        stop=stop,
+        response_format=response_format,
+        tools=tools,
+        tool_choice=tool_choice,
+        reasoning_effort=reasoning_effort,
+    ).__aiter__()
+    # The override is set and reset around each step, never held across a ``yield``: a
+    # consumer may resume this generator from another context (provider-execute reads
+    # the first chunk in the endpoint, StreamingResponse the rest in its own task), and
+    # resetting a ContextVar token there raised after [DONE] and dropped the connection
+    # (W5-0, spike #5).
+    try:
+        while True:
+            with timeout_override(stream=True, timeout_ms=timeout_override_ms):
+                try:
+                    chunk = await chunks.__anext__()
+                except StopAsyncIteration:
+                    break
             yield chunk
+    finally:
+        aclose = getattr(chunks, "aclose", None)
+        if aclose is not None:
+            await aclose()
 
 
 _HEADROOM_STATUSES = frozenset({"applied", "skipped", "failed_open"})

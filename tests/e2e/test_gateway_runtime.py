@@ -28,6 +28,9 @@ Checks (review IDs in brackets):
     guardrail, argument-only tool block); finalize still 451s them   [W3.5 #10]
   * hot path: SQL statements per preflight stay within budget and the route
     lookup runs once per alias per request; p50 / p99 overhead reported     [cd:gw-perf]
+  * a cache hit records its hit counter, outcome and request row in one
+    commit; route-result on a healthy route writes nothing, and a failure
+    then a success still mark and clear the route                            [W5-0]
 """
 
 from __future__ import annotations
@@ -88,6 +91,23 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 engine.sync_engine.echo = False  # development mode echoes SQL; keep the report readable
 PASSED: list[str] = []
 FAILED: list[str] = []
+
+
+class count_commits:  # noqa: N801 — reads like count_queries
+    """Count COMMITs on the engine inside the block (savepoint releases are not)."""
+
+    def __enter__(self) -> list[int]:
+        from sqlalchemy import event  # noqa: PLC0415
+
+        self.commits: list[int] = []
+        self._fn = lambda *_: self.commits.append(1)
+        event.listen(engine.sync_engine, "commit", self._fn)
+        return self.commits
+
+    def __exit__(self, *_: Any) -> None:
+        from sqlalchemy import event  # noqa: PLC0415
+
+        event.remove(engine.sync_engine, "commit", self._fn)
 
 
 def check(name: str, condition: bool, detail: Any = "") -> None:
@@ -386,15 +406,74 @@ async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
         body.get("gateway_overhead_ms"),
     )
 
-    print("\n[G-09] one cache profile, real counters")
-    hit = await client.post(
-        "/gateway/runtime/internal/preflight",
-        headers=ADMIN,
-        json=preflight_body(
-            raw_key, prompt="triage@prod", prompt_variables={"product": "RunLedger", "tone": "calm"}
-        ),
+    print("\n[W5-0] route-result writes only on a state change")
+    route_id = uuid.UUID(str(step["route_id"]))
+
+    async def route_row() -> GatewayRoute | None:
+        async with AsyncSessionLocal() as db:
+            return await db.get(GatewayRoute, route_id)
+
+    before = await route_row()
+
+    async def route_result(**body: Any) -> httpx.Response:
+        return await client.post(
+            "/gateway/runtime/internal/route-result",
+            headers=ADMIN,
+            json={"route_id": str(route_id), "transient": False, **body},
+        )
+
+    with count_commits() as commits:
+        ok = await route_result(success=True)
+    after = await route_row()
+    check(
+        "success on a healthy route → 200, no commit, row untouched",
+        ok.status_code == 200
+        and not commits
+        and after is not None
+        and before is not None
+        and after.last_health_check_at == before.last_health_check_at,
+        f"{ok.status_code} commits={len(commits)}",
     )
+    failed = await route_result(success=False, transient=True, error_detail="upstream 503")
+    marked = await route_row()
+    check(
+        "failure still marks the route (failures, disabled reason)",
+        failed.status_code == 200
+        and marked is not None
+        and marked.consecutive_health_failures == 1
+        and marked.disabled_reason == "upstream 503",
+        marked and (marked.consecutive_health_failures, marked.disabled_reason),
+    )
+    with count_commits() as commits:
+        await route_result(success=True)
+    cleared = await route_row()
+    check(
+        "the next success clears it in one commit",
+        len(commits) == 1
+        and cleared is not None
+        and cleared.consecutive_health_failures == 0
+        and cleared.disabled_reason is None
+        and cleared.cooldown_until is None,
+        f"commits={len(commits)}",
+    )
+
+    print("\n[G-09] one cache profile, real counters")
+    with count_commits() as hit_commits:
+        hit = await client.post(
+            "/gateway/runtime/internal/preflight",
+            headers=ADMIN,
+            json=preflight_body(
+                raw_key,
+                prompt="triage@prod",
+                prompt_variables={"product": "RunLedger", "tone": "calm"},
+            ),
+        )
     hit_body = hit.json()
+    check(
+        "a cache hit is recorded in one commit (counter, outcome, request row)",
+        len(hit_commits) == 1,
+        len(hit_commits),
+    )
     check(
         "identical request → exact cache hit",
         hit_body.get("cache_hit_kind") == "exact",
@@ -415,6 +494,19 @@ async def verify(client: httpx.AsyncClient, ctx: dict[str, Any]) -> None:
         if profile is not None:
             check("hit counter", (profile.total_hits or 0) >= 1, profile.total_hits)
             check("miss counter", (profile.total_misses or 0) >= 1, profile.total_misses)
+        hit_entry = (
+            await db.execute(
+                select(PromptCache).where(
+                    PromptCache.workspace_id == ws_id,
+                    PromptCache.cache_key == hit_body.get("cache_key"),
+                )
+            )
+        ).scalar_one_or_none()
+        check(
+            "entry hit_count persisted with the single commit",
+            hit_entry is not None and (hit_entry.hit_count or 0) >= 1,
+            hit_entry and hit_entry.hit_count,
+        )
         hit_row = await db.get(GatewayRequest, uuid.UUID(hit_body["request_id"]))
         check(
             "cache-hit row carries key + workflow",

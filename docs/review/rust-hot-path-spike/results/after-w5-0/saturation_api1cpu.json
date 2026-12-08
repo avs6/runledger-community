@@ -1,0 +1,44 @@
+{
+  "exact_hit": [
+    {
+      "concurrency": 8,
+      "rps": 100.595,
+      "ok": 2016,
+      "requests": 2016,
+      "status": {
+        "200": 2016
+      },
+      "p50_ms": 68.1,
+      "p99_ms": 220.1,
+      "cpu_cores_used": {
+        "api": 0.995,
+        "gateway": 0.037,
+        "pg": 0.198,
+        "redis": 0.016
+      },
+      "timed_wall_s": 20.04,
+      "rps_per_api_core": 101.1
+    }
+  ],
+  "direct_json": [
+    {
+      "concurrency": 8,
+      "rps": 49.994,
+      "ok": 1005,
+      "requests": 1005,
+      "status": {
+        "200": 1005
+      },
+      "p50_ms": 153.0,
+      "p99_ms": 254.69,
+      "cpu_cores_used": {
+        "api": 0.999,
+        "gateway": 0.067,
+        "pg": 0.204,
+        "redis": 0.031
+      },
+      "timed_wall_s": 20.1,
+      "rps_per_api_core": 50.0
+    }
+  ]
+}
