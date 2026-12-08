@@ -1,0 +1,622 @@
+{
+  "cases": [
+    {
+      "id": "allow-basic",
+      "description": "One active route for the alias: allowed, primary step only, clean trace.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "gpt-4o-mini",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "route_alias": "chat",
+        "decision_header": "cache=off; budget=ok; guardrail=pass",
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "gpt-4o-mini"
+          }
+        ],
+        "trace": {
+          "budget": {
+            "status": "ok"
+          },
+          "guardrail": {
+            "pre_call": "allow",
+            "result": "pass"
+          },
+          "skipped_routes": []
+        },
+        "snapshot_markers_absent": [
+          "route_cost_cap",
+          "routing_policy",
+          "custom_guardrail_logic",
+          "request:exact_cache_lookup"
+        ]
+      }
+    },
+    {
+      "id": "allow-priority-order",
+      "description": "Same-alias routes are tried in priority order; inactive routes are not in the snapshot or the plan.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r2",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r2",
+            "priority": 2
+          },
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          },
+          {
+            "ref": "r3",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r3",
+            "priority": 3,
+            "is_active": false
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          },
+          {
+            "route": "r2",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "allow-tags-header",
+      "description": "X-RunLedger-Tags selects the route whose required_tags match; excluded tags drop a route.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "plain",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-plain",
+            "priority": 1,
+            "excluded_tags": [
+              "premium"
+            ]
+          },
+          {
+            "ref": "prem",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-prem",
+            "priority": 5,
+            "required_tags": [
+              "premium"
+            ]
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "tags_header": "premium"
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "request_tags": [
+          "premium"
+        ],
+        "steps": [
+          {
+            "route": "prem",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-prem"
+          }
+        ]
+      }
+    },
+    {
+      "id": "allow-group-default-tags",
+      "description": "With no request tags, the routing group's default tags apply.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routing_groups": [
+          {
+            "ref": "g",
+            "alias": "chat",
+            "name": "g",
+            "match_tags": [
+              "gold"
+            ],
+            "default_tags": [
+              "gold"
+            ],
+            "strategy_type": "priority"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "routing_group": "g"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "request_tags": [
+          "gold"
+        ],
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "allow-required-metadata-warn",
+      "description": "Required metadata in warn mode: allowed, missing fields listed and noted in the decision reason.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "required_metadata": {
+          "fields": [
+            "workflow",
+            "owner"
+          ],
+          "mode": "warn"
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "workflow": "triage"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "missing_metadata": [
+          "owner"
+        ],
+        "decision_reason_contains": "metadata_warn:owner"
+      }
+    },
+    {
+      "id": "allow-required-metadata-present",
+      "description": "Required metadata all present in reject mode: allowed.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "required_metadata": {
+          "fields": [
+            "workflow"
+          ],
+          "mode": "reject"
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "workflow": "triage"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "missing_metadata": []
+      }
+    },
+    {
+      "id": "allow-pii-redaction",
+      "description": "A route with PII redaction scrubs the prepared messages before anything else sees them.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "pii_redaction_enabled": true
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "mail jane.doe@example.com or call 555-123-4567"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "allow-guardrail-bypass",
+      "description": "Workspace guardrail bypass: pre-call guardrails are off, a matching block rule is not applied.",
+      "snapshot": {
+        "workspace": {
+          "guardrail_bypass": true
+        },
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "pre_call",
+            "status": "active",
+            "severity": "high"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Should I invest in this? I want financial advice."
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "guardrails_enabled": false,
+        "trace": {
+          "guardrail": {
+            "pre_call": "off"
+          }
+        }
+      }
+    },
+    {
+      "id": "allow-key-guardrails-disabled",
+      "description": "An API key with guardrail_config.disabled skips pre-call guardrails.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key",
+            "guardrail_config": {
+              "disabled": true
+            }
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "pre_call",
+            "status": "active",
+            "severity": "high"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Should I invest in this? I want financial advice."
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "guardrails_enabled": false
+      }
+    },
+    {
+      "id": "allow-stream-buffered",
+      "description": "A streamed request is buffered when a post-call guardrail is active.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "post_call",
+            "status": "active",
+            "severity": "high"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "stream": true
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "buffer_stream": true,
+        "trace": {
+          "guardrail": {
+            "stream": "buffered"
+          }
+        }
+      }
+    },
+    {
+      "id": "allow-stream-unbuffered",
+      "description": "A streamed request with no post-call rule streams through.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "stream": true
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "buffer_stream": false
+      }
+    }
+  ]
+}

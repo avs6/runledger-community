@@ -27,6 +27,7 @@ from runledger_api.core.celery_app import celery_app
 from runledger_api.core.config import settings
 from runledger_api.models.budget_overrides import BudgetOverride
 from runledger_api.models.budgets import Budget
+from runledger_api.services import gateway_snapshot
 from runledger_api.services.budgets import invalidate_workspace_budgets_cache
 
 log = structlog.get_logger()
@@ -96,6 +97,9 @@ async def _run_override_lifecycle() -> dict[str, int]:
             await session.commit()
         for workspace_id in workspace_ids:
             await invalidate_workspace_budgets_cache(redis, workspace_id)
+        # The gateway rule snapshot carries active overrides: republish (W5-A).
+        gateway_snapshot.queue_workspaces(workspace_ids, trigger="budget_override.lifecycle")
+        await gateway_snapshot.flush_worker_pending(factory)
     finally:
         await redis.aclose()
     if activated or expired:

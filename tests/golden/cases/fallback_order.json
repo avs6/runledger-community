@@ -1,0 +1,484 @@
+{
+  "cases": [
+    {
+      "id": "fallback-configured-then-request",
+      "description": "Queue order: primary alias routes, then the primary route's fallback_config.aliases (configured), then the request's fallback_aliases; duplicates dropped.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "p1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-p1",
+            "priority": 1,
+            "fallback_config": {
+              "aliases": [
+                "backup"
+              ]
+            }
+          },
+          {
+            "ref": "p2",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-p2",
+            "priority": 2
+          },
+          {
+            "ref": "b1",
+            "alias": "backup",
+            "provider": "openai",
+            "target_model": "backup-b1",
+            "priority": 1
+          },
+          {
+            "ref": "x1",
+            "alias": "extra",
+            "provider": "openai",
+            "target_model": "extra-x1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "fallback_aliases": [
+            "backup",
+            "extra"
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "p1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-p1"
+          },
+          {
+            "route": "p2",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-p2"
+          },
+          {
+            "route": "b1",
+            "alias": "backup",
+            "trigger": "configured",
+            "provider": "openai",
+            "target_model": "backup-b1"
+          },
+          {
+            "route": "x1",
+            "alias": "extra",
+            "trigger": "request",
+            "provider": "openai",
+            "target_model": "extra-x1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fallback-policy-rules-last",
+      "description": "fallback_config.fallbacks rules queue after the primary alias, behind configured and request aliases, with trigger policy.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "p1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-p1",
+            "priority": 1,
+            "fallback_config": {
+              "aliases": [
+                "backup"
+              ],
+              "fallbacks": [
+                {
+                  "alias": "pol",
+                  "temperature": 0
+                }
+              ]
+            }
+          },
+          {
+            "ref": "b1",
+            "alias": "backup",
+            "provider": "openai",
+            "target_model": "backup-b1",
+            "priority": 1
+          },
+          {
+            "ref": "q1",
+            "alias": "pol",
+            "provider": "openai",
+            "target_model": "pol-q1",
+            "priority": 1
+          },
+          {
+            "ref": "x1",
+            "alias": "extra",
+            "provider": "openai",
+            "target_model": "extra-x1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "fallback_aliases": [
+            "extra"
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "p1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-p1"
+          },
+          {
+            "route": "b1",
+            "alias": "backup",
+            "trigger": "configured",
+            "provider": "openai",
+            "target_model": "backup-b1"
+          },
+          {
+            "route": "x1",
+            "alias": "extra",
+            "trigger": "request",
+            "provider": "openai",
+            "target_model": "extra-x1"
+          },
+          {
+            "route": "q1",
+            "alias": "pol",
+            "trigger": "policy",
+            "provider": "openai",
+            "target_model": "pol-q1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fallback-unknown-alias-skipped",
+      "description": "A fallback alias with no active route is skipped silently.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "p1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-p1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "fallback_aliases": [
+            "nowhere"
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "p1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-p1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fallback-cooldown-skipped",
+      "description": "A route in cooldown is left out of the plan; the next route leads. Cooldown is route health, not in the snapshot: Rust reads it live or falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "cooldown": true
+          },
+          {
+            "ref": "r2",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r2",
+            "priority": 2
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r2",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "deny-no-routes",
+      "description": "No active route for the alias: 502.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "other",
+            "provider": "openai",
+            "target_model": "other-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 502,
+        "detail": "No active gateway routes configured for alias 'chat'"
+      }
+    },
+    {
+      "id": "allow-region-header-matching",
+      "description": "X-RunLedger-Region naming a region some route serves: today it does not reorder (priority still leads; the header only matters when no route is in that region). Two regional routes mean latency ranking, so Rust falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "us",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-us",
+            "priority": 1,
+            "region": "us-east"
+          },
+          {
+            "ref": "eu",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-eu",
+            "priority": 2,
+            "region": "eu-west"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "region_header": "eu-west"
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "us",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-us"
+          },
+          {
+            "route": "eu",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-eu"
+          }
+        ],
+        "snapshot_markers": [
+          "region_latency_ranking"
+        ],
+        "rust": {
+          "fallback": "region_latency_ranking"
+        }
+      }
+    },
+    {
+      "id": "allow-single-region-route",
+      "description": "One route with a region: no latency ranking, so no fallback marker; priority order.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "us",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-us",
+            "priority": 1,
+            "region": "us-east"
+          },
+          {
+            "ref": "any",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-any",
+            "priority": 2
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "us",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-us"
+          },
+          {
+            "route": "any",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-any"
+          }
+        ],
+        "snapshot_markers_absent": [
+          "region_latency_ranking"
+        ]
+      }
+    }
+  ]
+}

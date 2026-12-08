@@ -1,0 +1,647 @@
+{
+  "cases": [
+    {
+      "id": "deny-unknown-key",
+      "description": "An unknown bearer key: 401. Rust: the key hash is not in the index, so it falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "raw_key": "rl-dev-this-key-does-not-exist"
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 401,
+        "rust": {
+          "fallback": "unknown_api_key"
+        }
+      }
+    },
+    {
+      "id": "acl-allow-listed",
+      "description": "Allow-list mode: the client IP is inside an allow rule.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "203.0.113.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200
+      }
+    },
+    {
+      "id": "acl-not-on-allow-list",
+      "description": "Allow-list mode: an IP outside every allow rule is refused.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "198.51.100.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Client IP is not on the allow list"
+      }
+    },
+    {
+      "id": "acl-deny-first-match",
+      "description": "First matching rule by priority wins: a deny at priority 5 beats an allow at 10.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "203.0.113.10/32",
+            "action": "deny",
+            "priority": 5
+          },
+          {
+            "cidr": "203.0.113.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Client IP is denied by policy"
+      }
+    },
+    {
+      "id": "acl-deny-only-other-ip",
+      "description": "Deny-only rules block just the listed ranges; others pass.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "198.51.100.0/24",
+            "action": "deny",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200
+      }
+    },
+    {
+      "id": "acl-no-client-ip",
+      "description": "Active rules and no client address: 403.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "203.0.113.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": null,
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Client IP required when ACL is active"
+      }
+    },
+    {
+      "id": "acl-api-key-scoped",
+      "description": "A rule scoped to another API key does not apply to this key.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          },
+          {
+            "ref": "other"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "198.51.100.0/24",
+            "action": "allow",
+            "priority": 10,
+            "api_key": "other",
+            "scope_type": "api_key"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200
+      }
+    },
+    {
+      "id": "acl-trusted-proxy-xff",
+      "description": "Peer is a trusted proxy: X-Forwarded-For is walked from the right and the first untrusted hop is the client, which the allow rule admits.",
+      "snapshot": {
+        "trusted_proxies": [
+          "10.0.0.0/8"
+        ],
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "203.0.113.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "10.0.0.5",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "x_forwarded_for": "198.51.100.7, 203.0.113.10, 10.0.0.9"
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200
+      }
+    },
+    {
+      "id": "acl-untrusted-peer-ignores-xff",
+      "description": "Peer is not a trusted proxy: a spoofed X-Forwarded-For is ignored and the peer is refused.",
+      "snapshot": {
+        "trusted_proxies": [
+          "10.0.0.0/8"
+        ],
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "203.0.113.0/24",
+            "action": "allow",
+            "priority": 10
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "192.0.2.50",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "x_forwarded_for": "203.0.113.10"
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Client IP is not on the allow list"
+      }
+    },
+    {
+      "id": "acl-access-group-member",
+      "description": "An access-group rule applies to the key's principal user when they are a member.",
+      "snapshot": {
+        "users": [
+          {
+            "ref": "user_a"
+          }
+        ],
+        "api_keys": [
+          {
+            "ref": "key",
+            "user": "user_a"
+          }
+        ],
+        "access_groups": [
+          {
+            "ref": "grp",
+            "name": "ops",
+            "members": [
+              "user_a"
+            ]
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "ip_acl": [
+          {
+            "cidr": "198.51.100.0/24",
+            "action": "allow",
+            "priority": 10,
+            "access_group": "grp",
+            "scope_type": "access_group"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Client IP is not on the allow list",
+        "snapshot_markers": [
+          "request:end_user_principal"
+        ]
+      }
+    },
+    {
+      "id": "deny-required-metadata",
+      "description": "Required metadata in reject mode: missing fields refuse the request with 400.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "required_metadata": {
+          "fields": [
+            "workflow",
+            "owner"
+          ],
+          "mode": "reject"
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "workflow": ""
+          }
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 400,
+        "detail": "Missing required metadata fields: workflow, owner"
+      }
+    },
+    {
+      "id": "deny-runaway-hold",
+      "description": "A held run is refused with 429. Rust: holds are in Redis; on a miss it falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "counters": {
+        "runaway_holds": [
+          {
+            "subject_type": "run",
+            "subject_id": "run-42"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "run_id": "run-42"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "rust": {
+          "fallback": "runaway_hold_lookup"
+        }
+      }
+    },
+    {
+      "id": "allow-runaway-other-run",
+      "description": "A hold on another run does not affect this one.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "counters": {
+        "runaway_holds": [
+          {
+            "subject_type": "run",
+            "subject_id": "run-42"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "run_id": "run-43"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "rust": {
+          "fallback": "runaway_hold_lookup"
+        }
+      }
+    }
+  ]
+}

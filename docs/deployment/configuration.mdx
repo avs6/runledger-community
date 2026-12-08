@@ -44,6 +44,8 @@ This page is the reference for the ones you'll actually touch.
 | `GATEWAY_BASE_URL_ALLOWLIST` | empty | Extra hosts (globs) a route created by an org admin may send server-side provider keys to, besides each provider's official host. Platform admins can set any public host. |
 | `GATEWAY_TRUSTED_PROXIES` | empty | Comma-separated CIDRs of reverse proxies in front of `runledger-gateway-rs` (passed as `RUNLEDGER_GATEWAY_TRUSTED_PROXIES`). Only these peers' `X-Forwarded-For` is used as the client IP for IP ACLs; empty means the connection's peer address is always used. |
 | `API_TRUSTED_PROXIES` | `172.16.0.0/12` (compose) | Passed to the API as `TRUSTED_PROXIES` (IPs or CIDRs). Only these peers' `X-Forwarded-For` is used as the client IP for pass-through IP ACLs and login rate limits; the default covers the compose network where Caddy runs. |
+| `GATEWAY_SNAPSHOT_ENABLED` | `true` | Publish the per-workspace [gateway rule snapshot](/gateway/rule-snapshot) to Redis after every audited rule change, and run its reconciler. |
+| `GATEWAY_SNAPSHOT_RECONCILE_SECONDS` | `30` | How often the API republishes rule snapshots that are missing, stale or orphaned in Redis. |
 | `RUNLEDGER_CONTROL_PLANE_TIMEOUT_MS` | `30000` | gateway-rs ceiling for its calls to the control plane (preflight, finalize, route results, events). Connections time out after 5 s; the bridged provider call uses the step's timeout plus 5 s, and background mirror calls 300 s. |
 | `OTLP_METRIC_RETENTION_DAYS` | `395` | Days to keep daily OTLP metric rollups. `0` keeps them. |
 | `COMPOSE_PROFILES` | empty | Docker Compose only: `streaming` also starts the bundled Redpanda broker and console for Kafka export. |

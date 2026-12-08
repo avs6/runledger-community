@@ -1,0 +1,278 @@
+{
+  "cases": [
+    {
+      "id": "fallback-routing-policy",
+      "description": "An alias with a routing policy (policy engine, history-based): Rust falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          },
+          {
+            "ref": "r2",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r2",
+            "priority": 2
+          }
+        ],
+        "routing_policies": [
+          {
+            "alias": "chat",
+            "policy_type": "cost_optimized",
+            "config": {}
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "snapshot_markers": [
+          "routing_policy"
+        ],
+        "rust": {
+          "fallback": "routing_policy"
+        }
+      }
+    },
+    {
+      "id": "fallback-route-cost-cap",
+      "description": "A route with a daily cost cap: spend is summed in Postgres, so Rust falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "daily_cost_limit_usd": 5
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "snapshot_markers": [
+          "route_cost_cap"
+        ],
+        "rust": {
+          "fallback": "route_cost_cap"
+        }
+      }
+    },
+    {
+      "id": "fallback-tool-policy",
+      "description": "A tool policy blocks a tool: Python strips it from tools[]; Rust falls back when tools are offered.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "tool_policies": [
+          {
+            "name": "no-shell",
+            "tool_name": "shell",
+            "action": "block"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "shell",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "search",
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "snapshot_markers": [
+          "request:tool_policies"
+        ],
+        "rust": {
+          "fallback": "tool_policies"
+        }
+      }
+    },
+    {
+      "id": "fallback-prompt-ref",
+      "description": "A request naming a managed prompt: Python resolves it (unknown here, so 404); Rust falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "prompt": "missing-prompt@prod"
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 404,
+        "rust": {
+          "fallback": "prompt_ref"
+        }
+      }
+    },
+    {
+      "id": "fallback-exact-cache",
+      "description": "With the exact cache on and cache=true, the decision depends on a cache lookup: Rust falls back. A miss proceeds to routing.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "cache_profile": {
+          "name": "golden",
+          "is_enabled": true,
+          "ttl_seconds": 300
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": true
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          }
+        ],
+        "snapshot_markers": [
+          "request:exact_cache_lookup"
+        ],
+        "rust": {
+          "fallback": "exact_cache_lookup"
+        }
+      }
+    }
+  ]
+}

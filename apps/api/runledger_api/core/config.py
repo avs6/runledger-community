@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     ledger_master_key: str = ""
     # Comma-separated list of trusted reverse-proxy IPs for X-Forwarded-For validation.
     trusted_proxies: str = ""
+    # Gateway rule snapshot (W5-A): publish each workspace's rules to Redis for gateway-rs
+    # on every audited change, and re-check every N seconds for a missed publish (0 = only
+    # on start and on change).
+    gateway_snapshot_enabled: bool = True
+    gateway_snapshot_reconcile_seconds: int = 30
 
     # App
     # Production validation is on by default (review P-14): a deployment that forgets

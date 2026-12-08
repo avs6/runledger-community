@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -62,6 +64,7 @@ from runledger_api.routers import users as users_router
 from runledger_api.routers import vector_stores as vector_stores_router
 from runledger_api.routers import workflows as workflows_router
 from runledger_api.routers import workspace_controls as workspace_controls_router
+from runledger_api.services import gateway_snapshot
 
 configure_logging()
 log = structlog.get_logger()
@@ -71,9 +74,24 @@ _mcp_http_app = _mcp_server.streamable_http_app()
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     log.info("startup", environment=settings.environment)
+    # Gateway rule snapshot (W5-A): publish every workspace once, then re-check for
+    # missed publishes in the background. Never blocks startup.
+    gateway_snapshot.enable_publish_on_commit(settings.gateway_snapshot_enabled)
+    snapshot_stop = asyncio.Event()
+    snapshot_task = (
+        asyncio.create_task(gateway_snapshot.run_reconciler(snapshot_stop))
+        if settings.gateway_snapshot_enabled
+        else None
+    )
     async with _mcp_server.session_manager.run():
         yield
     log.info("shutdown")
+    snapshot_stop.set()
+    if snapshot_task is not None:
+        snapshot_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await snapshot_task
+    await gateway_snapshot.drain()
     await engine.dispose()
     await redis_client.aclose()
 

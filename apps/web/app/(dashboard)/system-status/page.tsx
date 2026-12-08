@@ -101,7 +101,8 @@ const backupColumns: DataTableColumn<SystemBackupRun>[] = [
 /**
  * System status (platform admins): is every moving part of this deployment alive, on
  * the same build, and keeping up? Workers and beat report through heartbeats, queues by
- * depth, migrations against this build's head, and backups by their latest runs.
+ * depth, migrations against this build's head, backups by their latest runs, and the
+ * gateway rule snapshots by version and age.
  */
 export default function SystemStatusPage() {
   const { data: session } = useSession()
@@ -150,7 +151,7 @@ export default function SystemStatusPage() {
       <PageHeader
         title="System status"
         icon={Activity}
-        description={`Workers, queues, beat, migrations, backups and the build each component runs. ${paused ? 'Auto-refresh is paused.' : 'Refreshes every 30 seconds.'}`}
+        description={`Workers, queues, beat, migrations, backups, gateway rule snapshots and the build each component runs. ${paused ? 'Auto-refresh is paused.' : 'Refreshes every 30 seconds.'}`}
         actions={
           <div className="flex items-center gap-2">
           <LiveToggle paused={paused} onToggle={() => setPaused((p) => !p)} what="auto-refresh" />
@@ -238,6 +239,46 @@ export default function SystemStatusPage() {
 
       <AsyncCard title="Queues" description="Tasks waiting in each Celery queue." loading={loading && !data} error={data ? null : error} empty={!!data && data.queues.length === 0}>
         {data && <DataTable label="Celery queues" rows={data.queues} columns={queueColumns} rowKey={(r) => r.queue} urlPrefix="q_" searchable={false} />}
+      </AsyncCard>
+
+      <AsyncCard
+        title="Gateway rule snapshot"
+        description="The signed, versioned copy of each workspace's gateway rules, published to Redis for the gateway's decision path. It is republished within a second of an audited rule change; age is the time since the rules last changed."
+        loading={loading && !data}
+        error={data ? null : error}
+        empty={!!data && !data.gateway_snapshots}
+        emptyTitle="No snapshot status"
+        emptyDescription="The database or Redis is unavailable, so snapshot status could not be read."
+        actions={data?.gateway_snapshots && <StateBadge state={data.gateway_snapshots.status} />}
+      >
+        {data?.gateway_snapshots && (
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+            {(
+              [
+                ['Published', `${data.gateway_snapshots.published} / ${data.gateway_snapshots.workspaces} workspaces`],
+                ['Missing in Redis', String(data.gateway_snapshots.not_in_redis)],
+                ['Highest version', data.gateway_snapshots.max_version == null ? '—' : `v${data.gateway_snapshots.max_version}`],
+                ['Oldest rules', age(data.gateway_snapshots.max_age_seconds)],
+                [
+                  'Last publish',
+                  data.gateway_snapshots.last_published_at ? new Date(data.gateway_snapshots.last_published_at).toLocaleString() : '—',
+                ],
+                [
+                  'Publish latency',
+                  data.gateway_snapshots.last_publish_latency_ms == null ? '—' : `${Math.round(data.gateway_snapshots.last_publish_latency_ms)} ms (max ${Math.round(data.gateway_snapshots.max_publish_latency_ms ?? 0)} ms)`,
+                ],
+                ['Total size', bytes(data.gateway_snapshots.total_size_bytes)],
+                ['Python fallback markers', String(data.gateway_snapshots.fallback_markers)],
+                ['Reconcile every', data.gateway_snapshots.reconcile_seconds ? `${data.gateway_snapshots.reconcile_seconds} s` : 'off'],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+                <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </AsyncCard>
 
       <AsyncCard

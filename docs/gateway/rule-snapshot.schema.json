@@ -1,0 +1,1497 @@
+{
+  "$defs": {
+    "AccessGroupItem": {
+      "additionalProperties": false,
+      "properties": {
+        "access_group_id": {
+          "title": "Access Group Id",
+          "type": "string"
+        },
+        "guardrail_profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Guardrail Profile"
+        },
+        "is_active": {
+          "title": "Is Active",
+          "type": "boolean"
+        },
+        "member_user_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Member User Ids",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "access_group_id",
+        "name",
+        "is_active",
+        "guardrail_profile",
+        "member_user_ids"
+      ],
+      "title": "AccessGroupItem",
+      "type": "object"
+    },
+    "AgentPolicyItem": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "allowed_aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Aliases",
+          "type": "array"
+        },
+        "budget_envelope_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Budget Envelope Usd"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_id",
+        "name",
+        "status",
+        "allowed_aliases",
+        "budget_envelope_usd"
+      ],
+      "title": "AgentPolicyItem",
+      "type": "object"
+    },
+    "ApiKeyRule": {
+      "additionalProperties": false,
+      "properties": {
+        "api_key_id": {
+          "title": "Api Key Id",
+          "type": "string"
+        },
+        "budget_tier_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Budget Tier Id"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires At"
+        },
+        "guardrail_config": {
+          "additionalProperties": true,
+          "title": "Guardrail Config",
+          "type": "object"
+        },
+        "key_hash": {
+          "title": "Key Hash",
+          "type": "string"
+        },
+        "key_prefix": {
+          "title": "Key Prefix",
+          "type": "string"
+        },
+        "ownership_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ownership Type"
+        },
+        "principal_user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Principal User Id"
+        },
+        "scopes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "api_key_id",
+        "key_prefix",
+        "key_hash",
+        "scopes",
+        "expires_at",
+        "ownership_type",
+        "principal_user_id",
+        "budget_tier_id",
+        "guardrail_config"
+      ],
+      "title": "ApiKeyRule",
+      "type": "object"
+    },
+    "AutoTagRuleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "match_field": {
+          "title": "Match Field",
+          "type": "string"
+        },
+        "match_pattern": {
+          "title": "Match Pattern",
+          "type": "string"
+        },
+        "match_type": {
+          "title": "Match Type",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "tag_key": {
+          "title": "Tag Key",
+          "type": "string"
+        },
+        "tag_value": {
+          "title": "Tag Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "name",
+        "match_type",
+        "match_field",
+        "match_pattern",
+        "tag_key",
+        "tag_value",
+        "priority"
+      ],
+      "title": "AutoTagRuleItem",
+      "type": "object"
+    },
+    "BudgetItem": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "api_key_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Api Key Id"
+        },
+        "budget_id": {
+          "title": "Budget Id",
+          "type": "string"
+        },
+        "downgrade_to_model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Downgrade To Model"
+        },
+        "limit_usd": {
+          "title": "Limit Usd",
+          "type": "string"
+        },
+        "period_type": {
+          "title": "Period Type",
+          "type": "string"
+        },
+        "scope_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scope Id"
+        },
+        "scope_type": {
+          "title": "Scope Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "budget_id",
+        "scope_type",
+        "scope_id",
+        "api_key_id",
+        "period_type",
+        "limit_usd",
+        "action",
+        "downgrade_to_model"
+      ],
+      "title": "BudgetItem",
+      "type": "object"
+    },
+    "BudgetOverrideItem": {
+      "additionalProperties": false,
+      "properties": {
+        "budget_id": {
+          "title": "Budget Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "title": "Expires At",
+          "type": "string"
+        },
+        "override_id": {
+          "title": "Override Id",
+          "type": "string"
+        },
+        "override_limit_usd": {
+          "title": "Override Limit Usd",
+          "type": "string"
+        },
+        "starts_at": {
+          "title": "Starts At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "override_id",
+        "budget_id",
+        "override_limit_usd",
+        "starts_at",
+        "expires_at"
+      ],
+      "title": "BudgetOverrideItem",
+      "type": "object"
+    },
+    "BudgetTierItem": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Models",
+          "type": "array"
+        },
+        "budget_tier_id": {
+          "title": "Budget Tier Id",
+          "type": "string"
+        },
+        "is_default": {
+          "title": "Is Default",
+          "type": "boolean"
+        },
+        "max_spend_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Spend Usd"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "period_type": {
+          "title": "Period Type",
+          "type": "string"
+        },
+        "rpm_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rpm Limit"
+        },
+        "tpm_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tpm Limit"
+        }
+      },
+      "required": [
+        "budget_tier_id",
+        "name",
+        "max_spend_usd",
+        "period_type",
+        "rpm_limit",
+        "tpm_limit",
+        "allowed_models",
+        "is_default"
+      ],
+      "title": "BudgetTierItem",
+      "type": "object"
+    },
+    "BuiltinFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "keywords": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Keywords",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "patterns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Patterns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "keywords",
+        "patterns"
+      ],
+      "title": "BuiltinFilter",
+      "type": "object"
+    },
+    "CacheProfileSection": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_profile_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Profile Id"
+        },
+        "is_enabled": {
+          "title": "Is Enabled",
+          "type": "boolean"
+        },
+        "max_entries": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Max Entries"
+        },
+        "scope_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Scope Models",
+          "type": "array"
+        },
+        "similarity_threshold": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Similarity Threshold"
+        },
+        "ttl_seconds": {
+          "title": "Ttl Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "cache_profile_id",
+        "is_enabled",
+        "ttl_seconds",
+        "max_entries",
+        "similarity_threshold",
+        "scope_models"
+      ],
+      "title": "CacheProfileSection",
+      "type": "object"
+    },
+    "DeploymentSection": {
+      "additionalProperties": false,
+      "properties": {
+        "trusted_proxies": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Trusted Proxies",
+          "type": "array"
+        }
+      },
+      "required": [
+        "trusted_proxies"
+      ],
+      "title": "DeploymentSection",
+      "type": "object"
+    },
+    "FallbackMarker": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "reason": {
+          "enum": [
+            "custom_guardrail_logic",
+            "partner_guardrail",
+            "routing_policy",
+            "routing_group_strategy",
+            "region_latency_ranking",
+            "semantic_cache",
+            "context_compiler",
+            "intelligent_routing",
+            "route_cost_cap",
+            "agent_envelope",
+            "prompt_ref",
+            "oidc_bearer",
+            "tool_policies",
+            "exact_cache_lookup",
+            "end_user_principal",
+            "unknown_api_key",
+            "runaway_hold_lookup"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ref"
+        },
+        "scope": {
+          "enum": [
+            "workspace",
+            "request",
+            "alias",
+            "route",
+            "guardrail",
+            "agent",
+            "api_key"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scope",
+        "reason"
+      ],
+      "title": "FallbackMarker",
+      "type": "object"
+    },
+    "GatewayRuleSnapshotEnvelope": {
+      "additionalProperties": false,
+      "description": "What sits in Redis and what the internal endpoint returns.\n\n``signature`` = hex HMAC-SHA256 over the bytes\n``f\"{workspace_id}.{version}.{built_at}.\".encode() + body.encode()`` with the\ngateway signing secret (``RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET`` in gateway-rs,\n``INGEST_SIGNING_SECRET`` / ``ADMIN_SECRET`` in the API): the same key and the same\n``workspace.timestamp.body`` shape as the signed runtime events. ``body`` is the\ncanonical JSON text of :class:`GatewayRuleSnapshotBody`, verified as raw bytes\nbefore it is parsed.",
+      "properties": {
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "built_at": {
+          "title": "Built At",
+          "type": "string"
+        },
+        "content_hash": {
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "schema": {
+          "const": "runledger.gateway.rule_snapshot",
+          "default": "runledger.gateway.rule_snapshot",
+          "title": "Schema",
+          "type": "string"
+        },
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "signature": {
+          "title": "Signature",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "workspace_id": {
+          "title": "Workspace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "workspace_id",
+        "version",
+        "built_at",
+        "content_hash",
+        "signature",
+        "body"
+      ],
+      "title": "GatewayRuleSnapshotEnvelope",
+      "type": "object"
+    },
+    "GuardrailRuleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "builtin_filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BuiltinFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        },
+        "evaluable": {
+          "title": "Evaluable",
+          "type": "boolean"
+        },
+        "guardrail_id": {
+          "title": "Guardrail Id",
+          "type": "string"
+        },
+        "logic_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logic Sha256"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "rule_type": {
+          "title": "Rule Type",
+          "type": "string"
+        },
+        "severity": {
+          "title": "Severity",
+          "type": "string"
+        },
+        "skip_system_messages": {
+          "title": "Skip System Messages",
+          "type": "boolean"
+        },
+        "template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Template Id"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        }
+      },
+      "required": [
+        "guardrail_id",
+        "name",
+        "mode",
+        "rule_type",
+        "template_id",
+        "severity",
+        "priority",
+        "skip_system_messages",
+        "config",
+        "evaluable"
+      ],
+      "title": "GuardrailRuleItem",
+      "type": "object"
+    },
+    "GuardrailsSection": {
+      "additionalProperties": false,
+      "properties": {
+        "partner": {
+          "items": {
+            "$ref": "#/$defs/PartnerGuardrailItem"
+          },
+          "title": "Partner",
+          "type": "array"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/GuardrailRuleItem"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "severity_thresholds": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Severity Thresholds",
+          "type": "object"
+        }
+      },
+      "required": [
+        "rules",
+        "partner",
+        "severity_thresholds"
+      ],
+      "title": "GuardrailsSection",
+      "type": "object"
+    },
+    "IpAclRuleItem": {
+      "additionalProperties": false,
+      "properties": {
+        "access_group_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Access Group Id"
+        },
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "api_key_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Api Key Id"
+        },
+        "cidr": {
+          "title": "Cidr",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "workspace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Workspace Id"
+        }
+      },
+      "required": [
+        "rule_id",
+        "workspace_id",
+        "api_key_id",
+        "access_group_id",
+        "cidr",
+        "action",
+        "priority"
+      ],
+      "title": "IpAclRuleItem",
+      "type": "object"
+    },
+    "PartnerGuardrailItem": {
+      "additionalProperties": false,
+      "properties": {
+        "fallback_action": {
+          "title": "Fallback Action",
+          "type": "string"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "partner_guardrail_id": {
+          "title": "Partner Guardrail Id",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "title": "Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "partner_guardrail_id",
+        "provider",
+        "name",
+        "mode",
+        "priority",
+        "fallback_action",
+        "timeout_ms"
+      ],
+      "title": "PartnerGuardrailItem",
+      "type": "object"
+    },
+    "PiiRedactionSection": {
+      "additionalProperties": false,
+      "properties": {
+        "patterns": {
+          "items": {
+            "$ref": "#/$defs/RedactionPattern"
+          },
+          "title": "Patterns",
+          "type": "array"
+        }
+      },
+      "required": [
+        "patterns"
+      ],
+      "title": "PiiRedactionSection",
+      "type": "object"
+    },
+    "RedactionPattern": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "pattern": {
+          "title": "Pattern",
+          "type": "string"
+        },
+        "replacement": {
+          "title": "Replacement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "pattern",
+        "replacement"
+      ],
+      "title": "RedactionPattern",
+      "type": "object"
+    },
+    "RequiredMetadataSection": {
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "mode": {
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fields",
+        "mode"
+      ],
+      "title": "RequiredMetadataSection",
+      "type": "object"
+    },
+    "RouteItem": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "api_key_env_var": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Api Key Env Var"
+        },
+        "base_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Base Url"
+        },
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        },
+        "context_compiler_config": {
+          "additionalProperties": true,
+          "title": "Context Compiler Config",
+          "type": "object"
+        },
+        "context_compiler_enabled": {
+          "title": "Context Compiler Enabled",
+          "type": "boolean"
+        },
+        "cooldown_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cooldown Seconds"
+        },
+        "daily_cost_limit_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Daily Cost Limit Usd"
+        },
+        "excluded_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Excluded Tags",
+          "type": "array"
+        },
+        "fallback_config": {
+          "additionalProperties": true,
+          "title": "Fallback Config",
+          "type": "object"
+        },
+        "intelligent_routing_enabled": {
+          "title": "Intelligent Routing Enabled",
+          "type": "boolean"
+        },
+        "mirror_config": {
+          "additionalProperties": true,
+          "title": "Mirror Config",
+          "type": "object"
+        },
+        "monthly_cost_limit_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Monthly Cost Limit Usd"
+        },
+        "per_user_rpm_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Per User Rpm Limit"
+        },
+        "pii_redaction_enabled": {
+          "title": "Pii Redaction Enabled",
+          "type": "boolean"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Region"
+        },
+        "required_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Tags",
+          "type": "array"
+        },
+        "retry_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Retry Count"
+        },
+        "route_id": {
+          "title": "Route Id",
+          "type": "string"
+        },
+        "routing_config": {
+          "additionalProperties": true,
+          "title": "Routing Config",
+          "type": "object"
+        },
+        "routing_group_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Routing Group Id"
+        },
+        "semantic_cache_enabled": {
+          "title": "Semantic Cache Enabled",
+          "type": "boolean"
+        },
+        "target_model": {
+          "title": "Target Model",
+          "type": "string"
+        },
+        "timeout_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Timeout Ms"
+        }
+      },
+      "required": [
+        "route_id",
+        "alias",
+        "routing_group_id",
+        "provider",
+        "target_model",
+        "base_url",
+        "api_key_env_var",
+        "priority",
+        "region",
+        "required_tags",
+        "excluded_tags",
+        "retry_count",
+        "timeout_ms",
+        "cooldown_seconds",
+        "config",
+        "fallback_config",
+        "mirror_config",
+        "semantic_cache_enabled",
+        "context_compiler_enabled",
+        "context_compiler_config",
+        "intelligent_routing_enabled",
+        "routing_config",
+        "pii_redaction_enabled",
+        "per_user_rpm_limit",
+        "daily_cost_limit_usd",
+        "monthly_cost_limit_usd"
+      ],
+      "title": "RouteItem",
+      "type": "object"
+    },
+    "RoutingGroupItem": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "default_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Default Tags",
+          "type": "array"
+        },
+        "match_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Match Tags",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "routing_group_id": {
+          "title": "Routing Group Id",
+          "type": "string"
+        },
+        "strategy_config": {
+          "additionalProperties": true,
+          "title": "Strategy Config",
+          "type": "object"
+        },
+        "strategy_type": {
+          "title": "Strategy Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "routing_group_id",
+        "alias",
+        "name",
+        "match_tags",
+        "default_tags",
+        "strategy_type",
+        "strategy_config"
+      ],
+      "title": "RoutingGroupItem",
+      "type": "object"
+    },
+    "RoutingPolicyItem": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "title": "Alias",
+          "type": "string"
+        },
+        "config": {
+          "additionalProperties": true,
+          "title": "Config",
+          "type": "object"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "string"
+        },
+        "policy_type": {
+          "title": "Policy Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy_id",
+        "alias",
+        "policy_type",
+        "config"
+      ],
+      "title": "RoutingPolicyItem",
+      "type": "object"
+    },
+    "ToolPolicyItem": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "condition_config": {
+          "additionalProperties": true,
+          "title": "Condition Config",
+          "type": "object"
+        },
+        "condition_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Condition Type"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "priority": {
+          "title": "Priority",
+          "type": "integer"
+        },
+        "scope_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Scope Id"
+        },
+        "scope_type": {
+          "title": "Scope Type",
+          "type": "string"
+        },
+        "tool_name": {
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "tool_policy_id": {
+          "title": "Tool Policy Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_policy_id",
+        "name",
+        "tool_name",
+        "action",
+        "condition_type",
+        "condition_config",
+        "scope_type",
+        "scope_id",
+        "priority"
+      ],
+      "title": "ToolPolicyItem",
+      "type": "object"
+    },
+    "WorkspaceSection": {
+      "additionalProperties": false,
+      "properties": {
+        "guardrail_bypass": {
+          "title": "Guardrail Bypass",
+          "type": "boolean"
+        },
+        "is_restricted": {
+          "title": "Is Restricted",
+          "type": "boolean"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        },
+        "workspace_id": {
+          "title": "Workspace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workspace_id",
+        "tenant_id",
+        "status",
+        "is_restricted",
+        "guardrail_bypass"
+      ],
+      "title": "WorkspaceSection",
+      "type": "object"
+    }
+  },
+  "$id": "https://runledger.dev/schemas/gateway-rule-snapshot.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The signed body. Everything the preflight decides from, for one workspace.",
+  "properties": {
+    "access_groups": {
+      "items": {
+        "$ref": "#/$defs/AccessGroupItem"
+      },
+      "title": "Access Groups",
+      "type": "array"
+    },
+    "agents": {
+      "items": {
+        "$ref": "#/$defs/AgentPolicyItem"
+      },
+      "title": "Agents",
+      "type": "array"
+    },
+    "api_keys": {
+      "items": {
+        "$ref": "#/$defs/ApiKeyRule"
+      },
+      "title": "Api Keys",
+      "type": "array"
+    },
+    "auto_tag_rules": {
+      "items": {
+        "$ref": "#/$defs/AutoTagRuleItem"
+      },
+      "title": "Auto Tag Rules",
+      "type": "array"
+    },
+    "budget_overrides": {
+      "items": {
+        "$ref": "#/$defs/BudgetOverrideItem"
+      },
+      "title": "Budget Overrides",
+      "type": "array"
+    },
+    "budget_tiers": {
+      "items": {
+        "$ref": "#/$defs/BudgetTierItem"
+      },
+      "title": "Budget Tiers",
+      "type": "array"
+    },
+    "budgets": {
+      "items": {
+        "$ref": "#/$defs/BudgetItem"
+      },
+      "title": "Budgets",
+      "type": "array"
+    },
+    "cache_profile": {
+      "$ref": "#/$defs/CacheProfileSection"
+    },
+    "deployment": {
+      "$ref": "#/$defs/DeploymentSection"
+    },
+    "guardrails": {
+      "$ref": "#/$defs/GuardrailsSection"
+    },
+    "ip_acl": {
+      "items": {
+        "$ref": "#/$defs/IpAclRuleItem"
+      },
+      "title": "Ip Acl",
+      "type": "array"
+    },
+    "pii_redaction": {
+      "$ref": "#/$defs/PiiRedactionSection"
+    },
+    "required_metadata": {
+      "$ref": "#/$defs/RequiredMetadataSection"
+    },
+    "requires_python": {
+      "items": {
+        "$ref": "#/$defs/FallbackMarker"
+      },
+      "title": "Requires Python",
+      "type": "array"
+    },
+    "routes": {
+      "items": {
+        "$ref": "#/$defs/RouteItem"
+      },
+      "title": "Routes",
+      "type": "array"
+    },
+    "routing_groups": {
+      "items": {
+        "$ref": "#/$defs/RoutingGroupItem"
+      },
+      "title": "Routing Groups",
+      "type": "array"
+    },
+    "routing_policies": {
+      "items": {
+        "$ref": "#/$defs/RoutingPolicyItem"
+      },
+      "title": "Routing Policies",
+      "type": "array"
+    },
+    "schema": {
+      "const": "runledger.gateway.rule_snapshot",
+      "default": "runledger.gateway.rule_snapshot",
+      "title": "Schema",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "tool_policies": {
+      "items": {
+        "$ref": "#/$defs/ToolPolicyItem"
+      },
+      "title": "Tool Policies",
+      "type": "array"
+    },
+    "workspace": {
+      "$ref": "#/$defs/WorkspaceSection"
+    }
+  },
+  "required": [
+    "workspace",
+    "deployment",
+    "api_keys",
+    "ip_acl",
+    "access_groups",
+    "required_metadata",
+    "budget_tiers",
+    "budgets",
+    "budget_overrides",
+    "routing_groups",
+    "routes",
+    "routing_policies",
+    "guardrails",
+    "pii_redaction",
+    "auto_tag_rules",
+    "agents",
+    "tool_policies",
+    "cache_profile",
+    "requires_python"
+  ],
+  "title": "GatewayRuleSnapshotBody",
+  "type": "object"
+}

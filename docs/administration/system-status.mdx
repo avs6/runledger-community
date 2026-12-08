@@ -1,6 +1,6 @@
 ---
 title: "System Status"
-description: "Platform admins: is every part of the deployment alive, on the same build, and keeping up? Workers, queues, beat, migrations, backups and versions on one page."
+description: "Platform admins: is every part of the deployment alive, on the same build, and keeping up? Workers, queues, beat, migrations, gateway rule snapshots, backups and versions on one page."
 ---
 
 **Platform → System Status** (`/system-status`) is for platform admins. It refreshes every 30 seconds
@@ -14,6 +14,7 @@ description: "Platform admins: is every part of the deployment alive, on the sam
 | Database schema | Current Alembic revision vs this build's head | `alembic_version` and the migrations shipped in the image |
 | Workers | Each worker, the queues it consumed in the last 5 minutes, its build and last heartbeat | `platform.heartbeat`, which beat sends to every queue once a minute |
 | Queues | Waiting tasks in `ingest`, `celery` and `maintenance` | Redis list lengths |
+| Gateway rule snapshot | Workspaces with a published [rule snapshot](/gateway/rule-snapshot), how many are missing in Redis, the highest version, the oldest snapshot's age, the last publish and its latency, total size and Python fallback markers | `gateway_rule_snapshots` and the Redis copies |
 | Backups | Whether backups are enabled, the last successful run, and the five latest runs | `backup_runs` |
 
 ## Health endpoints

@@ -42,6 +42,13 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Added
 
+- Gateway rule snapshot (Wave 5): every workspace's preflight rules (keys, IP ACLs, budgets, routes,
+  guardrails, agent and tool policies…) as one signed, versioned document in Redis, republished after every
+  audited change (~65 ms) with a pub/sub invalidation, reconciled every 30 s, and marked where a reader must
+  fall back to Python. Operator endpoints `GET /gateway/runtime/snapshot`, `…/snapshot/status`,
+  `POST …/snapshot/rebuild`; version and age on System Status. Replaces the unused route-only
+  `/gateway/runtime/snapshot` response. Golden decision tests in `tests/golden/`. See
+  [docs/gateway/rule-snapshot.mdx](docs/gateway/rule-snapshot.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
   lossless agent modes, `X-RunLedger-Headroom` per request), fails open and records tokens and dollars saved

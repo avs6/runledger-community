@@ -2,23 +2,19 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.config import settings
 from runledger_api.models.gateway import (
     GatewayRequest,
     GatewayRoute,
-    GatewayRoutingGroup,
-    RoutingPolicy,
 )
-from runledger_api.models.tenant import ApiKey, Workspace
+from runledger_api.models.tenant import Workspace
 from runledger_api.services import kafka_export
 
 VALID_GATEWAY_RUNTIME_EVENT_TYPES = {
@@ -52,204 +48,6 @@ def verify_gateway_runtime_signature(
     ).hexdigest()
     if not hmac.compare_digest(expected, signature):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid runtime event signature")
-
-
-def snapshot_version(payload: dict[str, Any]) -> str:
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
-
-
-async def build_gateway_runtime_snapshot(
-    db: AsyncSession,
-    *,
-    workspace_id: uuid.UUID,
-) -> dict[str, Any]:
-    workspace = await db.get(Workspace, workspace_id)
-    if workspace is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Workspace not found")
-
-    groups = list(
-        (
-            await db.execute(
-                select(GatewayRoutingGroup)
-                .where(
-                    GatewayRoutingGroup.workspace_id == workspace_id,
-                    GatewayRoutingGroup.is_active.is_(True),
-                )
-                .order_by(
-                    GatewayRoutingGroup.alias.asc(),
-                    GatewayRoutingGroup.name.asc(),
-                    GatewayRoutingGroup.created_at.asc(),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    routes = list(
-        (
-            await db.execute(
-                select(GatewayRoute)
-                .where(
-                    GatewayRoute.workspace_id == workspace_id,
-                    GatewayRoute.is_active.is_(True),
-                )
-                .order_by(GatewayRoute.alias.asc(), GatewayRoute.priority.asc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    policies = list(
-        (
-            await db.execute(
-                select(RoutingPolicy)
-                .where(
-                    RoutingPolicy.workspace_id == workspace_id,
-                    RoutingPolicy.is_active.is_(True),
-                )
-                .order_by(RoutingPolicy.alias.asc(), RoutingPolicy.created_at.asc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    now = datetime.now(UTC)
-    api_keys = list(
-        (
-            await db.execute(
-                select(ApiKey)
-                .where(
-                    ApiKey.workspace_id == workspace_id,
-                    ApiKey.is_session.is_(False),
-                )
-                .order_by(ApiKey.created_at.asc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-
-    last_config_change_at = max(
-        [
-            now,
-            *[group.updated_at or group.created_at for group in groups],
-            *[policy.updated_at or policy.created_at for policy in policies],
-            *[route.last_health_check_at or route.created_at for route in routes],
-            *[
-                key.revoked_at or key.expires_at or key.last_used_at or key.created_at
-                for key in api_keys
-            ],
-        ]
-    )
-
-    payload = {
-        "workspace": {
-            "workspace_id": str(workspace.id),
-            "tenant_id": str(workspace.tenant_id),
-            "name": workspace.name,
-            "status": workspace.status,
-            "is_restricted": workspace.is_restricted,
-            "guardrail_bypass": workspace.guardrail_bypass,
-        },
-        "routing_groups": [
-            {
-                "routing_group_id": str(group.id),
-                "workspace_id": str(group.workspace_id),
-                "alias": group.alias,
-                "name": group.name,
-                "description": group.description,
-                "match_tags": list(group.match_tags or []),
-                "default_tags": list(group.default_tags or []),
-                "strategy_type": group.strategy_type,
-                "strategy_config": group.strategy_config or {},
-                "is_active": group.is_active,
-                "created_at": group.created_at,
-                "updated_at": group.updated_at,
-            }
-            for group in groups
-        ],
-        "routes": [
-            {
-                "route_id": str(route.id),
-                "workspace_id": str(route.workspace_id),
-                "routing_group_id": str(route.routing_group_id) if route.routing_group_id else None,
-                "alias": route.alias,
-                "provider": route.provider,
-                "target_model": route.target_model,
-                "base_url": route.base_url,
-                "api_key_env_var": route.api_key_env_var,
-                "priority": route.priority,
-                "config": route.config or {},
-                "required_tags": list(route.required_tags or []),
-                "excluded_tags": list(route.excluded_tags or []),
-                "region": route.region,
-                "retry_count": route.retry_count,
-                "timeout_ms": route.timeout_ms,
-                "cooldown_seconds": route.cooldown_seconds,
-                "cooldown_until": route.cooldown_until,
-                "mirror_config": route.mirror_config or {},
-                "fallback_config": route.fallback_config or {},
-                "semantic_cache_enabled": route.semantic_cache_enabled,
-                "context_compiler_enabled": route.context_compiler_enabled,
-                "context_compiler_config": route.context_compiler_config or {},
-                "intelligent_routing_enabled": route.intelligent_routing_enabled,
-                "routing_config": route.routing_config or {},
-                "health_auto_disable": route.health_auto_disable,
-                "deployment_status": route.deployment_status,
-                "health_summary": route.health_summary,
-                "runtime_controls": {
-                    "daily_cost_limit_usd": route.daily_cost_limit_usd,
-                    "monthly_cost_limit_usd": route.monthly_cost_limit_usd,
-                    "per_user_rpm_limit": route.per_user_rpm_limit,
-                    "pii_redaction_enabled": route.pii_redaction_enabled,
-                },
-                "created_at": route.created_at,
-                "last_health_check_at": route.last_health_check_at,
-            }
-            for route in routes
-        ],
-        "routing_policies": [
-            {
-                "policy_id": str(policy.id),
-                "workspace_id": str(policy.workspace_id),
-                "alias": policy.alias,
-                "policy_type": policy.policy_type,
-                "config": policy.config or {},
-                "is_active": policy.is_active,
-                "created_at": policy.created_at,
-                "updated_at": policy.updated_at,
-            }
-            for policy in policies
-        ],
-        "auth": {
-            "mode": "workspace_bearer_api_keys",
-            "api_keys": [
-                {
-                    "api_key_id": str(key.id),
-                    "workspace_id": str(key.workspace_id),
-                    "key_prefix": key.key_prefix,
-                    "key_hash": key.key_hash,
-                    "name": key.name,
-                    "scopes": list(key.scopes or []),
-                    "expires_at": key.expires_at,
-                    "revoked_at": key.revoked_at,
-                    "is_session": key.is_session,
-                    "is_active": key.revoked_at is None
-                    and (key.expires_at is None or key.expires_at > now),
-                    "ownership_type": key.ownership_type,
-                    "owner_reference": key.owner_reference,
-                    "budget_tier_id": str(key.budget_tier_id) if key.budget_tier_id else None,
-                    "guardrail_config": key.guardrail_config or {},
-                }
-                for key in api_keys
-            ],
-        },
-        "last_config_change_at": last_config_change_at,
-        "published_at": now,
-    }
-    payload["version"] = snapshot_version(payload)
-    return payload
 
 
 async def ingest_gateway_runtime_events(

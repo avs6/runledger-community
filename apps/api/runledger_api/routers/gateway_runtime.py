@@ -13,7 +13,12 @@ from runledger_api.core.redis import get_redis
 from runledger_api.core.scopes import GATEWAY as GATEWAY_SCOPE
 from runledger_api.core.scopes import normalize_scopes
 from runledger_api.schemas.gateway import HEADROOM_MODES, HEADROOM_OVERRIDES
-from runledger_api.services import auto_tagging, tool_holds
+from runledger_api.schemas.gateway_snapshot import (
+    GatewayRuleSnapshotDocument,
+    GatewayRuleSnapshotEnvelope,
+    GatewayRuleSnapshotStatus,
+)
+from runledger_api.services import auto_tagging, gateway_snapshot, tool_holds
 from runledger_api.services.agent_policy import enforce_agent_policy_for_request
 from runledger_api.services.budgets import (
     check_budget_throttle,
@@ -597,24 +602,104 @@ async def _record_canonical_gateway_run(
     return cost, run.id, provider_call_id, feature_tag
 
 
-@router.get("/runtime/snapshot", response_model=GatewayRuntimeSnapshotResponse)
-async def get_gateway_runtime_snapshot(
-    auth: OrgAdminDep,
-    db: DbDep,
-) -> GatewayRuntimeSnapshotResponse:
+# ── Rule snapshot (W5-A) ──────────────────────────────────────────────────────
+# Rules are edited only through the API, which publishes a signed, versioned copy per
+# workspace to Redis for the gateway's decision path (services/gateway_snapshot.py,
+# docs/gateway/rule-snapshot). gateway-rs does not read it yet (W5-B).
+
+
+def _operator_view(envelope: dict[str, Any], status_row: dict[str, Any]) -> dict[str, Any]:
+    """The parsed snapshot for an operator. Key hashes are masked: they are only needed
+    by gateway-rs, which reads the Redis copy."""
+    import json as _json  # noqa: PLC0415
+
+    body = _json.loads(envelope["body"])
+    for key in body.get("api_keys", []):
+        key["key_hash"] = f"{str(key.get('key_hash', ''))[:8]}…"
+    return {
+        "workspace_id": envelope["workspace_id"],
+        "version": int(envelope["version"]),
+        "built_at": envelope["built_at"],
+        "published_at": envelope.get("published_at"),
+        "age_seconds": status_row.get("age_seconds"),
+        "content_hash": envelope["content_hash"],
+        "size_bytes": len(envelope["body"].encode("utf-8")),
+        "signature": envelope["signature"],
+        "signature_valid": gateway_snapshot.verify(envelope),
+        "in_redis": True,
+        "snapshot": body,
+    }
+
+
+@router.get("/runtime/snapshot", response_model=GatewayRuleSnapshotDocument)
+async def get_gateway_rule_snapshot(auth: OrgAdminDep, db: DbDep) -> GatewayRuleSnapshotDocument:
+    """This workspace's published rule snapshot (the Redis copy the gateway will read)."""
     workspace = auth[0]
-    payload = await build_gateway_runtime_snapshot(db, workspace_id=workspace.id)
-    return GatewayRuntimeSnapshotResponse.model_validate(payload)
+    redis = await get_redis()
+    envelope = await gateway_snapshot.read_published(redis, workspace.id)
+    if envelope is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "No rule snapshot is published for this workspace yet; "
+            "POST /gateway/runtime/snapshot/rebuild publishes one",
+        )
+    status_row = await gateway_snapshot.snapshot_status(db, redis, workspace.id)
+    return GatewayRuleSnapshotDocument.model_validate(_operator_view(envelope, status_row))
 
 
-@router.get("/runtime/internal/snapshot", response_model=GatewayRuntimeSnapshotResponse)
-async def get_gateway_runtime_snapshot_internal(
+@router.get("/runtime/snapshot/status", response_model=GatewayRuleSnapshotStatus)
+async def get_gateway_rule_snapshot_status(
+    auth: OrgAdminDep, db: DbDep
+) -> GatewayRuleSnapshotStatus:
+    """Version, age, size and publish latency of this workspace's rule snapshot."""
+    workspace = auth[0]
+    return GatewayRuleSnapshotStatus.model_validate(
+        await gateway_snapshot.snapshot_status(db, await get_redis(), workspace.id)
+    )
+
+
+@router.post("/runtime/snapshot/rebuild", response_model=GatewayRuleSnapshotStatus)
+async def rebuild_gateway_rule_snapshot(auth: OrgAdminDep, db: DbDep) -> GatewayRuleSnapshotStatus:
+    """Rebuild and republish now. The version only moves if the rules changed."""
+    from runledger_api.services.audit import emit_audit_event  # noqa: PLC0415
+
+    workspace = auth[0]
+    result = await gateway_snapshot.publish_workspace(workspace.id, trigger="rebuild")
+    await emit_audit_event(
+        db,
+        workspace.id,
+        "gateway_snapshot.rebuilt",
+        target_type="gateway_rule_snapshot",
+        target_id=str(workspace.id),
+        after={"version": result.version, "changed": result.changed},
+    )
+    await db.commit()
+    return GatewayRuleSnapshotStatus.model_validate(
+        await gateway_snapshot.snapshot_status(db, await get_redis(), workspace.id)
+    )
+
+
+@router.get("/runtime/internal/snapshot", response_model=GatewayRuleSnapshotEnvelope)
+async def get_gateway_rule_snapshot_internal(
     _: GatewayInternalDep,
     db: DbDep,
     workspace_id: uuid.UUID = Query(...),
-) -> GatewayRuntimeSnapshotResponse:
-    payload = await build_gateway_runtime_snapshot(db, workspace_id=workspace_id)
-    return GatewayRuntimeSnapshotResponse.model_validate(payload)
+) -> GatewayRuleSnapshotEnvelope:
+    """The signed envelope for gateway-rs when its Redis read misses (publishes on demand)."""
+    redis = await get_redis()
+    envelope = await gateway_snapshot.read_published(redis, workspace_id)
+    if envelope is None:
+        result = await gateway_snapshot.publish_workspace(
+            workspace_id, trigger="internal_fetch", redis=redis
+        )
+        if result.deleted:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Workspace not found")
+        envelope = await gateway_snapshot.read_published(redis, workspace_id)
+    if envelope is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Snapshot not available")
+    return GatewayRuleSnapshotEnvelope.model_validate(
+        {k: v for k, v in envelope.items() if k != "published_at"}
+    )
 
 
 @router.post(

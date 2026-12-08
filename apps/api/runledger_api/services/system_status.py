@@ -3,7 +3,8 @@
 Shared by ``GET /health`` / ``GET /health/ready`` (review P-19) and the platform-admin
 ``GET /system/status`` page: database and Redis reachability, migration head, beat
 and worker heartbeats, queue depths, the latest backups, and the build each component
-runs, so version skew between api, workers and beat shows up (cd:S-06).
+runs, so version skew between api, workers and beat shows up (cd:S-06), and the age and
+versions of the gateway rule snapshots published for the gateway (W5-A).
 """
 
 from __future__ import annotations
@@ -275,5 +276,21 @@ async def system_status(db: AsyncSession, redis: Any) -> dict[str, Any]:
         "workers": workers,
         "queues": queues,
         "backups": await _latest_backups(db) if health["db"] == "ok" else None,
+        "gateway_snapshots": (
+            await _gateway_snapshots(db, redis)
+            if health["db"] == "ok" and health["redis"] == "ok"
+            else None
+        ),
         "config_warnings": production_problems(settings),
     }
+
+
+async def _gateway_snapshots(db: AsyncSession, redis: Any) -> dict[str, Any] | None:
+    """Gateway rule snapshot age and versions (W5-A; the Rust rollout watches this)."""
+    from runledger_api.services.gateway_snapshot import snapshot_summary  # noqa: PLC0415
+
+    try:
+        return await snapshot_summary(db, redis)
+    except Exception as exc:
+        log.warning("gateway_snapshot_status_failed", error=str(exc))
+        return None

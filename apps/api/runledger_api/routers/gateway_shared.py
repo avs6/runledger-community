@@ -88,7 +88,6 @@ from runledger_api.schemas.gateway import (  # noqa: F401
     GatewayRuntimePreflightResponse,
     GatewayRuntimeProviderExecuteRequest,
     GatewayRuntimeRouteResultRequest,
-    GatewayRuntimeSnapshotResponse,
     GatewayStats,
     RoutingPolicyActionResponse,
     RoutingPolicyAnalysisResponse,
@@ -123,7 +122,6 @@ from runledger_api.services.gateway_controls import (  # noqa: F401
 from runledger_api.services.gateway_providers import VertexAdapter
 from runledger_api.services.gateway_redact import redact_messages  # noqa: F401
 from runledger_api.services.gateway_runtime import (  # noqa: F401
-    build_gateway_runtime_snapshot,
     ingest_gateway_runtime_events,
     verify_gateway_runtime_signature,
 )
@@ -238,7 +236,6 @@ __all__ = [
     "GatewayRuntimePreflightResponse",
     "GatewayRuntimeProviderExecuteRequest",
     "GatewayRuntimeRouteResultRequest",
-    "GatewayRuntimeSnapshotResponse",
     "GatewayStats",
     "RoutingPolicyActionResponse",
     "RoutingPolicyAnalysisResponse",
@@ -268,7 +265,6 @@ __all__ = [
     "check_per_user_rpm",
     "VertexAdapter",
     "redact_messages",
-    "build_gateway_runtime_snapshot",
     "ingest_gateway_runtime_events",
     "verify_gateway_runtime_signature",
     "evaluate_guardrails",

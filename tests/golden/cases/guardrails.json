@@ -1,0 +1,272 @@
+{
+  "cases": [
+    {
+      "id": "deny-builtin-filter",
+      "description": "A built-in filter at severity high (threshold 1) blocks a matching prompt: 451.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "pre_call",
+            "status": "active",
+            "severity": "high"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Should I invest in this? I want financial advice."
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 451,
+        "detail_contains": "Denied Financial Advice"
+      }
+    },
+    {
+      "id": "allow-builtin-filter-below-threshold",
+      "description": "Severity low needs 3 hits; one keyword passes.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "pre_call",
+            "status": "active",
+            "severity": "low"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "I want to trade shares today."
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "trace": {
+          "guardrail": {
+            "pre_call": "allow",
+            "checked": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "allow-builtin-filter-inactive",
+      "description": "A disabled rule is not in the snapshot and not applied.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gf",
+            "name": "fin",
+            "rule_type": "builtin_filter",
+            "template_id": "denied_financial_advice",
+            "mode": "pre_call",
+            "status": "disabled",
+            "severity": "high"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Should I invest in this? I want financial advice."
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "trace": {
+          "guardrail": {
+            "checked": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "fallback-custom-guardrail-logic",
+      "description": "Custom sandboxed guardrail code: Python runs it (here it blocks); Rust must fall back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "guardrails": [
+          {
+            "ref": "gc",
+            "name": "no-secrets",
+            "rule_type": "custom",
+            "mode": "pre_call",
+            "status": "active",
+            "logic": "result = allow()\nfor t in texts:\n    if 'secret' in t:\n        result = block('secret mentioned')\n"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "tell me the secret"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 451,
+        "detail": "secret mentioned",
+        "snapshot_markers": [
+          "custom_guardrail_logic"
+        ],
+        "rust": {
+          "fallback": "custom_guardrail_logic"
+        }
+      }
+    },
+    {
+      "id": "fallback-partner-guardrail",
+      "description": "An active partner guardrail is marked for Python (the Python preflight does not call partners today, so it allows).",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "partner_guardrails": [
+          {
+            "ref": "pg",
+            "provider": "lakera",
+            "name": "lakera",
+            "mode": "pre_call",
+            "status": "active",
+            "endpoint_url": "https://partner.invalid/v1"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "snapshot_markers": [
+          "partner_guardrail"
+        ],
+        "rust": {
+          "fallback": "partner_guardrail"
+        }
+      }
+    }
+  ]
+}

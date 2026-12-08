@@ -302,6 +302,10 @@ def install_session_hooks() -> None:
     sa_event.listen(Session, "before_flush", _before_flush)
     sa_event.listen(Session, "after_commit", _after_commit)
     sa_event.listen(Session, "after_flush", _after_flush)
+    # Audited config changes republish the gateway rule snapshot (W5-A).
+    from runledger_api.services.gateway_snapshot import install_snapshot_hooks  # noqa: PLC0415
+
+    install_snapshot_hooks()
     _installed = True
 
 

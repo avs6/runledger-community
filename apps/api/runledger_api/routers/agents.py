@@ -92,6 +92,46 @@ def _agent_to_response(a: Agent) -> AgentResponse:
     )
 
 
+# Agent policy fields the gateway enforces (status, aliases, envelope) are audited: the
+# gateway rule snapshot follows the audit log (W5-A).
+_AGENT_AUDIT_FIELDS = (
+    "name",
+    "agent_type",
+    "owner",
+    "default_model",
+    "budget_envelope",
+    "allowed_aliases",
+    "status",
+)
+
+
+async def _audit_agent(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    action: str,
+    agent: Agent,
+    before: dict[str, Any] | None,
+) -> None:
+    from runledger_api.services.admin_audit import (  # noqa: PLC0415
+        audit_change,
+        changed_only,
+        snapshot,
+    )
+
+    after = snapshot(agent, _AGENT_AUDIT_FIELDS)
+    if before is not None:
+        before, after = changed_only(before, after)
+    await audit_change(
+        db,
+        workspace_id,
+        action,
+        target_type="agent",
+        target_id=agent.id,
+        before=before,
+        after=after,
+    )
+
+
 # ── CRUD ────────────────────────────────────────────────────────────────────
 
 
@@ -118,6 +158,7 @@ async def create_agent(body: AgentCreate, ws: WorkspaceDep, db: DbDep) -> AgentR
         config=body.config,
     )
     db.add(agent)
+    await _audit_agent(db, ws.id, "agent.created", agent, None)
     await db.commit()
     await db.refresh(agent)
     return _agent_to_response(agent)
@@ -222,9 +263,13 @@ async def update_agent(
         await _validate_aliases(db, ws, updates["allowed_aliases"])
     if "allowed_aliases" in updates and updates["allowed_aliases"] is None:
         updates["allowed_aliases"] = []
+    from runledger_api.services.admin_audit import snapshot  # noqa: PLC0415
+
+    before = snapshot(agent, _AGENT_AUDIT_FIELDS)
     for field, val in updates.items():
         setattr(agent, field, val)
     agent.updated_at = datetime.now(UTC)
+    await _audit_agent(db, ws.id, "agent.updated", agent, before)
 
     await db.commit()
     await db.refresh(agent)
@@ -243,8 +288,12 @@ async def retire_agent(agent_id: uuid.UUID, ws: WorkspaceDep, db: DbDep) -> None
     agent = result.scalar_one_or_none()
     if not agent:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent not found")
+    from runledger_api.services.admin_audit import snapshot  # noqa: PLC0415
+
+    before = snapshot(agent, _AGENT_AUDIT_FIELDS)
     agent.status = "retired"
     agent.updated_at = datetime.now(UTC)
+    await _audit_agent(db, ws.id, "agent.retired", agent, before)
     await db.commit()
 
 

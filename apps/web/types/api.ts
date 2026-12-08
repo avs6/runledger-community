@@ -4667,7 +4667,26 @@ export interface SystemStatus {
   workers: SystemWorker[]
   queues: OpsQueueStatusItem[]
   backups: { enabled: boolean; recent: SystemBackupRun[]; last_success: SystemBackupRun | null } | null
+  gateway_snapshots?: SystemGatewaySnapshots | null
   config_warnings: string[]
+}
+
+/** Gateway rule snapshots (W5-A): the per-workspace rules published for the gateway decision path. */
+export interface SystemGatewaySnapshots {
+  status: 'ok' | 'starting' | 'degraded' | 'disabled'
+  workspaces: number
+  published: number
+  not_in_redis: number
+  max_version: number | null
+  newest_built_at: string | null
+  oldest_built_at: string | null
+  last_published_at: string | null
+  max_age_seconds: number | null
+  total_size_bytes: number
+  fallback_markers: number
+  last_publish_latency_ms: number | null
+  max_publish_latency_ms: number | null
+  reconcile_seconds: number
 }
 
 // ── Observe (W1-E): run stats, facets, compare, saved views ──────────────────
