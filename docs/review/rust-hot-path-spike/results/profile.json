@@ -1,0 +1,471 @@
+{
+  "preflight_miss": {
+    "n": 300,
+    "statuses": {
+      "200": 300
+    },
+    "p50_ms": 11.0,
+    "p99_ms": 30.763,
+    "mean_ms": 12.493,
+    "sql_statements_per_request": {
+      "min": 13,
+      "max": 13,
+      "mean": 13.0
+    },
+    "commits_per_request": {
+      "min": 0,
+      "max": 0
+    },
+    "buckets": {
+      "sql": {
+        "mean_ms": 3.664,
+        "p50_ms": 3.184,
+        "share": 0.293
+      },
+      "handler": {
+        "mean_ms": 2.669,
+        "p50_ms": 2.315,
+        "share": 0.214
+      },
+      "framework": {
+        "mean_ms": 2.316,
+        "p50_ms": 2.086,
+        "share": 0.185
+      },
+      "auth": {
+        "mean_ms": 1.197,
+        "p50_ms": 1.057,
+        "share": 0.096
+      },
+      "redis": {
+        "mean_ms": 1.135,
+        "p50_ms": 0.939,
+        "share": 0.091
+      },
+      "guardrails": {
+        "mean_ms": 1.113,
+        "p50_ms": 0.961,
+        "share": 0.089
+      },
+      "request_parse": {
+        "mean_ms": 0.358,
+        "p50_ms": 0.313,
+        "share": 0.029
+      },
+      "response_ser": {
+        "mean_ms": 0.041,
+        "p50_ms": 0.035,
+        "share": 0.003
+      }
+    }
+  },
+  "finalize": {
+    "n": 300,
+    "statuses": {
+      "200": 300
+    },
+    "p50_ms": 16.634,
+    "p99_ms": 35.994,
+    "mean_ms": 18.092,
+    "sql_statements_per_request": {
+      "min": 20,
+      "max": 20,
+      "mean": 20.0
+    },
+    "commits_per_request": {
+      "min": 2,
+      "max": 2
+    },
+    "buckets": {
+      "handler": {
+        "mean_ms": 5.847,
+        "p50_ms": 5.351,
+        "share": 0.323
+      },
+      "sql": {
+        "mean_ms": 5.768,
+        "p50_ms": 5.17,
+        "share": 0.319
+      },
+      "framework": {
+        "mean_ms": 1.866,
+        "p50_ms": 1.75,
+        "share": 0.103
+      },
+      "commit": {
+        "mean_ms": 1.804,
+        "p50_ms": 1.77,
+        "share": 0.1
+      },
+      "guardrails": {
+        "mean_ms": 1.467,
+        "p50_ms": 1.334,
+        "share": 0.081
+      },
+      "redis": {
+        "mean_ms": 0.984,
+        "p50_ms": 0.827,
+        "share": 0.054
+      },
+      "request_parse": {
+        "mean_ms": 0.341,
+        "p50_ms": 0.313,
+        "share": 0.019
+      },
+      "response_ser": {
+        "mean_ms": 0.017,
+        "p50_ms": 0.016,
+        "share": 0.001
+      }
+    }
+  },
+  "route_result": {
+    "n": 300,
+    "statuses": {
+      "200": 300
+    },
+    "p50_ms": 4.757,
+    "p99_ms": 12.88,
+    "mean_ms": 5.893,
+    "sql_statements_per_request": {
+      "min": 2,
+      "max": 2,
+      "mean": 2.0
+    },
+    "commits_per_request": {
+      "min": 1,
+      "max": 1
+    },
+    "buckets": {
+      "framework": {
+        "mean_ms": 1.912,
+        "p50_ms": 1.633,
+        "share": 0.324
+      },
+      "commit": {
+        "mean_ms": 1.403,
+        "p50_ms": 1.231,
+        "share": 0.238
+      },
+      "sql": {
+        "mean_ms": 1.222,
+        "p50_ms": 0.695,
+        "share": 0.207
+      },
+      "handler": {
+        "mean_ms": 0.521,
+        "p50_ms": 0.448,
+        "share": 0.088
+      },
+      "redis": {
+        "mean_ms": 0.481,
+        "p50_ms": 0.42,
+        "share": 0.082
+      },
+      "request_parse": {
+        "mean_ms": 0.337,
+        "p50_ms": 0.292,
+        "share": 0.057
+      },
+      "response_ser": {
+        "mean_ms": 0.017,
+        "p50_ms": 0.014,
+        "share": 0.003
+      }
+    }
+  },
+  "preflight_exact_hit": {
+    "n": 300,
+    "statuses": {
+      "200": 300
+    },
+    "p50_ms": 16.584,
+    "p99_ms": 39.179,
+    "mean_ms": 18.527,
+    "sql_statements_per_request": {
+      "min": 19,
+      "max": 20,
+      "mean": 19.0
+    },
+    "commits_per_request": {
+      "min": 3,
+      "max": 3
+    },
+    "buckets": {
+      "sql": {
+        "mean_ms": 5.305,
+        "p50_ms": 4.675,
+        "share": 0.286
+      },
+      "handler": {
+        "mean_ms": 4.784,
+        "p50_ms": 4.216,
+        "share": 0.258
+      },
+      "commit": {
+        "mean_ms": 3.388,
+        "p50_ms": 3.218,
+        "share": 0.183
+      },
+      "framework": {
+        "mean_ms": 1.879,
+        "p50_ms": 1.734,
+        "share": 0.101
+      },
+      "auth": {
+        "mean_ms": 1.2,
+        "p50_ms": 1.039,
+        "share": 0.065
+      },
+      "guardrails": {
+        "mean_ms": 1.079,
+        "p50_ms": 0.954,
+        "share": 0.058
+      },
+      "redis": {
+        "mean_ms": 0.497,
+        "p50_ms": 0.419,
+        "share": 0.027
+      },
+      "request_parse": {
+        "mean_ms": 0.356,
+        "p50_ms": 0.319,
+        "share": 0.019
+      },
+      "response_ser": {
+        "mean_ms": 0.038,
+        "p50_ms": 0.034,
+        "share": 0.002
+      }
+    }
+  },
+  "preflight_semantic_hit": {
+    "n": 100,
+    "statuses": {
+      "200": 100
+    },
+    "p50_ms": 133.621,
+    "p99_ms": 169.004,
+    "mean_ms": 136.132,
+    "sql_statements_per_request": {
+      "min": 19,
+      "max": 20,
+      "mean": 19.03
+    },
+    "commits_per_request": {
+      "min": 3,
+      "max": 3
+    },
+    "buckets": {
+      "semantic_cache": {
+        "mean_ms": 116.817,
+        "p50_ms": 114.426,
+        "share": 0.858
+      },
+      "sql": {
+        "mean_ms": 5.154,
+        "p50_ms": 4.912,
+        "share": 0.038
+      },
+      "commit": {
+        "mean_ms": 4.884,
+        "p50_ms": 4.303,
+        "share": 0.036
+      },
+      "handler": {
+        "mean_ms": 4.621,
+        "p50_ms": 4.557,
+        "share": 0.034
+      },
+      "framework": {
+        "mean_ms": 1.734,
+        "p50_ms": 1.7,
+        "share": 0.013
+      },
+      "auth": {
+        "mean_ms": 1.085,
+        "p50_ms": 1.038,
+        "share": 0.008
+      },
+      "guardrails": {
+        "mean_ms": 1.012,
+        "p50_ms": 0.929,
+        "share": 0.007
+      },
+      "redis": {
+        "mean_ms": 0.458,
+        "p50_ms": 0.423,
+        "share": 0.003
+      },
+      "request_parse": {
+        "mean_ms": 0.33,
+        "p50_ms": 0.318,
+        "share": 0.002
+      },
+      "response_ser": {
+        "mean_ms": 0.037,
+        "p50_ms": 0.035,
+        "share": 0.0
+      }
+    }
+  },
+  "preflight_headroom_token": {
+    "n": 300,
+    "statuses": {
+      "200": 300
+    },
+    "p50_ms": 17.65,
+    "p99_ms": 30.447,
+    "mean_ms": 18.698,
+    "sql_statements_per_request": {
+      "min": 13,
+      "max": 14,
+      "mean": 13.0
+    },
+    "commits_per_request": {
+      "min": 0,
+      "max": 0
+    },
+    "buckets": {
+      "compiler": {
+        "mean_ms": 7.235,
+        "p50_ms": 6.562,
+        "share": 0.387
+      },
+      "sql": {
+        "mean_ms": 3.348,
+        "p50_ms": 3.108,
+        "share": 0.179
+      },
+      "handler": {
+        "mean_ms": 2.576,
+        "p50_ms": 2.483,
+        "share": 0.138
+      },
+      "framework": {
+        "mean_ms": 2.062,
+        "p50_ms": 1.991,
+        "share": 0.11
+      },
+      "auth": {
+        "mean_ms": 1.15,
+        "p50_ms": 1.107,
+        "share": 0.062
+      },
+      "redis": {
+        "mean_ms": 0.988,
+        "p50_ms": 0.927,
+        "share": 0.053
+      },
+      "guardrails": {
+        "mean_ms": 0.976,
+        "p50_ms": 0.948,
+        "share": 0.052
+      },
+      "request_parse": {
+        "mean_ms": 0.324,
+        "p50_ms": 0.31,
+        "share": 0.017
+      },
+      "response_ser": {
+        "mean_ms": 0.04,
+        "p50_ms": 0.036,
+        "share": 0.002
+      }
+    }
+  },
+  "cprofile_preflight_top30_tottime": "         7009528 function calls (6888312 primitive calls) in 5.936 seconds\n\n   Ordered by: internal time\n   List reduced from 1331 to 30 due to restriction <30>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n    17385    0.556    0.000    0.556    0.000 {method 'poll' of 'select.epoll' objects}\n8100/5700    0.197    0.000    0.720    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:1864(_match)\n     4501    0.194    0.000    0.194    0.000 {method 'send' of '_socket.socket' objects}\n1171830/1171230    0.141    0.000    0.149    0.000 {built-in method builtins.isinstance}\n   717623    0.122    0.000    0.128    0.000 {method 'get' of 'dict' objects}\n    31807    0.109    0.000    0.318    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/sql/coercions.py:323(expect)\n     4201    0.104    0.000    0.163    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/sql/cache_key.py:209(_generate_cache_key)\n   106800    0.096    0.000    0.178    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:1634(matches)\n12903/4501    0.087    0.000    0.608    0.000 {method 'switch' of 'greenlet.greenlet' objects}\n    17385    0.082    0.000    9.872    0.001 /usr/local/lib/python3.13/asyncio/base_events.py:1981(_run_once)\n     7802    0.075    0.000    0.274    0.000 /app/.venv/lib/python3.13/site-packages/asyncpg/prepared_stmt.py:254(__do_execute)\n     5701    0.058    0.000    0.140    0.000 /usr/local/lib/python3.13/asyncio/selector_events.py:1007(_read_ready__data_received)\n   114300    0.056    0.000    0.092    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:995(_restore_fastapi_scope_key)\n     1200    0.054    0.000    0.054    0.000 {method 'sendmsg' of '_socket.socket' objects}\n   106800    0.052    0.000    0.287    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:1350(matches)\n16202/8101    0.049    0.000    3.602    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:1919(_handle_selected)\n     3601    0.049    0.000    0.223    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/orm/loading.py:82(instances)\n     8102    0.045    0.000    0.443    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585(_prepare_and_execute)\n     5401    0.041    0.000    1.071    0.000 /app/runledger_api/routers/gateway_runtime.py:668(_preflight)\n   122101    0.040    0.000    0.040    0.000 {method 'match' of 're.Pattern' objects}\n   115200    0.038    0.000    0.061    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:948(_get_fastapi_scope)\n    17385    0.038    0.000    0.604    0.000 /usr/local/lib/python3.13/selectors.py:435(select)\n     3001    0.035    0.000    0.052    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/orm/loading.py:821(_instance_processor)\n     3901    0.034    0.000    0.111    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/engine/default.py:1564(_init_compiled)\n     9601    0.034    0.000    0.056    0.000 /app/.venv/lib/python3.13/site-packages/sqlalchemy/sql/elements.py:4250(__init__)\n   107100    0.034    0.000    0.057    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:978(_get_scope_effective_route_context)\n    24903    0.033    0.000    8.852    0.000 {method 'run' of '_contextvars.Context' objects}\n16202/8101    0.032    0.000    3.612    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:3010(handle)\n11401/6301    0.031    0.000    1.712    0.000 /spike/profile_preflight.py:80(wrapper)\n     8101    0.031    0.000    2.040    0.000 /app/.venv/lib/python3.13/site-packages/fastapi/routing.py:152(app)\n\n\n",
+  "cprofile_preflight_own_ms_per_request_by_package": {
+    "sqlalchemy": 5.334,
+    "builtins: objects": 4.458,
+    "fastapi": 2.871,
+    "stdlib: asyncio": 1.441,
+    "runledger_api": 0.744,
+    "redis": 0.656,
+    "starlette": 0.541,
+    "asyncpg": 0.5,
+    "builtins: builtins.isinstance": 0.47,
+    "httpx": 0.453,
+    "anyio": 0.439,
+    "other: /spike/profile_preflight.py": 0.194,
+    "stdlib: enum": 0.168,
+    "stdlib: selectors": 0.141,
+    "stdlib: json": 0.111,
+    "builtins: builtins.getattr": 0.099,
+    "stdlib: contextlib": 0.09,
+    "builtins: builtins.len": 0.078,
+    "other: <frozen importlib._bootstrap>": 0.057,
+    "builtins: builtins.hasattr": 0.051,
+    "other: <frozen importlib._bootstrap_external>": 0.05,
+    "stdlib: re": 0.047,
+    "builtins: 0x7c024cf3c840": 0.041,
+    "stdlib: email": 0.04,
+    "stdlib: weakref": 0.038,
+    "stdlib: uuid": 0.037,
+    "stdlib: typing": 0.036,
+    "stdlib: urllib": 0.033,
+    "builtins: _operator.eq": 0.032,
+    "other: <frozen _collections_abc>": 0.03,
+    "builtins: posix.stat": 0.03,
+    "builtins: time.monotonic": 0.027,
+    "pydantic": 0.024,
+    "builtins: builtins.iter": 0.023,
+    "stdlib: _weakrefset": 0.023,
+    "builtins: builtins.any": 0.019,
+    "builtins: builtins.next": 0.018,
+    "other: <sqlalchemy generated _generative() wrap": 0.018,
+    "builtins: _hashlib.hmac_new": 0.017,
+    "builtins: _abc._abc_instancecheck": 0.017,
+    "builtins: builtins.id": 0.015,
+    "stdlib: inspect": 0.014,
+    "builtins: _heapq.heappop": 0.013,
+    "opentelemetry": 0.013,
+    "other: <sqlalchemy generated _go() wrapper for ": 0.013,
+    "builtins: _heapq.heappush": 0.012,
+    "builtins: greenlet._greenlet.getcurrent": 0.012,
+    "builtins: builtins.callable": 0.012,
+    "builtins: _asyncio.get_running_loop": 0.011,
+    "builtins: time.perf_counter": 0.011,
+    "builtins: _hashlib.openssl_sha256": 0.01,
+    "builtins: _asyncio.current_task": 0.01,
+    "stdlib: http": 0.01,
+    "other: <frozen os>": 0.01,
+    "other: <frozen abc>": 0.01,
+    "builtins: math.ceil": 0.009,
+    "builtins: builtins.round": 0.008,
+    "builtins: builtins.hash": 0.007,
+    "builtins: _contextvars.copy_context": 0.007,
+    "stdlib: hmac": 0.006,
+    "builtins: now": 0.005,
+    "builtins: builtins.issubclass": 0.005,
+    "builtins: builtins.setattr": 0.005,
+    "builtins: builtins.sorted": 0.005,
+    "stdlib: functools": 0.005,
+    "builtins: _abc._abc_subclasscheck": 0.004,
+    "other: <string>": 0.004,
+    "builtins: posix.urandom": 0.004,
+    "stdlib: reprlib": 0.004,
+    "builtins: from_iterable": 0.003,
+    "builtins: math.isnan": 0.003,
+    "builtins: builtins.anext": 0.003,
+    "builtins: builtins.repr": 0.003,
+    "stdlib: logging": 0.003,
+    "builtins: _operator.gt": 0.002,
+    "stdlib: copy": 0.002,
+    "builtins: _hashlib.compare_digest": 0.002,
+    "builtins: sys.exception": 0.002,
+    "builtins: sys.getrecursionlimit": 0.001,
+    "builtins: time.time": 0.001,
+    "builtins: _imp.is_builtin": 0.001,
+    "builtins: from_bytes": 0.001,
+    "six": 0.001,
+    "builtins: _imp.acquire_lock": 0.001,
+    "builtins: _thread.get_ident": 0.001,
+    "builtins: _imp.release_lock": 0.001,
+    "builtins: _weakref._remove_dead_weakref": 0.001,
+    "builtins: _imp.find_frozen": 0.001,
+    "builtins: _asyncio._get_running_loop": 0.001,
+    "builtins: _thread.allocate_lock": 0.001,
+    "builtins: builtins.max": 0.0
+  }
+}

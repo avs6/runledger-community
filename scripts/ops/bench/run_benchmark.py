@@ -16,6 +16,20 @@ Example:
         --provider-auth-header Authorization \
         --provider-auth-value "Bearer sk-..." \
         --provider-model gpt-4o-mini
+
+Scenarios the Wave 5 measurement spike uses (docs/review/rust-hot-path-spike.html):
+
+    # exact-cache hits: one warm-up miss stores the answer, then every request hits
+    ... --cache --warmup 1 --expect-cache exact
+    # semantic-cache hits: a numbered suffix defeats the exact cache, not the semantic one
+    ... --cache --semantic-cache --unique-suffix " ({i})" --warmup 1 --expect-cache semantic
+    # streamed call: time to first byte and to the end of the stream
+    ... --stream
+    # saturation: closed loop for 30 s at 16 in flight
+    ... --duration-seconds 30 --concurrency 16
+
+Connections are reused across requests (one client per run, as SDKs do), so the numbers
+are the gateway's cost, not TCP setup; --client-per-request restores the old behaviour.
 """
 
 from __future__ import annotations
@@ -33,9 +47,21 @@ from typing import Any
 import httpx
 
 WORKLOADS: dict[str, list[dict[str, str]]] = {
-    "smoke": [{"role": "user", "content": "Summarize what an AI FinOps control plane does in 3 bullets."}],
-    "routing": [{"role": "user", "content": "Explain how fallback routing and latency-based selection work in 5 bullets."}],
-    "passthrough": [{"role": "user", "content": "Return a short checklist for testing a gateway pass-through endpoint."}],
+    "smoke": [
+        {"role": "user", "content": "Summarize what an AI FinOps control plane does in 3 bullets."}
+    ],
+    "routing": [
+        {
+            "role": "user",
+            "content": "Explain how fallback routing and latency-based selection work in 5 bullets.",
+        }
+    ],
+    "passthrough": [
+        {
+            "role": "user",
+            "content": "Return a short checklist for testing a gateway pass-through endpoint.",
+        }
+    ],
 }
 
 
@@ -47,12 +73,19 @@ def _percentile(values: list[float], q: float) -> float | None:
     return round(ordered[index], 2)
 
 
-def _summarize(latencies_ms: list[float], *, ok: int, started: str, ended: str) -> dict[str, Any]:
+def _summarize(
+    latencies_ms: list[float],
+    *,
+    ok: int,
+    started: str,
+    ended: str,
+    ttfb_ms: list[float] | None = None,
+) -> dict[str, Any]:
     wall_seconds = (
         datetime.fromisoformat(ended).timestamp() - datetime.fromisoformat(started).timestamp()
     )
     throughput_rps = round(ok / wall_seconds, 3) if wall_seconds > 0 else 0.0
-    return {
+    summary: dict[str, Any] = {
         "ok": ok,
         "request_count": len(latencies_ms),
         "wall_seconds": round(wall_seconds, 2),
@@ -63,6 +96,23 @@ def _summarize(latencies_ms: list[float], *, ok: int, started: str, ended: str) 
         "p99_latency_ms": _percentile(latencies_ms, 0.99),
         "avg_latency_ms": round(statistics.fmean(latencies_ms), 2) if latencies_ms else None,
     }
+    if ttfb_ms:
+        summary["p50_ttfb_ms"] = _percentile(ttfb_ms, 0.50)
+        summary["p99_ttfb_ms"] = _percentile(ttfb_ms, 0.99)
+    return summary
+
+
+class _Result:
+    __slots__ = ("cache", "latency_ms", "ok", "status", "ttfb_ms")
+
+    def __init__(
+        self, latency_ms: float, ttfb_ms: float | None, status: int, cache: str | None
+    ) -> None:
+        self.latency_ms = round(latency_ms, 3)
+        self.ttfb_ms = None if ttfb_ms is None else round(ttfb_ms, 3)
+        self.status = status
+        self.ok = status < 400
+        self.cache = cache
 
 
 async def _run_requests(
@@ -73,25 +123,71 @@ async def _run_requests(
     repeat: int,
     concurrency: int,
     timeout_seconds: float,
-) -> tuple[list[float], int]:
-    latencies_ms: list[float] = []
-    ok = 0
-    semaphore = asyncio.Semaphore(max(1, concurrency))
+    stream: bool = False,
+    duration_seconds: float | None = None,
+    client_per_request: bool = False,
+) -> list[_Result]:
+    """Run ``repeat`` requests (or a closed loop for ``duration_seconds``) with at most
+    ``concurrency`` in flight. Streams are read to the end; ttfb is the first body chunk."""
+    limits = httpx.Limits(
+        max_connections=max(1, concurrency), max_keepalive_connections=max(1, concurrency)
+    )
+    shared = (
+        None if client_per_request else httpx.AsyncClient(timeout=timeout_seconds, limits=limits)
+    )
+    results: list[_Result] = []
+    counter = iter(range(10**9))
 
-    async def once(index: int) -> tuple[float, bool]:
-        del index
-        async with semaphore:
+    async def once(index: int) -> _Result:
+        client = shared or httpx.AsyncClient(timeout=timeout_seconds)
+        try:
             started = time.perf_counter()
-            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
-                response = await client.post(url, headers=headers, json=body_factory())
-            latency_ms = (time.perf_counter() - started) * 1000
-            return latency_ms, response.status_code < 400
+            ttfb = None
+            if stream:
+                async with client.stream(
+                    "POST", url, headers=headers, json=body_factory(index)
+                ) as resp:
+                    async for _chunk in resp.aiter_raw():
+                        if ttfb is None:
+                            ttfb = (time.perf_counter() - started) * 1000
+                    status, cache = resp.status_code, resp.headers.get("x-runledger-cache")
+            else:
+                resp = await client.post(url, headers=headers, json=body_factory(index))
+                status, cache = resp.status_code, resp.headers.get("x-runledger-cache")
+            return _Result((time.perf_counter() - started) * 1000, ttfb, status, cache)
+        except httpx.HTTPError:
+            return _Result((time.perf_counter() - started) * 1000, None, 599, None)
+        finally:
+            if shared is None:
+                await client.aclose()
 
-    results = await asyncio.gather(*(once(i) for i in range(repeat)))
-    for latency_ms, success in results:
-        latencies_ms.append(round(latency_ms, 2))
-        ok += 1 if success else 0
-    return latencies_ms, ok
+    async def worker(deadline: float | None, quota: list[int]) -> None:
+        while True:
+            if deadline is not None:
+                if time.perf_counter() >= deadline:
+                    return
+            else:
+                if quota[0] <= 0:
+                    return
+                quota[0] -= 1
+            results.append(await once(next(counter)))
+
+    deadline = time.perf_counter() + duration_seconds if duration_seconds else None
+    quota = [repeat]
+    try:
+        await asyncio.gather(*(worker(deadline, quota) for _ in range(max(1, concurrency))))
+    finally:
+        if shared is not None:
+            await shared.aclose()
+    return results
+
+
+def _parse_headers(items: list[str]) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    for item in items:
+        name, _, value = item.partition(":")
+        headers[name.strip()] = value.strip()
+    return headers
 
 
 async def main_async() -> None:
@@ -106,50 +202,144 @@ async def main_async() -> None:
     ap.add_argument("--cache", action="store_true")
     ap.add_argument("--semantic-cache", action="store_true")
     ap.add_argument("--context-compiler", action="store_true")
+    ap.add_argument(
+        "--stream", action="store_true", help="Send stream=true and read the SSE body to the end"
+    )
+    ap.add_argument(
+        "--header",
+        action="append",
+        default=[],
+        metavar="NAME:VALUE",
+        help="Extra request header, e.g. 'X-RunLedger-Headroom: token' (repeatable)",
+    )
+    ap.add_argument(
+        "--unique-suffix",
+        default=None,
+        help="Append this to the last message, with {i} replaced by the request index "
+        "(defeats the exact cache)",
+    )
+    ap.add_argument("--warmup", type=int, default=0, help="Requests sent first and not measured")
+    ap.add_argument(
+        "--expect-cache",
+        default=None,
+        choices=["exact", "semantic"],
+        help="Count a request as ok only if X-RunLedger-Cache equals this",
+    )
+    ap.add_argument(
+        "--duration-seconds",
+        type=float,
+        default=None,
+        help="Closed loop for this long instead of --repeat",
+    )
+    ap.add_argument(
+        "--client-per-request",
+        action="store_true",
+        help="New HTTP client (and connection) per request",
+    )
     ap.add_argument("--timeout-seconds", type=float, default=120.0)
     ap.add_argument("--provider-url", default=None, help="Optional direct provider comparison URL")
     ap.add_argument("--provider-auth-header", default="Authorization")
     ap.add_argument("--provider-auth-value", default=None)
-    ap.add_argument("--provider-model", default=None, help="Provider model name for direct comparison")
+    ap.add_argument(
+        "--provider-model", default=None, help="Provider model name for direct comparison"
+    )
     ap.add_argument("--out", default=None, help="Optional path to write JSON manifest")
+    ap.add_argument(
+        "--raw-out", default=None, help="Optional path to write per-request results (JSON lines)"
+    )
     args = ap.parse_args()
 
     gateway_url = f"{args.base_url.rstrip('/')}/gateway/chat/completions"
-    gateway_headers = {"Authorization": f"Bearer {args.api_key}", "Content-Type": "application/json"}
-    messages = WORKLOADS[args.workload]
+    gateway_headers = {
+        "Authorization": f"Bearer {args.api_key}",
+        "Content-Type": "application/json",
+        **_parse_headers(args.header),
+    }
+    base_messages = WORKLOADS[args.workload]
 
-    def gateway_body() -> dict[str, Any]:
-        return {
+    def messages_for(index: int) -> list[dict[str, str]]:
+        if args.unique_suffix is None:
+            return base_messages
+        last = dict(base_messages[-1])
+        last["content"] = last["content"] + args.unique_suffix.replace("{i}", str(index))
+        return [*base_messages[:-1], last]
+
+    def gateway_body(index: int) -> dict[str, Any]:
+        body: dict[str, Any] = {
             "model": args.alias,
-            "messages": messages,
+            "messages": messages_for(index),
             "cache": args.cache,
             "semantic_cache": args.semantic_cache,
             "context_compiler": args.context_compiler,
         }
+        if args.stream:
+            body["stream"] = True
+        return body
+
+    common = {
+        "timeout_seconds": args.timeout_seconds,
+        "stream": args.stream,
+        "client_per_request": args.client_per_request,
+    }
+    if args.warmup:
+        # Warm-up requests use indexes past the measured ones, so a semantic warm-up
+        # stores an entry the measured requests then hit.
+        await _run_requests(
+            url=gateway_url,
+            headers=gateway_headers,
+            body_factory=lambda i: gateway_body(10**8 + i),
+            repeat=args.warmup,
+            concurrency=1,
+            **common,
+        )
 
     started = datetime.now(UTC).isoformat()
-    gateway_latencies, gateway_ok = await _run_requests(
+    results = await _run_requests(
         url=gateway_url,
         headers=gateway_headers,
         body_factory=gateway_body,
         repeat=args.repeat,
         concurrency=args.concurrency,
-        timeout_seconds=args.timeout_seconds,
+        duration_seconds=args.duration_seconds,
+        **common,
     )
     ended = datetime.now(UTC).isoformat()
+
+    def counted(r: _Result) -> bool:
+        return r.ok and (args.expect_cache is None or r.cache == args.expect_cache)
+
+    gateway_latencies = [r.latency_ms for r in results]
+    statuses: dict[str, int] = {}
+    caches: dict[str, int] = {}
+    for r in results:
+        statuses[str(r.status)] = statuses.get(str(r.status), 0) + 1
+        caches[r.cache or "none"] = caches.get(r.cache or "none", 0) + 1
 
     manifest: dict[str, Any] = {
         "profile": args.profile,
         "alias": args.alias,
         "workload": args.workload,
         "repeat": args.repeat,
+        "duration_seconds": args.duration_seconds,
         "concurrency": args.concurrency,
         "cache": args.cache,
         "semantic_cache": args.semantic_cache,
         "context_compiler": args.context_compiler,
+        "stream": args.stream,
+        "headers": sorted(_parse_headers(args.header)),
+        "warmup": args.warmup,
+        "expect_cache": args.expect_cache,
         "started": started,
         "ended": ended,
-        "gateway": _summarize(gateway_latencies, ok=gateway_ok, started=started, ended=ended),
+        "status_counts": statuses,
+        "cache_header_counts": caches,
+        "gateway": _summarize(
+            gateway_latencies,
+            ok=sum(1 for r in results if counted(r)),
+            started=started,
+            ended=ended,
+            ttfb_ms=[r.ttfb_ms for r in results if r.ttfb_ms is not None],
+        ),
     }
 
     if args.provider_url and args.provider_model:
@@ -160,36 +350,45 @@ async def main_async() -> None:
             "Content-Type": "application/json",
         }
 
-        def provider_body() -> dict[str, Any]:
-            return {"model": args.provider_model, "messages": messages}
+        def provider_body(index: int) -> dict[str, Any]:
+            body: dict[str, Any] = {"model": args.provider_model, "messages": messages_for(index)}
+            if args.stream:
+                body["stream"] = True
+            return body
 
         provider_started = datetime.now(UTC).isoformat()
-        provider_latencies, provider_ok = await _run_requests(
+        provider_results = await _run_requests(
             url=args.provider_url,
             headers=provider_headers,
             body_factory=provider_body,
             repeat=args.repeat,
             concurrency=args.concurrency,
-            timeout_seconds=args.timeout_seconds,
+            duration_seconds=args.duration_seconds,
+            **common,
         )
         provider_ended = datetime.now(UTC).isoformat()
         provider_summary = _summarize(
-            provider_latencies,
-            ok=provider_ok,
+            [r.latency_ms for r in provider_results],
+            ok=sum(1 for r in provider_results if r.ok),
             started=provider_started,
             ended=provider_ended,
+            ttfb_ms=[r.ttfb_ms for r in provider_results if r.ttfb_ms is not None],
         )
         manifest["provider"] = provider_summary
-        gateway_p95 = manifest["gateway"].get("p95_latency_ms")
+        overhead: dict[str, Any] = {}
+        for q in ("p50", "p95", "p99"):
+            g = manifest["gateway"].get(f"{q}_latency_ms")
+            p = provider_summary.get(f"{q}_latency_ms")
+            if g is not None and p is not None:
+                overhead[f"{q}_overhead_ms"] = round(g - p, 2)
         provider_p95 = provider_summary.get("p95_latency_ms")
-        if gateway_p95 is not None and provider_p95 is not None and provider_p95 > 0:
-            manifest["gateway_vs_provider"] = {
-                "p95_overhead_ms": round(gateway_p95 - provider_p95, 2),
-                "p95_overhead_pct": round((gateway_p95 - provider_p95) / provider_p95, 4),
-            }
+        if overhead.get("p95_overhead_ms") is not None and provider_p95:
+            overhead["p95_overhead_pct"] = round(overhead["p95_overhead_ms"] / provider_p95, 4)
+        manifest["gateway_vs_provider"] = overhead
 
     print("\nGateway benchmark summary")
     print("-" * 60)
+    print(f"  status: {statuses}  cache header: {caches}")
     for section in ("gateway", "provider", "gateway_vs_provider"):
         if section not in manifest:
             continue
@@ -202,6 +401,22 @@ async def main_async() -> None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         print(f"\nWrote manifest to {out_path}")
+    if args.raw_out:
+        raw_path = Path(args.raw_out)
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        with raw_path.open("w", encoding="utf-8") as fh:
+            for r in results:
+                fh.write(
+                    json.dumps(
+                        {
+                            "ms": r.latency_ms,
+                            "ttfb_ms": r.ttfb_ms,
+                            "status": r.status,
+                            "cache": r.cache,
+                        }
+                    )
+                    + "\n"
+                )
 
     print("\nMANIFEST " + json.dumps(manifest))
 

@@ -1,0 +1,22 @@
+{
+  "what": "Direct client->service latency from the bench container (sync/async httpx, keep-alive), ms",
+  "fast_mock_provider (run_benchmark, python -P, N=1000)": {
+    "p50": 0.67,
+    "p95": 0.93,
+    "p99": 1.21
+  },
+  "tests/e2e/helpers/mock_openai_provider.py (run_benchmark, python -P, N=1000)": {
+    "p50": 1.55,
+    "p95": 2.13,
+    "p99": 2.73
+  },
+  "fast_mock_provider via run_benchmark WITHOUT -P (bind-mounted repo on sys.path, N=300)": {
+    "p50": 10.56,
+    "p95": 92.89,
+    "p99": 141.65
+  },
+  "embedding-svc POST /embed, one 15-token text (N=200, 2 pinned E-cores)": {
+    "p50": 100.36,
+    "p99": 143.73
+  }
+}

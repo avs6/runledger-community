@@ -1,0 +1,172 @@
+{
+  "exact_hit": {
+    "client_requests_seen": 301,
+    "measured_requests": 300,
+    "hops": {
+      "client\u2192gateway (total)": {
+        "count": 301,
+        "per_request": 1.0,
+        "p50_ms": 15.465,
+        "p99_ms": 34.961,
+        "mean_ms": 16.721
+      },
+      "preflight": {
+        "count": 301,
+        "per_request": 1.0,
+        "p50_ms": 15.173,
+        "p99_ms": 34.577,
+        "mean_ms": 16.437
+      }
+    }
+  },
+  "semantic_hit": {
+    "client_requests_seen": 301,
+    "measured_requests": 300,
+    "hops": {
+      "client\u2192gateway (total)": {
+        "count": 301,
+        "per_request": 1.0,
+        "p50_ms": 134.919,
+        "p99_ms": 170.811,
+        "mean_ms": 136.392
+      },
+      "preflight": {
+        "count": 301,
+        "per_request": 1.0,
+        "p50_ms": 134.687,
+        "p99_ms": 170.448,
+        "mean_ms": 136.135
+      }
+    }
+  },
+  "direct_json": {
+    "client_requests_seen": 305,
+    "measured_requests": 300,
+    "hops": {
+      "client\u2192gateway (total)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 31.632,
+        "p99_ms": 70.451,
+        "mean_ms": 35.131
+      },
+      "finalize": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 15.642,
+        "p99_ms": 38.58,
+        "mean_ms": 17.628
+      },
+      "preflight": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 9.876,
+        "p99_ms": 23.441,
+        "mean_ms": 11.138
+      },
+      "provider (mock)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 0.204,
+        "p99_ms": 0.405,
+        "mean_ms": 0.221
+      },
+      "route-result": {
+        "count": 304,
+        "per_request": 0.997,
+        "p50_ms": 4.742,
+        "p99_ms": 10.215,
+        "mean_ms": 5.153
+      }
+    }
+  },
+  "direct_stream": {
+    "client_requests_seen": 305,
+    "measured_requests": 300,
+    "hops": {
+      "client\u2192gateway (total)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 68.304,
+        "p99_ms": 101.755,
+        "mean_ms": 70.484
+      },
+      "events/signed": {
+        "count": 304,
+        "per_request": 0.997,
+        "p50_ms": 5.367,
+        "p99_ms": 13.326,
+        "mean_ms": 5.895
+      },
+      "finalize": {
+        "count": 304,
+        "per_request": 0.997,
+        "p50_ms": 12.178,
+        "p99_ms": 29.602,
+        "mean_ms": 13.129
+      },
+      "preflight": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 12.984,
+        "p99_ms": 29.276,
+        "mean_ms": 14.819
+      },
+      "provider (mock)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 0.223,
+        "p99_ms": 0.491,
+        "mean_ms": 0.251
+      },
+      "route-result": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 5.056,
+        "p99_ms": 12.045,
+        "mean_ms": 5.528
+      }
+    }
+  },
+  "headroom_token": {
+    "client_requests_seen": 305,
+    "measured_requests": 300,
+    "hops": {
+      "client\u2192gateway (total)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 40.169,
+        "p99_ms": 84.895,
+        "mean_ms": 44.294
+      },
+      "finalize": {
+        "count": 304,
+        "per_request": 0.997,
+        "p50_ms": 15.296,
+        "p99_ms": 34.336,
+        "mean_ms": 17.152
+      },
+      "preflight": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 18.07,
+        "p99_ms": 42.554,
+        "mean_ms": 20.551
+      },
+      "provider (mock)": {
+        "count": 305,
+        "per_request": 1.0,
+        "p50_ms": 0.2,
+        "p99_ms": 0.446,
+        "mean_ms": 0.222
+      },
+      "route-result": {
+        "count": 304,
+        "per_request": 0.997,
+        "p50_ms": 4.798,
+        "p99_ms": 10.848,
+        "mean_ms": 5.319
+      }
+    }
+  }
+}
