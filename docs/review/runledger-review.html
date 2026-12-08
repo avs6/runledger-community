@@ -1143,6 +1143,17 @@ Combined with pass 2 (guardrail <code>exec()</code> RCE, route secret exfiltrati
 </tbody></table></div></section>
 <section id="fa-cohesion"><h2>Cohesion matrix (real data or behaviour vs link only)</h2>
 <p class="meta"><span class="cy">●</span> real runtime/data link &nbsp; <span class="cp">◐</span> partial or advisory &nbsp; <span class="cn">○</span> link or posture card only / missing</p>
+<h3>After Waves 0–4 (2026-12-08)</h3>
+<div class="tw"><table><thead><tr><th>From \ To</th><th>Observe</th><th>Build</th><th>Gateway</th><th>Governance</th><th>FinOps</th><th>Org/Access</th><th>Ingest</th></tr></thead><tbody>
+<tr><td><b>Observe</b></td><td>—</td><td class="cy">● one outcomes table; workflow_id on runs (O-03, B-11)</td><td class="cy">● run_id stored on gateway requests (O-12)</td><td class="cy">● guardrail events carry run_id (G-19)</td><td class="cy">● one summary service and rollup (O-06, O-16)</td><td class="cy">● access-group filters everywhere (O-14)</td><td class="cy">● reads ingested runs</td></tr>
+<tr><td><b>Build</b></td><td class="cy">● WorkflowRun is a view over agent_runs (B-11)</td><td>—</td><td class="cy">● playground, experiments and judges run through gateway-rs (B-08, B-10)</td><td class="cy">● production prompts need an approval (B-02)</td><td class="cy">● workflow cost = feature_tag cost; step cost rolls up (B-18)</td><td class="cy">● ids scoped to the workspace (B-17)</td><td class="cy">● SDK workflow decorator and feature_tag</td></tr>
+<tr><td><b>Gateway</b></td><td class="cy">● requests recorded with run_id (O-12)</td><td class="cy">● prompt refs resolved (B-23)</td><td>—</td><td class="cy">● guardrails and tool policies enforced (S-07)</td><td class="cy">● budgets, model scopes, tiers and cost caps enforced; refusals name the control (G-01, W3.5-A)</td><td class="cy">● key tiers resolved per key (G-02)</td><td class="cy">● runtime events accepted; contract test (W3.5-A)</td></tr>
+<tr><td><b>Governance</b></td><td class="cy">● violations and audit linked to runs</td><td class="cy">● prompt promotion via approvals (B-03)</td><td class="cy">● IP ACL, metadata, tool holds (202)</td><td>—</td><td class="cy">● approvals → overrides, threshold enforced (F-13)</td><td class="cy">● actor on every audit event (S-16)</td><td class="cy">● scoped capture resolved at ingest (S-09)</td></tr>
+<tr><td><b>FinOps</b></td><td class="cy">● same cost source as Observe (O-06)</td><td class="cy">● workflow cost via feature_tag</td><td class="cy">● one documented spend model (W3.5-A)</td><td class="cy">● overrides via approvals (F-13)</td><td>—</td><td class="cy">● key and group scopes accrue (per-scope budget sync)</td><td class="cp">◐ enrichment only for unpriced calls (not re-checked)</td></tr>
+<tr><td><b>Org/Access</b></td><td class="cy">● access groups filter Observe</td><td class="cy">● one role matrix (G-17)</td><td class="cy">● key → tier resolver (G-02, W2-E)</td><td class="cy">● identity changes audited with actor (S-16)</td><td class="cp">◐ chargeback by key and group (not re-checked)</td><td>—</td><td class="cp">◐ api_key_id on gateway records (G-19); ingest binding not re-checked</td></tr>
+</tbody></table></div>
+<p class="meta">Each cell cites the register finding whose fix made the link real. Three cells were not re-checked and stay partial.</p>
+<details><summary>At the feature audit (original matrix)</summary>
 <div class="tw"><table><thead><tr><th>From \ To</th><th>Observe</th><th>Build</th><th>Gateway</th><th>Governance</th><th>FinOps</th><th>Org/Access</th><th>Ingest</th></tr></thead><tbody>
 <tr><td><b>Observe</b></td><td>—</td><td class="cn">○ outcomes split</td><td class="cp">◐ heuristic run match</td><td class="cp">◐ security events</td><td class="cp">◐ different cost sources</td><td class="cp">◐ access-group filters</td><td class="cy">● reads ingested runs</td></tr>
 <tr><td><b>Build</b></td><td class="cn">○ WorkflowRun ≠ agent_runs</td><td>—</td><td class="cn">○ playground stub; only flywheel mutates</td><td class="cn">○ prompt approvals bypassable</td><td class="cn">○ workflow cost isolated</td><td class="cn">○ any-key</td><td class="cn">○</td></tr>
@@ -1150,7 +1161,8 @@ Combined with pass 2 (guardrail <code>exec()</code> RCE, route secret exfiltrati
 <tr><td><b>Governance</b></td><td class="cp">◐</td><td class="cn">○</td><td class="cp">◐ IP ACL, metadata</td><td>—</td><td class="cp">◐ approvals → overrides</td><td class="cp">◐ audit lacks actor</td><td class="cp">◐ capture on span metadata only</td></tr>
 <tr><td><b>FinOps</b></td><td class="cp">◐</td><td class="cn">○</td><td class="cn">○ 4 cap systems</td><td class="cp">◐ overrides via approvals</td><td>—</td><td class="cn">○ key/group scopes don't accrue</td><td class="cp">◐ enrichment only for unpriced calls</td></tr>
 <tr><td><b>Org/Access</b></td><td class="cp">◐</td><td class="cn">○</td><td class="cp">◐ key → tiers (wrong tier)</td><td class="cn">○ identity unaudited</td><td class="cn">○</td><td>—</td><td class="cn">○ api_key_id not bound</td></tr>
-</tbody></table></div></section>
+</tbody></table></div>
+</details></section>
 <section id="fa-obs"><h2>1 · Observability &amp; Investigation</h2><div class="score"><span>Backend 5/10</span><span>Frontend 4/10</span><span>Cohesion 3/10</span><span>26 findings</span></div><ul>
 <li><b>Split sources of truth.</b> Overview KPIs and Explorer read <code>provider_calls</code>; Runs, Sessions and Flow read <code>agent_runs</code>. Only <code>/summary</code> falls back to runs. <code>usage_hourly</code> has no reader, so every dashboard scans raw tables.</li>
 <li><b>Filters that silently return wrong or empty results:</b> Explorer status compares run statuses with provider-call statuses. The Explorer "Intent" box sends <code>feature_tag</code> as <code>intent</code>. Runs export drops 4 active filters.</li>
@@ -2573,26 +2585,27 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <h1>Major features, sub-features and minor features</h1>
 <p class="lede">This hierarchy is built from what the live UI exposes (side nav → page → tab → control), plus the runtime capabilities behind it that have no screen of their own. Each item carries the status established in the three review passes, so the list doubles as a completeness map.</p>
 
+<div class="callout"><strong>Status after Waves 0–4 (updated 2026-12-08):</strong> every item that was partial, stub, broken, hidden or missing was checked against master. 419 of 441 minor features now work (95%), 13 were removed or merged into other pages, and 9 are still partial or open. Resolved items are struck through and carry a chip saying what changed; sub-feature and major-feature badges show the current state (hover shows the original label). Still open: the Python provider adapter and the extra gateway endpoints (Wave 5); the API key filter is free text, run detail has no replay or add-to-dataset action, round-robin picks at random, partner guardrails are not called in the request path, outcomes are not inferred automatically, the ledger chain has no external anchoring, and there is no SCIM (not in the plan yet).</div>
 <section id="fc-summary">
 <div class="grid g4" style="margin-top:16px">
   <div class="card stat"><div class="n">8</div><div class="l">Major features</div></div>
   <div class="card stat"><div class="n">62</div><div class="l">Sub-features</div></div>
   <div class="card stat"><div class="n">441</div><div class="l">Minor features (each listed line)</div></div>
-  <div class="card stat"><div class="n">67%</div><div class="l">of minor features working (297); 43 partial, 22 stub, 38 broken or risky, 41 hidden or missing</div></div>
+  <div class="card stat"><div class="n">95%</div><div class="l">of minor features working after Waves 0–4 (419); 13 removed, 9 still partial or open. At the original walkthrough: 67% (297).</div></div>
 </div>
 <p class="legend meta" style="margin-top:12px"><span><span class="b ok">Working</span> works end-to-end</span><span><span class="b pt">Partial</span> works with gaps</span><span><span class="b st">Stub</span> UI or record only, no real effect</span><span><span class="b br">Broken</span> fails or misleads</span><span><span class="b hd">Hidden</span> no nav entry / role-limited / API-only</span><span><span class="b na">Missing</span> expected but absent</span></p>
 </section>
 
 <!-- ================= 1 ================= -->
-<h2 id="fc-m1"><span class="num">1</span> Observability &amp; Investigation <span class="b pt">Mostly working</span></h2>
+<h2 id="fc-m1"><span class="num">1</span> Observability &amp; Investigation <span class="b ok" title="Was: Mostly working">Working</span></h2>
 <div class="callout"><strong>Status (refreshed 2026-11-22, master 5639c29):</strong> items tagged <span class="fx ok">Resolved</span> or <span class="fx part">Partly resolved</span> have changed since this catalog was written. Fixed: all broken in-app links, budget enforcement in the gateway and per-scope budget accrual and sync, OTLP noise runs and ingest health, Claude Code log ingestion, unpriced usage, posture cards that failed with a 500, and billing &amp; chargeback (rules applied to cost centers, frozen period close with reopen, signed and verifiable exports, applied shared costs). The base labels (Broken, Stub, Partial…) still describe the original state.</div>
 <p class="meta">Side-nav: Observe. 12 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>1.1 Observability Command Center</strong><span class="b ok">Working</span><span class="rt">/analytics</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.1 Observability Command Center</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/analytics</span></div><ul>
 <li><span class="b ok">OK</span>KPI tiles: spend, runs, savings, tokens, success</li>
-<li><span class="b br">Bug</span>Second KPI strip that disagrees with the first</li>
+<li class="done"><span class="b br">Bug</span>Second KPI strip that disagrees with the first <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: both KPI strips come from one summary service (O-06)</span></li>
 <li><span class="b ok">OK</span>Scope switch: Workspace / Organization</li>
-<li><span class="b hd">Role</span>Platform scope (403 for non-platform)</li>
+<li class="done"><span class="b hd">Role</span>Platform scope (403 for non-platform) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-C">Resolved (by design): platform scope is for platform admins; other roles get an explicit 403 page</span></li>
 <li><span class="b ok">OK</span>Header window 24h / 7d / 30d / 90d</li>
 <li><span class="b ok">OK</span>Period picker 5m → 90d</li>
 <li><span class="b ok">OK</span>Live model activity bars, linked to runs</li>
@@ -2601,39 +2614,39 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Spend by model table and donut</li>
 <li><span class="b ok">OK</span>Chart expand and export</li>
 <li><span class="b ok">OK</span>Drill-down chips (Flow, Explorer, Monitoring, Cost, Models)</li>
-<li><span class="b na">Missing</span>Workflow / feature breakdown</li>
-<li><span class="b na">Missing</span>Saved views, per-card error state</li>
+<li class="done"><span class="b na">Missing</span>Workflow / feature breakdown <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: Spend by feature (workflow) chart on the Command Center</span></li>
+<li class="done"><span class="b na">Missing</span>Saved views, per-card error state <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: saved views on Runs and Requests; per-card error states (O-19)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.2 Runs</strong><span class="b ok">Working</span><span class="rt">/runs?tab=overview|runs</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.2 Runs</strong><span class="b ok" title="Was: Working">Working (1 minor gap)</span><span class="rt">/runs?tab=overview|runs</span></div><ul>
 <li><span class="b ok">OK</span>Runs overview tab with live workspace activity</li>
 <li><span class="b ok">OK</span>Runs table (ID, status, user, feature, model, cost, tokens, duration, started)</li>
 <li><span class="b ok">OK</span>Status filter (all / running / succeeded / failed / cancelled)</li>
 <li><span class="b ok">OK</span>Model, run ID, feature tag, end-user filters</li>
-<li><span class="b pt">Partial</span>API key filter (raw UUID text box)</li>
+<li><span class="b pt">Partial</span>API key filter (raw UUID text box) <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Still open: the Requests tab still takes the API key as free text; not in the plan yet</span></li>
 <li><span class="b ok">OK</span>Cost min/max, governance tag, tool name, security-only filters</li>
-<li><span class="b na">Missing</span>Workflow and access-group filters in UI</li>
+<li class="done"><span class="b na">Missing</span>Workflow and access-group filters in UI <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: workflow and access-group filters on Runs → Requests</span></li>
 <li><span class="b ok">OK</span>Time window 5m → 30d + custom range</li>
-<li><span class="b pt">Partial</span>Hybrid pagination (20/page over 50 + "Load more" that replaces)</li>
+<li class="done"><span class="b pt">Partial</span>Hybrid pagination (20/page over 50 + "Load more" that replaces) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: Requests (former Explorer) pages, sorts and searches on the server</span></li>
 <li><span class="b ok">OK</span>Export CSV + more export options</li>
-<li><span class="b na">Missing</span>Column sort, column chooser</li>
-<li><span class="b pt">Partial</span>Model suggestions (hard-coded list)</li>
+<li class="done"><span class="b na">Missing</span>Column sort, column chooser <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: DataTable sort and column chooser</span></li>
+<li class="done"><span class="b pt">Partial</span>Model suggestions (hard-coded list) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: model list loaded from data (/runs/facets, O-24)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.3 Run Detail</strong><span class="b ok">Working</span><span class="rt">/runs/[run_id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.3 Run Detail</strong><span class="b ok" title="Was: Working">Working (1 minor gap)</span><span class="rt">/runs/[run_id]</span></div><ul>
 <li><span class="b ok">OK</span>Span DAG with zoom / fit / interactivity</li>
 <li><span class="b ok">OK</span>Provider calls table (tokens, cached, cost, latency, error)</li>
 <li><span class="b ok">OK</span>Spans table with parent linkage</li>
 <li><span class="b ok">OK</span>Evaluate this run (metric, value, label)</li>
-<li><span class="b pt">Partial</span>Identity / governance / FinOps context links</li>
+<li class="done"><span class="b pt">Partial</span>Identity / governance / FinOps context links <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W0, W1-E">Moot (removed): posture links removed; related context is GET /context and the Related drawer (O-25)</span></li>
 <li class="done"><span class="b br">Broken</span>Links to /telemetry and /cache-config (404) <span class="fx ok" title="Ingestion &amp; Integrations remediation (fix/ingestion-integrations)">Resolved: both repointed and redirected</span></li>
-<li><span class="b na">Missing</span>Prompt &amp; response panel (exists only in Explorer)</li>
-<li><span class="b na">Missing</span>Replay this run / add to dataset</li>
+<li class="done"><span class="b na">Missing</span>Prompt &amp; response panel (exists only in Explorer) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: run detail shows the captured prompt and response (role-gated, O-05)</span></li>
+<li><span class="b na">Missing</span>Replay this run / add to dataset <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Still open: no replay or add-to-dataset action on run detail; not in the plan yet</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.4 Sessions</strong><span class="b pt">Partial</span><span class="rt">/runs?tab=sessions · /sessions · /sessions/[id]</span></div><ul>
-<li><span class="b pt">Partial</span>Sessions tab in Runs (50 rows, no paging or filters)</li>
-<li><span class="b hd">Hidden</span>Standalone sessions page (no nav entry)</li>
+<div class="sub"><div class="sh"><strong>1.4 Sessions</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/runs?tab=sessions · /sessions · /sessions/[id] → now /runs?tab=sessions</span></div><ul>
+<li class="done"><span class="b pt">Partial</span>Sessions tab in Runs (50 rows, no paging or filters) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: Sessions tab pages, sorts and searches on the server</span></li>
+<li class="done"><span class="b hd">Hidden</span>Standalone sessions page (no nav entry) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): /sessions redirects to Runs → Sessions</span></li>
 <li><span class="b ok">OK</span>Sessions filters and export (standalone page)</li>
 <li><span class="b ok">OK</span>Page-based pagination (302 sessions)</li>
 <li><span class="b ok">OK</span>Session detail with turns</li>
@@ -2641,18 +2654,18 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b br">Broken</span>/telemetry link (404) <span class="fx ok" title="Ingestion &amp; Integrations remediation (fix/ingestion-integrations)">Resolved: repointed</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.5 Request Flow</strong><span class="b ok">Working</span><span class="rt">/request-flow · /focus · /live</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.5 Request Flow</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/request-flow · /focus · /live</span></div><ul>
 <li><span class="b ok">OK</span>Sankey: request → route → provider → outcome</li>
-<li><span class="b pt">Partial</span>Mode and metric selection (URL only, no selector)</li>
+<li class="done"><span class="b pt">Partial</span>Mode and metric selection (URL only, no selector) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: mode and metric selector on Request Flow</span></li>
 <li><span class="b ok">OK</span>PNG export</li>
 <li><span class="b ok">OK</span>Investigation context panel</li>
-<li><span class="b hd">Hidden</span>Focus view (node link list)</li>
+<li class="done"><span class="b hd">Hidden</span>Focus view (node link list) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: focus view linked from Request Flow (presentation mode)</span></li>
 <li><span class="b ok">OK</span>Live Pipeline feed</li>
 <li><span class="b ok">OK</span>Live status and model filters</li>
 <li><span class="b ok">OK</span>Pause / resume feed</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.6 Request Explorer</strong><span class="b ok">Working</span><span class="rt">/request-explorer</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.6 Request Explorer</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/request-explorer → now /runs?tab=requests</span></div><ul>
 <li><span class="b ok">OK</span>Free-text search (run, user, model)</li>
 <li><span class="b ok">OK</span>Feature, model, provider, tag, tool, key filters</li>
 <li><span class="b ok">OK</span>Status filter, security-only toggle</li>
@@ -2661,29 +2674,29 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Prompt &amp; response view</li>
 <li><span class="b ok">OK</span>Model calls, tools called, trace spans</li>
 <li><span class="b ok">OK</span>Outcome panel</li>
-<li><span class="b pt">Partial</span>Governance / budget / identity / gateway posture cards</li>
+<li class="done"><span class="b pt">Partial</span>Governance / budget / identity / gateway posture cards <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W0">Moot (removed): posture cards deleted (O-25)</span></li>
 <li class="done"><span class="b br">Broken</span>/cache-config link (404) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: opens the gateway Cache tab</span></li>
-<li><span class="b na">Missing</span>Sort, export</li>
-<li><span class="b pt">Partial</span>Unit label ("201 requests" vs 61 runs)</li>
+<li class="done"><span class="b na">Missing</span>Sort, export <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-D">Resolved: sortable columns and CSV export on Monitoring</span></li>
+<li class="done"><span class="b pt">Partial</span>Unit label ("201 requests" vs 61 runs) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-C">Resolved: every page labels its unit (runs, model calls or requests)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.7 Engineering</strong><span class="b ok">Working</span><span class="rt">/engineering</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.7 Engineering</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/engineering → now /model-usage?tab=engineering</span></div><ul>
 <li><span class="b ok">OK</span>Access-group scope selector</li>
 <li><span class="b ok">OK</span>Request funnel (received → routed → cached → completed → outcome)</li>
-<li><span class="b pt">Partial</span>Errors chart ("No data")</li>
+<li class="done"><span class="b pt">Partial</span>Errors chart ("No data") <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: error-rate charts read the hourly rollup (O-16)</span></li>
 <li><span class="b ok">OK</span>Drill-through to Explorer / Flow / Model Usage</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.8 Model Usage</strong><span class="b ok">Working</span><span class="rt">/model-usage</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.8 Model Usage</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/model-usage</span></div><ul>
 <li><span class="b ok">OK</span>Per-model table (requests, tokens, cost, latency)</li>
-<li><span class="b pt">Partial</span>Quality column (needs scores)</li>
-<li><span class="b pt">Partial</span>Route decision table ("why", cost delta)</li>
+<li class="done"><span class="b pt">Partial</span>Quality column (needs scores) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-D">Resolved (by design): shows scores when evaluations exist; empty otherwise</span></li>
+<li class="done"><span class="b pt">Partial</span>Route decision table ("why", cost delta) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: route decision table with the recorded "why" and cost delta</span></li>
 <li><span class="b ok">OK</span>Usage charts (3)</li>
 <li><span class="b ok">OK</span>Access-group scope selector</li>
-<li><span class="b st">Stub</span>Per-model budget utilization (model budgets never accrue)</li>
+<li class="done"><span class="b st">Stub</span>Per-model budget utilization (model budgets never accrue) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: model budgets folded into budget scopes and enforced (G-01)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.9 Monitoring</strong><span class="b ok">Working</span><span class="rt">/monitoring</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.9 Monitoring</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/monitoring</span></div><ul>
 <li><span class="b ok">OK</span>Security events tab</li>
 <li><span class="b ok">OK</span>Alerts tab</li>
 <li><span class="b ok">OK</span>Gateway health tab</li>
@@ -2692,161 +2705,161 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Prev/next pagination</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.10 Telemetry</strong><span class="b ok">Working</span><span class="rt">/monitoring/telemetry</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.10 Telemetry</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/monitoring/telemetry</span></div><ul>
 <li><span class="b ok">OK</span>OTLP ingest batch table (traces, spans, metrics, logs)</li>
 <li><span class="b ok">OK</span>Signal charts</li>
 <li><span class="b ok">OK</span>Prev/next pagination</li>
 <li class="done"><span class="b na">Missing</span>LLM vs non-LLM accept/drop ratio <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: Ingest health on Telemetry</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.11 Outcomes &amp; ROI</strong><span class="b pt">Partial</span><span class="rt">/outcomes</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.11 Outcomes &amp; ROI</strong><span class="b ok" title="Was: Partial">Working (no inferred outcomes)</span><span class="rt">/outcomes</span></div><ul>
 <li><span class="b ok">OK</span>Record outcome (manual)</li>
 <li><span class="b ok">OK</span>Success / type filters</li>
 <li><span class="b ok">OK</span>7 / 14 / 30 / 90-day window</li>
 <li><span class="b ok">OK</span>Server pagination</li>
-<li><span class="b pt">Partial</span>ROI / cost-per-success (no automatic outcomes)</li>
+<li><span class="b pt">Partial</span>ROI / cost-per-success (no automatic outcomes) <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Partly resolved: SDK, MCP and gateway outcomes land in one table (O-03); outcomes are still not inferred automatically</span></li>
 <li class="done"><span class="b br">Broken</span>/workspaces link (404) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: repointed to /workspace</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>1.12 Economics &amp; Advanced Analytics</strong><span class="b hd">Hidden</span><span class="rt">/analytics/economics · /analytics/users · /analytics/breakdown</span></div><ul>
+<div class="sub"><div class="sh"><strong>1.12 Economics &amp; Advanced Analytics</strong><span class="b ok" title="Was: Hidden">Working</span><span class="rt">/analytics/economics · /analytics/users · /analytics/breakdown</span></div><ul>
 <li><span class="b ok">OK</span>Version compare (v1 vs v2)</li>
 <li><span class="b ok">OK</span>Cost regressions</li>
 <li><span class="b ok">OK</span>Annotations (create / list)</li>
-<li><span class="b pt">Partial</span>Top workflows by cost (feature-tag table)</li>
-<li><span class="b pt">Partial</span>Top spenders (empty render)</li>
+<li class="done"><span class="b pt">Partial</span>Top workflows by cost (feature-tag table) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: top workflows by cost from the feature-tag rollup</span></li>
+<li class="done"><span class="b pt">Partial</span>Top spenders (empty render) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: Top Spenders renders from /analytics/users</span></li>
 <li><span class="b ok">OK</span>User cohort chips (heavy / anomalous / new)</li>
-<li><span class="b pt">Partial</span>User detail analytics</li>
-<li><span class="b hd">Orphan</span>Analytics breakdown (duplicates Overview)</li>
+<li class="done"><span class="b pt">Partial</span>User detail analytics <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: user detail analytics page (/analytics/users/[id])</span></li>
+<li class="done"><span class="b hd">Orphan</span>Analytics breakdown (duplicates Overview) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): breakdown page removed; Economics and Overview remain</span></li>
 <li class="done"><span class="b br">Broken</span>/model-gateway, /providers, /routes, /workspaces links <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: all repointed</span></li>
 </ul></div>
 
 <!-- ================= 2 ================= -->
-<h2 id="fc-m2"><span class="num">2</span> Build &amp; Improve <span class="b st">Largely stub / record-only</span></h2>
+<h2 id="fc-m2"><span class="num">2</span> Build &amp; Improve <span class="b ok" title="Was: Largely stub / record-only">Working (workflows are observed, not executed)</span></h2>
 <p class="meta">Side-nav: Build &amp; Improve. 10 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>2.1 Agents</strong><span class="b pt">Partial</span><span class="rt">/agents · /agents/[id] · /memory</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.1 Agents</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/agents · /agents/[id] · /memory</span></div><ul>
 <li><span class="b ok">OK</span>Agent registry (cards)</li>
 <li><span class="b ok">OK</span>Register agent</li>
-<li><span class="b na">Missing</span>Edit / delete / archive in UI</li>
+<li class="done"><span class="b na">Missing</span>Edit / delete / archive in UI <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: agent edit and delete in the UI (B-24)</span></li>
 <li><span class="b ok">OK</span>Agent detail with recent runs</li>
-<li><span class="b hd">Hidden</span>Agent memory store (not linked)</li>
+<li class="done"><span class="b hd">Hidden</span>Agent memory store (not linked) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: memory store linked from each agent (/agents/[id]/memory)</span></li>
 <li><span class="b ok">OK</span>Memory PII detection</li>
-<li><span class="b na">Missing</span>Search / filter / pagination</li>
-<li><span class="b na">Missing</span>Link from observed runs to agent</li>
+<li class="done"><span class="b na">Missing</span>Search / filter / pagination <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-D">Resolved: agents list pages and searches on the server with sortable columns</span></li>
+<li class="done"><span class="b na">Missing</span>Link from observed runs to agent <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: runs listed on the agent page; links go to /runs/:id (B-15)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.2 Workflows</strong><span class="b st">Read-only</span><span class="rt">/workflows · /workflows/[id] · /runs/[run_id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.2 Workflows</strong><span class="b ok" title="Was: Read-only">Working</span><span class="rt">/workflows · /workflows/[id] · /runs/[run_id]</span></div><ul>
 <li><span class="b ok">OK</span>Workflow list (cards)</li>
-<li><span class="b na">Missing</span>Create / edit / delete in UI</li>
+<li class="done"><span class="b na">Missing</span>Create / edit / delete in UI <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: workflow create and edit in the UI</span></li>
 <li><span class="b ok">OK</span>Workflow detail: cost by step</li>
-<li><span class="b st">Stub</span>Workflow runs (records only, never execute)</li>
+<li class="done"><span class="b st">Stub</span>Workflow runs (records only, never execute) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: workflows keyed on feature_tag; WorkflowRun is a view over agent_runs (B-11)</span></li>
 <li><span class="b ok">OK</span>Workflow run detail</li>
-<li><span class="b na">Missing</span>Trigger / run workflow</li>
-<li><span class="b na">Missing</span>Bind workflow to feature_tag / gateway alias</li>
-<li><span class="b st">Stub</span>Steps definition (no executor)</li>
+<li class="done"><span class="b na">Missing</span>Trigger / run workflow <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): workflows are observed, not executed by RunLedger (B-11)</span></li>
+<li class="done"><span class="b na">Missing</span>Bind workflow to feature_tag / gateway alias <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: workflows bind to a feature_tag (B-11)</span></li>
+<li class="done"><span class="b st">Stub</span>Steps definition (no executor) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): steps describe the observed workflow; there is no executor by design (B-11)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.3 Playground</strong><span class="b st">Stub</span><span class="rt">/playground</span></div><ul>
-<li><span class="b st">Stub</span>Single prompt send ("gateway integration pending")</li>
-<li><span class="b st">Stub</span>Compare models</li>
+<div class="sub"><div class="sh"><strong>2.3 Playground</strong><span class="b ok" title="Was: Stub">Working</span><span class="rt">/playground</span></div><ul>
+<li class="done"><span class="b st">Stub</span>Single prompt send ("gateway integration pending") <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: Playground sends through gateway-rs (B-10)</span></li>
+<li class="done"><span class="b st">Stub</span>Compare models <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: compare runs through gateway-rs (B-10)</span></li>
 <li><span class="b ok">OK</span>System prompt editor</li>
 <li><span class="b ok">OK</span>Parameters panel</li>
-<li><span class="b br">Bug</span>Model picker (hard-coded GPT list)</li>
+<li class="done"><span class="b br">Bug</span>Model picker (hard-coded GPT list) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: models come from route aliases (B-10)</span></li>
 <li><span class="b ok">OK</span>Request history with pagination</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.4 Evaluation Studio</strong><span class="b pt">Partial</span><span class="rt">/evaluation?tab=…</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.4 Evaluation Studio</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/evaluation?tab=…</span></div><ul>
 <li><span class="b ok">OK</span>Scores: submit quality score</li>
 <li><span class="b ok">OK</span>Scores: summary and recent list</li>
-<li><span class="b na">Missing</span>Scores pagination (50 cap)</li>
-<li><span class="b st">Stub</span>Experiments: create + run (dry run, no LLM calls)</li>
+<li class="done"><span class="b na">Missing</span>Scores pagination (50 cap) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-D">Resolved: Scores page, search and sort on the server; the 50-row cap is gone</span></li>
+<li class="done"><span class="b st">Stub</span>Experiments: create + run (dry run, no LLM calls) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: experiments run every item × alias through gateway-rs (B-08)</span></li>
 <li><span class="b ok">OK</span>Datasets: create / list</li>
 <li><span class="b ok">OK</span>Prompts: create, versions, env label</li>
 <li><span class="b ok">OK</span>Prompts: GitHub push / pull sync</li>
 <li><span class="b ok">OK</span>Prompt metrics</li>
 <li><span class="b ok">OK</span>Evaluators: LLM judge CRUD + run</li>
-<li><span class="b pt">Partial</span>Evaluators bypass gateway metering</li>
+<li class="done"><span class="b pt">Partial</span>Evaluators bypass gateway metering <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: judge runs on a route alias through the gateway (B-09)</span></li>
 <li><span class="b ok">OK</span>Cost vs quality by model</li>
-<li><span class="b st">Stub</span>Replay Lab (cost projection, not replay)</li>
+<li class="done"><span class="b st">Stub</span>Replay Lab (cost projection, not replay) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): Replay Lab merged into experiments (mode eval|replay, B-07)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.5 Optimization</strong><span class="b pt">Partial</span><span class="rt">/optimization-opportunities?tab=…</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.5 Optimization</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/optimization-opportunities?tab=…</span></div><ul>
 <li><span class="b ok">OK</span>Opportunity cards (cache, MCP filtering, latency)</li>
 <li><span class="b ok">OK</span>"How recommendations are generated"</li>
 <li><span class="b ok">OK</span>7 / 30 / 90-day window</li>
-<li><span class="b pt">Partial</span>Simulator (hard-coded GPT models)</li>
+<li class="done"><span class="b pt">Partial</span>Simulator (hard-coded GPT models) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: simulator models come from pricing and route aliases, not a hard-coded list</span></li>
 <li><span class="b ok">OK</span>Intent filter in simulator</li>
-<li><span class="b na">Missing</span>"Apply" → routing policy</li>
+<li class="done"><span class="b na">Missing</span>"Apply" → routing policy <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: opportunities are Flywheel recommendations with Apply (B-20)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.6 Model Scorecards</strong><span class="b ok">Working</span><span class="rt">/model-scorecards</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.6 Model Scorecards</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/model-scorecards → now /model-usage?tab=scorecards</span></div><ul>
 <li><span class="b ok">OK</span>Comparison table (12 metrics)</li>
 <li><span class="b ok">OK</span>Sortable columns (only sortable table in app)</li>
 <li><span class="b ok">OK</span>7 / 30 / 90-day window</li>
-<li><span class="b pt">Partial</span>Quality / accept columns (needs scores)</li>
+<li class="done"><span class="b pt">Partial</span>Quality / accept columns (needs scores) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): shows scores when evaluations exist; empty otherwise</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.7 Vector Stores</strong><span class="b pt">Partial</span><span class="rt">/vector-stores · /[collection_id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.7 Vector Stores</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/vector-stores · /[collection_id]</span></div><ul>
 <li><span class="b ok">OK</span>Collections list</li>
 <li><span class="b ok">OK</span>Register store</li>
 <li><span class="b ok">OK</span>Setup guide</li>
 <li><span class="b ok">OK</span>Collection detail + query</li>
-<li><span class="b na">Missing</span>Attach store to agent / workflow</li>
+<li class="done"><span class="b na">Missing</span>Attach store to agent / workflow <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: stores can be linked to an agent or workflow</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.8 Pipeline Designer</strong><span class="b ok">Working</span><span class="rt">/pipeline · /pipeline-studio</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.8 Pipeline Designer</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/pipeline · /pipeline-studio → now /pipeline</span></div><ul>
 <li><span class="b ok">OK</span>Stage diagram (ingest → route → enforce → execute → report)</li>
-<li><span class="b pt">Partial</span>Runtime counters (Cache 0 vs live cache hits)</li>
+<li class="done"><span class="b pt">Partial</span>Runtime counters (Cache 0 vs live cache hits) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: real cache hit and miss counters (G-09)</span></li>
 <li><span class="b ok">OK</span>Routing / Cache / Compiler toggles</li>
 <li><span class="b ok">OK</span>Live request feed</li>
 <li><span class="b ok">OK</span>Inject test request (real, via gateway)</li>
-<li><span class="b hd">Hidden</span>Pipeline Studio overlays (duplicate)</li>
+<li class="done"><span class="b hd">Hidden</span>Pipeline Studio overlays (duplicate) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): Pipeline Studio merged into Pipeline; /pipeline-studio redirects (B-26)</span></li>
 <li class="done"><span class="b br">Broken</span>/governance link (Studio) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: repointed to /governance-pack</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.9 Datasets · Experiments · Replay (standalone)</strong><span class="b hd">Hidden</span><span class="rt">/datasets · /experiments · /replay · /replay/[id]</span></div><ul>
-<li><span class="b pt">Partial</span>Datasets page (0; different store than Eval)</li>
+<div class="sub"><div class="sh"><strong>2.9 Datasets · Experiments · Replay (standalone)</strong><span class="b ok" title="Was: Hidden">Working</span><span class="rt">/datasets · /experiments · /replay · /replay/[id] → now /evaluation?tab=datasets|experiments</span></div><ul>
+<li class="done"><span class="b pt">Partial</span>Datasets page (0; different store than Eval) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): standalone Datasets redirects to Evaluation → Datasets (one store, B-07)</span></li>
 <li><span class="b ok">OK</span>Experiments page (create / run)</li>
 <li><span class="b ok">OK</span>Replay datasets</li>
-<li><span class="b na">Missing</span>Replay dataset edit / delete</li>
-<li><span class="b st">Stub</span>Replay experiments (cost projection)</li>
+<li class="done"><span class="b na">Missing</span>Replay dataset edit / delete <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): replay datasets removed with the replay system (B-07)</span></li>
+<li class="done"><span class="b st">Stub</span>Replay experiments (cost projection) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master">Moot (removed): replay experiments are experiments with mode=replay (B-07)</span></li>
 <li class="done"><span class="b br">Broken</span>/routes link (404) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: opens the gateway Routes tab</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>2.10 Runbooks</strong><span class="b hd">Hidden</span><span class="rt">/runbooks</span></div><ul>
+<div class="sub"><div class="sh"><strong>2.10 Runbooks</strong><span class="b ok" title="Was: Hidden">Working</span><span class="rt">/runbooks</span></div><ul>
 <li><span class="b ok">OK</span>Generated runbook entries per run</li>
 <li><span class="b ok">OK</span>Severity filter (info / warning / critical)</li>
 <li><span class="b ok">OK</span>Generate action</li>
-<li><span class="b na">Missing</span>Link from run detail / nav</li>
+<li class="done"><span class="b na">Missing</span>Link from run detail / nav <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: Runbooks has a nav entry</span></li>
 </ul></div>
 
 <!-- ================= 3 ================= -->
-<h2 id="fc-m3"><span class="num">3</span> AI Gateway &amp; Routing <span class="b pt">Core works; policy layer partial</span></h2>
+<h2 id="fc-m3"><span class="num">3</span> AI Gateway &amp; Routing <span class="b ok" title="Was: Core works; policy layer partial">Working; Rust hot path in Wave 5</span></h2>
 <p class="meta">Side-nav: Gateway &amp; Routing. 11 sub-features (3.10–3.11 are runtime-only).</p>
 
-<div class="sub"><div class="sh"><strong>3.1 Gateway Overview</strong><span class="b pt">Partial</span><span class="rt">/gateway?tab=overview</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.1 Gateway Overview</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/gateway?tab=overview</span></div><ul>
 <li><span class="b ok">OK</span>Requests, cache, success, routes KPIs</li>
-<li><span class="b pt">Partial</span>FinOps / Observe / Safety / Build chip rows</li>
+<li class="done"><span class="b pt">Partial</span>FinOps / Observe / Safety / Build chip rows <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W0, W2-A">Moot (removed): posture chip rows removed with the posture cards</span></li>
 <li class="done"><span class="b br">Broken</span>10 dead chip links (/analytics/*, /admin/*…) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: all repointed</span></li>
 <li><span class="b ok">OK</span>Quick links (provider profiles, guardrails, keys)</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.2 Routes &amp; Routing Groups</strong><span class="b ok">Working</span><span class="rt">/gateway?tab=routes</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.2 Routes &amp; Routing Groups</strong><span class="b ok" title="Was: Working">Working (round-robin is random)</span><span class="rt">/gateway?tab=routes</span></div><ul>
 <li><span class="b ok">OK</span>Provider routes CRUD (alias, provider, model, priority)</li>
 <li><span class="b ok">OK</span>Route health status (healthy / down)</li>
 <li><span class="b ok">OK</span>Per-route cache toggle</li>
 <li><span class="b ok">OK</span>Per-route context-compiler toggle</li>
 <li class="done"><span class="b br">Broken</span>Per-route intelligent-routing toggle (/classify 404) <span class="fx ok" title="Security fixes (2026-11-22)">Resolved</span></li>
 <li><span class="b ok">OK</span>Routing groups (tag match, strategy)</li>
-<li><span class="b pt">Partial</span>Round-robin strategy (random)</li>
+<li><span class="b pt">Partial</span>Round-robin strategy (random) <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Partly resolved: round-robin still picks a random route in the group (random.choice in services/gateway.py); not in the plan yet</span></li>
 <li><span class="b ok">OK</span>Routing strategy comparison</li>
 <li><span class="b ok">OK</span>Required / excluded tags, region preference</li>
 <li><span class="b ok">OK</span>Cooldown on failure</li>
 <li class="done"><span class="b br">Risk</span>base_url / api_key_env_var unvalidated (SSRF) <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: validated on save and per request</span></li>
-<li><span class="b na">Missing</span>Search / filter / pagination / sort</li>
+<li class="done"><span class="b na">Missing</span>Search / filter / pagination / sort <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: routes list on DataTable with server search and sort</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.3 Routing Policies</strong><span class="b br">Partly broken</span> <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: all strategies decide</span><span class="rt">/gateway?tab=policies</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.3 Routing Policies</strong><span class="b ok" title="Was: Partly broken">Working</span> <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: all strategies decide</span><span class="rt">/gateway?tab=policies</span></div><ul>
 <li><span class="b ok">OK</span>Manual (priority)</li>
 <li><span class="b ok">OK</span>Weighted</li>
 <li class="done"><span class="b pt">Partial</span>Canary + auto-rollback <span class="fx ok" title="Security fixes (2026-11-22)">Resolved</span></li>
@@ -2862,7 +2875,7 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Routing log ("load recent")</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.4 Response Cache</strong><span class="b pt">Partial</span><span class="rt">/gateway?tab=cache</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.4 Response Cache</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/gateway?tab=cache</span></div><ul>
 <li><span class="b ok">OK</span>Exact response cache</li>
 <li class="done"><span class="b br">Bug</span>Cache key ignores params / tools <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: fixed</span></li>
 <li><span class="b ok">OK</span>Semantic cache (Qdrant)</li>
@@ -2871,24 +2884,24 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b br">Bug</span>Cache hits skip guardrails / limits <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: guardrails and RPM apply to hits</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.5 Rate Limits &amp; Quotas</strong><span class="b st">Mostly decorative</span><span class="rt">/gateway?tab=rate-limits|advanced</span></div><ul>
-<li><span class="b st">Stub</span>Rate-limit controls tab (descriptive only)</li>
-<li><span class="b pt">Partial</span>Per-user RPM per route (bypass without header)</li>
-<li><span class="b pt">Partial</span>Route daily / monthly cost caps</li>
+<div class="sub"><div class="sh"><strong>3.5 Rate Limits &amp; Quotas</strong><span class="b ok" title="Was: Mostly decorative">Working</span><span class="rt">/gateway?tab=rate-limits|advanced</span></div><ul>
+<li class="done"><span class="b st">Stub</span>Rate-limit controls tab (descriptive only) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): read-only overview that links to where limits are edited (tiers and routes); the limits are enforced (G-02)</span></li>
+<li class="done"><span class="b pt">Partial</span>Per-user RPM per route (bypass without header) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: per-user RPM also counted on cache hits; requests without a subject use the key limits</span></li>
+<li class="done"><span class="b pt">Partial</span>Route daily / monthly cost caps <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: route daily and monthly cost caps checked in preflight with workspace pricing (F-14)</span></li>
 <li><span class="b ok">OK</span>API key quota tiers CRUD</li>
-<li><span class="b st">Stub</span>Assign tier to API key (ignored at runtime)</li>
-<li><span class="b st">Stub</span>Per-model quotas (never enforced)</li>
+<li class="done"><span class="b st">Stub</span>Assign tier to API key (ignored at runtime) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: tier allowed_models, RPM and TPM enforced per key (G-02)</span></li>
+<li class="done"><span class="b st">Stub</span>Per-model quotas (never enforced) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: per-model quotas are budget scopes, enforced (G-01)</span></li>
 <li><span class="b ok">OK</span>Management / ingest API rate limiting</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.6 Gateway Advanced</strong><span class="b pt">Partial</span><span class="rt">/gateway?tab=advanced</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.6 Gateway Advanced</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/gateway?tab=advanced</span></div><ul>
 <li><span class="b ok">OK</span>Performance &amp; benchmarking</li>
 <li><span class="b ok">OK</span>Pass-through endpoints CRUD + test + stats</li>
-<li><span class="b pt">Partial</span>Optimization flywheel (off, run now)</li>
-<li><span class="b st">Stub</span>Posture tab (11 audit cards)</li>
+<li class="done"><span class="b pt">Partial</span>Optimization flywheel (off, run now) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: flywheel in Gateway → Advanced; apply is org-admin only, audited, with rollback (G-03)</span></li>
+<li class="done"><span class="b st">Stub</span>Posture tab (11 audit cards) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W0">Moot (removed): posture tab deleted</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.7 Provider Profiles &amp; Pricing</strong><span class="b ok">Working</span><span class="rt">/provider-profiles</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.7 Provider Profiles &amp; Pricing</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/provider-profiles → now /gateway?tab=providers</span></div><ul>
 <li><span class="b ok">OK</span>Pricing tables per provider (in / out / cached per 1M)</li>
 <li><span class="b ok">OK</span>Provider filter + search</li>
 <li><span class="b ok">OK</span>Scope All / Workspace / Global</li>
@@ -2899,7 +2912,7 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b na">Missing</span>"Unpriced models in traffic" alert <span class="fx ok" title="Ingestion &amp; Integrations remediation (fix/ingestion-integrations)">Resolved: unpriced calls on Telemetry and the pricing page</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.8 Guardrails</strong><span class="b pt">Rich UI, unsafe core</span><span class="rt">/guardrails?tab=…</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.8 Guardrails</strong><span class="b pt" title="Was: Rich UI, unsafe core">Partial (partner guardrails)</span><span class="rt">/guardrails?tab=…</span></div><ul>
 <li><span class="b ok">OK</span>Overview with observe / FinOps posture</li>
 <li><span class="b ok">OK</span>Rules list, search, status chips</li>
 <li><span class="b ok">OK</span>Bulk enable / disable</li>
@@ -2909,15 +2922,15 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b br">Risk</span>Custom logic (exec sandbox, RCE) <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: safe guardrail language, no exec</span></li>
 <li><span class="b ok">OK</span>Test Lab ad-hoc test</li>
 <li><span class="b ok">OK</span>Regression test cases</li>
-<li><span class="b st">Stub</span>Partners (never evaluated, fake health)</li>
+<li><span class="b st">Stub</span>Partners (never evaluated, fake health) <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Partly resolved: health no longer faked (reports unverified or not_configured); partner guardrails are still not called in the request path; not in the plan yet</span></li>
 <li><span class="b ok">OK</span>Guardrail alerts</li>
 <li><span class="b ok">OK</span>Pre-call enforcement (451)</li>
-<li><span class="b pt">Partial</span>Post-call enforcement (non-stream only)</li>
+<li class="done"><span class="b pt">Partial</span>Post-call enforcement (non-stream only) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-A">Resolved: streams with post-call rules are buffered, checked, then sent as SSE</span></li>
 <li class="done"><span class="b br">Bug</span>Modify mode index misalignment <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: fixed</span></li>
 <li><span class="b ok">OK</span>Per-key and access-group guardrail sets</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.9 Violations Log</strong><span class="b ok">Working</span><span class="rt">/guardrails/violations</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.9 Violations Log</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/guardrails/violations</span></div><ul>
 <li><span class="b ok">OK</span>Decision, mode, false-positive filters</li>
 <li><span class="b ok">OK</span>Search by guardrail</li>
 <li><span class="b ok">OK</span>Violations-only toggle</li>
@@ -2926,110 +2939,110 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b br">Broken</span>/audit-log link (404) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: repointed to /audit</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.10 Runtime Data Plane (no UI)</strong><span class="b pt">Partial</span><span class="rt">gateway-rs :8210 · /gateway/chat/completions</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.10 Runtime Data Plane (no UI)</strong><span class="b pt" title="Was: Partial">Partial (Wave 5)</span><span class="rt">gateway-rs :8210 · /gateway/chat/completions</span></div><ul>
 <li><span class="b ok">OK</span>OpenAI-compatible chat completions</li>
 <li><span class="b ok">OK</span>Direct provider calls (OpenAI-style providers)</li>
-<li><span class="b pt">Partial</span>Python adapter (Azure, Bedrock, Vertex, Gemini)</li>
+<li><span class="b pt">Partial</span>Python adapter (Azure, Bedrock, Vertex, Gemini) <span class="fx part" title="Feature catalog update (2026-12-08), checked against master · Wave 5 (W5-C)">Still open: providers that are not OpenAI-compatible still run through the Python adapter → Wave 5 (W5-C)</span></li>
 <li><span class="b ok">OK</span>SSE streaming pass-through</li>
 <li class="done"><span class="b br">Broken</span>Streaming metering / recording <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: streamed calls recorded with usage (verify-security)</span></li>
-<li><span class="b pt">Partial</span>Retries (no backoff)</li>
-<li><span class="b br">Broken</span>Error-triggered fallbacks</li>
+<li class="done"><span class="b pt">Partial</span>Retries (no backoff) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: retries use Retry-After or exponential backoff from 250 ms, capped at 5 s</span></li>
+<li class="done"><span class="b br">Broken</span>Error-triggered fallbacks <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · security fixes 2026-11-22">Resolved: non-transient errors reach the matching error-trigger fallback steps (cd:G-11)</span></li>
 <li><span class="b ok">OK</span>Alias fallback chains</li>
 <li class="done"><span class="b pt">Partial</span>Mirror / shadow traffic (blocking) <span class="fx ok" title="Security fixes (2026-11-22)">Resolved</span></li>
 <li class="done"><span class="b br">Broken</span>Runtime events (400 on ingest) <span class="fx ok" title="Security fixes (2026-11-22)">Resolved: event ids are UUIDs; events accepted (202)</span></li>
 <li><span class="b ok">OK</span>IP ACL, required-metadata warn/reject</li>
-<li><span class="b na">Missing</span>Embeddings / Responses / Messages APIs</li>
+<li><span class="b na">Missing</span>Embeddings / Responses / Messages APIs <span class="fx part" title="Feature catalog update (2026-12-08), checked against master · Wave 5 (item 37)">Still open: gateway-rs serves only /gateway/chat/completions → Wave 5 (item 37)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>3.11 Token Optimization Layer (no UI)</strong><span class="b pt">Partial</span><span class="rt">sidecars</span></div><ul>
+<div class="sub"><div class="sh"><strong>3.11 Token Optimization Layer (no UI)</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">sidecars</span></div><ul>
 <li><span class="b ok">OK</span>Context compiler (dedup, tool-output, rerank)</li>
 <li><span class="b ok">OK</span>Prompt compression</li>
 <li><span class="b ok">OK</span>Reranker + embeddings services</li>
-<li><span class="b br">Broken</span>Intelligent router (classifier)</li>
+<li class="done"><span class="b br">Broken</span>Intelligent router (classifier) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: the classifier runs in the gateway preflight (intelligent_router.classify)</span></li>
 <li><span class="b ok">OK</span>Tool selection (MCP filtering)</li>
-<li><span class="b pt">Partial</span>Memory / knowledge graph / Letta (MCP only)</li>
-<li><span class="b pt">Partial</span>Skill registry</li>
+<li class="done"><span class="b pt">Partial</span>Memory / knowledge graph / Letta (MCP only) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): memory, knowledge graph and Letta are reached through MCP and the gateway by design (cognitive layer)</span></li>
+<li class="done"><span class="b pt">Partial</span>Skill registry <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): skills are served through MCP by design</span></li>
 </ul></div>
 
 <!-- ================= 4 ================= -->
-<h2 id="fc-m4"><span class="num">4</span> Safety &amp; Governance <span class="b pt">Configuration-rich, enforcement-light</span></h2>
+<h2 id="fc-m4"><span class="num">4</span> Safety &amp; Governance <span class="b ok" title="Was: Configuration-rich, enforcement-light">Enforced in the gateway</span></h2>
 <p class="meta">Side-nav: Safety &amp; Governance (collapsed by default). 9 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>4.1 Tool Governance</strong><span class="b pt">Advisory</span><span class="rt">/tool-registry?tab=registry|search|policies|dry-run</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.1 Tool Governance</strong><span class="b ok" title="Was: Advisory">Working</span><span class="rt">/tool-registry?tab=registry|search|policies|dry-run</span></div><ul>
 <li><span class="b ok">OK</span>Tool registry (cost, risk, status)</li>
 <li><span class="b ok">OK</span>Register tool</li>
 <li><span class="b ok">OK</span>Search tool providers</li>
 <li><span class="b ok">OK</span>Tool policies allow / audit / block / approval</li>
 <li><span class="b ok">OK</span>Policy dry run</li>
-<li><span class="b st">Stub</span>Runtime enforcement in gateway</li>
+<li class="done"><span class="b st">Stub</span>Runtime enforcement in gateway <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: tool policies enforced by the gateway (S-07)</span></li>
 <li><span class="b ok">OK</span>Advisory check via /policies/check + MCP</li>
 <li><span class="b ok">OK</span>Security events</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.2 MCP Registry</strong><span class="b pt">Partial</span><span class="rt">/mcp-registry · /mcp (API)</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.2 MCP Registry</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/mcp-registry · /mcp (API)</span></div><ul>
 <li><span class="b ok">OK</span>Setup wizard</li>
 <li><span class="b ok">OK</span>Client configs: Claude Desktop / Code, Cursor, Windsurf</li>
 <li><span class="b ok">OK</span>Client configs: Codex, Devin, LiteLLM / Open WebUI</li>
 <li><span class="b ok">OK</span>Local stdio bridge</li>
 <li><span class="b ok">OK</span>Register server / populate defaults</li>
 <li><span class="b ok">OK</span>Discovered tools</li>
-<li><span class="b st">Stub</span>Governed tool call (never executes)</li>
-<li><span class="b st">Stub</span>Tool calls log (always empty)</li>
+<li class="done"><span class="b st">Stub</span>Governed tool call (never executes) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: governed MCP call executes (S-01)</span></li>
+<li class="done"><span class="b st">Stub</span>Tool calls log (always empty) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: governed calls are recorded in the Tool Calls Log (S-01)</span></li>
 <li><span class="b ok">OK</span>Permissions &amp; policies</li>
 <li><span class="b ok">OK</span>RunLedger MCP server (budget, policy, record, query tools)</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.3 Data Capture Policy</strong><span class="b ok">Working</span><span class="rt">/data-capture</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.3 Data Capture Policy</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/data-capture</span></div><ul>
 <li><span class="b ok">OK</span>Global capture level (metadata / errors / sampled / full)</li>
 <li><span class="b ok">OK</span>Scoped overrides</li>
 <li><span class="b ok">OK</span>PII testing</li>
-<li><span class="b pt">Partial</span>Applies to response cache? (not verified)</li>
+<li class="done"><span class="b pt">Partial</span>Applies to response cache? (not verified) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: guardrails run before either cache, so cached replies are covered</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.4 Enterprise Security</strong><span class="b pt">Partial</span><span class="rt">/security</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.4 Enterprise Security</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/security</span></div><ul>
 <li><span class="b ok">OK</span>Required metadata (warn / reject)</li>
 <li><span class="b ok">OK</span>Allowed regions</li>
 <li><span class="b ok">OK</span>OIDC providers</li>
-<li><span class="b hd">API only</span>OAuth2 providers</li>
-<li><span class="b hd">API only</span>LDAP providers</li>
+<li class="done"><span class="b hd">API only</span>OAuth2 providers <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: OAuth providers managed on the Security page</span></li>
+<li class="done"><span class="b hd">API only</span>LDAP providers <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: LDAP providers managed on the Security page (S-25)</span></li>
 <li><span class="b ok">OK</span>IP ACL rules</li>
 <li><span class="b ok">OK</span>IP ACL simulate</li>
-<li><span class="b br">Risk</span>X-Forwarded-For trust</li>
+<li class="done"><span class="b br">Risk</span>X-Forwarded-For trust <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: right-most untrusted hop behind trusted proxies (S-13)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.5 Approvals</strong><span class="b pt">Ticket queue</span><span class="rt">/approvals</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.5 Approvals</strong><span class="b ok" title="Was: Ticket queue">Working</span><span class="rt">/approvals</span></div><ul>
 <li><span class="b ok">OK</span>Approval queue</li>
 <li><span class="b ok">OK</span>Approve / deny / cancel</li>
 <li><span class="b ok">OK</span>Request approval</li>
 <li><span class="b ok">OK</span>Status filter + counters</li>
 <li><span class="b ok">OK</span>Auto-approval policies</li>
-<li><span class="b st">Stub</span>Runtime hold / resume</li>
-<li><span class="b na">Missing</span>Pagination</li>
+<li class="done"><span class="b st">Stub</span>Runtime hold / resume <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: holds return 202 and resume after approval</span></li>
+<li class="done"><span class="b na">Missing</span>Pagination <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-D">Resolved: approvals page, search and sort on the server</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.6 Audit Log</strong><span class="b pt">Thin coverage</span><span class="rt">/audit</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.6 Audit Log</strong><span class="b ok" title="Was: Thin coverage">Working</span><span class="rt">/audit</span></div><ul>
 <li><span class="b ok">OK</span>Action / target filters</li>
 <li><span class="b ok">OK</span>Export CSV</li>
-<li><span class="b pt">Partial</span>Coverage (no routes, keys, policies, MCP)</li>
-<li><span class="b na">Missing</span>Tamper-evident chain</li>
+<li class="done"><span class="b pt">Partial</span>Coverage (no routes, keys, policies, MCP) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: every gateway, tier, quota, cache, pricing and flywheel mutation audited (G-10)</span></li>
+<li class="done"><span class="b na">Missing</span>Tamper-evident chain <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: per-workspace hash chain with GET /audit/verify (S-16)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.7 Governance Audit Pack</strong><span class="b ok">Working</span><span class="rt">/governance-pack</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.7 Governance Audit Pack</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/governance-pack</span></div><ul>
 <li><span class="b ok">OK</span>Date-range report</li>
 <li><span class="b ok">OK</span>JSON export</li>
 <li><span class="b ok">OK</span>CSV export</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.8 Alert Rules</strong><span class="b ok">Working</span><span class="rt">/alert-rules</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.8 Alert Rules</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/alert-rules</span></div><ul>
 <li><span class="b ok">OK</span>Rule CRUD (error rate, P95, score, spend velocity…)</li>
 <li><span class="b ok">OK</span>Condition, threshold, window, email</li>
 <li><span class="b ok">OK</span>Active toggle</li>
 <li><span class="b ok">OK</span>Recent firings</li>
-<li><span class="b pt">Partial</span>Email reports (email disabled on instance)</li>
-<li><span class="b na">Missing</span>Pagination / search (30 rules)</li>
+<li class="done"><span class="b pt">Partial</span>Email reports (email disabled on instance) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · deployment setting">Resolved (by design): email reports work when SMTP is configured; the instance had email off</span></li>
+<li class="done"><span class="b na">Missing</span>Pagination / search (30 rules) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: alert rules on DataTable with server search, sort and no cap</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>4.9 Tag Management</strong><span class="b pt">Unused</span><span class="rt">/tags</span></div><ul>
+<div class="sub"><div class="sh"><strong>4.9 Tag Management</strong><span class="b ok" title="Was: Unused">Working</span><span class="rt">/tags</span></div><ul>
 <li><span class="b ok">OK</span>Tag catalog</li>
 <li><span class="b ok">OK</span>Auto-tagging rules</li>
 <li><span class="b ok">OK</span>Tagging simulation</li>
@@ -3037,33 +3050,33 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 </ul></div>
 
 <!-- ================= 5 ================= -->
-<h2 id="fc-m5"><span class="num">5</span> FinOps <span class="b pt">Strong accounting, weak enforcement</span></h2>
+<h2 id="fc-m5"><span class="num">5</span> FinOps <span class="b ok" title="Was: Strong accounting, weak enforcement">Accounting and enforcement working</span></h2>
 <p class="meta">Side-nav: FinOps. 5 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>5.1 Cost &amp; Savings</strong><span class="b pt">Partial</span><span class="rt">/cost-savings</span></div><ul>
+<div class="sub"><div class="sh"><strong>5.1 Cost &amp; Savings</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/cost-savings</span></div><ul>
 <li><span class="b ok">OK</span>Access-group scope</li>
-<li><span class="b pt">Partial</span>Cost breakdown (workspace)</li>
-<li><span class="b br">Broken</span>Savings attribution ($0)</li>
-<li><span class="b st">Stub</span>FinOps / gateway context cards</li>
+<li class="done"><span class="b pt">Partial</span>Cost breakdown (workspace) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: workspace cost breakdown from the summary service</span></li>
+<li class="done"><span class="b br">Broken</span>Savings attribution ($0) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: savings come from recorded savings (F-20), including Headroom per request</span></li>
+<li class="done"><span class="b st">Stub</span>FinOps / gateway context cards <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W0">Moot (removed): posture context cards deleted</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>5.2 Budgets</strong><span class="b br">Not enforced inline</span> <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: enforced in gateway preflight</span><span class="rt">/budgets?tab=… · /budgets/[id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>5.2 Budgets</strong><span class="b ok" title="Was: Not enforced inline">Working</span> <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: enforced in gateway preflight</span><span class="rt">/budgets?tab=… · /budgets/[id]</span></div><ul>
 <li><span class="b ok">OK</span>Budget CRUD</li>
 <li class="done"><span class="b pt">Partial</span>Live spend (Redis, skips gateway traffic) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: gateway calls accrue to every scope</span></li>
 <li><span class="b ok">OK</span>Scope: workspace, end user, feature tag</li>
 <li class="done"><span class="b st">Stub</span>Scope: app / access group / API key / provider profile (never accrue) <span class="fx ok" title="Org &amp; Access remediation, merged 2026-11-21 (PR #63)">Resolved: accrue and enforced in gateway</span></li>
 <li><span class="b ok">OK</span>Periods: daily / monthly / total</li>
 <li><span class="b ok">OK</span>Actions: block / notify / downgrade (advisory)</li>
-<li><span class="b st">Stub</span>Actions: throttle / fallback</li>
+<li class="done"><span class="b st">Stub</span>Actions: throttle / fallback <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: throttle and downgrade actions enforced in the gateway (cd:bud-actions)</span></li>
 <li><span class="b ok">OK</span>Overrides / exception windows</li>
 <li><span class="b ok">OK</span>Notifications (webhook / Slack)</li>
 <li><span class="b ok">OK</span>Breach history</li>
 <li class="done"><span class="b pt">Partial</span>Budget spend sync (wrong scopes) <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: nightly sync computes each scope's own spend</span></li>
-<li><span class="b st">Stub</span>Runaway protection</li>
+<li class="done"><span class="b st">Stub</span>Runaway protection <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: runaway protection runs as a scheduled worker task</span></li>
 <li class="done"><span class="b br">Broken</span>/billing-periods, /telemetry links <span class="fx ok" title="Ingestion &amp; Integrations remediation (fix/ingestion-integrations)">Resolved: both repointed and redirected</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>5.3 Billing</strong><span class="b ok">Working</span><span class="rt">/billing · /billing/[period_id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>5.3 Billing</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/billing · /billing/[period_id]</span></div><ul>
 <li><span class="b ok">OK</span>Billing periods (create / close)</li>
 <li><span class="b ok">OK</span>Auto-create periods</li>
 <li><span class="b ok">OK</span>Period summary</li>
@@ -3076,7 +3089,7 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Readiness signals</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>5.4 Chargeback</strong><span class="b ok">Working</span><span class="rt">/chargeback?tab=…</span></div><ul>
+<div class="sub"><div class="sh"><strong>5.4 Chargeback</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/chargeback?tab=…</span></div><ul>
 <li><span class="b ok">OK</span>Period selector (12 months)</li>
 <li><span class="b ok">OK</span>Dimensions: workflow tag, app, key, group, user, model, provider</li>
 <li><span class="b ok">OK</span>Chargeback rules CRUD</li>
@@ -3086,20 +3099,20 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Cost-center tree</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>5.5 Ledger</strong><span class="b hd">Platform-only</span><span class="rt">/ledger → /settings?tab=compliance</span></div><ul>
+<div class="sub"><div class="sh"><strong>5.5 Ledger</strong><span class="b ok" title="Was: Platform-only">Working (no external anchoring)</span><span class="rt">/ledger → /settings?tab=compliance → now /ledger (org admins)</span></div><ul>
 <li><span class="b ok">OK</span>Daily HMAC-signed snapshots</li>
-<li><span class="b pt">Partial</span>Verify (false "tampered" on late data)</li>
+<li class="done"><span class="b pt">Partial</span>Verify (false "tampered" on late data) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: late data is reported as late, not as tampering (sealed manifest)</span></li>
 <li><span class="b ok">OK</span>Signing key rotation</li>
 <li><span class="b ok">OK</span>Suspicious-sequence detection</li>
-<li><span class="b hd">Role</span>Visible to platform admins only</li>
-<li><span class="b na">Missing</span>Hash chain / external anchoring</li>
+<li class="done"><span class="b hd">Role</span>Visible to platform admins only <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: tenant-scoped /ledger page and API for org admins</span></li>
+<li><span class="b na">Missing</span>Hash chain / external anchoring <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Partly resolved: sealed snapshots form a hash chain; no external anchoring</span></li>
 </ul></div>
 
 <!-- ================= 6 ================= -->
-<h2 id="fc-m6"><span class="num">6</span> Organization &amp; Access <span class="b ok">Mostly working</span></h2>
+<h2 id="fc-m6"><span class="num">6</span> Organization &amp; Access <span class="b ok" title="Was: Mostly working">Working (no SCIM)</span></h2>
 <p class="meta">Side-nav: Org &amp; Access. 7 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>6.1 Organization Console</strong><span class="b pt">Partial</span><span class="rt">/organization?tab=…</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.1 Organization Console</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/organization?tab=…</span></div><ul>
 <li><span class="b ok">OK</span>Organization profile (name, save)</li>
 <li><span class="b ok">OK</span>Suspend organization</li>
 <li><span class="b ok">OK</span>Email destination</li>
@@ -3111,17 +3124,17 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b br">Broken</span>/tools, /governance links <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: repointed</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.2 Users</strong><span class="b ok">Working</span><span class="rt">/users · /users/[id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.2 Users</strong><span class="b ok" title="Was: Working">Working (no SCIM)</span><span class="rt">/users · /users/[id]</span></div><ul>
 <li><span class="b ok">OK</span>User list with org role</li>
 <li><span class="b ok">OK</span>Search</li>
 <li><span class="b ok">OK</span>Verified / active / unverified chips</li>
 <li><span class="b ok">OK</span>Create user</li>
 <li><span class="b ok">OK</span>User detail</li>
 <li><span class="b ok">OK</span>Last-admin protection</li>
-<li><span class="b na">Missing</span>SCIM provisioning</li>
+<li><span class="b na">Missing</span>SCIM provisioning <span class="fx part" title="Feature catalog update (2026-12-08), checked against master">Still open: no SCIM provisioning; not in the plan yet</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.3 Workspaces</strong><span class="b ok">Working</span><span class="rt">/workspace</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.3 Workspaces</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/workspace</span></div><ul>
 <li><span class="b ok">OK</span>Workspace list + search</li>
 <li><span class="b ok">OK</span>Create workspace</li>
 <li><span class="b ok">OK</span>Rename</li>
@@ -3129,14 +3142,14 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Workspace switcher (top bar)</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.4 Access Groups</strong><span class="b ok">Working</span><span class="rt">/access-groups</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.4 Access Groups</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/access-groups</span></div><ul>
 <li><span class="b ok">OK</span>Create access group</li>
 <li><span class="b ok">OK</span>Membership</li>
 <li><span class="b ok">OK</span>Guardrail profile per group</li>
 <li><span class="b ok">OK</span>Scope filter across Observe pages</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.5 API Keys</strong><span class="b pt">Partial</span><span class="rt">/api-keys · /api-keys/[id]</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.5 API Keys</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/api-keys · /api-keys/[id]</span></div><ul>
 <li><span class="b ok">OK</span>Create key (user / service / agent / org ownership)</li>
 <li><span class="b ok">OK</span>Owner reference + email</li>
 <li><span class="b ok">OK</span>Search keys</li>
@@ -3146,38 +3159,38 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Observe key usage</li>
 <li><span class="b ok">OK</span>Key detail: budget, spend, billing</li>
 <li class="done"><span class="b st">Stub</span>Scopes (stored, never enforced) <span class="fx ok" title="Org &amp; Access remediation, merged 2026-11-21 (PR #63)">Resolved: enforced; picker in UI</span></li>
-<li><span class="b na">Missing</span>Expiry field, last used, pagination</li>
+<li class="done"><span class="b na">Missing</span>Expiry field, last used, pagination <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W3.5-B">Resolved: expiry and last-used columns; server paging</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.6 AI Hub</strong><span class="b pt">Disconnected</span><span class="rt">/ai-hub</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.6 AI Hub</strong><span class="b ok" title="Was: Disconnected">Working</span><span class="rt">/ai-hub → now /gateway?tab=catalog</span></div><ul>
 <li><span class="b ok">OK</span>Model catalog cards</li>
 <li><span class="b ok">OK</span>Search + provider / tag filters</li>
 <li><span class="b ok">OK</span>Add model</li>
 <li><span class="b ok">OK</span>Sync from provider</li>
-<li><span class="b na">Missing</span>Auto-populate from routes / pricing</li>
+<li class="done"><span class="b na">Missing</span>Auto-populate from routes / pricing <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: pricing catalog sync (/providers/pricing/sync, G-08)</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>6.7 Onboarding</strong><span class="b pt">Partial</span><span class="rt">/onboarding</span></div><ul>
+<div class="sub"><div class="sh"><strong>6.7 Onboarding</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/onboarding</span></div><ul>
 <li><span class="b ok">OK</span>7-step progress checklist</li>
 <li><span class="b ok">OK</span>Connector cards (Claude Code, Codex, Cursor, Windsurf…)</li>
 <li><span class="b ok">OK</span>Gateway-routed client guides</li>
 <li><span class="b ok">OK</span>Telemetry / framework hook guides</li>
-<li><span class="b br">Risk</span>Seed demo data (cleanup first, no confirm)</li>
+<li class="done"><span class="b br">Risk</span>Seed demo data (cleanup first, no confirm) <span class="fx moot" title="Feature catalog update (2026-12-08), checked against master · W3-A">Moot (removed): demo seeding removed from the product</span></li>
 <li class="done"><span class="b br">Risk</span>Reset demo data (shown to all roles) <span class="fx ok" title="Org &amp; Access remediation, merged 2026-11-21 (PR #63)">Resolved: platform admins only</span></li>
 </ul></div>
 
 <!-- ================= 7 ================= -->
-<h2 id="fc-m7"><span class="num">7</span> Ingestion &amp; Integrations <span class="b pt">Broad, noisy</span></h2>
+<h2 id="fc-m7"><span class="num">7</span> Ingestion &amp; Integrations <span class="b ok" title="Was: Broad, noisy">Working (SDK publishing: Wave 5.5)</span></h2>
 <p class="meta">Surfaced through Onboarding, MCP Registry and Telemetry. 4 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>7.1 SDKs</strong><span class="b ok">Working</span><span class="rt">packages/sdk · packages/ts-sdk</span></div><ul>
+<div class="sub"><div class="sh"><strong>7.1 SDKs</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">packages/sdk · packages/ts-sdk</span></div><ul>
 <li><span class="b ok">OK</span>Python SDK (runs, spans, outcomes)</li>
 <li><span class="b ok">OK</span>TypeScript SDK</li>
 <li><span class="b ok">OK</span>Budget / policy pre-check helpers</li>
-<li><span class="b na">Missing</span>Workflow decorator</li>
+<li class="done"><span class="b na">Missing</span>Workflow decorator <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: <code>client.workflow</code> in the Python SDK</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>7.2 OpenTelemetry Ingest</strong><span class="b pt">Partial</span><span class="rt">/v1/traces · otel-collector</span></div><ul>
+<div class="sub"><div class="sh"><strong>7.2 OpenTelemetry Ingest</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">/v1/traces · otel-collector</span></div><ul>
 <li><span class="b ok">OK</span>OTLP traces (HTTP / gRPC via collector)</li>
 <li><span class="b ok">OK</span>OpenInference conventions</li>
 <li><span class="b ok">OK</span>OTel GenAI conventions</li>
@@ -3186,7 +3199,7 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li class="done"><span class="b pt">Partial</span>Claude Code log ingestion (WIP branch) <span class="fx ok" title="Ingestion &amp; Integrations remediation (fix/ingestion-integrations)">Resolved: requests, errors and tool events</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>7.3 Agent &amp; Proxy Integrations</strong><span class="b ok">Working</span><span class="rt">docs · examples</span></div><ul>
+<div class="sub"><div class="sh"><strong>7.3 Agent &amp; Proxy Integrations</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">docs · examples</span></div><ul>
 <li><span class="b ok">OK</span>OpenAI / Anthropic clients via gateway</li>
 <li><span class="b ok">OK</span>LangChain / LangGraph</li>
 <li><span class="b ok">OK</span>LiteLLM callback + proxy</li>
@@ -3195,34 +3208,34 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Webhook ingest (signed)</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>7.4 Data Export</strong><span class="b pt">Partial</span><span class="rt">Kafka / Redpanda · backups</span></div><ul>
+<div class="sub"><div class="sh"><strong>7.4 Data Export</strong><span class="b ok" title="Was: Partial">Working</span><span class="rt">Kafka / Redpanda · backups</span></div><ul>
 <li><span class="b ok">OK</span>Kafka / Redpanda event export</li>
 <li><span class="b ok">OK</span>Delivery retry</li>
-<li><span class="b pt">Partial</span>Backups to MinIO (disabled on instance)</li>
+<li class="done"><span class="b pt">Partial</span>Backups to MinIO (disabled on instance) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · owner decision 5046e7f">Resolved (by design): backups are off by default by owner decision, documented</span></li>
 <li><span class="b ok">OK</span>Restore drills</li>
 </ul></div>
 
 <!-- ================= 8 ================= -->
-<h2 id="fc-m8"><span class="num">8</span> Platform &amp; Developer Experience <span class="b pt">Partial</span></h2>
+<h2 id="fc-m8"><span class="num">8</span> Platform &amp; Developer Experience <span class="b ok" title="Was: Partial">Working</span></h2>
 <p class="meta">Side-nav: Platform. 4 sub-features.</p>
 
-<div class="sub"><div class="sh"><strong>8.1 API Explorer</strong><span class="b st">Summary only</span><span class="rt">/api-docs</span></div><ul>
+<div class="sub"><div class="sh"><strong>8.1 API Explorer</strong><span class="b ok" title="Was: Summary only">Working</span><span class="rt">/api-docs</span></div><ul>
 <li><span class="b ok">OK</span>OpenAPI surface summary</li>
 <li><span class="b ok">OK</span>Endpoint ownership</li>
 <li><span class="b ok">OK</span>Streaming endpoints list</li>
-<li><span class="b na">Missing</span>Endpoint browser / try-it console</li>
+<li class="done"><span class="b na">Missing</span>Endpoint browser / try-it console <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved: /api-docs serves Redoc with a try-it console</span></li>
 <li class="done"><span class="b br">Broken</span>/governance, /admin/* links <span class="fx ok" title="Status refresh 2026-11-22 (master 5639c29)">Resolved: repointed</span></li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>8.2 Help Hub</strong><span class="b ok">Working</span><span class="rt">/help</span></div><ul>
+<div class="sub"><div class="sh"><strong>8.2 Help Hub</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/help</span></div><ul>
 <li><span class="b ok">OK</span>Quick start</li>
 <li><span class="b ok">OK</span>Feature guides</li>
 <li><span class="b ok">OK</span>Platform readiness</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>8.3 Platform Administration</strong><span class="b hd">Platform admin</span><span class="rt">/global-dashboard · /organizations · /settings</span></div><ul>
+<div class="sub"><div class="sh"><strong>8.3 Platform Administration</strong><span class="b ok" title="Was: Platform admin">Working</span><span class="rt">/global-dashboard · /organizations · /settings → now /analytics?scope=platform · /organizations · /settings</span></div><ul>
 <li><span class="b ok">OK</span>Global dashboard</li>
-<li><span class="b pt">Partial</span>All organizations (blank for other roles)</li>
+<li class="done"><span class="b pt">Partial</span>All organizations (blank for other roles) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master">Resolved (by design): the all-organizations list is for platform admins</span></li>
 <li><span class="b ok">OK</span>Ops status, queues, feature flags</li>
 <li><span class="b ok">OK</span>Email settings, log, history</li>
 <li><span class="b ok">OK</span>Backups config and history</li>
@@ -3232,19 +3245,34 @@ guardrails.post → if block: record status=blocked_post_call, then 451</code></
 <li><span class="b ok">OK</span>Demo mode status</li>
 </ul></div>
 
-<div class="sub"><div class="sh"><strong>8.4 Shell &amp; Authentication</strong><span class="b ok">Working</span><span class="rt">/login · top bar · sidebar</span></div><ul>
+<div class="sub"><div class="sh"><strong>8.4 Shell &amp; Authentication</strong><span class="b ok" title="Was: Working">Working</span><span class="rt">/login · top bar · sidebar</span></div><ul>
 <li><span class="b ok">OK</span>Credentials login</li>
 <li><span class="b ok">OK</span>OIDC callback</li>
 <li><span class="b ok">OK</span>OAuth2 callback</li>
 <li><span class="b ok">OK</span>Workspace / org switcher</li>
 <li><span class="b ok">OK</span>Light / dark theme</li>
 <li><span class="b ok">OK</span>Role-aware sidebar sections</li>
-<li><span class="b hd">Hidden</span>Design system page (internal)</li>
+<li class="done"><span class="b hd">Hidden</span>Design system page (internal) <span class="fx ok" title="Feature catalog update (2026-12-08), checked against master · W2-D">Resolved: hidden from customer builds</span></li>
 <li class="done"><span class="b br">Risk</span>Browser session holds workspace API key (30 days) <span class="fx ok" title="Wave 5.5 register update (2026-12-07) · W1-I platform and W2-E carry-over (merge 5c1a817)">Resolved: the key never reaches browser JS (BFF and httpOnly cookie); session keys are short-lived (W1-I, W2-E)</span></li>
 </ul></div>
 
 <section id="fc-rollup">
 <h2>Status rollup by major feature</h2>
+<h3>After Waves 0–4 (2026-12-08)</h3>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Major feature</th><th>Minor features</th><th>Working</th><th>Removed or merged</th><th>Still partial or open</th><th>% working</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Observability &amp; Investigation</td><td>96</td><td>89</td><td>4</td><td>3</td><td>93%</td></tr>
+<tr><td>2</td><td>Build &amp; Improve</td><td>66</td><td>61</td><td>5</td><td>0</td><td>92%</td></tr>
+<tr><td>3</td><td>AI Gateway &amp; Routing</td><td>94</td><td>88</td><td>2</td><td>4</td><td>94%</td></tr>
+<tr><td>4</td><td>Safety &amp; Governance</td><td>54</td><td>54</td><td>0</td><td>0</td><td>100%</td></tr>
+<tr><td>5</td><td>FinOps</td><td>40</td><td>38</td><td>1</td><td>1</td><td>95%</td></tr>
+<tr><td>6</td><td>Organization &amp; Access</td><td>46</td><td>44</td><td>1</td><td>1</td><td>96%</td></tr>
+<tr><td>7</td><td>Ingestion &amp; Integrations</td><td>20</td><td>20</td><td>0</td><td>0</td><td>100%</td></tr>
+<tr><td>8</td><td>Platform &amp; Developer Experience</td><td>25</td><td>25</td><td>0</td><td>0</td><td>100%</td></tr>
+<tr><td></td><td><strong>Total</strong></td><td><strong>441</strong></td><td><strong>419</strong></td><td><strong>13</strong></td><td><strong>9</strong></td><td><strong>95%</strong></td></tr>
+</tbody></table></div>
+<h3>At the original walkthrough</h3>
 <div class="tw"><table>
 <thead><tr><th>#</th><th>Major feature</th><th>Sub-features</th><th>Minor features</th><th>Working</th><th>Partial</th><th>Stub</th><th>Broken / risk</th><th>Hidden</th><th>Missing</th><th>% working</th></tr></thead>
 <tbody>
