@@ -15,6 +15,16 @@ import { LoadStatus } from '@/components/ui/load-status'
 
 const STATUSES = ['pending', 'applied', 'rolled_back', 'dismissed', 'all'] as const
 
+/** What the Flywheel may change (`action_space`). `compression_rate` was the retired LLMLingua-2
+ * knob; the API sends it to the analyzer as `headroom`, so it shows as Headroom here. */
+const ACTIONS: { value: string; label: string; help: string }[] = [
+  { value: 'model', label: 'Model', help: 'Switch the alias to a cheaper model' },
+  { value: 'routing', label: 'Routing', help: 'Intelligent routing tier' },
+  { value: 'stages', label: 'Compiler stages', help: 'Context compiler on/off and its stages' },
+  { value: 'cache_threshold', label: 'Semantic cache', help: 'Semantic cache on/off' },
+  { value: 'headroom', label: 'Headroom', help: 'Turn Headroom on or change its mode; held to ≥95% of uncompressed quality' },
+]
+
 /**
  * Flywheel (G-03): apply, rollback and settings need an org admin (`canApply`); run and
  * dismiss a workspace admin (`canWrite`). Both come from the gateway role matrix.
@@ -233,6 +243,33 @@ export function FlywheelPanel({ apiKey, canApply, canWrite }: { apiKey: string; 
             />
           </label>
 
+          <fieldset className="text-sm sm:col-span-2 lg:col-span-3">
+            <legend className="mb-1 text-xs text-slate-500 dark:text-slate-400">What the Flywheel may change</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {ACTIONS.map((a) => {
+                const space = settings.action_space ?? []
+                const on = space.includes(a.value) || (a.value === 'headroom' && space.includes('compression_rate'))
+                return (
+                  <label key={a.value} className="flex items-center gap-1.5 text-xs dark:text-slate-200" title={a.help}>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={!canManage}
+                      aria-describedby={`fw-action-${a.value}-help`}
+                      onChange={(e) => {
+                        const rest = space.filter((v) => v !== a.value && !(a.value === 'headroom' && v === 'compression_rate'))
+                        void patch({ action_space: e.target.checked ? [...rest, a.value] : rest })
+                      }}
+                      className="h-3.5 w-3.5 rounded border-slate-300"
+                    />
+                    {a.label}
+                    <span id={`fw-action-${a.value}-help`} className="sr-only">{a.help}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
           <label className="text-sm">
             <span className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Min sample size</span>
             <input
@@ -304,7 +341,8 @@ export function FlywheelPanel({ apiKey, canApply, canWrite }: { apiKey: string; 
       )}
 
       <p className="text-[11px] text-slate-400 dark:text-slate-500">
-        Recommendations are observational — cost from your own gateway traffic, quality from outcomes/evals by model.
+        Recommendations are observational — cost from your own gateway traffic, quality from outcomes/evals by model
+        (for Headroom, from the runs its compressed requests recorded).
         Only <span className="font-mono">alias</span>-segmented proposals patch a route directly; others are advisory.
         Applying, rolling back and changing settings need an organization admin and are recorded in the audit log.
       </p>

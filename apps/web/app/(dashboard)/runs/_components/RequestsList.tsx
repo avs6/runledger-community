@@ -9,13 +9,14 @@ import { getRequestsPage } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
 import { formatCost, formatTokens, num, truncateId } from '@/lib/utils'
 import type { RequestRecord } from '@/types/api'
+import { HeadroomBadge } from '@/components/gateway/headroom'
 
 type BadgeStatus = 'running' | 'succeeded' | 'failed' | 'cancelled'
 const badge = (status: string): BadgeStatus =>
   status === 'success' ? 'succeeded' : status === 'error' || status === 'blocked' ? 'failed' : (status as BadgeStatus)
 
 /** URL filters the Requests tab shares with the API (`q` from the filter bar is the default search). */
-const REQUEST_FILTERS = ['q', 'status', 'intent', 'feature_tag', 'end_user_id', 'model', 'provider', 'optimization', 'access_group_id', 'api_key_id', 'tag', 'tool_name', 'security_event_only'] as const
+const REQUEST_FILTERS = ['q', 'status', 'intent', 'feature_tag', 'end_user_id', 'model', 'provider', 'optimization', 'access_group_id', 'api_key_id', 'tag', 'tool_name', 'security_event_only', 'headroom'] as const
 
 /**
  * The Requests tab's list on the shared DataTable in server mode (review Wave 3.5 #17): paging,
@@ -67,6 +68,26 @@ export default function RequestsList({ selectedRunId }: { selectedRunId: string 
       value: (r) => (r.input_tokens ?? 0) + (r.output_tokens ?? 0),
       render: (r) => formatTokens((r.input_tokens ?? 0) + (r.output_tokens ?? 0)),
       className: 'font-mono text-xs',
+    },
+    {
+      // Headroom tokens saved, recorded on the run's gateway request (Wave 4). Sorts on the server.
+      key: 'headroom_tokens_saved',
+      header: 'Headroom saved',
+      sortable: true,
+      value: (r) => r.headroom_tokens_saved ?? '',
+      render: (r) =>
+        r.headroom_status ? (
+          <span className="inline-flex items-center gap-1 text-xs">
+            <HeadroomBadge status={r.headroom_status} mode={r.headroom_mode} />
+            {r.headroom_tokens_saved != null && r.headroom_status === 'applied' && (
+              <span className="font-mono" title={r.headroom_cost_saved_usd != null ? `${formatCost(r.headroom_cost_saved_usd)} saved` : undefined}>
+                {formatTokens(r.headroom_tokens_saved)}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="text-slate-400">—</span>
+        ),
     },
     { key: 'latency_ms', header: 'Latency (ms)', sortable: true, value: (r) => r.latency_ms ?? '', defaultHidden: true },
     { key: 'created_at', header: 'Time', sortable: true, render: (r) => <Time iso={r.created_at} />, className: 'text-xs text-slate-500' },

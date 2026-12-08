@@ -135,7 +135,7 @@ MinIO (9010/9011), Redpanda (19092/18082), Redpanda Console (19091), OTel Collec
 | `QDRANT_URL` | in-compose Qdrant | Vector store. |
 | `EMBEDDING_MODEL` / `EMBEDDING_DIM` | `bge-small-en-v1.5` / 384 | Shared embedding model of record. |
 | `SEMANTIC_CACHE_THRESHOLD` | `0.95` | Similarity floor for a cache hit. |
-| `RERANKER_MODEL` / `COMPRESSION_MODEL` | `flashrank` / `bert-base-multilingual` | Model choices for those services. |
+| `RERANKER_MODEL` | `flashrank` | Reranker model choice. |
 | `MCP_REQUIRE_AUTH` | `true` | MCP gateway requires a RunLedger API key on every tool call. Set `false` only for isolated local development. |
 
 ## Local LLMs (external)

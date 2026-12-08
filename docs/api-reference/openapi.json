@@ -3238,7 +3238,7 @@
      "analytics"
     ],
     "summary": "Savings Analytics",
-    "description": "Savings breakdown by category and over time.",
+    "description": "Savings breakdown by category and over time, plus the Headroom savings recorded\nper gateway request (``headroom``, measured token counts, not modelled).",
     "operationId": "savings_analytics_analytics_savings_get",
     "security": [
      {
@@ -3745,6 +3745,25 @@
        "default": 50,
        "title": "Page Size"
       }
+     },
+     {
+      "name": "headroom",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(applied|skipped|failed_open|any|none)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Headroom outcome recorded on the run's gateway request",
+       "title": "Headroom"
+      },
+      "description": "Headroom outcome recorded on the run's gateway request"
      },
      {
       "name": "sort",
@@ -18800,7 +18819,7 @@
      "gateway"
     ],
     "summary": "List Gateway Requests",
-    "description": "Return recent gateway requests with routing decision reasons.\nUseful for auditing which policy selected which route and why.",
+    "description": "Return recent gateway requests with routing decision reasons and the Headroom\nsavings recorded on each. Useful for auditing which policy selected which route and why.",
     "operationId": "list_gateway_requests_gateway_requests_get",
     "security": [
      {
@@ -18897,6 +18916,44 @@
        "title": "Api Key Id"
       },
       "description": "Filter by calling API key"
+     },
+     {
+      "name": "headroom_status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^(applied|skipped|failed_open|any)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Headroom outcome: applied | skipped | failed_open, or any recorded",
+       "title": "Headroom Status"
+      },
+      "description": "Headroom outcome: applied | skipped | failed_open, or any recorded"
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^-?(created_at|headroom_tokens_saved|headroom_cost_saved_usd)$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "Sort key, '-' for descending (default -created_at)",
+       "title": "Sort"
+      },
+      "description": "Sort key, '-' for descending (default -created_at)"
      },
      {
       "name": "limit",
@@ -43050,7 +43107,6 @@
     "properties": {
      "file": {
       "type": "string",
-      "format": "binary",
       "contentMediaType": "application/octet-stream",
       "title": "File",
       "description": "A pricing YAML file"
@@ -48975,7 +49031,7 @@
      "context_compiler": {
       "type": "boolean",
       "title": "Context Compiler",
-      "description": "Run the Context Compiler on this request (dedup / tool-output compression / rerank / compaction) before routing. Default off; fail-open.",
+      "description": "Run the Context Compiler on this request (dedup / Headroom compression / rerank / compaction) before routing. Default off; fail-open.",
       "default": false
      },
      "intelligent_routing": {
@@ -49957,6 +50013,83 @@
       ],
       "title": "Workflow"
      },
+     "headroom_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Status"
+     },
+     "headroom_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Reason"
+     },
+     "headroom_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Mode"
+     },
+     "headroom_tokens_before": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Tokens Before"
+     },
+     "headroom_tokens_after": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Tokens After"
+     },
+     "headroom_tokens_saved": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Tokens Saved"
+     },
+     "headroom_cost_saved_usd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Cost Saved Usd"
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -50321,6 +50454,85 @@
     ],
     "title": "GatewayRouteFieldChange"
    },
+   "GatewayRouteHeadroomPreview": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mode"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "tokens_before": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tokens Before"
+     },
+     "tokens_after": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tokens After"
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved",
+      "default": 0
+     },
+     "cost_saved_usd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Saved Usd"
+     },
+     "config": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Config"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "GatewayRouteHeadroomPreview",
+    "description": "What the Headroom stage did to the sample: the decision's ``headroom`` object plus\nthe token counts before and after the compiler."
+   },
    "GatewayRouteList": {
     "properties": {
      "items": {
@@ -50470,6 +50682,24 @@
       "minimum": 0.0,
       "title": "Expected Output Tokens",
       "default": 256
+     },
+     "include_headroom": {
+      "type": "boolean",
+      "title": "Include Headroom",
+      "default": false
+     },
+     "headroom": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom",
+      "description": "context_compiler_config.headroom to preview instead of the route's"
      }
     },
     "type": "object",
@@ -50562,6 +50792,16 @@
       },
       "type": "array",
       "title": "Warnings"
+     },
+     "headroom": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GatewayRouteHeadroomPreview"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -55770,6 +56010,120 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "HeadroomRecordedSavings": {
+    "properties": {
+     "basis": {
+      "type": "string",
+      "title": "Basis",
+      "default": "recorded"
+     },
+     "tokens_before": {
+      "type": "integer",
+      "title": "Tokens Before",
+      "default": 0
+     },
+     "tokens_after": {
+      "type": "integer",
+      "title": "Tokens After",
+      "default": 0
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved",
+      "default": 0
+     },
+     "cost_saved_usd": {
+      "type": "string",
+      "title": "Cost Saved Usd",
+      "default": "0"
+     },
+     "requests_applied": {
+      "type": "integer",
+      "title": "Requests Applied",
+      "default": 0
+     },
+     "requests_skipped": {
+      "type": "integer",
+      "title": "Requests Skipped",
+      "default": 0
+     },
+     "requests_failed_open": {
+      "type": "integer",
+      "title": "Requests Failed Open",
+      "default": 0
+     },
+     "by_mode": {
+      "items": {
+       "$ref": "#/components/schemas/HeadroomSavingsByMode"
+      },
+      "type": "array",
+      "title": "By Mode",
+      "default": []
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/HeadroomSavingsTimeline"
+      },
+      "type": "array",
+      "title": "Timeline",
+      "default": []
+     }
+    },
+    "type": "object",
+    "title": "HeadroomRecordedSavings",
+    "description": "Headroom savings as recorded per gateway request, not modelled: the token counts the\ncompiler measured before and after compression, priced at the route's input rate."
+   },
+   "HeadroomSavingsByMode": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "requests": {
+      "type": "integer",
+      "title": "Requests"
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved"
+     },
+     "cost_saved_usd": {
+      "type": "string",
+      "title": "Cost Saved Usd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mode",
+     "requests",
+     "tokens_saved",
+     "cost_saved_usd"
+    ],
+    "title": "HeadroomSavingsByMode"
+   },
+   "HeadroomSavingsTimeline": {
+    "properties": {
+     "period": {
+      "type": "string",
+      "title": "Period"
+     },
+     "tokens_saved": {
+      "type": "integer",
+      "title": "Tokens Saved"
+     },
+     "cost_saved_usd": {
+      "type": "string",
+      "title": "Cost Saved Usd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "period",
+     "tokens_saved",
+     "cost_saved_usd"
+    ],
+    "title": "HeadroomSavingsTimeline"
    },
    "HubModelCostPosture": {
     "properties": {
@@ -66877,6 +67231,61 @@
       "type": "array",
       "title": "Tags",
       "default": []
+     },
+     "headroom_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Status"
+     },
+     "headroom_mode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Mode"
+     },
+     "headroom_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Reason"
+     },
+     "headroom_tokens_saved": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Tokens Saved"
+     },
+     "headroom_cost_saved_usd": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headroom Cost Saved Usd"
      }
     },
     "type": "object",
@@ -69709,6 +70118,21 @@
       },
       "type": "array",
       "title": "Timeline"
+     },
+     "headroom": {
+      "$ref": "#/components/schemas/HeadroomRecordedSavings",
+      "default": {
+       "basis": "recorded",
+       "tokens_before": 0,
+       "tokens_after": 0,
+       "tokens_saved": 0,
+       "cost_saved_usd": "0",
+       "requests_applied": 0,
+       "requests_skipped": 0,
+       "requests_failed_open": 0,
+       "by_mode": [],
+       "timeline": []
+      }
      }
     },
     "type": "object",

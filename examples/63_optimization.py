@@ -3,7 +3,7 @@
 flywheel that learns which optimizations hold your quality bar.
 
 Everything here goes through the public API and the gateway with your own credentials.
-The optimization services behind them (context compiler, compression, router, memory,
+The optimization services behind them (context compiler, router, memory,
 knowledge graph, flywheel) are internal: they listen on cluster-only ports with an
 internal token, and you never call them directly.
 
@@ -13,19 +13,22 @@ internal token, and you never call them directly.
      "intelligent_routing": true.) Without the router service it falls back to a
      built-in heuristic.
   2. Context compiler: context_compiler_enabled on the route (or "context_compiler": true
-     per request) runs dedup → tool-output compression → rerank/prune → compaction →
-     token budget, plus the opt-in stages "skills" (inject matched skills), tool
-     filtering and "compress" (LLMLingua-2 prompt compression) set in
-     context_compiler_config.stages. Fail-open: without the compiler service the request
-     is served unchanged and the trace has no compiler entry.
+     per request) runs dedup → Headroom compression → rerank/prune → compaction → token
+     budget, plus the opt-in stages "skills" (inject matched skills) and tool filtering
+     set in context_compiler_config.stages. Headroom is configured under
+     context_compiler_config.headroom; the route preview shows what it does to a sample
+     (tokens before and after, the decision's headroom object) and /analytics/savings
+     reports what it saved on recorded traffic. Fail-open: without the compiler service
+     the request is served unchanged and the trace has no compiler entry.
   3. Agent memory (the cognitive layer's public face): store, search and list memories
      for an agent, scoped to your workspace.
   4. Optimization opportunities and the what-if simulator over your own traffic.
-  5. The flywheel: set the quality SLA, run the loop over recorded traffic, review its
-     recommendations (apply / dismiss / rollback them under Optimization › Flywheel).
+  5. The flywheel: set the quality SLA, let it change Headroom ("headroom" in the action
+     space; it must hold 95% of uncompressed quality), run the loop over recorded traffic,
+     review its recommendations (apply / dismiss / rollback them under Optimization › Flywheel).
 
 Docs: docs/optimization.mdx, docs/optimization/intelligent-routing.mdx,
-      docs/optimization/context-compiler.mdx, docs/optimization/prompt-compression.mdx,
+      docs/optimization/context-compiler.mdx, docs/finops/cost-savings.mdx,
       docs/optimization/tool-filtering.mdx, docs/optimization/cognitive-layer.mdx,
       docs/optimization/flywheel.mdx, docs/observability/optimization-simulator.mdx
 Dashboard: Optimization (/optimization-opportunities: Opportunities, Simulator), /gateway (routes)
@@ -83,14 +86,20 @@ def main() -> None:
     print(f"  asked for {smart['alias']}, served by {ir.get('alias')}: {ir.get('reason')} (effort {ir.get('reasoning_effort')})")
     check(ir.get("alias") == cheap["alias"], "a simple request should go to the cheap tier")
 
-    step("2. Context compiler (with tool filtering and compression stages)")
+    step("2. Context compiler (with tool filtering and Headroom)")
     compiled = ensure_chat_route(
         context_compiler_enabled=True,
         context_compiler_config={
             "token_threshold": 0,
-            "stages": {"dedup": True, "tool_output": True, "rerank": True, "compaction": True, "skills": True, "tool_filter": True, "compress": False},
+            "stages": {"dedup": True, "rerank": True, "compaction": True, "skills": True, "tool_filter": True},
+            # Headroom: cache mode compresses only the newest turn, so provider prefix caches keep hitting.
+            "headroom": {"enabled": True, "mode": "cache", "kompress": True, "protect_recent_turns": 2, "min_tokens": 500},
         },
     )
+    tool_dump = "Which orders are late? " + str([{"order_id": f"ord_{i}", "status": "late" if i % 7 == 0 else "on_time"} for i in range(60)])
+    preview = expect(s.post("/gateway/routes/preview", json={"model": compiled["alias"], "prompt": tool_dump, "include_headroom": True}))
+    hr = preview.get("headroom") or {}
+    print(f"  headroom preview: {hr.get('status')} ({hr.get('reason') or hr.get('mode')}), tokens {hr.get('tokens_before')} -> {hr.get('tokens_after')}")
     workflow = f"compiler-example-{suffix()}"
     history = [{"role": "user", "content": "Order A-1001 is late."}] * 3 + [{"role": "user", "content": "Can I get a refund for A-1001?"}]
     resp = gw.post(
@@ -104,6 +113,8 @@ def main() -> None:
         print(f"  compiler: {compiler}")
     else:
         print("  served unchanged: the context-compiler service isn't running here (fail-open)")
+    saved = expect(s.get("/analytics/savings")).get("headroom") or {}
+    print(f"  recorded Headroom savings: {saved.get('tokens_saved', 0)} tokens, ${saved.get('cost_saved_usd', 0)} over {saved.get('requests_applied', 0)} request(s)")
 
     step("3. Agent memory")
     agent = expect(s.post("/agents", json={"name": f"support-agent-{suffix()}"}))
@@ -125,10 +136,11 @@ def main() -> None:
 
     step("5. The flywheel")
     before = expect(s.get("/gateway/flywheel/settings"))
-    keep = {k: before.get(k) for k in ("enabled", "apply_mode", "min_quality", "segment_by")}
+    keep = {k: before.get(k) for k in ("enabled", "apply_mode", "min_quality", "segment_by", "action_space")}
     on_exit("restore flywheel settings", lambda: s.put("/gateway/flywheel/settings", json=keep))
-    settings = expect(s.put("/gateway/flywheel/settings", json={"enabled": True, "apply_mode": "approval", "min_quality": 0.85, "segment_by": "outcome_type"}))
-    print(f"  SLA: quality >= {settings['min_quality']}, mode {settings['apply_mode']}, segments by {settings['segment_by']}")
+    actions = sorted(set(before.get("action_space") or []) | {"headroom"})
+    settings = expect(s.put("/gateway/flywheel/settings", json={"enabled": True, "apply_mode": "approval", "min_quality": 0.85, "segment_by": "outcome_type", "action_space": actions}))
+    print(f"  SLA: quality >= {settings['min_quality']}, mode {settings['apply_mode']}, segments by {settings['segment_by']}, may change {settings['action_space']}")
     result = s.post("/gateway/flywheel/run")
     if result.status_code == 503:
         print(f"  run: {result.json()['detail']} (the flywheel service runs in the full compose stack)")

@@ -54,6 +54,9 @@ WorkspaceDep = Annotated[Workspace, Depends(get_current_workspace)]
 
 _VALID_APPLY_MODES = {"approval", "auto", "off"}
 _VALID_SEGMENT_BY = {"outcome_type", "task_class", "alias"}
+# Dimensions the analyzer may change. ``compression_rate`` is the retired LLMLingua-2 knob,
+# still accepted so stored settings validate; it is sent to the analyzer as ``headroom``.
+_VALID_ACTIONS = {"model", "stages", "cache_threshold", "routing", "headroom", "compression_rate"}
 _SETTINGS_FIELDS = (
     "enabled",
     "apply_mode",
@@ -91,6 +94,12 @@ async def update_flywheel_settings(
     if "segment_by" in data and data["segment_by"] not in _VALID_SEGMENT_BY:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, "segment_by must be outcome_type|task_class|alias"
+        )
+    unknown = sorted(set(data.get("action_space") or []) - _VALID_ACTIONS)
+    if unknown:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            {"action_space": f"Unknown action(s): {', '.join(unknown)}"},
         )
     for k, v in data.items():
         setattr(s, k, v)

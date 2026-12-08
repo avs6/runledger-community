@@ -484,7 +484,8 @@ class GatewayRequestResponse(BaseModel):
     run_id: uuid.UUID | None = None
     api_key_id: uuid.UUID | None = None
     workflow: str | None = None
-    # Headroom compression (W4): recorded per request, not modelled.
+    # Headroom compression (W4): recorded per request, not modelled. None on requests
+    # recorded before Headroom, or when the stage did not run.
     headroom_status: str | None = None  # applied | skipped | failed_open
     headroom_reason: str | None = None
     headroom_mode: str | None = None  # cache | token | agent
@@ -1032,6 +1033,26 @@ class GatewayRoutePreviewRequest(BaseModel):
     tags: list[str] = Field(default_factory=list)
     region: str | None = None
     expected_output_tokens: int = Field(256, ge=0, le=200000)
+    # Headroom preview (W4-C): run the sample through the context compiler with the
+    # chosen route's config, or with this Headroom config in its place (unsaved edits).
+    include_headroom: bool = False
+    headroom: dict[str, Any] | None = Field(
+        None, description="context_compiler_config.headroom to preview instead of the route's"
+    )
+
+
+class GatewayRouteHeadroomPreview(BaseModel):
+    """What the Headroom stage did to the sample: the decision's ``headroom`` object plus
+    the token counts before and after the compiler."""
+
+    status: str  # applied | skipped | failed_open
+    mode: str | None = None
+    reason: str | None = None
+    tokens_before: int | None = None
+    tokens_after: int | None = None
+    tokens_saved: int = 0
+    cost_saved_usd: Decimal | None = None
+    config: dict[str, Any] = Field(default_factory=dict)
 
 
 class GatewayRoutePreviewCandidate(BaseModel):
@@ -1060,6 +1081,7 @@ class GatewayRoutePreviewResponse(BaseModel):
     fallback_aliases: list[str] = Field(default_factory=list)
     candidates: list[GatewayRoutePreviewCandidate]
     warnings: list[str] = Field(default_factory=list)
+    headroom: GatewayRouteHeadroomPreview | None = None
 
 
 class GatewayRouteFieldChange(BaseModel):

@@ -8,8 +8,14 @@ Replays what a gateway admin does and asserts every step:
      - renaming the grouped route's alias is refused (400) and renaming the group is refused (409);
      - a merge-mode edit of fallback_config keeps the keys it didn't send;
      - preview-change returns the diff without saving;
-     - the test-request dry run selects the route and reports cost and latency fields.
-  4. Policies: a policy naming a route of another alias is refused (422); an unknown
+     - the test-request dry run selects the route and reports cost and latency fields;
+     - Headroom (Wave 4): a merge edit stores context_compiler_config.headroom and keeps the
+       other compiler keys; the dry run with include_headroom returns the decision's headroom
+       object (skipped/disabled for the saved, off config; a valid status for an unsaved
+       override); the request log accepts the Headroom filter and sort, rejects bad values.
+  4. Flywheel: "headroom" is an action-space dimension (saved and read back), an unknown
+     action is refused (422), and the settings are restored.
+  5. Policies: a policy naming a route of another alias is refused (422); an unknown
      policy_type on update is refused (422). Analyze: the policy's traffic analysis and the
      alias's pending Flywheel recommendations both load.
   5. Budget tiers: creates a tier with allowed_models and rpm_limit, assigns it to the key,
@@ -325,6 +331,121 @@ def run(args: argparse.Namespace) -> int:
         check(
             "est_cost_usd" in tb and "p50_latency_ms" in tb, "test request reports cost and latency"
         )
+
+        print("\n→ Headroom on the route (Wave 4)")
+        r = api.call(
+            "PUT",
+            f"/gateway/routes/{route_id}",
+            session,
+            {"merge_configs": True, "context_compiler_config": {"token_threshold": 0}},
+        )
+        check(r.status_code == 200, "compiler config set", r.text)
+        hr_cfg = {
+            "enabled": False,
+            "mode": "cache",
+            "kompress": True,
+            "compressors": None,
+            "protect_recent_turns": 2,
+            "min_tokens": 500,
+            "lossless_only": False,
+            "verbosity_steering": False,
+        }
+        r = api.call(
+            "PUT",
+            f"/gateway/routes/{route_id}",
+            session,
+            {"merge_configs": True, "context_compiler_config": {"headroom": hr_cfg}},
+        )
+        ccc = (r.json().get("context_compiler_config") or {}) if r.status_code == 200 else {}
+        check(
+            r.status_code == 200 and (ccc.get("headroom") or {}).get("mode") == "cache",
+            "merge edit stores the Headroom config",
+            r.text[:300],
+        )
+        check(ccc.get("token_threshold") == 0, "merge edit kept the other compiler keys", ccc)
+        check(
+            (ccc.get("headroom") or {}).get("verbosity_steering") is False,
+            "verbosity steering stays off unless the route opts in",
+            ccc,
+        )
+        hp = api.call(
+            "POST",
+            "/gateway/routes/preview",
+            session,
+            {"model": alias, "prompt": "x " * 2000, "include_headroom": True},
+        )
+        hpb = (hp.json().get("headroom") or {}) if hp.status_code == 200 else {}
+        check(
+            hp.status_code == 200
+            and hpb.get("status") == "skipped"
+            and hpb.get("reason") == "disabled",
+            "preview of the saved (off) config reports headroom skipped: disabled",
+            hp.text[:300],
+        )
+        hp = api.call(
+            "POST",
+            "/gateway/routes/preview",
+            session,
+            {
+                "model": alias,
+                "prompt": "x " * 2000,
+                "include_headroom": True,
+                "headroom": {**hr_cfg, "enabled": True, "mode": "token"},
+            },
+        )
+        hpb = (hp.json().get("headroom") or {}) if hp.status_code == 200 else {}
+        check(
+            hp.status_code == 200
+            and hpb.get("status") in ("applied", "skipped", "failed_open")
+            and {"mode", "tokens_saved", "cost_saved_usd", "reason"} <= set(hpb)
+            and (hpb.get("config") or {}).get("mode") == "token",
+            "preview of an unsaved override returns the decision's headroom object",
+            hp.text[:300],
+        )
+        plain = api.call("POST", "/gateway/routes/preview", session, {"model": alias}).json()
+        check(plain.get("headroom") is None, "the plain test request leaves Headroom out", plain)
+        log = api.call(
+            "GET",
+            "/gateway/requests?headroom_status=applied&sort=-headroom_tokens_saved&limit=5",
+            session,
+        )
+        check(log.status_code == 200, "request log filters and sorts by Headroom", log.text[:200])
+        check(
+            all(i.get("headroom_status") == "applied" for i in log.json().get("items", []))
+            if log.status_code == 200
+            else False,
+            "headroom_status=applied returns only applied requests",
+        )
+        bad = api.call("GET", "/gateway/requests?headroom_status=maybe", session)
+        check(bad.status_code == 422, "request log: unknown headroom_status is a 422")
+
+        print("\n→ Flywheel: Headroom action dimension")
+        fw_before = api.call("GET", "/gateway/flywheel/settings", session)
+        check(fw_before.status_code == 200, "flywheel settings load", fw_before.text[:200])
+        keep_actions = (
+            fw_before.json().get("action_space") if fw_before.status_code == 200 else None
+        )
+        try:
+            r = api.call(
+                "PUT",
+                "/gateway/flywheel/settings",
+                session,
+                {"action_space": ["model", "stages", "headroom"]},
+            )
+            check(
+                r.status_code == 200 and "headroom" in r.json().get("action_space", []),
+                "headroom is a Flywheel action dimension",
+                r.text[:200],
+            )
+            r = api.call(
+                "PUT", "/gateway/flywheel/settings", session, {"action_space": ["teleport"]}
+            )
+            check(r.status_code == 422, "unknown Flywheel action is refused (422)", r.status_code)
+        finally:
+            if keep_actions is not None:
+                api.call(
+                    "PUT", "/gateway/flywheel/settings", session, {"action_space": keep_actions}
+                )
 
         print("\n→ routing policies")
         r = api.call(

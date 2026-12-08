@@ -3,7 +3,7 @@ title: "Optimization Flywheel"
 description: "Close the cost × quality loop — learn the cheapest optimization config per traffic segment that still holds your quality SLA, then recommend or auto-apply it."
 ---
 
-The optimization layer (Phases 1–6) gives you the *levers* — semantic cache, context compiler,
+The optimization layer gives you the *levers* — semantic cache, context compiler, Headroom
 compression, routing, tool filtering. The **flywheel** is the loop that pulls them for you: it reads
 how your own traffic actually performed under each configuration and finds, per segment, the
 **cheapest configuration that still holds your quality SLA**.
@@ -13,7 +13,8 @@ from it.
 
 - **Cost + config** come from your gateway traffic (`gateway_requests`, stamped with the
   `config_fingerprint` each call ran under).
-- **Quality** comes from your `outcomes` and `score_events`, attached at the model grain.
+- **Quality** comes from your `outcomes` and `score_events`, attached at the model grain (for the
+  Headroom dimension, at the grain of the runs its compressed requests recorded; see below).
 - Output is a set of **recommendations** you can review and apply — or let the flywheel apply
   automatically, guardrailed by the SLA.
 
@@ -60,15 +61,43 @@ All per-workspace, on the dashboard **Gateway → Optimization Flywheel** panel 
 | `quality_metric` | `outcome_success` · `eval_score` · `blend` | You define what "quality" means; `blend` weights outcome success-rate with eval/judge scores |
 | `min_quality` | 0–1 | The SLA floor every recommendation must hold |
 | `segment_by` | `outcome_type` · `task_class` · `alias` | How traffic is grouped for "cheapest config per X" |
-| `action_space` | `model` · `stages` · `compression_rate` · `cache_threshold` · `routing` | Which config dimensions the flywheel may change |
+| `action_space` | `model` · `stages` · `cache_threshold` · `routing` · `headroom` | Which config dimensions the flywheel may change. `compression_rate` (the retired LLMLingua-2 knob) is still accepted and is treated as `headroom` |
 | `min_sample_size` | integer | Minimum observations before a config is trusted for a `switch` |
+
+## Headroom as an action dimension
+
+With `headroom` in the action space the flywheel can recommend turning Headroom on for an alias, or
+changing its mode (`cache` · `token` · `agent`), when that is cheaper and holds quality.
+
+- **What it observes.** Each request records whether Headroom ran and in which mode
+  (`gateway_requests.headroom_status`, `headroom_mode`). The flywheel groups traffic by that recorded
+  mode (`off` when Headroom was skipped, failed open or not configured), so configs only differ in
+  Headroom when the gateway actually compressed the request.
+- **How quality is judged.** Headroom-on traffic is scored only on the runs those requests recorded
+  (joined by `run_id`), not on the model's overall quality, so on and off are compared on their own
+  traffic. A Headroom config with no scored runs of its own can only be proposed as `explore`.
+- **The threshold.** A recommendation that turns Headroom on or changes its mode must meet the
+  threshold accepted in the Headroom spike: quality **at least 95% of the uncompressed baseline** (the
+  same config with Headroom off) on **at least 30 samples** (no more than one regression per 30
+  items). Measured below 95%: the recommendation is dropped. Not enough samples or no baseline yet: it
+  becomes an `explore` (canary first), and a `guardrail` is dropped, because a guardrail must hold
+  quality. The third part of the threshold, no regression on tool JSON, is checked on the evaluation
+  set rather than on live traffic.
+- **What you see.** The check is stored on the recommendation as `proposed_config._headroom_check`
+  (`baseline_quality`, `proposed_quality`, `quality_ratio`, `threshold_ratio`, `sample_size`,
+  `passed`) and the Flywheel panel shows it as "Headroom off → token · quality 97% of the uncompressed
+  baseline".
+- **Applying.** Applying sets `context_compiler_config.headroom.enabled` and `mode` on the alias's
+  primary route (and turns the context compiler on), keeping its other Headroom settings. Rollback
+  restores the snapshot like any other recommendation. Turning Headroom off is never held back by the
+  threshold.
 
 ## Applying recommendations
 
 Because recommendations are **observational**, applying is scoped for safety:
 
 - **`alias`-segmented** recommendations map directly to a route — applying patches that alias's
-  primary route (model swap, cache toggle, compiler stages, compression rate) and snapshots the
+  primary route (model swap, cache toggle, compiler stages, Headroom mode) and snapshots the
   prior config so a guardrail breach can roll it back.
 - **`outcome_type` / `task_class`** segments don't map 1:1 to a single route, so they are
   **advisory**: accepting one records the decision without mutating routes. Auto-apply only ever

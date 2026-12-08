@@ -1187,7 +1187,39 @@ export interface GatewayRequestLog {
   run_id?: string | null
   api_key_id?: string | null
   workflow?: string | null
+  /** Headroom compression recorded on the request (Wave 4); null when it did not run. */
+  headroom_status?: HeadroomStatus | null
+  headroom_reason?: string | null
+  headroom_mode?: HeadroomMode | null
+  headroom_tokens_before?: number | null
+  headroom_tokens_after?: number | null
+  headroom_tokens_saved?: number | null
+  headroom_cost_saved_usd?: string | null
   created_at: string
+}
+
+export type HeadroomStatus = 'applied' | 'skipped' | 'failed_open'
+export type HeadroomMode = 'cache' | 'token' | 'agent'
+
+/** `context_compiler_config.headroom` (the shared W4 contract). */
+export interface HeadroomConfig {
+  enabled: boolean
+  mode: HeadroomMode
+  kompress: boolean
+  compressors: string[] | null
+  protect_recent_turns: number
+  min_tokens: number
+  lossless_only: boolean
+  verbosity_steering: boolean
+}
+
+/** The `headroom` object of the X-RunLedger-Decision trace. */
+export interface HeadroomDecision {
+  status: HeadroomStatus
+  mode?: HeadroomMode | null
+  tokens_saved?: number | null
+  cost_saved_usd?: string | number | null
+  reason?: string | null
 }
 
 export interface GatewayRequestList {
@@ -2637,6 +2669,20 @@ export interface SavingsTimeline {
   actual_cost_usd: string
 }
 
+/** Headroom savings as recorded per gateway request (measured, not modelled). */
+export interface HeadroomRecordedSavings {
+  basis: 'recorded'
+  tokens_before: number
+  tokens_after: number
+  tokens_saved: number
+  cost_saved_usd: string
+  requests_applied: number
+  requests_skipped: number
+  requests_failed_open: number
+  by_mode: { mode: string; requests: number; tokens_saved: number; cost_saved_usd: string }[]
+  timeline: { period: string; tokens_saved: number; cost_saved_usd: string }[]
+}
+
 export interface SavingsResponse {
   total_savings_usd: string
   total_baseline_usd: string
@@ -2644,6 +2690,8 @@ export interface SavingsResponse {
   savings_rate_pct: string | null
   by_category: SavingsByCategory[]
   timeline: SavingsTimeline[]
+  /** Absent from APIs older than Wave 4. */
+  headroom?: HeadroomRecordedSavings
 }
 
 // ── Phase 3: Optimization opportunities ─────────────────────────────────────
@@ -2715,6 +2763,11 @@ export interface RequestRecord {
   status: string
   created_at: string
   tags: string[]
+  headroom_status?: HeadroomStatus | null
+  headroom_mode?: HeadroomMode | null
+  headroom_reason?: string | null
+  headroom_tokens_saved?: number | null
+  headroom_cost_saved_usd?: string | null
 }
 
 export interface RequestExplorerResponse {

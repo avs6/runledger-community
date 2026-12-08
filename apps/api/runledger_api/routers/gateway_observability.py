@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter
+from sqlalchemy import false
 
 from runledger_api.core.config import settings
 from runledger_api.models.budget_tiers import BudgetTier
@@ -57,13 +58,25 @@ async def list_gateway_requests(
     run_id: uuid.UUID | None = Query(None, description="Requests that recorded this run"),
     workflow: str | None = Query(None, description="Filter by workflow / feature tag"),
     api_key_id: uuid.UUID | None = Query(None, description="Filter by calling API key"),
+    headroom_status: str | None = Query(
+        None,
+        pattern="^(applied|skipped|failed_open|any)$",
+        description="Headroom outcome: applied | skipped | failed_open, or any recorded",
+    ),
+    sort: str | None = Query(
+        None,
+        pattern="^-?(created_at|headroom_tokens_saved|headroom_cost_saved_usd)$",
+        description="Sort key, '-' for descending (default -created_at)",
+    ),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> GatewayRequestList:
     """
-    Return recent gateway requests with routing decision reasons.
-    Useful for auditing which policy selected which route and why.
+    Return recent gateway requests with routing decision reasons and the Headroom
+    savings recorded on each. Useful for auditing which policy selected which route and why.
     """
+    from runledger_api.services import headroom_recorded  # noqa: PLC0415
+
     workspace = auth[0]
     stmt = select(GatewayRequest).where(GatewayRequest.workspace_id == workspace.id)
 
@@ -77,11 +90,30 @@ async def list_gateway_requests(
         stmt = stmt.where(GatewayRequest.workflow == workflow)
     if api_key_id is not None:
         stmt = stmt.where(GatewayRequest.api_key_id == api_key_id)
+    hr_on = headroom_recorded.available()
+    if headroom_status:
+        if not hr_on:
+            stmt = stmt.where(false())  # nothing is recorded before the columns exist
+        elif headroom_status == "any":
+            stmt = stmt.where(headroom_recorded.col("status").is_not(None))
+        else:
+            stmt = stmt.where(headroom_recorded.col("status") == headroom_status)
 
     count_stmt = select(func.count()).select_from(stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one()
 
-    stmt = stmt.order_by(GatewayRequest.created_at.desc()).limit(limit).offset(offset)
+    key = (sort or "-created_at").lstrip("-")
+    order_col = (
+        headroom_recorded.col(key.removeprefix("headroom_"))
+        if key.startswith("headroom_") and hr_on
+        else GatewayRequest.created_at
+    )
+    ordered = order_col.asc() if sort and not sort.startswith("-") else order_col.desc()
+    stmt = (
+        stmt.order_by(ordered.nulls_last(), GatewayRequest.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
     result = await db.execute(stmt)
     items = list(result.scalars().all())
 

@@ -85,6 +85,12 @@ surprises, cache behaviour and unexpected model usage. Clicking a row opens its 
   classification.
 - **Suggestions** for model, provider and workflow come from `GET /runs/facets` (what this
   workspace recorded in the last 30 days).
+- **Headroom**: the **Headroom saved** column shows the Headroom outcome recorded on the run's gateway
+  request (applied with its mode, skipped or failed open) and the tokens saved, with the dollars saved on
+  hover; it sorts on the server (`sort=headroom_tokens_saved`). The **Headroom** filter takes `applied`,
+  `skipped`, `failed_open`, or `none` (Headroom did not run); the API also accepts `any`. The request
+  detail shows tokens before → after, tokens and dollars saved, mode and reason. These are recorded
+  per request, not modelled.
 - **Access-group scope**: `access_group_id` keeps the list, the request detail and run drill-ins
   inside an [access group](/administration/access-groups) investigation.
 - Errors are shown: an API failure or a rejected filter shows the error, never an empty list.
@@ -92,14 +98,17 @@ surprises, cache behaviour and unexpected model usage. Clicking a row opens its 
 ```
 GET /analytics/request-explorer?from=&to=&q=&status=&model=&provider=&intent=&feature_tag=
     &api_key_id=&end_user_id=&optimization=&access_group_id=&tag=&tool_name=
-    &security_event_only=&sort=&dir=&page=1&page_size=50
+    &security_event_only=&headroom=&sort=&dir=&page=1&page_size=50
 ```
 
 `page_size` is 1-100 (default 50). `sort` (`created_at`, `cost_usd`, `tokens`, `latency_ms`,
-`model`, `provider`, `status`, `feature_tag`) and `dir` order every matching request on the
+`model`, `provider`, `status`, `feature_tag`, `headroom_tokens_saved`, `headroom_cost_saved_usd`) and `dir` order every matching request on the
 server (default newest first); the total is also sent as `X-Total-Count`, which the Requests
 table pages with. The response is `RequestExplorerResponse`: `items`, `total`,
-`page`, `page_size`. Budgets, billing periods and policies related to a run open on demand in the
+`page`, `page_size`; each item carries `headroom_status`, `headroom_mode`, `headroom_reason`,
+`headroom_tokens_saved` and `headroom_cost_saved_usd` (null when Headroom did not run). Run detail's
+**Why this route** panel shows the same figures from the decision's `headroom` object and the run's
+gateway request. Budgets, billing periods and policies related to a run open on demand in the
 Related drawer (`GET /context`).
 
 ## Related

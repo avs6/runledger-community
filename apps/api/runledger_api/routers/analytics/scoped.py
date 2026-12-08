@@ -113,7 +113,8 @@ async def savings_analytics(
     to_dt: Annotated[str | None, Query(alias="to")] = None,
     api_key_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> SavingsResponse:
-    """Savings breakdown by category and over time."""
+    """Savings breakdown by category and over time, plus the Headroom savings recorded
+    per gateway request (``headroom``, measured token counts, not modelled)."""
     t_from = _parse_dt(from_dt, _default_from())
     t_to = _parse_dt(to_dt, _default_to())
 
@@ -174,7 +175,12 @@ async def savings_analytics(
     if totals.baseline > 0:
         savings_rate = totals.savings / totals.baseline * Decimal(100)
 
+    from runledger_api.services.headroom_recorded import recorded_savings  # noqa: PLC0415
+
+    headroom = await recorded_savings(db, workspace.id, t_from, t_to, api_key_id=api_key_id)
+
     return SavingsResponse(
+        headroom=headroom,
         total_savings_usd=totals.savings,
         total_baseline_usd=totals.baseline,
         total_actual_usd=totals.actual,

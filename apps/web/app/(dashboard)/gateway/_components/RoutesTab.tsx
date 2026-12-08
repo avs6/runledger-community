@@ -7,6 +7,7 @@ import { DataTable, type DataTableColumn, type DataTableQuery } from '@/componen
 import { getGatewayRoutesPage } from '@/lib/api'
 import { inputCls } from './shared'
 import { RouteTestPanel } from './RouteTestPanel'
+import { HeadroomSettings } from './HeadroomSettings'
 import { SectionError } from '@/components/ui/async-card'
 import { useGateway } from './useGatewayState'
 import { FieldError } from '@/components/ui/field-error'
@@ -62,16 +63,8 @@ export function RoutesTab() {
     setNewRouteRerankerModel,
     newRouteCompilerThreshold,
     setNewRouteCompilerThreshold,
-    newRouteCompress,
-    setNewRouteCompress,
-    newRouteCompressModel,
-    setNewRouteCompressModel,
-    newRouteCompressRate,
-    setNewRouteCompressRate,
-    newRouteCompressWhen,
-    setNewRouteCompressWhen,
-    newRouteCompressPct,
-    setNewRouteCompressPct,
+    newRouteHeadroom,
+    setNewRouteHeadroom,
     newRouteToolFilter,
     setNewRouteToolFilter,
     newRouteToolK,
@@ -759,7 +752,7 @@ export function RoutesTab() {
                   onChange={(e) => setNewRouteContextCompiler(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                 />
-                <label htmlFor="context-compiler" className="text-xs text-slate-600 dark:text-slate-300 cursor-pointer" title="Shrink oversized requests before routing: dedup, tool-output compression, rerank, compaction">Context Compiler</label>
+                <label htmlFor="context-compiler" className="text-xs text-slate-600 dark:text-slate-300 cursor-pointer" title="Shape requests before routing: dedup, Headroom compression, tool filtering, rerank, compaction">Context Compiler</label>
               </div>
               {newRouteContextCompiler && (
                 <div className="mt-2 flex flex-col gap-2 rounded-lg border border-indigo-200 dark:border-indigo-800 p-2">
@@ -800,45 +793,7 @@ export function RoutesTab() {
                       <input id="route-new-skill-k" type="number" min="1" value={newRouteSkillK} onChange={(e) => setNewRouteSkillK(e.target.value)} className={`w-16 ${inputCls}`} title="Max skills injected" /></>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 border-t border-indigo-200 dark:border-indigo-800 pt-2">
-                    <input
-                      id="compress"
-                      type="checkbox"
-                      checked={newRouteCompress}
-                      onChange={(e) => setNewRouteCompress(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <label htmlFor="compress" className="text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer" title="LLMLingua-2 prompt compression — lossy, opt-in">Prompt compression (LLMLingua-2)</label>
-                  </div>
-                  {newRouteCompress && (
-                    <>
-                      <div className="flex flex-col gap-1">
-                        <label htmlFor="routestab-compression-model" className="text-[11px] text-slate-500 dark:text-slate-400">Compression model</label>
-                        <select id="routestab-compression-model" className={inputCls} value={newRouteCompressModel} onChange={(e) => setNewRouteCompressModel(e.target.value)}>
-                          <option value="bert-base-multilingual">bert-base-multilingual (fast, default)</option>
-                          <option value="xlm-roberta-large">xlm-roberta-large (quality)</option>
-                        </select>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <label htmlFor="routestab-keep-rate-0-1-1-0-lower-more-aggressive" className="text-[11px] text-slate-500 dark:text-slate-400">Keep rate (0.1–1.0 · lower = more aggressive)</label>
-                        <input id="routestab-keep-rate-0-1-1-0-lower-more-aggressive" type="number" min="0.1" max="1" step="0.05" value={newRouteCompressRate} onChange={(e) => setNewRouteCompressRate(e.target.value)} className={inputCls} />
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <label htmlFor="routestab-compress-when" className="text-[11px] text-slate-500 dark:text-slate-400">Compress when</label>
-                        <select id="routestab-compress-when" className={inputCls} value={newRouteCompressWhen} onChange={(e) => setNewRouteCompressWhen(e.target.value)}>
-                          <option value="over_budget">only over token budget</option>
-                          <option value="over_pct">over a % of the budget</option>
-                          <option value="always">always</option>
-                        </select>
-                      </div>
-                      {newRouteCompressWhen === 'over_pct' && (
-                        <div className="flex flex-col gap-1">
-                          <label htmlFor="routestab-budget-fraction-to-trigger-e-g-0-8" className="text-[11px] text-slate-500 dark:text-slate-400">Budget fraction to trigger (e.g. 0.8)</label>
-                          <input id="routestab-budget-fraction-to-trigger-e-g-0-8" type="number" min="0.1" max="1" step="0.05" value={newRouteCompressPct} onChange={(e) => setNewRouteCompressPct(e.target.value)} className={inputCls} />
-                        </div>
-                      )}
-                    </>
-                  )}
+                  <HeadroomSettings idPrefix="route-new" value={newRouteHeadroom} onChange={setNewRouteHeadroom} form={routeForm} alias={newRouteAlias} />
                 </div>
               )}
             </div>
@@ -988,6 +943,17 @@ export function RoutesTab() {
             <input type="checkbox" checked={routeEditState.contextCompilerEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, contextCompilerEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             Context compiler
           </label>
+          {routeEditState.contextCompilerEnabled && (
+            <div className="sm:col-span-2 lg:col-span-3">
+              <HeadroomSettings
+                idPrefix="route-edit"
+                value={routeEditState.headroom}
+                onChange={(headroom) => setRouteEditState({ ...routeEditState, headroom })}
+                form={routeEditForm}
+                alias={routeEditState.alias}
+              />
+            </div>
+          )}
           <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={routeEditState.intelligentRoutingEnabled} onChange={(e) => setRouteEditState({ ...routeEditState, intelligentRoutingEnabled: e.target.checked })} className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             Intelligent routing

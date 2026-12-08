@@ -30,6 +30,7 @@ import { getRunFacets, getAccessGroupDashboard, getRequestExplorer, getRun, getR
 import { listGatewayRequestsForRun } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
 import { formatCost, formatDuration, formatTimestamp, formatTokens, truncateId, num } from '@/lib/utils'
+import { HeadroomFiguresLine } from '@/components/gateway/headroom'
 import type { GatewayRequestLog, OutcomeResponse, ProviderCallDetail, RequestRecord, RunDetailResponse, RunGovernanceContextResponse, SpanDetail, ToolCallDetail } from '@/types/api'
 
 interface PageProps {
@@ -49,6 +50,7 @@ interface PageProps {
     tag?: string
     tool_name?: string
     security_event_only?: string
+    headroom?: string
   }
 }
 
@@ -221,6 +223,16 @@ function FilterBar({ searchParams, facets }: { searchParams: PageProps['searchPa
         <div className="w-28">
           <label htmlFor="rx-api_key_id" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">API Key</label>
           <input id="rx-api_key_id" name="api_key_id" defaultValue={searchParams.api_key_id ?? ''} placeholder="key_abc123..." className={inputCls} />
+        </div>
+        <div className="w-28">
+          <label htmlFor="rx-headroom" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Headroom</label>
+          <select id="rx-headroom" name="headroom" defaultValue={searchParams.headroom ?? ''} className={inputCls}>
+            <option value="">Any</option>
+            <option value="applied">Applied</option>
+            <option value="skipped">Skipped</option>
+            <option value="failed_open">Failed open</option>
+            <option value="none">Not run</option>
+          </select>
         </div>
         <label className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
           <input type="checkbox" name="security_event_only" value="true" defaultChecked={searchParams.security_event_only === 'true'} className="h-3 w-3" />
@@ -461,6 +473,22 @@ function RequestDetail({
           <LifecycleCard title="Route" value={routeAlias} detail={decision} icon={Route} />
           <LifecycleCard title="Outcome" value={outcomeLabel} detail={optimizationStatus(run, gatewayMatch)} icon={CheckCircle2} />
         </div>
+        {gatewayMatch?.headroom_status && (
+          <div className="mt-2 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-2.5 py-2 dark:border-emerald-900/60 dark:bg-emerald-950/20" data-testid="request-headroom">
+            <HeadroomFiguresLine
+              label="Headroom (recorded)"
+              data={{
+                status: gatewayMatch.headroom_status,
+                mode: gatewayMatch.headroom_mode,
+                reason: gatewayMatch.headroom_reason,
+                tokens_before: gatewayMatch.headroom_tokens_before,
+                tokens_after: gatewayMatch.headroom_tokens_after,
+                tokens_saved: gatewayMatch.headroom_tokens_saved,
+                cost_saved_usd: gatewayMatch.headroom_cost_saved_usd,
+              }}
+            />
+          </div>
+        )}
       </Card>
 
       {governance && (
@@ -530,6 +558,7 @@ export default async function RequestsView({ searchParams }: PageProps) {
       tag: searchParams.tag,
       tool_name: searchParams.tool_name,
       security_event_only: searchParams.security_event_only === 'true',
+      headroom: searchParams.headroom,
       // The newest 50 feed the chips and the default selection; the table pages on its own.
       page: 1,
       page_size: 50,

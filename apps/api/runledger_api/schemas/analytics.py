@@ -166,6 +166,35 @@ class SavingsTimeline(BaseModel):
     actual_cost_usd: Decimal
 
 
+class HeadroomSavingsByMode(BaseModel):
+    mode: str
+    requests: int
+    tokens_saved: int
+    cost_saved_usd: Decimal
+
+
+class HeadroomSavingsTimeline(BaseModel):
+    period: str
+    tokens_saved: int
+    cost_saved_usd: Decimal
+
+
+class HeadroomRecordedSavings(BaseModel):
+    """Headroom savings as recorded per gateway request, not modelled: the token counts the
+    compiler measured before and after compression, priced at the route's input rate."""
+
+    basis: str = "recorded"
+    tokens_before: int = 0
+    tokens_after: int = 0
+    tokens_saved: int = 0
+    cost_saved_usd: Decimal = Decimal(0)
+    requests_applied: int = 0
+    requests_skipped: int = 0
+    requests_failed_open: int = 0
+    by_mode: list[HeadroomSavingsByMode] = []
+    timeline: list[HeadroomSavingsTimeline] = []
+
+
 class SavingsResponse(BaseModel):
     total_savings_usd: Decimal
     total_baseline_usd: Decimal
@@ -173,6 +202,9 @@ class SavingsResponse(BaseModel):
     savings_rate_pct: Decimal | None
     by_category: list[SavingsByCategory]
     timeline: list[SavingsTimeline]
+    # Recorded Headroom savings (Wave 4). Kept apart from ``by_category``, which comes from
+    # provider-call savings, so nothing is counted twice.
+    headroom: HeadroomRecordedSavings = HeadroomRecordedSavings()
 
 
 # ── Phase 3: Optimization opportunities ─────────────────────────────────────
@@ -248,6 +280,12 @@ class RequestRecord(BaseModel):
     status: str
     created_at: str
     tags: list[str] = []
+    # Headroom savings recorded on the run's gateway request(s) (Wave 4).
+    headroom_status: str | None = None
+    headroom_mode: str | None = None
+    headroom_reason: str | None = None
+    headroom_tokens_saved: int | None = None
+    headroom_cost_saved_usd: Decimal | None = None
 
 
 class RequestExplorerResponse(BaseModel):

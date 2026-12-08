@@ -17,6 +17,9 @@ Sessions, Outcomes and Analytics report for it:
   6. Outcomes: SDK outcomes are visible in /outcomes (one table) and the run's cost is
      counted once even with two outcomes on it.
   7. Flow: savings are recorded savings only (zero here); the outcome comes from outcomes.
+     FinOps savings (Wave 4): /analytics/savings carries a recorded Headroom block (basis
+     "recorded", nothing for runs that did not go through Headroom); the explorer's Headroom
+     filter and sort are accepted, these ingested runs are "none", and bad values are 422.
   8. Summary: success_rate comes from the API. Scorecards: the model's daily trend agrees
      with its scorecard (cost, error rate) and carries the run's quality score.
   9. Payloads: the read-only key gets no captured prompts; span metadata never repeats them.
@@ -364,6 +367,50 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
             all(i.get("feature_tag") == feature for i in ok.get("items", [])),
             "workflow filter is a feature_tag filter (O-02)",
         )
+        # Headroom (Wave 4): ingested runs never went through the compiler, so they carry no
+        # Headroom outcome; the filter and sort still run on the server.
+        check(
+            all(i.get("headroom_status") is None for i in ok.get("items", [])),
+            "ingested runs carry no Headroom outcome",
+            [i.get("headroom_status") for i in ok.get("items", [])],
+        )
+        hr_none = api.call(
+            "GET",
+            "/analytics/request-explorer",
+            sk,
+            params={"feature_tag": feature, "headroom": "none", **window},
+        )
+        check(
+            hr_none.status_code == 200 and hr_none.json().get("total") == 3,
+            "headroom=none matches the three ingested runs",
+            hr_none.text[:200],
+        )
+        hr_applied = api.call(
+            "GET",
+            "/analytics/request-explorer",
+            sk,
+            params={"feature_tag": feature, "headroom": "applied", **window},
+        )
+        check(
+            hr_applied.status_code == 200 and hr_applied.json().get("total") == 0,
+            "headroom=applied matches none of them",
+            hr_applied.text[:200],
+        )
+        hr_sort = api.call(
+            "GET",
+            "/analytics/request-explorer",
+            sk,
+            params={"feature_tag": feature, "sort": "headroom_tokens_saved", **window},
+        )
+        check(
+            hr_sort.status_code == 200 and hr_sort.headers.get("x-total-count") == "3",
+            "sort=headroom_tokens_saved orders on the server",
+            hr_sort.text[:200],
+        )
+        bad_hr = api.call(
+            "GET", "/analytics/request-explorer", sk, params={"headroom": "sometimes"}
+        )
+        check(bad_hr.status_code == 422, "request explorer: unknown headroom filter is a 422")
 
         print("\n→ sessions")
         listing = api.call("GET", "/sessions", sk, params={"q": session_id}).json()
@@ -411,6 +458,40 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
         mine = [i for i in flow.get("items", []) if i["feature_tag"] == feature]
         check(len(mine) == 3, "flow includes the workflow's runs", len(mine))
         check(all(Decimal(i["savings_usd"]) == 0 for i in mine), "no fabricated savings (O-13)")
+
+        print("\n→ FinOps savings: recorded Headroom savings")
+        sav = api.call("GET", "/analytics/savings", sk, params=window)
+        hr = sav.json().get("headroom") if sav.status_code == 200 else None
+        check(
+            isinstance(hr, dict) and hr.get("basis") == "recorded",
+            "savings API reports Headroom savings as recorded, not modelled",
+            sav.text[:300],
+        )
+        hr = hr or {}
+        check(
+            all(
+                isinstance(hr.get(k), int)
+                for k in (
+                    "tokens_before",
+                    "tokens_after",
+                    "tokens_saved",
+                    "requests_applied",
+                    "requests_skipped",
+                    "requests_failed_open",
+                )
+            )
+            and Decimal(str(hr.get("cost_saved_usd", "x") or 0)) >= 0
+            and isinstance(hr.get("by_mode"), list)
+            and isinstance(hr.get("timeline"), list),
+            "Headroom block has token counts, dollars, request counts, by_mode and timeline",
+            hr,
+        )
+        check(
+            hr.get("tokens_saved") == hr.get("tokens_before", 0) - hr.get("tokens_after", 0)
+            or hr.get("tokens_before", 0) == 0,
+            "tokens saved = tokens before - tokens after",
+            hr,
+        )
         r1_flow = next((i for i in mine if i["id"] == r1), None)
         check(
             r1_flow is not None and r1_flow["outcome"].startswith(f"resolved-{suffix}"),

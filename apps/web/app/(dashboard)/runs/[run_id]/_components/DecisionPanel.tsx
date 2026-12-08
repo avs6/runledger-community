@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Route, ShieldCheck, Sparkles, Wallet, FileText } from 'lucide-react'
 import type { GatewayRunDecision } from '@/lib/api'
+import type { GatewayRequestLog } from '@/types/api'
+import { HeadroomFiguresLine } from '@/components/gateway/headroom'
 
 /**
  * "Why this route" — the gateway's decision trace for a run: the route that served and
@@ -22,7 +24,7 @@ function Row({ icon, label, value, detail }: { icon: React.ReactNode; label: str
   )
 }
 
-export default function DecisionPanel({ data }: { data: GatewayRunDecision | null }) {
+export default function DecisionPanel({ data, request = null }: { data: GatewayRunDecision | null; request?: GatewayRequestLog | null }) {
   // Runs that did not go through the gateway have no decision; show nothing.
   if (!data || (!data.decision && !data.gateway_request_id)) return null
   const d = data.decision ?? {}
@@ -58,6 +60,25 @@ export default function DecisionPanel({ data }: { data: GatewayRunDecision | nul
         <Row icon={<Wallet className="h-3.5 w-3.5" />} label="Budget" value={budget} detail={budgetDetail} />
         <Row icon={<ShieldCheck className="h-3.5 w-3.5" />} label="Guardrails" value={guardrail} detail={d.guardrail?.reason ?? (d.guardrail?.checked != null ? `${d.guardrail.checked} pre-call rule(s)` : null)} />
       </div>
+
+      {(d.headroom || request?.headroom_status) && (
+        // Headroom (Wave 4): the decision's headroom object, with the token counts the
+        // gateway recorded on the request. Recorded, not modelled.
+        <div className="mt-2 rounded-lg border border-emerald-200/80 bg-emerald-50/40 px-2.5 py-2 dark:border-emerald-900/60 dark:bg-emerald-950/20" data-testid="run-headroom">
+          <HeadroomFiguresLine
+            label="Headroom"
+            data={{
+              status: d.headroom?.status ?? request?.headroom_status,
+              mode: d.headroom?.mode ?? request?.headroom_mode,
+              reason: d.headroom?.reason ?? request?.headroom_reason,
+              tokens_before: request?.headroom_tokens_before,
+              tokens_after: request?.headroom_tokens_after,
+              tokens_saved: d.headroom?.tokens_saved ?? request?.headroom_tokens_saved,
+              cost_saved_usd: d.headroom?.cost_saved_usd ?? request?.headroom_cost_saved_usd,
+            }}
+          />
+        </div>
+      )}
 
       {d.prompt?.prompt_name && (
         <div className="mt-2">
