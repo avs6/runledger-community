@@ -142,14 +142,20 @@ optimistic updates in many places; then adopt it app-wide in one change, not pag
 ## 3. Workers and schedulers
 
 - Celery worker and beat process async jobs
+- the gateway writer (`python -m runledger_api.workers.gateway_writer`) drains the gateway's write stream
+  in a Redis consumer group (ack after commit, claim stale entries, dead-letter after repeated failures)
 - background work includes rollups, alert evaluation, email/report jobs, backup operations, and export workflows
 
 ## 4. Gateway (gateway-rs)
 
 - Rust service under `apps/gateway-rs`, the data plane for `/gateway/chat/completions` (port 8210)
 - asks the API for a **preflight** decision (route, budgets, tier limits, tool policy, guardrails, cache
-  profile) and reports a **finalize** event after the provider call, over `/gateway/runtime/internal/*`
-  authenticated with `GATEWAY_INTERNAL_TOKEN`
+  profile) over `/gateway/runtime/internal/*`, authenticated with `GATEWAY_INTERNAL_TOKEN`
+- after the provider answers it does not wait for the API: it queues the **finalize** (run, spend, cache),
+  route-health success and mirror writes on the Redis stream `rl:gateway:writes`, updating the budget and
+  cost-cap counters in the same Lua script, and the **gateway writer** records them in Postgres
+  idempotently. Without durable Redis it calls the API synchronously as before; response guardrails and
+  tool policies on the answer keep the finalize synchronous. See [Gateway async writes](/gateway/async-writes)
 - also does complexity × risk routing (the former `router` sidecar is retired)
 - scales independently; the API stays the single source of truth for routes, policy, pricing and scope
 
@@ -183,7 +189,8 @@ flowchart LR
   otlp --> api
   mcp --> api
   web --> api
-  rust -- preflight / finalize --> api
+  rust -- preflight / sync writes --> api
+  rust -- write stream --> writer["Gateway writer"]
   rust --> side
   api --> workers
 ```
@@ -193,7 +200,8 @@ flowchart LR
 ## Required stores
 
 - `Postgres`: source of truth for tenants, workspaces, runs, prompts, policies, outcomes, approvals, and operator configuration
-- `Redis`: queues, transient coordination, and rate-limiting/runtime state
+- `Redis`: queues, transient coordination, rate-limiting/runtime state, and the gateway write stream
+  (AOF and a `noeviction` / `volatile-*` policy, or the gateway writes synchronously)
 
 ## Optional stores
 

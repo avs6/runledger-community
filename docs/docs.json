@@ -90,6 +90,7 @@
               "gateway/administration",
               "administration/api-keys",
               "gateway/performance-and-scale",
+              "gateway/async-writes",
               "gateway/gateway-rs-spec"
             ]
           },

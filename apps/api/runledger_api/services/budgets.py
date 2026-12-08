@@ -87,6 +87,27 @@ def _spend_key(budget_id: uuid.UUID, period_key: str) -> str:
     return f"rl:budget:{budget_id}:spend:{period_key}"
 
 
+def pending_spend_key(budget_id: uuid.UUID | str, period_key: str) -> str:
+    """Hash of spend queued on the gateway write stream but not yet durable (W5-D).
+
+    gateway-rs adds ``<event_id> → "<cost>:<epoch_ms>"`` here in the same Redis script
+    that queues the finalize; the gateway writer removes the field once the spend is
+    committed to ``budget_spend``. Readers add the pending total to the cached period
+    total, so enforcement sees a call's spend before its durable write lands."""
+    return f"rl:budget:{budget_id}:pending:{period_key}"
+
+
+# KEYS = {spend cache key, pending hash}. Returns {cached total or false, pending sum}.
+_READ_SPEND = """
+local v = redis.call('GET', KEYS[1])
+local p = 0
+for _, item in ipairs(redis.call('HVALS', KEYS[2])) do
+  p = p + (tonumber(string.match(item, '^[^:]+')) or 0)
+end
+return {v or false, string.format('%.8f', p)}
+"""
+
+
 def _workspace_budgets_cache_key(workspace_id: uuid.UUID) -> str:
     return f"rl:workspace:{workspace_id}:budgets"
 
@@ -217,17 +238,35 @@ async def get_budget_spend(
     loaded and cached. Without ``db`` a miss reads as 0 (tests, cache-only callers).
     """
     pk = _period_key(period_type, at or datetime.now(UTC))
-    try:
-        value = await redis.get(_spend_key(budget_id, pk))
-    except Exception:
-        value = None
+    value, pending = await _read_spend_cache(redis, budget_id, pk)
     if value is not None:
-        return Decimal(str(value))
+        return Decimal(str(value)) + pending
     if db is None:
-        return Decimal(0)
+        return pending
     spend = await _db_load_spend(db, budget_id, pk)
     await _cache_spend(redis, budget_id, pk, spend, only_if_absent=True)
-    return spend
+    return spend + pending
+
+
+async def _read_spend_cache(
+    redis: Redis, budget_id: uuid.UUID, period_key: str
+) -> tuple[Any, Decimal]:
+    """(cached period total or None, spend still queued for the durable write), in one
+    round trip. Falls back to a plain GET (no pending) when scripting is unavailable."""
+    try:
+        cached, pending = await redis.eval(
+            _READ_SPEND,
+            2,
+            _spend_key(budget_id, period_key),
+            pending_spend_key(budget_id, period_key),
+        )
+        return (cached if cached not in (None, False) else None), Decimal(str(pending))
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return await redis.get(_spend_key(budget_id, period_key)), Decimal(0)
+    except Exception:  # noqa: BLE001
+        return None, Decimal(0)
 
 
 async def set_budget_spend(

@@ -714,6 +714,23 @@ class GatewayRuntimePreflightRequest(BaseModel):
     client_ip: str | None = None
 
 
+class GatewayRuntimeSpendStep(BaseModel):
+    """Price of one execution step's route (USD per million tokens), and the pending
+    spend hashes of the budgets a call it serves counts against."""
+
+    input_per_1m: Decimal | None = None
+    output_per_1m: Decimal | None = None
+    budget_keys: list[str] = Field(default_factory=list)
+
+
+class GatewayRuntimeSpendPlan(BaseModel):
+    """What gateway-rs adds to the Redis budget counters when it queues a finalize
+    (W5-D): per execution step (keyed by route id) the route's price and the pending
+    spend hashes of every budget a call served by that route counts against."""
+
+    steps: dict[str, GatewayRuntimeSpendStep] = Field(default_factory=dict)
+
+
 class GatewayRuntimePreflightResponse(BaseModel):
     api_key_id: uuid.UUID | None = None
     workspace_id: uuid.UUID
@@ -752,6 +769,14 @@ class GatewayRuntimePreflightResponse(BaseModel):
     # server-sent events (Wave 3.5 item 10).
     buffer_stream: bool = False
     buffer_stream_reason: str | None = None
+    # Async write path (W5-D): the Redis counter keys this request's spend is added to
+    # while its durable record is queued. ``None`` when the workspace has no budgets.
+    spend_plan: GatewayRuntimeSpendPlan | None = None
+    # Whether finalize can still change the answer, so gateway-rs must await it (W5-D):
+    # response guardrails (post_call / during_call) are active, or tool policies exist
+    # and the answer carries tool calls. Otherwise the finalize is queued.
+    post_call_checks: bool = True
+    tool_call_rules: bool = True
 
 
 class GatewayRuntimeFinalizeRequest(BaseModel):
@@ -777,6 +802,14 @@ class GatewayRuntimeFinalizeRequest(BaseModel):
     semantic_scope: str | None = Field(default=None, max_length=256)
     request_id: uuid.UUID | None = None
     decision: dict[str, Any] | None = None
+    # Idempotency key of this write (W5-D). The same id may arrive more than once (a
+    # redelivered stream entry, or a sync fallback after an XADD whose reply was lost);
+    # it is recorded once. Older gateways send none and are not deduplicated.
+    event_id: uuid.UUID | None = None
+    # How the write reached the API: "stream" (the async writer), "sync" (the gateway
+    # chose the synchronous call: post-call rules, write stream off) or "sync_fallback"
+    # (the write stream was unavailable). Shown on the System Status page.
+    write_source: str | None = Field(default=None, max_length=16)
 
 
 class GatewayRuntimeFinalizeResponse(BaseModel):
@@ -795,6 +828,9 @@ class GatewayRuntimeRouteResultRequest(BaseModel):
     success: bool
     transient: bool = False
     error_detail: str | None = None
+    # When the gateway saw the result (epoch ms). A queued success older than the
+    # route's last recorded failure is stale and is not applied (W5-D).
+    at_ms: int | None = None
 
 
 class GatewayRuntimeMirrorRequest(BaseModel):
@@ -812,6 +848,8 @@ class GatewayRuntimeMirrorRequest(BaseModel):
     end_user_id: str | None = None
     request_metadata: dict[str, Any] = Field(default_factory=dict)
     request_id: uuid.UUID | None = None
+    # Idempotency key (W5-D): the shadow call is recorded once per event.
+    event_id: uuid.UUID | None = None
 
 
 class GatewayPassThroughEndpointCreate(BaseModel):

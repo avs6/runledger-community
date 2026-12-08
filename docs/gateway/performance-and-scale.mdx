@@ -12,9 +12,10 @@ RunLedger now exposes a first-class **Performance And Benchmarking** view in the
   that minus the provider's time (`provider_latency_ms`). For streams, provider time runs until the last chunk,
   so overhead stays the gateway's own work (auth, preflight, routing and control-plane hops), not the stream's
   length. Overhead does **not** include finalize, the control-plane call that records the run, tokens, cost and
-  cache entry after the answer: `total_wall_ms` travels in that call, so it is taken before it. For a
-  non-streamed call finalize still runs before the client gets its answer (about 15 ms p50 measured on a laptop);
-  for a stream it runs after the last chunk. The dashboard and the run's decision panel say so.
+  cache entry after the answer: `total_wall_ms` travels in that call, so it is taken before it. Since W5-D the
+  finalize is queued on a Redis stream and the client gets its answer without waiting for it, except when
+  response guardrails or tool policies must judge the answer (see [Gateway async writes](/gateway/async-writes)).
+  The dashboard and the run's decision panel say so.
 - The Gateway dashboard renders p50, p95, and p99 overhead plus direct-provider comparison metrics.
 - Pass-through endpoints expose:
   - per-request cost attribution for non-LLM APIs
@@ -87,8 +88,9 @@ If lag exceeds your routing or audit tolerance, keep operational reads on primar
 
 ## API workers for gateway-heavy installs
 
-Every gateway call makes one to three calls into the API (preflight; then route health on failure and
-finalize). The API image starts **one uvicorn process**, so it uses one CPU core however many the container
+Every gateway call makes one call into the API (preflight), plus a route-health report on a failure; the
+finalize, route-health successes and mirrors go through the write stream to the gateway writer, which also
+runs on the API image (scale it with `runledger-gateway-writer` replicas / `gatewayWriter.replicaCount`). The API image starts **one uvicorn process**, so it uses one CPU core however many the container
 is given: measured on a laptop, about 97 cache hits or 46 full calls per second per API core, while
 gateway-rs needs about 1/25 of that CPU. Scale the API with the gateway's traffic:
 
@@ -106,9 +108,10 @@ replica). See [Configuration](/deployment/configuration#api-workers).
 
 - gateway-rs sets `TCP_NODELAY` on client connections, so the end of a streamed response is not held back by
   Nagle's algorithm (it was, by ~43 ms per stream).
-- A successful provider call's route-health report (`route-result`) is sent in the background; the API writes
-  the route row only when the report changes it (clears failures, a cooldown or a disabled reason). Failures
-  are still reported before the next step runs, so the next request already sees the cooldown.
+- The finalize, a successful provider call's route-health report (`route-result`, at most once a second per
+  route) and mirror calls are queued on the gateway write stream instead of awaited
+  ([Gateway async writes](/gateway/async-writes)). Failures are still reported before the next step runs, so
+  the next request already sees the cooldown.
 - A stream's `gateway.request.completed` event is sent in the background instead of before the first byte;
   the stream's finalize waits for it, so the API still receives the event before the finalize.
 - Exact and semantic cache hits record the hit counter, cache outcome and request row in one commit.

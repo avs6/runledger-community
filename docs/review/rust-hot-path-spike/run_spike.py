@@ -25,6 +25,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+# Container name prefix: the compose project's W5_PREFIX (W5-D ran as w5dmeasure next to W5-A).
+PREFIX = os.environ.get("W5_PREFIX", "w5measure")
 RESULTS = HERE / "results"  # --results changes it (W5-0 re-measure: results/after-w5-0)
 SPIKE_IN_BENCH = "/repo/docs/review/rust-hot-path-spike"
 BENCH = "/repo/scripts/ops/bench/run_benchmark.py"
@@ -65,8 +67,8 @@ def sh(cmd: list[str], *, check: bool = True, capture: bool = True) -> str:
 
 def bench(args: list[str]) -> dict:
     """Run run_benchmark.py in the bench container; return its manifest."""
-    key = json.loads(sh(["docker", "exec", "w5measure-bench", "cat", "/tmp/w5ctx.json"]))["raw_key"]
-    out = sh(["docker", "exec", "w5measure-bench", "python", "-P", BENCH, "--api-key", key, *args])
+    key = json.loads(sh(["docker", "exec", f"{PREFIX}-bench", "cat", "/tmp/w5ctx.json"]))["raw_key"]
+    out = sh(["docker", "exec", f"{PREFIX}-bench", "python", "-P", BENCH, "--api-key", key, *args])
     line = next(ln for ln in out.splitlines() if ln.startswith("MANIFEST "))
     return json.loads(line[len("MANIFEST ") :])
 
@@ -138,7 +140,7 @@ def run_scenarios(n: int) -> None:
             [
                 "docker",
                 "exec",
-                "w5measure-bench",
+                f"{PREFIX}-bench",
                 "python",
                 "-P",
                 f"{SPIKE_IN_BENCH}/provider_execute_probe.py",
@@ -162,16 +164,16 @@ CAP_DIR = Path(os.environ.get("W5_CAPTURE_DIR", HERE / ".captures"))
 
 def _capture_start(name: str) -> None:
     CAP_DIR.mkdir(parents=True, exist_ok=True)
-    sh(["docker", "rm", "-f", "w5measure-cap"], check=False)
+    sh(["docker", "rm", "-f", f"{PREFIX}-cap"], check=False)
     sh(
         [
             "docker",
             "run",
             "-d",
             "--name",
-            "w5measure-cap",
+            f"{PREFIX}-cap",
             "--net",
-            "container:w5measure-gateway",
+            f"container:{PREFIX}-gateway",
             "-v",
             f"{CAP_DIR.as_posix()}:/cap",
             "nicolaka/netshoot",
@@ -190,8 +192,8 @@ def _capture_start(name: str) -> None:
 
 def _capture_stop() -> None:
     time.sleep(1)
-    sh(["docker", "stop", "-t", "2", "w5measure-cap"], check=False)
-    sh(["docker", "rm", "-f", "w5measure-cap"], check=False)
+    sh(["docker", "stop", "-t", "2", f"{PREFIX}-cap"], check=False)
+    sh(["docker", "rm", "-f", f"{PREFIX}-cap"], check=False)
 
 
 def _tshark(name: str) -> list[tuple[str, int, float]]:
@@ -299,14 +301,49 @@ def run_hops(n: int) -> None:
 # ── saturation ─────────────────────────────────────────────────────────────────
 
 
+def _writer_running() -> bool:
+    return (
+        sh(
+            ["docker", "inspect", "-f", "{{.State.Running}}", f"{PREFIX}-writer"], check=False
+        ).strip()
+        == "true"
+    )
+
+
+def _wait_writes_drained(timeout_s: float = 120) -> None:
+    """W5-D: wait until the gateway writer has recorded every queued write, so its CPU
+    for the window's requests is all counted."""
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        info = sh(
+            [
+                "docker",
+                "exec",
+                f"{PREFIX}-redis",
+                "redis-cli",
+                "-a",
+                "w5measure",
+                "--no-auth-warning",
+                "XINFO",
+                "GROUPS",
+                "rl:gateway:writes",
+            ],
+            check=False,
+        ).split()
+        fields = dict(zip(info[::2], info[1::2], strict=False))
+        if not info or (fields.get("pending") == "0" and fields.get("lag") in ("0", None)):
+            return
+        time.sleep(0.5)
+
+
 def run_saturation(seconds: float, levels: list[int], label: str) -> None:
     out: dict[str, list] = {}
+    # W5-D moved the finalize to the gateway writer (its own CPUs): count it too.
+    parts = ("api", "gateway", "pg", "redis", *(("writer",) if _writer_running() else ()))
     for name in ("exact_hit", "direct_json"):
         out[name] = []
         for c in levels:
-            before = {
-                k: cgroup_usage_us(f"w5measure-{k}") for k in ("api", "gateway", "pg", "redis")
-            }
+            before = {k: cgroup_usage_us(f"{PREFIX}-{k}") for k in parts}
             manifest = bench(
                 [
                     "--base-url",
@@ -320,7 +357,9 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
                     "30",
                 ]
             )
-            after = {k: cgroup_usage_us(f"w5measure-{k}") for k in before}
+            if "writer" in parts:
+                _wait_writes_drained()
+            after = {k: cgroup_usage_us(f"{PREFIX}-{k}") for k in before}
             g = manifest["gateway"]
             # The CPU delta covers the docker exec around the timed window too, but the
             # containers are idle outside it, so divide by the timed window.
@@ -338,12 +377,17 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
                 "rps_per_api_core": round(g["throughput_rps"] / cores["api"], 1)
                 if cores["api"]
                 else None,
+                "rps_per_api_and_writer_core": round(
+                    g["throughput_rps"] / (cores["api"] + cores.get("writer", 0)), 1
+                )
+                if cores["api"]
+                else None,
             }
             out[name].append(row)
             print(
                 f"   {name} c={c:<3} rps {g['throughput_rps']:<8} p50 {g['p50_latency_ms']:<7} "
                 f"p99 {g['p99_latency_ms']:<8} api cores {cores['api']}  gw {cores['gateway']}  "
-                f"pg {cores['pg']}  status {manifest['status_counts']}"
+                f"pg {cores['pg']}  writer {cores.get('writer', '-')}  status {manifest['status_counts']}"
             )
     save(f"saturation_{label}.json", out)
 

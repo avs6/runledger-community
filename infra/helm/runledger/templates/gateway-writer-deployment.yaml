@@ -1,0 +1,75 @@
+{{- /*
+  W5-D gateway writer: records the finalize, route-result and mirror writes gateway-rs
+  queues on the rl:gateway:writes Redis stream (consumer group; ack after the Postgres
+  commit; idempotent by event id). Each pod is its own consumer. Idle when gateway-rs
+  runs with RUNLEDGER_GATEWAY_WRITE_MODE=sync. See docs/gateway/async-writes.md.
+*/ -}}
+{{- if .Values.gatewayWriter.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "runledger.fullname" . }}-gateway-writer
+  labels:
+    {{- include "runledger.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway-writer
+spec:
+  replicas: {{ .Values.gatewayWriter.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "runledger.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: gateway-writer
+  template:
+    metadata:
+      annotations:
+        checksum/values: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "runledger.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway-writer
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "runledger.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: gateway-writer
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ include "runledger.imageTag" (list . .Values.image.tag) }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "runledger_api.workers.gateway_writer"]
+          env:
+            {{- include "runledger.commonEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.gatewayWriter.resources | nindent 12 }}
+          {{- if .Values.pricingConfig.enabled }}
+          volumeMounts:
+            - name: pricing-config
+              mountPath: /app/pricing.yml
+              subPath: pricing.yml
+              readOnly: true
+          {{- end }}
+      {{- if .Values.pricingConfig.enabled }}
+      volumes:
+        - name: pricing-config
+          configMap:
+            name: {{ .Values.pricingConfig.configMapName }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

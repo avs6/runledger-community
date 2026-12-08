@@ -1,6 +1,9 @@
+mod writes;
+
+use std::collections::HashMap;
 use std::env;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use axum::body::Body;
@@ -35,6 +38,11 @@ struct AppState {
     /// Ceiling for control-plane calls (preflight, finalize, events…), so a stuck API
     /// can't hang requests forever (RUNLEDGER_CONTROL_PLANE_TIMEOUT_MS; review G-22).
     control_plane_timeout: std::time::Duration,
+    /// The async write path (W5-D): None = every write is a synchronous API call.
+    writes: Option<Arc<writes::WriteStream>>,
+    /// Last queued route success per route, so a busy route queues at most one per
+    /// second; cleared when this gateway reports a failure for the route.
+    route_success_sent: Arc<Mutex<HashMap<String, Instant>>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -131,6 +139,20 @@ struct RuntimePreflightResponse {
     buffer_stream: bool,
     #[serde(default)]
     buffer_stream_reason: Option<String>,
+    /// W5-D: per route id, the price and budget pending-spend keys to add a call to.
+    #[serde(default)]
+    spend_plan: Option<Value>,
+    /// W5-D: finalize runs response guardrails, so it decides the answer: await it.
+    /// Defaults to true, so an older API never gets its finalize queued.
+    #[serde(default = "default_true")]
+    post_call_checks: bool,
+    /// W5-D: tool policies exist, so an answer with tool calls awaits finalize.
+    #[serde(default = "default_true")]
+    tool_call_rules: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -157,6 +179,10 @@ struct RuntimeFinalizeRequest {
     semantic_scope: Option<String>,
     request_id: Option<String>,
     decision: Option<Value>,
+    /// Idempotency key: the API records this write once (W5-D).
+    event_id: Option<String>,
+    /// stream | sync | sync_fallback: how the write reached the API.
+    write_source: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -173,6 +199,8 @@ struct RuntimeRouteResultRequest {
     success: bool,
     transient: bool,
     error_detail: Option<String>,
+    /// When the gateway saw the result (epoch ms); a stale queued success is skipped.
+    at_ms: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -189,6 +217,8 @@ struct RuntimeMirrorRequest {
     end_user_id: Option<String>,
     request_metadata: Value,
     request_id: Option<String>,
+    /// Idempotency key: the shadow call is recorded once (W5-D).
+    event_id: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -504,6 +534,11 @@ async fn main() {
         .build()
         .expect("http client");
 
+    let writes = writes::WriteStream::from_env();
+    if let Some(writes) = &writes {
+        writes.check().await;
+        writes.spawn_monitor();
+    }
     let state = Arc::new(AppState {
         http,
         control_plane_url,
@@ -512,11 +547,14 @@ async fn main() {
         event_signing_secret,
         trusted_proxies,
         control_plane_timeout,
+        writes,
+        route_success_sent: Arc::new(Mutex::new(HashMap::new())),
     });
 
     let app = Router::new()
         .route("/health/live", get(health_live))
         .route("/health/ready", get(health_ready))
+        .route("/health/writes", get(health_writes))
         .route("/gateway/chat/completions", post(gateway_chat_completions))
         .with_state(state);
 
@@ -541,6 +579,15 @@ async fn serve(listener: tokio::net::TcpListener, app: Router) -> std::io::Resul
 
 async fn health_live() -> impl IntoResponse {
     Json(json!({"ok": true, "service": "runledger-gateway-rs"}))
+}
+
+/// The write path's mode (stream | sync_fallback | sync) and counters (W5-D); the API's
+/// System Status page shows it.
+async fn health_writes(State(state): State<Arc<AppState>>) -> Response {
+    match &state.writes {
+        Some(writes) => Json(writes.status_json()).into_response(),
+        None => Json(json!({"mode": "sync", "reason": "write stream disabled"})).into_response(),
+    }
 }
 
 async fn health_ready(State(state): State<Arc<AppState>>) -> Response {
@@ -738,6 +785,8 @@ async fn gateway_chat_completions(
                         semantic_scope: preflight.semantic_scope.clone(),
                         request_id: Some(request_id.clone()),
                         decision: preflight.decision.clone(),
+                        event_id: Some(uuid_like()),
+                        write_source: None,
                     };
                     let mut streamed = tee_stream_for_finalize(
                         response,
@@ -745,6 +794,7 @@ async fn gateway_chat_completions(
                         finalize_template,
                         step.target_model.clone(),
                         Some(event_sent),
+                        plan_step(&preflight, &step.route_id),
                     );
                     set_decision_header(
                         &mut streamed,
@@ -757,7 +807,11 @@ async fn gateway_chat_completions(
                     response_json,
                     latency_ms,
                 }) => {
-                    match call_finalize(
+                    // Queue the finalize (W5-D) unless it can still change the answer:
+                    // response guardrails, or tool policies and an answer with tool calls.
+                    let may_queue = !preflight.post_call_checks
+                        && !(preflight.tool_call_rules && has_tool_calls(&response_json));
+                    match finalize_call(
                         &state,
                         RuntimeFinalizeRequest {
                             workspace_id: preflight.workspace_id.clone(),
@@ -793,7 +847,11 @@ async fn gateway_chat_completions(
                             semantic_scope: preflight.semantic_scope.clone(),
                             request_id: Some(request_id.clone()),
                             decision: preflight.decision.clone(),
+                            event_id: Some(uuid_like()),
+                            write_source: None,
                         },
+                        plan_step(&preflight, &step.route_id).as_ref(),
+                        may_queue,
                     )
                     .await
                     {
@@ -818,11 +876,10 @@ async fn gateway_chat_completions(
                                         .cloned()
                                         .unwrap_or_else(|| json!({})),
                                     request_id: Some(request_id.clone()),
+                                    event_id: Some(uuid_like()),
                                 };
                                 tokio::spawn(async move {
-                                    if let Err(err) = call_mirror(&mirror_state, payload).await {
-                                        error!("mirror call failed: {}", err);
-                                    }
+                                    queue_or_call_mirror(&mirror_state, payload).await;
                                 });
                             }
                             let mut ok = if stream {
@@ -1561,14 +1618,120 @@ async fn execute_streaming_response(
 /// never waits for it, and the API writes the route row only when this clears a failure
 /// or cooldown. Failures are still reported inline (`call_route_result(...).await`), so
 /// the next request's preflight already sees the failure count and cooldown.
+///
+/// With the write stream (W5-D) the success is queued instead of sent, and a route
+/// queues at most one success per second: the API writes only when a success clears a
+/// failure, and a failure this gateway reports resets the limit for its route.
 fn spawn_route_success(state: &Arc<AppState>, route_id: &str) {
     let state = state.clone();
     let route_id = route_id.to_string();
     tokio::spawn(async move {
+        if let Some(writes) = state.writes.as_ref() {
+            {
+                let mut sent = state.route_success_sent.lock().unwrap();
+                let now = Instant::now();
+                if let Some(last) = sent.get(&route_id) {
+                    if now.duration_since(*last) < std::time::Duration::from_secs(1) {
+                        return;
+                    }
+                }
+                sent.insert(route_id.clone(), now);
+            }
+            let body = json!(RuntimeRouteResultRequest {
+                route_id: route_id.clone(),
+                success: true,
+                transient: false,
+                error_detail: None,
+                at_ms: Some(Utc::now().timestamp_millis()),
+            });
+            if writes
+                .emit("route_result", &uuid_like(), &body, None)
+                .await
+                .is_ok()
+            {
+                return;
+            }
+        }
         if let Err(err) = call_route_result(&state, &route_id, true, false, None).await {
             error!("route-result report failed: {}", err);
         }
     });
+}
+
+/// Mirror (shadow) traffic: queued for the writer, which calls the mirror model and
+/// records it (W5-D); the synchronous call when the stream is unavailable.
+async fn queue_or_call_mirror(state: &AppState, payload: RuntimeMirrorRequest) {
+    if let Some(writes) = state.writes.as_ref() {
+        let event_id = payload.event_id.clone().unwrap_or_else(uuid_like);
+        if let Ok(body) = serde_json::to_value(&payload) {
+            if writes.emit("mirror", &event_id, &body, None).await.is_ok() {
+                return;
+            }
+        }
+    }
+    if let Err(err) = call_mirror(state, payload).await {
+        error!("mirror call failed: {}", err);
+    }
+}
+
+/// The spend-plan entry (price, budget keys) of the route that served (W5-D).
+fn plan_step(preflight: &RuntimePreflightResponse, route_id: &str) -> Option<Value> {
+    preflight
+        .spend_plan
+        .as_ref()
+        .and_then(|plan| plan.get("steps"))
+        .and_then(|steps| steps.get(route_id))
+        .cloned()
+}
+
+fn has_tool_calls(response_json: &Value) -> bool {
+    response_json
+        .get("choices")
+        .and_then(|c| c.as_array())
+        .map(|choices| {
+            choices.iter().any(|choice| {
+                choice
+                    .pointer("/message/tool_calls")
+                    .and_then(|t| t.as_array())
+                    .is_some_and(|t| !t.is_empty())
+            })
+        })
+        .unwrap_or(false)
+}
+
+/// Record a finished call (W5-D). Queued on the write stream when `may_queue` (and
+/// the stream is up): the counters enforcement reads are updated in the same Redis
+/// script and the API is not awaited. Otherwise, or when queueing fails, the
+/// synchronous finalize, whose answer (451, 202) the caller must honour. The event id
+/// travels both ways, so a write that reaches the API twice is recorded once.
+async fn finalize_call(
+    state: &AppState,
+    mut payload: RuntimeFinalizeRequest,
+    plan_step: Option<&Value>,
+    may_queue: bool,
+) -> Result<(), Response> {
+    let event_id = payload.event_id.get_or_insert_with(uuid_like).clone();
+    payload.write_source = Some("sync".to_string());
+    if let (Some(writes), true) = (state.writes.as_ref(), may_queue) {
+        let counters = writes::Counters::for_call(
+            &payload.workspace_id,
+            &payload.route_id,
+            payload.response_json.get("usage"),
+            plan_step,
+        );
+        payload.write_source = Some("stream".to_string());
+        if let Ok(body) = serde_json::to_value(&payload) {
+            if writes
+                .emit("finalize", &event_id, &body, Some(&counters))
+                .await
+                .is_ok()
+            {
+                return Ok(());
+            }
+        }
+        payload.write_source = Some("sync_fallback".to_string());
+    }
+    call_finalize(state, payload).await
 }
 
 async fn call_route_result(
@@ -1578,6 +1741,10 @@ async fn call_route_result(
     transient: bool,
     error_detail: Option<String>,
 ) -> Result<(), String> {
+    if !success {
+        // The next success on this route must reach the API to lift the failure.
+        state.route_success_sent.lock().unwrap().remove(route_id);
+    }
     let url = format!(
         "{}/gateway/runtime/internal/route-result",
         state.control_plane_url
@@ -1592,6 +1759,7 @@ async fn call_route_result(
             success,
             transient,
             error_detail,
+            at_ms: Some(Utc::now().timestamp_millis()),
         })
         .send()
         .await
@@ -1822,6 +1990,8 @@ struct StreamFinalizer {
     /// Background work that must reach the API before this finalize does (the stream's
     /// `gateway.request.completed` event).
     after: Option<tokio::task::JoinHandle<()>>,
+    /// The serving route's spend-plan entry, for the Redis counters (W5-D).
+    plan_step: Option<Value>,
 }
 
 impl Drop for StreamFinalizer {
@@ -1840,12 +2010,14 @@ impl Drop for StreamFinalizer {
         request.total_wall_ms =
             Some((request.total_wall_ms.unwrap_or(0) + stream_ms).max(provider_ms));
         let after = self.after.take();
+        let plan_step = self.plan_step.take();
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
             handle.spawn(async move {
                 if let Some(after) = after {
                     let _ = after.await;
                 }
-                if let Err(resp) = call_finalize(&state, request).await {
+                // The answer is already delivered: always queue when the stream is up.
+                if let Err(resp) = finalize_call(&state, request, plan_step.as_ref(), true).await {
                     error!("stream finalize failed: status {}", resp.status());
                 }
             });
@@ -1860,6 +2032,7 @@ fn tee_stream_for_finalize(
     template: RuntimeFinalizeRequest,
     model: String,
     after: Option<tokio::task::JoinHandle<()>>,
+    plan_step: Option<Value>,
 ) -> Response {
     let (parts, body) = response.into_parts();
     let upstream = body.into_data_stream();
@@ -1870,6 +2043,7 @@ fn tee_stream_for_finalize(
         model,
         started: Instant::now(),
         after,
+        plan_step,
     };
     let teed = futures_util::stream::unfold(
         (upstream, finalizer),
@@ -2271,6 +2445,7 @@ mod contract {
     const ROUTE: &str = "00000000-0000-4000-8000-000000000002";
     const KEY: &str = "00000000-0000-4000-8000-000000000003";
     const REQ: &str = "00000000-0000-4000-8000-000000000004";
+    const EVENT: &str = "00000000-0000-4000-8000-000000000005";
     const T0: &str = "2026-12-01T00:00:00+00:00";
     const T1: &str = "2026-12-01T00:00:01+00:00";
 
@@ -2309,6 +2484,13 @@ mod contract {
         assert_eq!(p.execution_steps.len(), 1);
         assert_eq!(p.execution_steps[0].route_id, ROUTE);
         assert!(p.buffer_stream);
+        // W5-D: the spend plan prices the serving route for the Redis counters.
+        assert!(!p.post_call_checks && !p.tool_call_rules);
+        let step = plan_step(&p, ROUTE).expect("spend plan entry for the route");
+        let usage = json!({"prompt_tokens": 1_000_000, "completion_tokens": 0});
+        let counters = writes::Counters::for_call(WS, ROUTE, Some(&usage), Some(&step));
+        assert_eq!(counters.cost_usd.as_deref(), Some("0.15000000"));
+        assert_eq!(counters.budget_keys.len(), 1);
     }
 
     #[test]
@@ -2354,6 +2536,8 @@ mod contract {
             semantic_scope: None,
             request_id: Some(REQ.into()),
             decision: Some(json!({"route": {"alias": "gpt-4o-mini"}})),
+            event_id: Some(EVENT.into()),
+            write_source: Some("stream".into()),
         })
         .unwrap();
         check("finalize_request.json", v);
@@ -2378,6 +2562,7 @@ mod contract {
                 success: false,
                 transient: true,
                 error_detail: Some("HTTP 503".into()),
+                at_ms: Some(1_765_152_000_000),
             })
             .unwrap(),
         );
@@ -2396,6 +2581,7 @@ mod contract {
                 end_user_id: None,
                 request_metadata: json!({}),
                 request_id: Some(REQ.into()),
+                event_id: Some(EVENT.into()),
             })
             .unwrap(),
         );
@@ -2440,10 +2626,11 @@ mod background_tests {
             )
             .route(
                 "/gateway/runtime/internal/finalize",
-                post(move || {
+                post(move |Json(body): Json<Value>| {
                     let seen = s2.clone();
                     async move {
-                        seen.lock().unwrap().push("finalize".to_string());
+                        let source = body["write_source"].as_str().unwrap_or("none").to_string();
+                        seen.lock().unwrap().push(format!("finalize:{}", source));
                         Json(json!({"ok": true}))
                     }
                 }),
@@ -2476,6 +2663,8 @@ mod background_tests {
             event_signing_secret: "signing".into(),
             trusted_proxies: Vec::new(),
             control_plane_timeout: std::time::Duration::from_secs(5),
+            writes: None,
+            route_success_sent: Arc::new(Mutex::new(HashMap::new())),
         })
     }
 
@@ -2503,6 +2692,8 @@ mod background_tests {
             semantic_scope: None,
             request_id: None,
             decision: None,
+            event_id: None,
+            write_source: None,
         }
     }
 
@@ -2528,8 +2719,14 @@ mod background_tests {
                 .unwrap();
         });
         let upstream = Response::new(Body::from("data: {}\n\ndata: [DONE]\n\n"));
-        let streamed =
-            tee_stream_for_finalize(upstream, state, template(), "m".into(), Some(event_sent));
+        let streamed = tee_stream_for_finalize(
+            upstream,
+            state,
+            template(),
+            "m".into(),
+            Some(event_sent),
+            None,
+        );
         let body = axum::body::to_bytes(streamed.into_body(), usize::MAX)
             .await
             .unwrap();
@@ -2537,7 +2734,7 @@ mod background_tests {
         assert!(started.elapsed() < std::time::Duration::from_millis(150));
         assert!(body.ends_with(b"[DONE]\n\n"));
         assert!(seen.lock().unwrap().is_empty());
-        assert_eq!(wait_for(&seen, 2).await, vec!["events", "finalize"]);
+        assert_eq!(wait_for(&seen, 2).await, vec!["events", "finalize:sync"]);
     }
 
     #[tokio::test]
@@ -2548,5 +2745,187 @@ mod background_tests {
         spawn_route_success(&state, "route");
         assert!(started.elapsed() < std::time::Duration::from_millis(50));
         assert_eq!(wait_for(&seen, 1).await, vec!["route-result"]);
+    }
+
+    /// A write stream whose Redis is down: nothing listens on this port.
+    fn unreachable_writes() -> Arc<writes::WriteStream> {
+        writes::WriteStream::new(
+            "redis://127.0.0.1:1/0",
+            "rl:test:writes".into(),
+            100,
+            std::time::Duration::from_millis(100),
+            true,
+        )
+        .unwrap()
+    }
+
+    fn state_with_writes(url: String, writes: Arc<writes::WriteStream>) -> Arc<AppState> {
+        let base = state(url);
+        let mut owned = (*base).clone();
+        owned.writes = Some(writes);
+        Arc::new(owned)
+    }
+
+    #[tokio::test]
+    async fn redis_down_falls_back_to_the_synchronous_finalize() {
+        let (url, seen) = fake_control_plane().await;
+        let writes = unreachable_writes();
+        writes.check().await;
+        assert!(!writes.available());
+        let state = state_with_writes(url, writes.clone());
+        let mut payload = template();
+        payload.response_json = json!({"usage": {"prompt_tokens": 3, "completion_tokens": 2}});
+        finalize_call(&state, payload, None, true).await.unwrap();
+        assert_eq!(seen.lock().unwrap().clone(), vec!["finalize:sync_fallback"]);
+        assert_eq!(writes.status_json()["mode"], "sync_fallback");
+        assert_eq!(writes.status_json()["sync_fallbacks"], 1);
+    }
+
+    #[tokio::test]
+    async fn post_call_checks_keep_the_finalize_synchronous() {
+        let (url, seen) = fake_control_plane().await;
+        let state = state_with_writes(url, unreachable_writes());
+        finalize_call(&state, template(), None, false)
+            .await
+            .unwrap();
+        assert_eq!(seen.lock().unwrap().clone(), vec!["finalize:sync"]);
+    }
+
+    #[test]
+    fn tool_calls_are_detected_in_the_answer() {
+        assert!(has_tool_calls(
+            &json!({"choices": [{"message": {"tool_calls": [{"id": "1"}]}}]})
+        ));
+        assert!(!has_tool_calls(
+            &json!({"choices": [{"message": {"tool_calls": []}}]})
+        ));
+        assert!(!has_tool_calls(
+            &json!({"choices": [{"message": {"content": "hi"}}]})
+        ));
+    }
+
+    /// Against a real Redis (set RUNLEDGER_TEST_REDIS_URL, e.g. redis://127.0.0.1:6399/15):
+    /// one script queues the entry and adds the call to the counters enforcement reads.
+    #[tokio::test]
+    async fn queued_finalize_updates_the_counters_in_the_same_script() {
+        let Ok(url) = std::env::var("RUNLEDGER_TEST_REDIS_URL") else {
+            eprintln!("skipped: RUNLEDGER_TEST_REDIS_URL not set");
+            return;
+        };
+        let stream = format!("rl:test:writes:{}", uuid_like());
+        let writes = writes::WriteStream::new(
+            &url,
+            stream.clone(),
+            2,
+            std::time::Duration::from_millis(500),
+            false,
+        )
+        .unwrap();
+        writes.check().await;
+        assert!(writes.available(), "{}", writes.status_json());
+        let client = redis::Client::open(url.as_str()).unwrap();
+        let mut conn = client.get_multiplexed_async_connection().await.unwrap();
+        let ws = uuid_like();
+        let pending = format!("rl:budget:{}:pending:2026-12", uuid_like());
+        let usage = json!({"prompt_tokens": 1000, "completion_tokens": 500});
+        let plan = json!({"input_per_1m": "1", "output_per_1m": "2", "budget_keys": [pending]});
+        let counters = writes::Counters::for_call(&ws, "route", Some(&usage), Some(&plan));
+        // Seed the daily cost-cap hash; the monthly one stays unseeded.
+        let day = counters.costcap_keys[0].clone();
+        let month = counters.costcap_keys[1].clone();
+        let _: () = redis::cmd("HSET")
+            .arg(&day)
+            .arg("in")
+            .arg(10)
+            .arg("out")
+            .arg(20)
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        let event = uuid_like();
+        writes
+            .emit(
+                "finalize",
+                &event,
+                &json!({"workspace_id": ws}),
+                Some(&counters),
+            )
+            .await
+            .unwrap();
+        let cost: String = redis::cmd("HGET")
+            .arg(&pending)
+            .arg(&event)
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert!(cost.starts_with("0.00200000:"), "{}", cost);
+        let tokens: Vec<i64> = redis::cmd("HMGET")
+            .arg(&day)
+            .arg("in")
+            .arg("out")
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(tokens, vec![1010, 520]);
+        let month_exists: bool = redis::cmd("EXISTS")
+            .arg(&month)
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert!(!month_exists, "an unseeded counter is never created");
+        let version: i64 = redis::cmd("GET")
+            .arg(format!("{}:v", month))
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(version, 1);
+        let marker: Option<f64> = redis::cmd("ZSCORE")
+            .arg(format!("{}:p", day))
+            .arg(&event)
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert!(marker.is_some(), "in-flight marker set");
+        let entries: Vec<(String, Vec<(String, String)>)> = redis::cmd("XRANGE")
+            .arg(&stream)
+            .arg("-")
+            .arg("+")
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        let fields: HashMap<String, String> = entries[0].1.iter().cloned().collect();
+        assert_eq!(fields["kind"], "finalize");
+        assert_eq!(fields["event_id"], event);
+        assert!(fields["counters"].contains(&pending));
+        // Bounded: a full stream refuses the write (the caller then goes synchronous)
+        // and changes no counter.
+        writes
+            .emit("route_result", &uuid_like(), &json!({}), None)
+            .await
+            .unwrap();
+        let refused = writes
+            .emit("finalize", &uuid_like(), &json!({}), Some(&counters))
+            .await
+            .unwrap_err();
+        assert!(refused.contains("FULL"), "{}", refused);
+        let tokens: Vec<i64> = redis::cmd("HMGET")
+            .arg(&day)
+            .arg("in")
+            .arg("out")
+            .query_async(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(tokens, vec![1010, 520]);
+        let _: () = redis::cmd("DEL")
+            .arg(&stream)
+            .arg(&pending)
+            .arg(&day)
+            .arg(format!("{}:p", day))
+            .arg(format!("{}:v", month))
+            .arg(format!("{}:p", month))
+            .query_async(&mut conn)
+            .await
+            .unwrap();
     }
 }

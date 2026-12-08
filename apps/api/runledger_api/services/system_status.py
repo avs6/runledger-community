@@ -237,6 +237,13 @@ async def system_status(db: AsyncSession, redis: Any) -> dict[str, Any]:
     beat = await beat_state(redis) if health["redis"] == "ok" else {"status": "unknown"}
     workers = await worker_states(redis) if health["redis"] == "ok" else []
     queues = await get_queue_depths(redis) if health["redis"] == "ok" else []
+    from runledger_api.services.gateway_writes import stream_status  # noqa: PLC0415
+
+    gateway_writes = (
+        await stream_status(db if health["db"] == "ok" else None, redis)
+        if health["redis"] == "ok"
+        else {"status": "unknown"}
+    )
 
     api = {
         "component": "api",
@@ -274,6 +281,7 @@ async def system_status(db: AsyncSession, redis: Any) -> dict[str, Any]:
         "beat": beat,
         "workers": workers,
         "queues": queues,
+        "gateway_writes": gateway_writes,
         "backups": await _latest_backups(db) if health["db"] == "ok" else None,
         "config_warnings": production_problems(settings),
     }

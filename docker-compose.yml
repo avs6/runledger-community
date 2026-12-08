@@ -52,9 +52,13 @@ services:
     command:
       - sh
       - -c
-      - redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly ${RUNLEDGER_REDIS_APPENDONLY:-no} --appendfsync ${RUNLEDGER_REDIS_APPENDFSYNC:-everysec} --save "${RUNLEDGER_REDIS_SAVE:-900 1 300 10 60 10000}" --requirepass "$$REDIS_PASSWORD"
+      - redis-server --maxmemory ${RUNLEDGER_REDIS_MAXMEMORY:-256mb} --maxmemory-policy ${RUNLEDGER_REDIS_MAXMEMORY_POLICY:-volatile-lru} --appendonly ${RUNLEDGER_REDIS_APPENDONLY:-yes} --appendfsync ${RUNLEDGER_REDIS_APPENDFSYNC:-everysec} --save "${RUNLEDGER_REDIS_SAVE:-900 1 300 10 60 10000}" --requirepass "$$REDIS_PASSWORD"
     # Redis always requires a password (review P-05); use URL-safe characters, it is
     # embedded in REDIS_URL.
+    # AOF on and volatile-lru (W5-D): the gateway write stream and Celery queues have no
+    # TTL, so they are never evicted; caches carry a TTL and still are. gateway-rs only
+    # queues writes on the stream when Redis is durable like this, and otherwise keeps
+    # calling the API synchronously (docs/gateway/async-writes.md).
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
       REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
@@ -250,7 +254,7 @@ services:
       INFRA_POLICY_ENFORCEMENT_MODE: ${INFRA_POLICY_ENFORCEMENT_MODE:-advisory}
       DEPLOYMENT_PROFILE: ${DEPLOYMENT_PROFILE:-core}
       LOCAL_TLS_ENABLED: ${LOCAL_TLS_ENABLED:-false}
-      REDIS_APPENDONLY: ${RUNLEDGER_REDIS_APPENDONLY:-false}
+      REDIS_APPENDONLY: ${RUNLEDGER_REDIS_APPENDONLY:-yes}
       REDIS_APPENDFSYNC: ${RUNLEDGER_REDIS_APPENDFSYNC:-everysec}
       RUNLEDGER_REDIS_SAVE: ${RUNLEDGER_REDIS_SAVE:-900 1 300 10 60 10000}
       INGEST_RATE_LIMIT_PER_MINUTE: ${INGEST_RATE_LIMIT_PER_MINUTE:-10000}
@@ -329,10 +333,17 @@ services:
       MISTRAL_API_KEY: ${MISTRAL_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       VLLM_BASE_URL: ${VLLM_BASE_URL:-}
+      # W5-D async writes: finalize / route-result / mirror go on a Redis stream that
+      # runledger-gateway-writer records; "sync" calls the API for every write instead.
+      RUNLEDGER_GATEWAY_WRITE_MODE: ${GATEWAY_WRITE_MODE:-stream}
+      RUNLEDGER_GATEWAY_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@runledger-redis:6379/0
+      RUNLEDGER_GATEWAY_WRITE_STREAM_MAX_LEN: ${GATEWAY_WRITE_STREAM_MAX_LEN:-20000}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       runledger-api:
+        condition: service_healthy
+      runledger-redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8210/health/live || exit 1"]
@@ -417,6 +428,23 @@ services:
       service: runledger-worker
     container_name: runledger-worker-ingest
     command: celery -A runledger_api.core.celery_app worker --loglevel=info --pool=prefork --concurrency=${INGEST_WORKER_CONCURRENCY:-2} -Q ingest -n ingest@%h
+    depends_on:
+      runledger-postgres:
+        condition: service_healthy
+      runledger-redis:
+        condition: service_healthy
+
+  # ── Gateway writer (W5-D): records the finalize, route-result and mirror writes
+  #    gateway-rs queues on the rl:gateway:writes Redis stream (consumer group, ack
+  #    after the Postgres commit, idempotent by event id). Scale with replicas; each
+  #    process is its own consumer.
+  runledger-gateway-writer:
+    extends:
+      service: runledger-worker
+    container_name: runledger-gateway-writer
+    command: python -m runledger_api.workers.gateway_writer
+    healthcheck:
+      disable: true
     depends_on:
       runledger-postgres:
         condition: service_healthy

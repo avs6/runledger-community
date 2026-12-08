@@ -139,6 +139,22 @@ class Settings(BaseSettings):
     # "throttle" once it has reached its limit.
     budget_throttle_rpm: int = 10
 
+    # ── Gateway async write path (W5-D) ───────────────────────────────────────
+    # gateway-rs queues finalize / route-result / mirror writes on this Redis stream and
+    # the gateway writer (python -m runledger_api.workers.gateway_writer) records them.
+    # The stream name must match gateway-rs's RUNLEDGER_GATEWAY_WRITE_STREAM.
+    gateway_write_stream: str = "rl:gateway:writes"
+    gateway_write_group: str = "rl-gateway-writers"
+    # Entries the writer reads per XREADGROUP call.
+    gateway_write_batch: int = 64
+    # A delivered entry not acknowledged for this long is claimed by another consumer
+    # (a writer that crashed mid-batch), and retried.
+    gateway_write_claim_idle_ms: int = 30_000
+    # Failed attempts before an entry moves to the dead-letter stream.
+    gateway_write_max_attempts: int = 8
+    # Days a recorded event id is kept for deduplication.
+    gateway_write_event_retention_days: int = 7
+
     # ── Operational metrics ───────────────────────────────────────────────────
     metrics_token: str = ""
     # /health reports "degraded" (503) when beat stops sending heartbeats. Turn off

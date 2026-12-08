@@ -4667,7 +4667,39 @@ export interface SystemStatus {
   workers: SystemWorker[]
   queues: OpsQueueStatusItem[]
   backups: { enabled: boolean; recent: SystemBackupRun[]; last_success: SystemBackupRun | null } | null
+  gateway_writes?: GatewayWriteStreamStatus
   config_warnings: string[]
+}
+
+/** W5-D: the Redis stream gateway-rs queues finalize, route-result and mirror writes on. */
+export interface GatewayWriteStreamStatus {
+  stream: string
+  status: 'ok' | 'idle' | 'stale' | 'behind' | 'degraded' | 'unknown'
+  length: number | null
+  lag: number | null
+  pending: number | null
+  oldest_pending_age_seconds: number | null
+  dead_letters: number | null
+  consumers: { name: string; pending: number; idle_seconds: number }[]
+  sync_fallbacks_1h: number | null
+  stream_writes_1h: number | null
+}
+
+export interface GatewayWriteDeadLetter {
+  id: string
+  kind: 'finalize' | 'route_result' | 'mirror' | string | null
+  event_id: string | null
+  workspace_id: string | null
+  request_id: string | null
+  attempts: number
+  error: string | null
+  queued_at: string | null
+  failed_at: string | null
+}
+
+export interface GatewayWriteDeadLetterList {
+  items: GatewayWriteDeadLetter[]
+  total: number
 }
 
 // ── Observe (W1-E): run stats, facets, compare, saved views ──────────────────

@@ -105,6 +105,157 @@
     ]
    }
   },
+  "/system/gateway-writes/dead-letters": {
+   "get": {
+    "tags": [
+     "system"
+    ],
+    "summary": "List Gateway Write Dead Letters",
+    "description": "Platform admins: the newest dead-lettered gateway writes.",
+    "operationId": "list_gateway_write_dead_letters_system_gateway_writes_dead_letters_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response List Gateway Write Dead Letters System Gateway Writes Dead Letters Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/system/gateway-writes/dead-letters/{entry_id}/replay": {
+   "post": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Replay Gateway Write Dead Letter",
+    "description": "Queue a dead-lettered write on the gateway write stream again.",
+    "operationId": "replay_gateway_write_dead_letter_system_gateway_writes_dead_letters__entry_id__replay_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Replay Gateway Write Dead Letter System Gateway Writes Dead Letters  Entry Id  Replay Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/system/gateway-writes/dead-letters/{entry_id}": {
+   "delete": {
+    "tags": [
+     "system"
+    ],
+    "summary": "Discard Gateway Write Dead Letter",
+    "description": "Drop a dead-lettered write for good, and its pending budget spend.",
+    "operationId": "discard_gateway_write_dead_letter_system_gateway_writes_dead_letters__entry_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Discard Gateway Write Dead Letter System Gateway Writes Dead Letters  Entry Id  Delete"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/ingest/v1/events": {
    "post": {
     "tags": [
@@ -18386,6 +18537,7 @@
      "gateway"
     ],
     "summary": "Gateway Runtime Finalize",
+    "description": "The synchronous finalize: post-call rules decide the answer (451 / 202), so\ngateway-rs awaits it when they apply, and when its write stream is unavailable.",
     "operationId": "gateway_runtime_finalize_gateway_runtime_internal_finalize_post",
     "parameters": [
      {
@@ -53030,6 +53182,30 @@
        }
       ],
       "title": "Decision"
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
+     },
+     "write_source": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Write Source"
      }
     },
     "type": "object",
@@ -53140,6 +53316,18 @@
        }
       ],
       "title": "Request Id"
+     },
+     "event_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "uuid"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Event Id"
      }
     },
     "type": "object",
@@ -53556,6 +53744,26 @@
        }
       ],
       "title": "Buffer Stream Reason"
+     },
+     "spend_plan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GatewayRuntimeSpendPlan"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "post_call_checks": {
+      "type": "boolean",
+      "title": "Post Call Checks",
+      "default": true
+     },
+     "tool_call_rules": {
+      "type": "boolean",
+      "title": "Tool Call Rules",
+      "default": true
      }
     },
     "type": "object",
@@ -53674,6 +53882,17 @@
        }
       ],
       "title": "Error Detail"
+     },
+     "at_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At Ms"
      }
     },
     "type": "object",
@@ -54033,6 +54252,56 @@
      "auth"
     ],
     "title": "GatewayRuntimeSnapshotResponse"
+   },
+   "GatewayRuntimeSpendPlan": {
+    "properties": {
+     "steps": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/GatewayRuntimeSpendStep"
+      },
+      "type": "object",
+      "title": "Steps"
+     }
+    },
+    "type": "object",
+    "title": "GatewayRuntimeSpendPlan",
+    "description": "What gateway-rs adds to the Redis budget counters when it queues a finalize\n(W5-D): per execution step (keyed by route id) the route's price and the pending\nspend hashes of every budget a call served by that route counts against."
+   },
+   "GatewayRuntimeSpendStep": {
+    "properties": {
+     "input_per_1m": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Input Per 1M"
+     },
+     "output_per_1m": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Per 1M"
+     },
+     "budget_keys": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Budget Keys"
+     }
+    },
+    "type": "object",
+    "title": "GatewayRuntimeSpendStep",
+    "description": "Price of one execution step's route (USD per million tokens), and the pending\nspend hashes of the budgets a call it serves counts against."
    },
    "GatewayRuntimeWorkspaceSnapshot": {
     "properties": {

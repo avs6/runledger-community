@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
 import { LiveToggle } from '@/components/ui/live'
 import { apiErrorMessage, getSystemStatus } from '@/lib/api'
+import { GatewayWritesCard } from './gateway-writes-card'
 import type { OpsQueueStatusItem, SystemBackupRun, SystemCheckState, SystemStatus, SystemVersionComponent, SystemWorker } from '@/types/api'
 
 const REFRESH_MS = 30_000
@@ -150,7 +151,7 @@ export default function SystemStatusPage() {
       <PageHeader
         title="System status"
         icon={Activity}
-        description={`Workers, queues, beat, migrations, backups and the build each component runs. ${paused ? 'Auto-refresh is paused.' : 'Refreshes every 30 seconds.'}`}
+        description={`Workers, queues, beat, gateway writes, migrations, backups and the build each component runs. ${paused ? 'Auto-refresh is paused.' : 'Refreshes every 30 seconds.'}`}
         actions={
           <div className="flex items-center gap-2">
           <LiveToggle paused={paused} onToggle={() => setPaused((p) => !p)} what="auto-refresh" />
@@ -239,6 +240,8 @@ export default function SystemStatusPage() {
       <AsyncCard title="Queues" description="Tasks waiting in each Celery queue." loading={loading && !data} error={data ? null : error} empty={!!data && data.queues.length === 0}>
         {data && <DataTable label="Celery queues" rows={data.queues} columns={queueColumns} rowKey={(r) => r.queue} urlPrefix="q_" searchable={false} />}
       </AsyncCard>
+
+      {data?.gateway_writes && <GatewayWritesCard apiKey={apiKey} status={data.gateway_writes} refreshKey={data.generated_at} />}
 
       <AsyncCard
         title="Backups"

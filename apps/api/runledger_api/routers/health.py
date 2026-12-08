@@ -14,6 +14,8 @@ from runledger_api.core.deps import require_platform_admin
 from runledger_api.core.redis import get_redis
 from runledger_api.models.events import AgentRun, ProviderCall
 from runledger_api.models.gateway import GatewayRequest
+from runledger_api.services import gateway_writes
+from runledger_api.services.audit import emit_audit_event
 from runledger_api.services.ops import get_queue_depths
 from runledger_api.services.system_status import (
     STARTED_AT,
@@ -108,6 +110,68 @@ async def get_system_status(
     """Platform admins: workers, queues, beat, migrations, backups and the build each
     component runs (version skew), plus production configuration warnings."""
     return await system_status(db, redis)
+
+
+# ── Gateway write stream: dead letters (W5-D) ─────────────────────────────────
+#
+# Entries the gateway writer could not record after GATEWAY_WRITE_MAX_ATTEMPTS. There is
+# no create or edit: an entry is a queued write, so an operator lists it, replays it
+# (same event id, so it is still recorded once) or discards it.
+
+
+@router.get("/system/gateway-writes/dead-letters")
+async def list_gateway_write_dead_letters(
+    _auth: Annotated[tuple[Any, ...], Depends(require_platform_admin)],
+    redis: Redis = Depends(get_redis),
+    limit: int = 50,
+) -> dict[str, Any]:
+    """Platform admins: the newest dead-lettered gateway writes."""
+    items = await gateway_writes.list_dead_letters(redis, limit=max(1, min(limit, 500)))
+    return {"items": items, "total": int(await redis.xlen(gateway_writes.dead_letter_key()))}
+
+
+@router.post("/system/gateway-writes/dead-letters/{entry_id}/replay")
+async def replay_gateway_write_dead_letter(
+    entry_id: str,
+    auth: Annotated[tuple[Any, ...], Depends(require_platform_admin)],
+    db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    """Queue a dead-lettered write on the gateway write stream again."""
+    if not await gateway_writes.replay_dead_letter(redis, entry_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Dead letter not found")
+    await emit_audit_event(
+        db,
+        None,
+        "gateway_write.dead_letter_replayed",
+        actor_user_id=auth[1].id,
+        target_type="gateway_write",
+        target_id=entry_id,
+    )
+    await db.commit()
+    return {"ok": True, "id": entry_id}
+
+
+@router.delete("/system/gateway-writes/dead-letters/{entry_id}")
+async def discard_gateway_write_dead_letter(
+    entry_id: str,
+    auth: Annotated[tuple[Any, ...], Depends(require_platform_admin)],
+    db: AsyncSession = Depends(get_db),
+    redis: Redis = Depends(get_redis),
+) -> dict[str, Any]:
+    """Drop a dead-lettered write for good, and its pending budget spend."""
+    if not await gateway_writes.discard_dead_letter(redis, entry_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Dead letter not found")
+    await emit_audit_event(
+        db,
+        None,
+        "gateway_write.dead_letter_discarded",
+        actor_user_id=auth[1].id,
+        target_type="gateway_write",
+        target_id=entry_id,
+    )
+    await db.commit()
+    return {"ok": True, "id": entry_id}
 
 
 @router.get("/metrics", include_in_schema=False)
@@ -211,6 +275,26 @@ async def metrics(
     ]
     for item in queue_depths:
         lines.append(f'runledger_celery_queue_depth{{queue="{item["queue"]}"}} {item["depth"]}')
+    writes = await gateway_writes.stream_status(db, redis)
+    for name, key, help_text in (
+        ("length", "length", "Entries on the gateway write stream (W5-D)."),
+        ("lag", "lag", "Gateway write stream entries not yet read by a writer."),
+        ("pending", "pending", "Gateway write stream entries read but not acknowledged."),
+        ("dead_letters", "dead_letters", "Gateway writes moved to the dead-letter stream."),
+        (
+            "sync_fallbacks_last_hour",
+            "sync_fallbacks_1h",
+            "Gateway writes sent synchronously because the write stream was unavailable.",
+        ),
+    ):
+        value = writes.get(key)
+        if value is None:
+            continue
+        lines += [
+            f"# HELP runledger_gateway_write_{name} {help_text}",
+            f"# TYPE runledger_gateway_write_{name} gauge",
+            f"runledger_gateway_write_{name} {int(value)}",
+        ]
 
     return Response(
         content="\n".join(lines) + "\n",

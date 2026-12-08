@@ -44,6 +44,9 @@ This page is the reference for the ones you'll actually touch.
 | `GATEWAY_BASE_URL_ALLOWLIST` | empty | Extra hosts (globs) a route created by an org admin may send server-side provider keys to, besides each provider's official host. Platform admins can set any public host. |
 | `GATEWAY_TRUSTED_PROXIES` | empty | Comma-separated CIDRs of reverse proxies in front of `runledger-gateway-rs` (passed as `RUNLEDGER_GATEWAY_TRUSTED_PROXIES`). Only these peers' `X-Forwarded-For` is used as the client IP for IP ACLs; empty means the connection's peer address is always used. |
 | `API_TRUSTED_PROXIES` | `172.16.0.0/12` (compose) | Passed to the API as `TRUSTED_PROXIES` (IPs or CIDRs). Only these peers' `X-Forwarded-For` is used as the client IP for pass-through IP ACLs and login rate limits; the default covers the compose network where Caddy runs. |
+| `GATEWAY_WRITE_MODE` | `stream` | Compose → gateway-rs `RUNLEDGER_GATEWAY_WRITE_MODE`. `stream` queues finalize, route-health successes and mirrors on the Redis stream `rl:gateway:writes` for `runledger-gateway-writer`; `sync` calls the API for each write. See [Gateway async writes](/gateway/async-writes) for every write-path setting. |
+| `GATEWAY_WRITE_STREAM_MAX_LEN` | `20000` | Compose → gateway-rs. Entries the stream may hold before gateway-rs writes synchronously instead (nothing unrecorded is ever trimmed). |
+| `RUNLEDGER_REDIS_APPENDONLY` / `RUNLEDGER_REDIS_MAXMEMORY_POLICY` | `yes` / `volatile-lru` | Compose Redis persistence. The gateway write stream is used only when Redis is durable (AOF on, `noeviction` or `volatile-*`). |
 | `RUNLEDGER_CONTROL_PLANE_TIMEOUT_MS` | `30000` | gateway-rs ceiling for its calls to the control plane (preflight, finalize, route results, events). Connections time out after 5 s; the bridged provider call uses the step's timeout plus 5 s, and background mirror calls 300 s. |
 | `OTLP_METRIC_RETENTION_DAYS` | `395` | Days to keep daily OTLP metric rollups. `0` keeps them. |
 | `COMPOSE_PROFILES` | empty | Docker Compose only: `streaming` also starts the bundled Redpanda broker and console for Kafka export. |
@@ -109,6 +112,8 @@ their own.
 | `CELERY_TASK_SOFT_TIME_LIMIT` / `CELERY_TASK_TIME_LIMIT` | `300` / `360` | Seconds, per task. |
 | `CELERY_VISIBILITY_TIMEOUT` | `7200` | Redis broker redelivery timeout; keep it above the longest task (`BACKUP_TIMEOUT_SECONDS`). |
 | `CELERY_WORKER_MAX_TASKS_PER_CHILD` | `500` | Recycle worker processes. |
+| `GATEWAY_WRITE_BATCH` / `GATEWAY_WRITE_CLAIM_IDLE_MS` / `GATEWAY_WRITE_MAX_ATTEMPTS` | `64` / `30000` / `8` | Gateway writer: entries per read, how long a delivered entry may stay unacknowledged before another writer claims it, failures before it is dead-lettered. |
+| `GATEWAY_WRITE_EVENT_RETENTION_DAYS` | `7` | Days to keep gateway write idempotency keys (`gateway_write_events`). |
 
 Daily and weekly jobs run on wall-clock crontab schedules, so a beat restart doesn't shift them.
 Beat keeps its schedule file on a volume (compose) or an `emptyDir` (Helm).

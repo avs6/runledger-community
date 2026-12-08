@@ -689,6 +689,11 @@ async def verify_stream_buffering(client: httpx.AsyncClient, ctx: dict[str, Any]
         db.add(policy)
         await db.commit()
         policy_id = policy.id
+    # Added straight to the database, so do what the tool-policy API does on a change:
+    # drop the workspace's cached rules (every preflight reads them since W5-D).
+    from runledger_api.services import tool_policy_engine  # noqa: PLC0415
+
+    tool_policy_engine.invalidate(ws_id)
     tool_buffered = await preflight(stream=True, tools=wire)
     check(
         "argument-only tool block → buffer_stream",

@@ -105,6 +105,18 @@ async def calculate_cost(
     )
 
 
+async def get_effective_pricing(
+    session: AsyncSession,
+    *,
+    provider: str,
+    model: str,
+    workspace_id: uuid.UUID | None = None,
+    at_time: datetime | None = None,
+) -> ProviderPricing | None:
+    """The pricing row ``calculate_cost`` would use for a call now (or at ``at_time``)."""
+    return await _get_pricing(session, provider, model, at_time or datetime.now(UTC), workspace_id)
+
+
 def price_tokens(
     pricing: ProviderPricing,
     *,

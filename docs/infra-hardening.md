@@ -9,25 +9,28 @@ signals; storage, lifecycle, durability, and TLS remain infrastructure choices.
 
 ## Redis durability plan
 
-The default `core` profile treats Redis as an **ephemeral** queue/cache layer.
-That is appropriate when Redis only backs:
+Since W5-D, compose runs Redis **durable** by default: append-only persistence on
+(`appendfsync everysec`) and `maxmemory-policy volatile-lru`, so keys without a TTL
+(Celery queues, the gateway write stream) are never evicted while caches still are.
+gateway-rs queues its post-call writes on a Redis stream only when Redis is durable like
+this; with AOF off or an `allkeys-*` policy it writes synchronously through the API
+instead (see [Gateway async writes](/gateway/async-writes)).
 
-- Celery broker state
-- sliding-window rate limits
-- cache entries
-
-If you ever store non-ephemeral state in Redis, enable append-only persistence:
+To run Redis as a pure ephemeral cache again (the gateway then always writes
+synchronously):
 
 ```bash
-RUNLEDGER_REDIS_APPENDONLY=yes \
-RUNLEDGER_REDIS_APPENDFSYNC=everysec \
+RUNLEDGER_REDIS_APPENDONLY=no \
+RUNLEDGER_REDIS_MAXMEMORY_POLICY=allkeys-lru \
 docker compose up -d
 ```
 
 Supported settings:
 
-- `RUNLEDGER_REDIS_APPENDONLY`
-- `RUNLEDGER_REDIS_APPENDFSYNC`
+- `RUNLEDGER_REDIS_APPENDONLY` (default `yes`)
+- `RUNLEDGER_REDIS_APPENDFSYNC` (default `everysec`)
+- `RUNLEDGER_REDIS_MAXMEMORY_POLICY` (default `volatile-lru`)
+- `RUNLEDGER_REDIS_MAXMEMORY` (default `256mb`)
 - `RUNLEDGER_REDIS_SAVE`
 
 The Settings operator surface now shows whether Redis is still ephemeral or
