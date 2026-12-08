@@ -54,6 +54,7 @@ p.legend{font-size:13px;color:var(--mute)}
 
 <div class="status" id="verdict"><b>Recommendation: go, as a library stage inside <code>apps/context-compiler-svc</code></b>, with Kompress on and CCR off. Headroom should replace the compiler's <code>tool_output</code> stage and the LLMLingua-2 <code>compress</code> stage, and the <code>runledger-compression</code> service should be retired. Two changes to the Wave 4 plan: (1) the default mode should be Headroom's stateless <b>token</b> mode, not "cache". Without the proxy's per-session replay store, cache mode either compresses nothing or breaks the provider prefix cache. (2) W4-A must add a hard per-call deadline and an input gate, because one class of input stalls <code>compress()</code> for minutes.</div>
 
+<div class="status"><b>Outcome (2026-12-07): shipped in Wave 4</b> (merges c69725d, ba3c9d9, 389e882; see <a href="parallel-strategy.html#w4">the plan</a> and <code>docs/optimization/headroom.mdx</code>). The owner took the recommendation with one change: instead of token mode, W4-A built the per-session replay store (Redis, workspace and session scoped, encrypted), so <b>cache</b> mode is the real default and token mode is the fallback. Measured live through the gateway: one agent turn went from 15,299 to 4,929 tokens, with savings recorded per request and shown in FinOps. Still open, in <a href="parallel-strategy.html#w55">Wave 5.5</a>: the 2 s deadline is too short for large turns (#5), the Llama tokenizer is not baked into the image (#6), and the compiler image is about 1.5 GB (#8).</div>
 <h2 id="numbers">Headline numbers</h2>
 <div class="grid">
 <div class="card stat"><b>24 / 29</b><span>answers correct with Headroom (Kompress on, user turns included), against 23 / 29 uncompressed and 14 / 29 with the current compiler (qwen3.5:9b judge)</span></div>
@@ -197,11 +198,11 @@ p.legend{font-size:13px;color:var(--mute)}
 
 <h2 id="risks">Risks</h2>
 <ul class="items">
-<li><b>Input stall</b> (single-character runs; no internal time budget on that path). Must be gated and deadlined in W4-A.</li>
+<li><b>Input stall</b> (single-character runs; no internal time budget on that path). Must be gated and deadlined in W4-A. <span class="left">W4-A: input gate plus a 2 s fail-open deadline. A 15.7k-token turn hit the deadline in the integration run; tuning it is Wave 5.5 #5.</span></li>
 <li><b>Egress depends on env and baking, not on one switch.</b> tiktoken ignores <code>HEADROOM_OFFLINE</code>, and library mode needs <code>HF_HUB_OFFLINE</code>. The beacon defaults to on in non-library paths. W4-D's verification should keep a no-egress assertion (<code>--network none</code> smoke test).</li>
 <li><b>Lossy without retrieval.</b> HTML tables (98%) and repetitive logs (99%) are compressed hard. One loss in 29 here; real traffic may differ.</li>
-<li><b>Cache-mode semantics.</b> Adopting Headroom's "cache" name without its session store would cost money (cache misses) instead of saving it.</li>
-<li><b>CCR store</b>: plaintext originals and no tenant scoping. Not safe to enable as shipped.</li>
+<li class="done"><b>Cache-mode semantics.</b> Adopting Headroom's "cache" name without its session store would cost money (cache misses) instead of saving it. <span class="left">W4-A built the session store, so cache mode keeps the prefix byte-stable (checked in the gateway replay test).</span></li>
+<li class="done"><b>CCR store</b>: plaintext originals and no tenant scoping. Not safe to enable as shipped. <span class="left">CCR ships off.</span></li>
 <li><b>Dependency weight and churn</b>: 105 packages (litellm alone is 235 MB) and a fast release cadence. SBOM, NOTICE and pinning work for W4-D.</li>
 <li><b>Gaps it does not cover</b>: chat history (left to compaction), a 64k-token access log and a CI log in user turns (untouched), and list-form Anthropic <code>tool_result</code> content.</li>
 <li><b>CPU sizing</b>: Kompress gave up on a 5,320-word message on 4 CPUs (passed through uncompressed). Concurrency is bounded by <code>HEADROOM_KOMPRESS_MAX_CONCURRENT</code>.</li>
@@ -210,15 +211,15 @@ p.legend{font-size:13px;color:var(--mute)}
 
 <h2 id="questions">Decisions for the owner</h2>
 <ol>
-<li><b>Go / no-go</b> for Wave 4 step 2.</li>
-<li><b>Placement</b>: stage in the compiler (recommended) or a separate <code>runledger-headroom</code> service.</li>
-<li><b>Replace or keep</b>: retire <code>tool_output</code>, the LLMLingua-2 <code>compress</code> stage and the <code>runledger-compression</code> service (recommended), or keep them as an alternative.</li>
-<li><b>Default mode</b>: token mode (recommended), or fund a per-session replay store so a real "cache" mode can exist. This changes the plan's "mode (cache default)".</li>
-<li><b>CCR</b>: ship without it (recommended), and decide later whether W4-B builds the workspace-scoped store and gateway-handled retrieval.</li>
-<li><b>Kompress by default</b> (+420 MB compressed image, +0.6–0.8 GB RSS) or a lite image with an opt-in Kompress variant.</li>
-<li><b>Quality threshold</b>: accept the rule above (95% of baseline, ≤ 1 regression per 30, none on tool JSON, 9B-class judge).</li>
-<li><b>Lossless-only option</b>: expose <code>mode="agent"</code> per route despite the small-model regressions, or leave it out.</li>
-<li><b>Upgrade policy</b> for a dependency that releases roughly weekly.</li>
+<li class="done"><b>Go / no-go</b> for Wave 4 step 2. <span class="left">Go.</span></li>
+<li class="done"><b>Placement</b>: stage in the compiler (recommended) or a separate <code>runledger-headroom</code> service. <span class="left">Stage in the compiler.</span></li>
+<li class="done"><b>Replace or keep</b>: retire <code>tool_output</code>, the LLMLingua-2 <code>compress</code> stage and the <code>runledger-compression</code> service (recommended), or keep them as an alternative. <span class="left">Retired: <code>tool_output</code>, <code>compress</code> and <code>runledger-compression</code> are gone (W4-A, W4-D).</span></li>
+<li class="done"><b>Default mode</b>: token mode (recommended), or fund a per-session replay store so a real "cache" mode can exist. This changes the plan's "mode (cache default)". <span class="left">Replay store built; cache mode is the default, token mode the fallback (W4-A).</span></li>
+<li class="done"><b>CCR</b>: ship without it (recommended), and decide later whether W4-B builds the workspace-scoped store and gateway-handled retrieval. <span class="left">Shipped without CCR; W4-B was folded into W4-A, and the replay store can back a later CCR store.</span></li>
+<li class="done"><b>Kompress by default</b> (+420 MB compressed image, +0.6–0.8 GB RSS) or a lite image with an opt-in Kompress variant. <span class="left">Kompress on by default, baked into the image.</span></li>
+<li class="done"><b>Quality threshold</b>: accept the rule above (95% of baseline, ≤ 1 regression per 30, none on tool JSON, 9B-class judge). <span class="left">Adopted; documented in <code>headroom.mdx</code> (Quality threshold).</span></li>
+<li class="done"><b>Lossless-only option</b>: expose <code>mode="agent"</code> per route despite the small-model regressions, or leave it out. <span class="left">Exposed: routes and the <code>X-RunLedger-Headroom</code> header accept <code>agent</code>.</span></li>
+<li class="done"><b>Upgrade policy</b> for a dependency that releases roughly weekly. <span class="left">Exact pin (<code>==0.45.0</code>) with model revisions and checksums; upgrades must pass the threshold and the no-egress check (<code>headroom.mdx</code>, Upgrade policy).</span></li>
 </ol>
 
 <h2 id="method">Method</h2>
