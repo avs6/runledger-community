@@ -214,6 +214,7 @@ Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](/ha) f
 | `api.replicaCount` | `2` | API pod count |
 | `worker.replicaCount` | `2` | Worker pod count |
 | `beat.replicaCount` | `1` | Beat pod count — **always 1** |
+| `gatewayWriter.enabled` / `gatewayWriter.replicaCount` | `true` / `1` | Gateway writer Deployment: records the writes gateway-rs queues on the Redis write stream ([Gateway async writes](/gateway/async-writes)). External Redis must run with AOF and a `noeviction` / `volatile-*` policy, or gateway-rs writes synchronously |
 | `autoscaling.api.enabled` | `false` | Enable HPA for API |
 | `autoscaling.worker.enabled` | `false` | Enable HPA for workers |
 | `secrets.existingSecret` | `""` | Pre-created Secret name |

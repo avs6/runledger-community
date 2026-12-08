@@ -13,7 +13,7 @@ project (`w5measure`), never the shared local stack or a deployed one.
 | `stream_end_probe.py` | Client-side end-of-stream stall: time from the `data: [DONE]` line to the end of the response, per streamed call. Run it in the bench container: from a Windows host Docker Desktop's port proxy hides the stall. |
 | `provider_execute_probe.py` | Times the API's internal endpoints directly: preflight, and provider-execute (the python_adapter hop) plain and streamed, against the same mock. |
 | `profile_preflight.py` | Runs inside the API container: the FastAPI app in process, exclusive wall-clock buckets (SQL, commit, Redis, guardrails, semantic cache, compiler, auth, request parse, response serialization, other) per endpoint, and a cProfile pass. |
-| `results/` | Outputs used in the report (`raw/` has per-request latencies). `results/before-w5-0/` and `results/after-w5-0/` are the W5-0 re-measure (same-session baseline and the fixes), see the report's "After W5-0" section. |
+| `results/` | Outputs used in the report (`raw/` has per-request latencies). `results/before-w5-d/` and `results/after-w5-d/` the W5-D one; `results/before-w5-0/` and `results/after-w5-0/` are the W5-0 re-measure (same-session baseline and the fixes), see the report's "After W5-0" section. |
 
 ## Reproduce
 
@@ -52,6 +52,22 @@ docker exec w5measure-bench python -P /repo/docs/review/rust-hot-path-spike/stre
 python run_spike.py saturation --seconds 20 --levels 8 --results results/after-w5-0
 python run_spike.py compare --compare results,results/before-w5-0,results/after-w5-0 --results results/after-w5-0
 W5_SHA=<tag> $C down -v
+```
+
+### W5-D re-measure
+
+The stack takes a few more variables (defaults are the W5-0 setup): `W5_PREFIX` (container
+and image prefix, `run_spike.py` reads it too), `W5_PORT_PREFIX` (host ports, default `18`),
+`W5_REDIS_AOF` / `W5_REDIS_POLICY` (W5-D needs `yes` / `volatile-lru`, or gateway-rs writes
+synchronously) and `W5_WRITE_MODE` (`stream` | `sync`). The `writer` service runs the gateway
+writer on CPUs 16–17 (it exits on images older than W5-D), and `saturation` counts its CPU
+after waiting for the stream to drain. W5-D ran as:
+
+```sh
+export W5_PREFIX=w5dmeasure W5_PORT_PREFIX=28
+W5_SHA=base ...                                  # results/before-w5-d (master bf6a241)
+W5_SHA=w5d W5_REDIS_AOF=yes W5_REDIS_POLICY=volatile-lru ...   # results/after-w5-d
+python run_spike.py compare --compare results/after-w5-0,results/before-w5-d,results/after-w5-d --results results/after-w5-d
 ```
 
 On Windows (Git Bash) export `MSYS_NO_PATHCONV=1` first. Bench scripts run with

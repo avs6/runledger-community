@@ -47,6 +47,7 @@ from runledger_api.models.gateway import (
     GatewayPassThroughEndpoint,
     GatewayRequest,
     GatewayRoute,
+    GatewayWriteEvent,
     PromptCache,
 )
 from runledger_api.models.gateway_snapshot import GatewayRuleSnapshot
@@ -156,6 +157,7 @@ __all__ = [
     "AlertFiring",
     "GatewayRoute",
     "GatewayRuleSnapshot",
+    "GatewayWriteEvent",
     "GatewayRequest",
     "PromptCache",
     "GatewayPassThroughEndpoint",

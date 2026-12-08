@@ -11,6 +11,7 @@
   },
   "decision_reason": "primary",
   "end_user_id": "user-1",
+  "event_id": "00000000-0000-4000-8000-000000000005",
   "guardrails_enabled": true,
   "ir_decision": null,
   "latency_ms": 120,
@@ -42,5 +43,6 @@
   "semantic_cache_enabled": false,
   "semantic_scope": null,
   "total_wall_ms": 140,
-  "workspace_id": "00000000-0000-4000-8000-000000000001"
+  "workspace_id": "00000000-0000-4000-8000-000000000001",
+  "write_source": "stream"
 }

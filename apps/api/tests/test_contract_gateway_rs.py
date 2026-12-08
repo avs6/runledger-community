@@ -146,6 +146,17 @@ def _example_preflight_response() -> dict:
         decision_header="route=gpt-4o-mini",
         buffer_stream=True,
         buffer_stream_reason="post-call guardrails are active",
+        spend_plan={
+            "steps": {
+                str(ROUTE): {
+                    "input_per_1m": "0.15",
+                    "output_per_1m": "0.60",
+                    "budget_keys": [f"rl:budget:{WS}:pending:2026-12"],
+                }
+            }
+        },
+        post_call_checks=False,
+        tool_call_rules=False,
     )
     return json.loads(resp.model_dump_json())
 

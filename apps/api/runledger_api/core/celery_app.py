@@ -41,6 +41,7 @@ celery_app = Celery(
         "runledger_api.workers.retention",
         "runledger_api.workers.email_reports",
         "runledger_api.workers.gateway_health",
+        "runledger_api.workers.gateway_writer",
         "runledger_api.workers.consolidation",
         "runledger_api.workers.flywheel",
         "runledger_api.workers.ml_anomaly",
@@ -174,6 +175,11 @@ celery_app.conf.update(
         # Runaway protection: every 5 minutes
         "runaway-protection-5m": {
             "task": "budgets.runaway_protection",
+            "schedule": 300.0,
+        },
+        # Gateway write path (W5-D): Redis counters vs Postgres, every 5 minutes
+        "gateway-writes-reconcile-5m": {
+            "task": "gateway_writes.reconcile",
             "schedule": 300.0,
         },
         # Budget spend sync (recovery from Redis eviction): 00:20 UTC

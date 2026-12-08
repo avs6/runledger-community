@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from decimal import Decimal
 
 import structlog
@@ -18,7 +19,7 @@ from runledger_api.schemas.gateway_snapshot import (
     GatewayRuleSnapshotEnvelope,
     GatewayRuleSnapshotStatus,
 )
-from runledger_api.services import auto_tagging, gateway_snapshot, tool_holds
+from runledger_api.services import auto_tagging, gateway_snapshot, gateway_writes, tool_holds
 from runledger_api.services.agent_policy import enforce_agent_policy_for_request
 from runledger_api.services.budgets import (
     check_budget_throttle,
@@ -27,7 +28,11 @@ from runledger_api.services.budgets import (
     record_budget_spend,
 )
 from runledger_api.services.gateway_cache import get_cache_profile, record_cache_outcome
-from runledger_api.services.gateway_controls import enforce_runaway_hold, rpm_subject
+from runledger_api.services.gateway_controls import (
+    commit_with_route_usage,
+    enforce_runaway_hold,
+    rpm_subject,
+)
 from runledger_api.services.gateway_decision import (
     DecisionTrace,
     link_guardrail_events_to_run,
@@ -428,6 +433,7 @@ async def _record_canonical_gateway_run(
     output_tokens: int | None,
     blocked_reason: str | None = None,
     shadow_of: str | None = None,
+    provider_call_id: uuid.UUID | None = None,
 ) -> tuple[Decimal | None, uuid.UUID, uuid.UUID, str | None]:
     """Record the gateway call as a run; returns (cost, run_id, provider_call_id, feature_tag).
 
@@ -576,7 +582,7 @@ async def _record_canonical_gateway_run(
     db.add(span)
     await db.flush()
 
-    provider_call_id = uuid.uuid4()
+    provider_call_id = provider_call_id or uuid.uuid4()
     db.add(
         ProviderCall(
             id=provider_call_id,
@@ -1455,6 +1461,25 @@ async def _preflight(
         trace.headroom["cost_saved_usd"] = await _headroom_cost_saved(
             db, primary_route, workspace.id, int(trace.headroom.get("tokens_saved") or 0)
         )
+    # Async write path (W5-D): which Redis budget counters gateway-rs adds this call's
+    # spend to when it queues the finalize. Fails open: without a plan the durable
+    # write still counts the spend, enforcement just sees it a few ms later.
+    try:
+        spend_plan = await gateway_writes.build_spend_plan(
+            db,
+            await get_redis(),
+            workspace_id=workspace.id,
+            api_key_id=api_key_id,
+            end_user_id=body.end_user_id,
+            feature_tag=workflow,
+            principal_user_id=principal_user_id,
+            steps=execution_steps,
+        )
+    except Exception:  # noqa: BLE001
+        log.warning("gateway_spend_plan_failed", workspace_id=str(workspace.id), exc_info=True)
+        spend_plan = None
+    post_call_checks = guardrails_enabled and await has_response_guardrails(db, workspace.id)
+    tool_call_rules = await tool_holds.has_tool_rules(db, workspace.id)
     return GatewayRuntimePreflightResponse(
         api_key_id=api_key.id if api_key is not None else None,
         workspace_id=workspace.id,
@@ -1482,24 +1507,51 @@ async def _preflight(
         decision_header=trace.header(),
         buffer_stream=bool(buffer_reasons),
         buffer_stream_reason="; ".join(buffer_reasons) or None,
+        spend_plan=spend_plan,
+        post_call_checks=post_call_checks,
+        tool_call_rules=tool_call_rules,
     )
 
 
-@router.post(
-    "/runtime/internal/finalize",
-    response_model=GatewayRuntimeFinalizeResponse,
-)
-async def gateway_runtime_finalize(
+@dataclass
+class FinalizeOutcome:
+    """What a finalize decided: a post-call block (451), a tool-call hold (202), or a
+    duplicate event that was already recorded (nothing written)."""
+
+    blocked_reason: str | None = None
+    held_approval_id: uuid.UUID | None = None
+    duplicate: bool = False
+
+
+async def apply_finalize(
+    db: AsyncSession,
     body: GatewayRuntimeFinalizeRequest,
-    _: GatewayInternalDep,
-    db: DbDep,
-) -> GatewayRuntimeFinalizeResponse:
+    *,
+    redis: Any = None,
+    counters: gateway_writes.AppliedCounters | None = None,
+    strict_spend: bool = False,
+) -> FinalizeOutcome:
+    """Record a finished gateway call: post-call checks, caches, run, request row, spend.
+
+    One writer for both paths (W5-D): the synchronous ``/finalize`` call and the async
+    gateway writer that drains the Redis write stream. With ``body.event_id`` the run,
+    request row and spend are recorded in one transaction together with the event's
+    idempotency key, so the same event never counts twice. ``counters`` are the Redis
+    counters gateway-rs already incremented on the request path; they are not added
+    again, and their in-flight entries are cleared once the durable write commits.
+    ``strict_spend`` (the async writer) lets a budget-spend failure fail the whole write
+    so it is retried, instead of logging it and moving on.
+    """
     workspace = await db.get(Workspace, body.workspace_id)
     if workspace is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Workspace not found")
     route = await db.get(GatewayRoute, body.route_id)
     if route is None or route.workspace_id != workspace.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
+    if body.event_id is not None and await gateway_writes.event_recorded(db, body.event_id):
+        if counters is not None:
+            await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
+        return FinalizeOutcome(duplicate=True)
 
     # A post-call block still records the run, the request and the spend (the provider
     # was paid) and skips the caches; the 451 is raised at the end (review G-10).
@@ -1582,12 +1634,8 @@ async def gateway_runtime_finalize(
     usage = body.response_json.get("usage") or {}
     input_tokens = _optional_int(usage.get("prompt_tokens"))
     output_tokens = _optional_int(usage.get("completion_tokens"))
-    # Tier TPM counts real tokens: settle preflight's estimate (review G-02).
-    from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
-        settle_tier_tokens,
-    )
-
-    await settle_tier_tokens(await get_redis(), body.request_id, input_tokens, output_tokens)
+    # The caches come first: store_cache commits on its own, and both stores are
+    # idempotent (an existing entry is kept), so a redelivered event is harmless here.
     if body.cache and blocked_reason is None:
         # The key preflight looked up with (falls back for older gateways).
         cache_key = body.cache_key or make_cache_key(body.model_requested, body.prepared_messages)
@@ -1612,6 +1660,27 @@ async def gateway_runtime_finalize(
             security_scope=body.semantic_scope
             or f"key:{body.api_key_id or 'oidc'}|user:{body.end_user_id or ''}",
         )
+    # From here to the commit is one transaction: the event's idempotency key, the run,
+    # the request row and the budget spend land together or not at all.
+    if body.event_id is not None and not await gateway_writes.claim_event(
+        db,
+        body.event_id,
+        kind="finalize",
+        source=body.write_source or "sync",
+        workspace_id=workspace.id,
+        request_id=body.request_id,
+    ):
+        await db.rollback()
+        if counters is not None:
+            await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
+        return FinalizeOutcome(blocked_reason, held_approval_id, duplicate=True)
+    # Tier TPM counts real tokens: settle preflight's estimate (review G-02). The
+    # reservation is read with GETDEL, so it is settled at most once.
+    from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
+        settle_tier_tokens,
+    )
+
+    await settle_tier_tokens(await get_redis(), body.request_id, input_tokens, output_tokens)
     gateway_overhead_ms = max((body.total_wall_ms or 0) - (body.latency_ms or 0), 0)
     # Headroom savings are recorded at the price of the route that actually served.
     headroom = (body.decision or {}).get("headroom")
@@ -1632,6 +1701,7 @@ async def gateway_runtime_finalize(
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         blocked_reason=blocked_reason,
+        provider_call_id=gateway_writes.provider_call_id_for(body.event_id),
     )
     await record_gateway_request(
         db=db,
@@ -1666,33 +1736,93 @@ async def gateway_runtime_finalize(
         api_key_id=body.api_key_id,
         workflow=feature_tag,
         headroom=headroom,
+        commit=False,
+        count_route_usage=not (counters is not None and counters.costcap_keys),
     )
     # Pre- and post-call guardrail events of this request now point at its run (G-19).
     await link_guardrail_events_to_run(
         db, workspace_id=workspace.id, request_id=body.request_id, run_id=run_id
     )
+    await _record_spend(
+        db,
+        workspace_id=workspace.id,
+        provider_call_id=provider_call_id,
+        cost=cost,
+        run_id=run_id,
+        api_key_id=body.api_key_id,
+        end_user_id=body.end_user_id,
+        feature_tag=feature_tag,
+        route=route,
+        occurred_at=gateway_writes.event_time(counters),
+        strict=strict_spend,
+    )
+    await commit_with_route_usage(db)
+    if counters is not None:
+        await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
+    return FinalizeOutcome(blocked_reason, held_approval_id)
+
+
+async def _record_spend(
+    db: AsyncSession,
+    *,
+    workspace_id: uuid.UUID,
+    provider_call_id: uuid.UUID,
+    cost: Decimal | None,
+    run_id: uuid.UUID,
+    api_key_id: uuid.UUID | None,
+    end_user_id: str | None,
+    feature_tag: str | None,
+    route: GatewayRoute,
+    occurred_at: datetime | None,
+    strict: bool,
+) -> None:
+    """Count the call against its budgets inside the caller's transaction.
+
+    Strict (the async writer): a failure propagates, the transaction rolls back and the
+    stream entry is retried, so spend is never dropped. Otherwise (the synchronous
+    call, whose client is waiting) a failure is logged and the run is still recorded,
+    as before; the nightly budget_spend_sync recomputes the totals from provider_calls.
+    """
+    kwargs: dict[str, Any] = {
+        "workspace_id": workspace_id,
+        "provider_call_id": provider_call_id,
+        "cost_usd": cost,
+        "run_id": run_id,
+        "api_key_id": api_key_id,
+        "end_user_id": end_user_id,
+        "feature_tag": feature_tag,
+        "provider": route.provider,
+        "model": route.target_model,
+        "occurred_at": occurred_at,
+    }
+    if strict:
+        await record_budget_spend(db, await get_redis(), **kwargs)
+        return
     try:
         async with db.begin_nested():
-            await record_budget_spend(
-                db,
-                await get_redis(),
-                workspace_id=workspace.id,
-                provider_call_id=provider_call_id,
-                cost_usd=cost,
-                run_id=run_id,
-                api_key_id=body.api_key_id,
-                end_user_id=body.end_user_id,
-                feature_tag=feature_tag,
-                provider=route.provider,
-                model=route.target_model,
-            )
-        await db.commit()
+            await record_budget_spend(db, await get_redis(), **kwargs)
     except Exception:
         log.exception("gateway_budget_spend_failed", provider_call_id=str(provider_call_id))
-    if held_approval_id is not None:
-        raise tool_holds.hold_response("tool_call", held_approval_id, blocked_reason or "")
-    if blocked_reason:
-        raise HTTPException(status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS, blocked_reason)
+
+
+@router.post(
+    "/runtime/internal/finalize",
+    response_model=GatewayRuntimeFinalizeResponse,
+)
+async def gateway_runtime_finalize(
+    body: GatewayRuntimeFinalizeRequest,
+    _: GatewayInternalDep,
+    db: DbDep,
+) -> GatewayRuntimeFinalizeResponse:
+    """The synchronous finalize: post-call rules decide the answer (451 / 202), so
+    gateway-rs awaits it when they apply, and when its write stream is unavailable."""
+    outcome = await apply_finalize(db, body)
+    if outcome.held_approval_id is not None:
+        raise tool_holds.hold_response(
+            "tool_call", outcome.held_approval_id, outcome.blocked_reason or ""
+        )
+    if outcome.blocked_reason:
+        raise HTTPException(status.HTTP_451_UNAVAILABLE_FOR_LEGAL_REASONS, outcome.blocked_reason)
     return GatewayRuntimeFinalizeResponse(ok=True)
 
 
@@ -1773,15 +1903,17 @@ def _provider_error_response(exc: Exception) -> JSONResponse:
     )
 
 
-@router.post("/runtime/internal/route-result")
-async def gateway_runtime_route_result(
-    body: GatewayRuntimeRouteResultRequest,
-    _: GatewayInternalDep,
-    db: DbDep,
-) -> dict[str, bool]:
+async def apply_route_result(db: AsyncSession, body: GatewayRuntimeRouteResultRequest) -> bool:
+    """Record a route's call result; returns False when the route is unknown.
+
+    Idempotent without a key: a success sets the route healthy (nothing to write when it
+    already is) and a failure is only ever reported synchronously, once. A success that
+    reached the API through the write stream after a newer failure was recorded
+    (``at_ms`` before the route's last health check) is stale and skipped, so a queued
+    success can't lift a cooldown that a later failure set (W5-D)."""
     route = await db.get(GatewayRoute, body.route_id)
     if route is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
+        return False
     if body.success:
         if (
             not route.consecutive_health_failures
@@ -1791,7 +1923,11 @@ async def gateway_runtime_route_result(
             # Already healthy: nothing to write. This is nearly every call, and it used to
             # UPDATE + COMMIT the route row each time (W5-0, spike #2). The health worker
             # still stamps last_health_check_at on its own schedule.
-            return {"ok": True}
+            return True
+        if body.at_ms is not None and route.last_health_check_at is not None:
+            seen_at = datetime.fromtimestamp(body.at_ms / 1000, tz=UTC)
+            if seen_at < route.last_health_check_at:
+                return True
         route.last_health_check_at = datetime.now(UTC)
         route.consecutive_health_failures = 0
         route.disabled_reason = None
@@ -1803,6 +1939,17 @@ async def gateway_runtime_route_result(
         if body.transient and route.cooldown_seconds:
             route.cooldown_until = datetime.now(UTC) + timedelta(seconds=route.cooldown_seconds)
     await db.commit()
+    return True
+
+
+@router.post("/runtime/internal/route-result")
+async def gateway_runtime_route_result(
+    body: GatewayRuntimeRouteResultRequest,
+    _: GatewayInternalDep,
+    db: DbDep,
+) -> dict[str, bool]:
+    if not await apply_route_result(db, body):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
     return {"ok": True}
 
 
@@ -1817,15 +1964,23 @@ def _mirror_sample_pct(route: GatewayRoute) -> float:
         return 0.0
 
 
-@router.post("/runtime/internal/mirror")
-async def gateway_runtime_mirror(
+async def apply_mirror(
+    db: AsyncSession,
     body: GatewayRuntimeMirrorRequest,
-    _: GatewayInternalDep,
-    db: DbDep,
-) -> dict[str, bool]:
+    *,
+    source: str = "sync",
+    strict_spend: bool = False,
+) -> bool:
+    """Send a sampled request to the route's mirror (shadow) alias and record that call.
+
+    Returns False when the route is unknown. With ``body.event_id`` the shadow call is
+    recorded once: an event already recorded is skipped before the mirror model is
+    called, and the run, request row, spend and event key commit together (W5-D)."""
     route = await db.get(GatewayRoute, body.route_id)
     if route is None or route.workspace_id != body.workspace_id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
+        return False
+    if body.event_id is not None and await gateway_writes.event_recorded(db, body.event_id):
+        return True
     mirror_cfg = route.mirror_config or {}
     mirror_alias = mirror_cfg.get("alias") if isinstance(mirror_cfg, dict) else None
     mirror_pct = (
@@ -1834,9 +1989,9 @@ async def gateway_runtime_mirror(
         else 0.0
     )
     if not mirror_alias or mirror_pct <= 0:
-        return {"ok": True}
+        return True
     if not body.sampled and random.random() >= mirror_pct:  # noqa: S311
-        return {"ok": True}
+        return True
 
     messages = list(body.request_body.get("messages") or [])
     mirror_route, _ = await choose_route_for_alias(
@@ -1848,7 +2003,7 @@ async def gateway_runtime_mirror(
         preferred_region=body.preferred_region,
     )
     if mirror_route is None:
-        return {"ok": True}
+        return True
     # The messages already passed pre-call guardrails (and the primary route's
     # redaction); redact again when the shadow route asks for it (review G-12).
     if mirror_route.pii_redaction_enabled:
@@ -1880,6 +2035,16 @@ async def gateway_runtime_mirror(
         input_tokens = _optional_int(usage.get("prompt_tokens"))
         output_tokens = _optional_int(usage.get("completion_tokens"))
         decision = f"mirror:{route.alias}->{mirror_alias}|shadow_compare:{similarity:.3f}"
+        if body.event_id is not None and not await gateway_writes.claim_event(
+            db,
+            body.event_id,
+            kind="mirror",
+            source=source,
+            workspace_id=body.workspace_id,
+            request_id=body.request_id,
+        ):
+            await db.rollback()
+            return True
         # Shadow spend is real spend: record it as a priced, shadow-flagged run and count
         # it against budgets, so it isn't invisible to FinOps (review G-12).
         cost, run_id, provider_call_id, feature_tag = await _record_canonical_gateway_run(
@@ -1903,6 +2068,7 @@ async def gateway_runtime_mirror(
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             shadow_of=route.alias,
+            provider_call_id=gateway_writes.provider_call_id_for(body.event_id),
         )
         await record_gateway_request(
             db=db,
@@ -1925,26 +2091,28 @@ async def gateway_runtime_mirror(
             run_id=run_id,
             api_key_id=body.api_key_id,
             workflow=feature_tag,
+            commit=False,
         )
-        try:
-            async with db.begin_nested():
-                await record_budget_spend(
-                    db,
-                    await get_redis(),
-                    workspace_id=body.workspace_id,
-                    provider_call_id=provider_call_id,
-                    cost_usd=cost,
-                    run_id=run_id,
-                    api_key_id=body.api_key_id,
-                    end_user_id=body.end_user_id,
-                    feature_tag=feature_tag,
-                    provider=mirror_route.provider,
-                    model=mirror_route.target_model,
-                )
-            await db.commit()
-        except Exception:
-            log.exception("gateway_mirror_budget_spend_failed")
+        await _record_spend(
+            db,
+            workspace_id=body.workspace_id,
+            provider_call_id=provider_call_id,
+            cost=cost,
+            run_id=run_id,
+            api_key_id=body.api_key_id,
+            end_user_id=body.end_user_id,
+            feature_tag=feature_tag,
+            route=mirror_route,
+            occurred_at=None,
+            strict=strict_spend,
+        )
+        await commit_with_route_usage(db)
     except Exception as exc:  # noqa: BLE001
+        if strict_spend:
+            # The async writer retries the event (the shadow call may run again; it is
+            # recorded once). The synchronous path records the error row instead.
+            raise
+        await db.rollback()
         await record_gateway_request(
             db=db,
             workspace_id=body.workspace_id,
@@ -1959,6 +2127,17 @@ async def gateway_runtime_mirror(
             decision_reason=f"mirror:{route.alias}->{mirror_alias}|shadow_error",
         )
         log.warning("gateway_runtime_mirror_failed route_id=%s error=%s", str(route.id), str(exc))
+    return True
+
+
+@router.post("/runtime/internal/mirror")
+async def gateway_runtime_mirror(
+    body: GatewayRuntimeMirrorRequest,
+    _: GatewayInternalDep,
+    db: DbDep,
+) -> dict[str, bool]:
+    if not await apply_mirror(db, body):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
     return {"ok": True}
 
 

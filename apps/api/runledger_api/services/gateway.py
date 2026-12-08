@@ -760,8 +760,15 @@ async def record_gateway_request(
     api_key_id: Any = None,
     workflow: str | None = None,
     headroom: dict[str, Any] | None = None,
+    commit: bool = True,
+    count_route_usage: bool = True,
 ) -> GatewayRequest:
     """Insert (or, for a known ``request_id``, complete) a GatewayRequest log entry.
+
+    ``commit=False`` leaves the row in the caller's transaction; the caller then commits
+    with ``commit_with_route_usage`` so the cost-cap counters get its tokens.
+    ``count_route_usage=False`` when gateway-rs already added them on the request path
+    (the async write path, W5-D).
 
     ``request_id`` is the id preflight minted and the gateway echoes on finalize; a
     streamed call's runtime event may have created the row first, so it is updated in
@@ -806,14 +813,15 @@ async def record_gateway_request(
         queue_route_usage,
     )
 
-    queue_route_usage(
-        db,
-        workspace_id,
-        entry.route_id,
-        int(entry.input_tokens or 0) - prior_in,
-        int(entry.output_tokens or 0) - prior_out,
-        status=entry.status,
-    )
+    if count_route_usage:
+        queue_route_usage(
+            db,
+            workspace_id,
+            entry.route_id,
+            int(entry.input_tokens or 0) - prior_in,
+            int(entry.output_tokens or 0) - prior_out,
+            status=entry.status,
+        )
     kafka_event_type = (
         "gateway.request.completed"
         if req_status in {"success", "cache_hit"}
@@ -868,5 +876,6 @@ async def record_gateway_request(
             )
     except Exception:
         log.exception("kafka_export.gateway_request_failed gateway_request_id=%s", str(entry.id))
-    await commit_with_route_usage(db)
+    if commit:
+        await commit_with_route_usage(db)
     return entry

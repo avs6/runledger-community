@@ -48,6 +48,20 @@ worker:
       cpu: 1000m
       memory: 1Gi
 
+# W5-D: consumes the gateway write stream (finalize / route-result / mirror). Redis must
+# be durable (AOF on, maxmemory-policy noeviction or volatile-*) or gateway-rs keeps
+# writing synchronously; the in-cluster Redis runs with AOF and noeviction.
+gatewayWriter:
+  enabled: true
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
 beat:
   replicaCount: 1        # Always exactly 1 — multiple beats cause duplicate tasks
   resources:

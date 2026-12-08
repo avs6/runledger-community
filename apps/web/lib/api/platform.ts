@@ -1,5 +1,5 @@
 /** Settings, org, users, admin, auth, API keys, access groups, AI hub, MCP registry, integrations and alerts. */
-import type { AlertFiring, AlertHistoryList, AlertRule, AlertRuleList, ApiKeyCreateResponse, ApiKeyResponse, CapturePolicyScope, RetentionPreview, PiiTestResult, PlatformWebhookDefaults, PlatformWebhookDefaultsTestResult, SlackTestResponse, TenantResponse, TenantStatus, EmailPreference, EmailLogList, OrgEmailFeatureStatus, OpsFeatureStatus, OpsPolicyEvaluation, OpsQueueStatus, OpsStorageStatus, BackupRun, BackupRunList, BackupActionResult, BackupTargetConfig, BackupSnapshotList, OnboardingStatus, SystemStatus } from '@/types/api'
+import type { AlertFiring, AlertHistoryList, AlertRule, AlertRuleList, ApiKeyCreateResponse, ApiKeyResponse, CapturePolicyScope, RetentionPreview, PiiTestResult, PlatformWebhookDefaults, PlatformWebhookDefaultsTestResult, SlackTestResponse, TenantResponse, TenantStatus, EmailPreference, EmailLogList, OrgEmailFeatureStatus, OpsFeatureStatus, OpsPolicyEvaluation, OpsQueueStatus, OpsStorageStatus, BackupRun, BackupRunList, BackupActionResult, BackupTargetConfig, BackupSnapshotList, OnboardingStatus, SystemStatus, GatewayWriteDeadLetterList } from '@/types/api'
 import type { WarehouseDestination, WarehouseDestinationList, WarehouseDestinationCreate, WarehouseDestinationUpdate, ConnectionTestResult, ExportJob, ExportJobList } from '@/types/api'
 import type { KafkaExportConfig, KafkaExportConfigList, KafkaExportDeliveryList, KafkaTestResult } from '@/types/api'
 import { apiFetch, TimeWindow, _analyticsQs, OrgUser, HubAccessRequestResult, SessionKey, PendingInvitation } from './client'
@@ -409,6 +409,18 @@ export async function getOpsStorageStatus(apiKey: string): Promise<OpsStorageSta
 /** Platform admins: workers, queues, beat, migrations, backups and versions. */
 export async function getSystemStatus(apiKey: string): Promise<SystemStatus> {
   return apiFetch<SystemStatus>('/system/status', apiKey)
+}
+
+export async function listGatewayWriteDeadLetters(apiKey: string, limit = 50): Promise<GatewayWriteDeadLetterList> {
+  return apiFetch<GatewayWriteDeadLetterList>(`/system/gateway-writes/dead-letters?limit=${limit}`, apiKey)
+}
+
+export async function replayGatewayWriteDeadLetter(apiKey: string, entryId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/system/gateway-writes/dead-letters/${encodeURIComponent(entryId)}/replay`, apiKey, { method: 'POST' })
+}
+
+export async function discardGatewayWriteDeadLetter(apiKey: string, entryId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/system/gateway-writes/dead-letters/${encodeURIComponent(entryId)}`, apiKey, { method: 'DELETE' })
 }
 
 export async function getOpsPolicyEvaluation(apiKey: string): Promise<OpsPolicyEvaluation> {

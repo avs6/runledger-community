@@ -66,5 +66,18 @@
   },
   "decision_header": "route=gpt-4o-mini",
   "buffer_stream": true,
-  "buffer_stream_reason": "post-call guardrails are active"
+  "buffer_stream_reason": "post-call guardrails are active",
+  "spend_plan": {
+    "steps": {
+      "00000000-0000-4000-8000-000000000002": {
+        "input_per_1m": "0.15",
+        "output_per_1m": "0.60",
+        "budget_keys": [
+          "rl:budget:00000000-0000-4000-8000-000000000001:pending:2026-12"
+        ]
+      }
+    }
+  },
+  "post_call_checks": false,
+  "tool_call_rules": false
 }

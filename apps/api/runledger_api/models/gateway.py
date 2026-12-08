@@ -353,3 +353,31 @@ class GatewayPassThroughEndpoint(Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False
     )
+
+
+class GatewayWriteEvent(Base):
+    """A gateway write (finalize, mirror) already recorded: the idempotency key of the
+    async write path (W5-D).
+
+    gateway-rs gives every finalize and mirror an ``event_id``. The writer inserts it here
+    in the same transaction as the run, request row and budget spend, so a redelivered
+    stream entry, or a sync fallback after an XADD whose reply was lost, is recorded once.
+    ``source`` says how the write arrived (stream | sync | sync_fallback); the System
+    Status page counts sync fallbacks from it. Rows are pruned after
+    ``GATEWAY_WRITE_EVENT_RETENTION_DAYS``, long after any redelivery.
+    """
+
+    __tablename__ = "gateway_write_events"
+    __table_args__ = (
+        sa.Index("ix_gateway_write_events_created", "created_at"),
+        sa.Index("ix_gateway_write_events_source", "source", "created_at"),
+    )
+
+    event_id: Mapped[uuid.UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    kind: Mapped[str] = mapped_column(sa.String(16), nullable=False)
+    source: Mapped[str] = mapped_column(sa.String(16), nullable=False)
+    workspace_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
+    request_id: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False
+    )

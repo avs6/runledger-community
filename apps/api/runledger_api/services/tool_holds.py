@@ -223,6 +223,13 @@ async def stream_buffer_reason(
     return None
 
 
+async def has_tool_rules(db: AsyncSession, workspace_id: uuid.UUID) -> bool:
+    """Whether finalize would govern the answer's tool calls (any active tool policy),
+    from the same cache ``govern_response_tool_calls`` reads. gateway-rs awaits finalize
+    for an answer with tool calls only then (W5-D)."""
+    return bool(await engine.load_rules(db, workspace_id))
+
+
 async def govern_response_tool_calls(
     db: AsyncSession,
     workspace_id: uuid.UUID,
