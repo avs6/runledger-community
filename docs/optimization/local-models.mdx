@@ -50,7 +50,8 @@ cost-per-outcome of a local model against a frontier one on equal footing.
 
 - **As a cheap route tier** — send simple requests to a local model, hard ones to a frontier model.
 - **As the optimizer's worker model** — the [Context Compiler](/optimization/context-compiler) uses your
-  local LLM for conversation compaction and large tool-output summaries, entirely on your infrastructure.
+  local LLM for conversation compaction, entirely on your infrastructure. (Tool output is compressed by
+  [Headroom](/optimization/headroom), which needs no LLM.)
 
 <Note>
 The **no-GPU** default holds: Ollama runs fine on CPU. vLLM is used where you already have a GPU host —

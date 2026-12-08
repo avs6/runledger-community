@@ -18,7 +18,8 @@ internal token, and you never call them directly.
      set in context_compiler_config.stages. Headroom is configured under
      context_compiler_config.headroom; the route preview shows what it does to a sample
      (tokens before and after, the decision's headroom object) and /analytics/savings
-     reports what it saved on recorded traffic. Fail-open: without the compiler service
+     reports what it saved on recorded traffic (64_headroom.py walks Headroom alone through
+     the gateway). Fail-open: without the compiler service
      the request is served unchanged and the trace has no compiler entry.
   3. Agent memory (the cognitive layer's public face): store, search and list memories
      for an agent, scoped to your workspace.
@@ -28,7 +29,7 @@ internal token, and you never call them directly.
      review its recommendations (apply / dismiss / rollback them under Optimization › Flywheel).
 
 Docs: docs/optimization.mdx, docs/optimization/intelligent-routing.mdx,
-      docs/optimization/context-compiler.mdx, docs/finops/cost-savings.mdx,
+      docs/optimization/context-compiler.mdx, docs/optimization/headroom.mdx, docs/finops/cost-savings.mdx,
       docs/optimization/tool-filtering.mdx, docs/optimization/cognitive-layer.mdx,
       docs/optimization/flywheel.mdx, docs/observability/optimization-simulator.mdx
 Dashboard: Optimization (/optimization-opportunities: Opportunities, Simulator), /gateway (routes)

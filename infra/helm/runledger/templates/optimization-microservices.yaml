@@ -53,6 +53,17 @@ spec:
               protocol: TCP
           env:
             {{- include "runledger.optimizationEnv" $root | nindent 12 }}
+            {{- if $svc.replayStore }}
+            # Per-session replay state (Headroom cache mode): Redis + the secrets envelope key.
+            - name: REDIS_URL
+              {{- include "runledger.redisUrl" $root | nindent 14 }}
+            - name: SECRETS_MASTER_KEY
+              {{- include "runledger.secretRef" (list $root "SECRETS_MASTER_KEY" $root.Values.secrets.secretsMasterKey) | nindent 14 }}
+            {{- end }}
+            {{- range $k, $v := (default dict $svc.env) }}
+            - name: {{ $k }}
+              value: {{ $v | quote }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /health
@@ -64,7 +75,7 @@ spec:
             httpGet:
               path: /health
               port: {{ $svc.port }}
-            initialDelaySeconds: 10
+            initialDelaySeconds: {{ default 10 $svc.readinessInitialDelaySeconds }}
             periodSeconds: 10
             failureThreshold: 3
           resources:

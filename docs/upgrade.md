@@ -22,6 +22,11 @@ From `v1beta1` images:
 5. **Demo seeding was removed**: `/settings/demo-seed`, `/settings/demo-status` and `/settings/demo-reset` were removed and return 404. Use the separate [`runledger-demo`](https://github.com/avs6/runledger-demo) repository for sample traffic.
 6. **Pin the image tag** in Helm (`image.tag`, `webImage.tag`): the chart's default is its `appVersion`, which has
    images only once `v1.0.0-beta.2` is tagged ([Versioning policy](/versioning-policy)).
+7. **The compression service is gone** (Wave 4): stop and remove the `runledger-compression` container
+   (`docker compose up -d --remove-orphans`) and drop `COMPRESSION_PORT` / `COMPRESSION_MODEL` from `.env`.
+   [Headroom](/optimization/headroom) replaces it inside the Context Compiler, whose memory limit rises to
+   1.5 GB (compose `CONTEXT_COMPILER_MEMORY_LIMIT`, Helm `optimizationServices.context-compiler.resources`).
+   Routes that set the old `tool_output` / `compress` stages keep working; those keys are ignored.
 
 ## Upgrade philosophy
 

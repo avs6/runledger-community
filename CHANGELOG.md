@@ -36,8 +36,17 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 - List endpoints page with `limit`/`offset` and return the total in `X-Total-Count` instead of the body.
 - Dashboard pages were regrouped into six areas (Workflows, Runs, Gateway, Governance, FinOps, Admin);
   every old URL redirects with a 308. Map: [docs/reference/navigation.mdx](docs/reference/navigation.mdx).
+- The `runledger-compression` service (LLMLingua-2, port 8209) and the compiler's `tool_output` and
+  `compress` stages are removed (Wave 4). Headroom replaces them inside the Context Compiler; old route keys
+  are ignored with a deprecation note. Remove the container and the `COMPRESSION_*` variables from `.env`.
 
 ### Added
+
+- Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
+  output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
+  lossless agent modes, `X-RunLedger-Headroom` per request), fails open and records tokens and dollars saved
+  on each gateway request and in `X-RunLedger-Decision`. The compiler image bakes the Kompress model and
+  runs fully offline; it needs 1.5 GB of memory. See [docs/optimization/headroom.mdx](docs/optimization/headroom.mdx).
 
 - Buffered streams (Wave 3.5): a streamed gateway request is buffered when post-call guardrails or an
   argument-only tool block apply; finalize enforces (451/202) before the answer is sent as SSE

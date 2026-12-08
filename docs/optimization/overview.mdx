@@ -1,6 +1,6 @@
 ---
 title: "Cost Optimization Layer"
-description: "Reduce frontier-model token spend before it happens — semantic caching, self-hosted models, the Context Compiler with Headroom compression — with a quality floor."
+description: "Reduce frontier-model token spend before it happens — semantic caching, self-hosted models, the Context Compiler and Headroom compression — with a quality floor."
 ---
 
 RunLedger doesn't just *measure* AI cost — it *reduces* it. The optimization layer sits inline in the
@@ -32,7 +32,10 @@ flowchart TB
     Ollama, vLLM, or any OpenAI-compatible endpoint as a metered provider.
   </Card>
   <Card title="Context Compiler" href="/optimization/context-compiler">
-    Shrink oversized requests: dedup, Headroom compression, rerank, compaction.
+    Shrink oversized requests: dedup, rerank, compaction, token budget.
+  </Card>
+  <Card title="Headroom" href="/optimization/headroom">
+    Compress tool output, logs and prose in the compiler; savings recorded per request.
   </Card>
   <Card title="Intelligent Routing" href="/optimization/intelligent-routing">
     Route by complexity × risk to the right model tier; set reasoning effort.
@@ -58,7 +61,7 @@ Everything comes up with `docker compose up -d`:
 | `runledger-embedding-svc` | 8204 | Shared CPU embedding model of record |
 | `runledger-semantic-cache-svc` | 8205 | Scope-isolated near-duplicate cache |
 | `runledger-mcp-gateway` | 8206 | MCP server (`compile_context`, `health`) |
-| `runledger-context-compiler` | 8207 | The Context Compiler |
+| `runledger-context-compiler` | 8207 | The Context Compiler, including the Headroom stage (Kompress model baked in) |
 | `runledger-reranker` | 8208 | Cross-encoder reranker (MiniLM / BGE) |
 | `runledger-gateway-rs` | 8210 | Intelligent routing (complexity × risk → tier) — absorbed from former `runledger-router` sidecar |
 | `runledger-memory-svc` / `runledger-letta` | 8211 / 8214 | Shared memory (Letta) |

@@ -715,27 +715,6 @@ services:
       retries: 5
       start_period: 30s
 
-  runledger-compression:
-    image: abijith13/runledger-compression:${RUNLEDGER_TAG:-v1beta1}
-    build:
-      context: ./apps/compression-svc
-    container_name: runledger-compression
-    restart: unless-stopped
-    # profiles: removed — always starts
-    ports:
-      - "${RUNLEDGER_INTERNAL_BIND:-127.0.0.1}:${COMPRESSION_PORT:-8209}:8104"
-    environment:
-      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-${ADMIN_SECRET:?Set ADMIN_SECRET in .env}}
-      COMPRESSION_MODEL: ${COMPRESSION_MODEL:-bert-base-multilingual}
-    volumes:
-      - hf_cache:/app/.cache/huggingface
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8104/health/ready')\" || exit 1"]
-      interval: 20s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-
   # ── DEPRECATED: runledger-router sidecar ──────────────────────────────────
   # Intelligent routing now classifies inside the API (services/intelligent_router.py).
   # This standalone sidecar is kept only for deployments that set ROUTER_SVC_URL
@@ -776,20 +755,46 @@ services:
       RERANKER_SVC_URL: http://runledger-reranker:8102
       MEMORY_SVC_URL: http://runledger-memory-svc:8107
       SKILL_REGISTRY_URL: http://runledger-skill-registry:8108
-      COMPRESSION_SVC_URL: http://runledger-compression:8104
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       COMPILER_LLM_MODEL: ${LOCAL_LLM_MODEL:-llama3.1:8b}
+      # Headroom stage: no egress. The image bakes tiktoken, Kompress and the ModernBERT
+      # tokenizer and sets these too; they are repeated here so an override can't drop them.
+      HEADROOM_OFFLINE: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HEADROOM_TELEMETRY: "off"
+      HEADROOM_BEACON: "off"
+      DO_NOT_TRACK: "1"
+      # Headroom cache mode (the default) keeps each session's forwarded prefix in Redis,
+      # encrypted with SECRETS_MASTER_KEY (scoped by workspace + session, TTL 1 h). Without
+      # the key or Redis, cache mode falls back to token mode and records why.
+      REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@runledger-redis:6379/0
+      SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:-}
+      HEADROOM_REPLAY_TTL_SECONDS: ${HEADROOM_REPLAY_TTL_SECONDS:-3600}
+      # 1 = refuse to start if the Headroom self-check fails (model missing, env not offline).
+      HEADROOM_SELFCHECK_STRICT: ${HEADROOM_SELFCHECK_STRICT:-0}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Kompress (ONNX ModernBERT) adds 0.6-0.8 GB RSS while compressing; idle is ~0.4 GB.
+    # Models are baked into the image, so no model cache volume is needed.
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: ${CONTEXT_COMPILER_MEMORY_LIMIT:-1536M}
+        reservations:
+          memory: 768M
     depends_on:
       runledger-reranker:
+        condition: service_started
+      runledger-redis:
         condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8103/health/ready')\" || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 15s
+      start_period: 30s
 
   runledger-flywheel:
     image: abijith13/runledger-flywheel:${RUNLEDGER_TAG:-v1beta1}
@@ -848,7 +853,6 @@ volumes:
   memory_db_data:
   kuzu_data:
   skills_data:
-  hf_cache:
   caddy_data:
   caddy_config:
 

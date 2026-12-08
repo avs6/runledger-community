@@ -233,6 +233,9 @@ Import the dashboard JSON from `docs/grafana-dashboard.json` (see [ha.md](/ha) f
 | `optimization.enabled` | `true` | Deploy the optimization-layer services + stores |
 | `optimization.imageRegistry` | `docker.io/abijith13` | Registry for the microservice images |
 | `optimizationServices.<svc>.autoscaling.enabled` | `true` | HPA for a stateless optimization service |
+| `optimizationServices.<svc>.env` | `{}` | Extra env for one service (map of name: value). `context-compiler` sets the Headroom offline flags here |
+| `optimizationServices.context-compiler.resources` | 1 Gi request / 1536 Mi limit | Sized for Headroom's Kompress model (0.6–0.8 GB RSS while compressing); see [Headroom](/optimization/headroom) |
+| `optimizationServices.context-compiler.replayStore` | `true` | Pass `REDIS_URL` and `SECRETS_MASTER_KEY` to the compiler for Headroom cache mode's encrypted per-session replay state |
 | `stores.<store>.external` | `false` | Use a managed URL instead of an in-cluster StatefulSet |
 | `postgres.inCluster` / `redis.inCluster` | `false` | Run control-plane Postgres / Redis in-cluster (self-host) |
 | `redis.password` | `""` | Required when `redis.inCluster=true`; Redis runs with `--requirepass` |

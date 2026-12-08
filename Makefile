@@ -209,7 +209,6 @@ build-images:
 	docker build -t $(REGISTRY)/runledger-semantic-cache-svc:$(TAG)  ./apps/semantic-cache-svc
 	docker build -t $(REGISTRY)/runledger-context-compiler:$(TAG)    ./apps/context-compiler-svc
 	docker build -t $(REGISTRY)/runledger-reranker:$(TAG)            ./apps/reranker-svc
-	docker build -t $(REGISTRY)/runledger-compression:$(TAG)         ./apps/compression-svc
 	# runledger-router sidecar deprecated — absorbed into runledger-gateway-rs
 	# docker build -t $(REGISTRY)/runledger-router:$(TAG)              ./apps/router-svc
 	docker build -t $(REGISTRY)/runledger-mcp-gateway:$(TAG)         ./apps/mcp-gateway
@@ -224,7 +223,7 @@ build-images:
 push-images:
 	@echo "═══ Pushing $(REGISTRY)/runledger-*:$(TAG) ═══"
 	@for svc in api worker beat web \
-		embedding-svc semantic-cache-svc context-compiler reranker compression \
+		embedding-svc semantic-cache-svc context-compiler reranker \
 		router mcp-gateway memory-svc kg-svc skill-registry flywheel; do \
 		echo "  → $(REGISTRY)/runledger-$$svc:$(TAG)"; \
 		docker push $(REGISTRY)/runledger-$$svc:$(TAG); \
@@ -242,7 +241,7 @@ deploy:
 	@echo ""
 	@echo "── Stopping app containers ──"
 	@for svc in api worker beat web \
-		embedding-svc semantic-cache-svc context-compiler reranker compression \
+		embedding-svc semantic-cache-svc context-compiler reranker \
 		router mcp-gateway memory-svc kg-svc skill-registry flywheel; do \
 		docker stop runledger-$$svc 2>/dev/null || true; \
 		docker rm   runledger-$$svc 2>/dev/null || true; \

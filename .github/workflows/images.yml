@@ -116,7 +116,6 @@ jobs:
           - semantic-cache-svc
           - reranker-svc
           - context-compiler-svc
-          - compression-svc
           - router-svc
           - flywheel-svc
           - memory-svc

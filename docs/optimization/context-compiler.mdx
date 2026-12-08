@@ -33,7 +33,7 @@ selection then see the compressed request.
 | Stage | What it does | Engine |
 |---|---|---|
 | **Dedup** | Removes exact-duplicate content blocks (agent loops that resend context). | hashing |
-| **Headroom** | Compresses tool output, logs, search results, diffs, HTML, tables, config and prose. Its own `min_tokens` gate; runs even below `token_threshold`. | `headroom-ai` (library) |
+| **Headroom** | Compresses tool output, logs, search results, diffs, HTML, tables, config and prose. Its own `min_tokens` gate; runs even below `token_threshold`. See [Headroom](/optimization/headroom). | `headroom-ai` (library) |
 | **Rerank + prune** | Splits bulk context into chunks, reranks them against the current question and keeps the top chunks within a per-message budget. Only above `token_budget`. | `reranker-svc` |
 | **Conversation compaction** | Summarizes older turns into a checkpoint when over `token_budget`. | local LLM |
 | **Memory / skills** | *(opt-in)* Inject recalled facts or matched skill bodies. | memory-svc, skill-registry |

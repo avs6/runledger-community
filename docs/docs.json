@@ -54,6 +54,7 @@
                   "optimization/semantic-cache",
                   "optimization/local-models",
                   "optimization/context-compiler",
+                  "optimization/headroom",
                   "optimization/intelligent-routing",
                   "optimization/tool-filtering",
                   "optimization/cognitive-layer",
@@ -240,7 +241,7 @@
     },
     {
       "source": "/optimization/prompt-compression",
-      "destination": "/optimization/context-compiler"
+      "destination": "/optimization/headroom"
     },
     {
       "source": "/deployment",
