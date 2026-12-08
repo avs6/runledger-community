@@ -1,0 +1,9 @@
+{
+  "what": "direct_stream: gap between the gateway's body packet and its 5-byte end-of-stream chunk (0\r\n\r\n), per request, from the hops capture (N=300 + warm-up)",
+  "n": 305,
+  "p50_ms": 42.9,
+  "p90_ms": 46.49,
+  "p99_ms": 47.96,
+  "min_ms": 0.07,
+  "max_ms": 52.01
+}

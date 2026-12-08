@@ -10,11 +10,14 @@ Example:
         --base-url http://localhost:8201 \
         --api-key rl_... \
         --days 7
+
+Add --json for the raw items (the Wave 5 spike keeps them with its results).
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 
 import httpx
 
@@ -37,9 +40,13 @@ def main() -> None:
     ap.add_argument("--api-key", required=True)
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--alias", default=None)
+    ap.add_argument("--json", action="store_true", help="Print the raw comparison items as JSON")
     args = ap.parse_args()
 
     items = fetch(args.base_url, args.api_key, args.days, args.alias)
+    if args.json:
+        print(json.dumps(items, indent=2, default=str))
+        return
     if not items:
         print("No benchmark comparison data found.")
         return

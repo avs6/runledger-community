@@ -1,0 +1,171 @@
+# Wave 5 step 1 measurement stack (rust-hot-path-spike). Throwaway, development mode.
+#
+#   docker compose -p w5measure -f docs/review/rust-hot-path-spike/compose.yml up -d
+#   docker compose -p w5measure -f docs/review/rust-hot-path-spike/compose.yml down -v
+#
+# Separate project, container names, volumes and host ports (18xxx) from the shared
+# local stack. Every service is pinned to its own CPUs (cpuset) so the API's CPU use
+# is known: the API gets one physical-core thread (CPU 2) unless W5_API_CPUS says
+# otherwise. Images: api and gateway-rs built from this worktree (w5measure/*:<sha>),
+# the rest are the published v1beta1 images.
+
+name: w5measure
+
+x-dev-secrets: &dev-secrets
+  ADMIN_SECRET: w5measure-admin-secret-0123456789abcdef
+  INTERNAL_SERVICE_TOKEN: w5measure-admin-secret-0123456789abcdef
+
+services:
+  pg:
+    image: abijith13/runledger-postgres:v1beta1
+    container_name: w5measure-pg
+    cpuset: "6,7"
+    mem_limit: 2g
+    environment:
+      POSTGRES_USER: runledger
+      POSTGRES_PASSWORD: runledger
+      POSTGRES_DB: runledger
+    ports: ["127.0.0.1:18432:5432"]
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runledger"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: abijith13/runledger-redis:v1beta1
+    container_name: w5measure-redis
+    cpuset: "8"
+    mem_limit: 512m
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru", "--appendonly", "no", "--save", "", "--requirepass", "w5measure"]
+    ports: ["127.0.0.1:18379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "w5measure", "ping"]
+      interval: 3s
+      retries: 20
+
+  qdrant:
+    image: abijith13/runledger-qdrant:v1beta1
+    container_name: w5measure-qdrant
+    cpuset: "24,25"
+    mem_limit: 1g
+    volumes: [qdrant_data:/qdrant/storage]
+
+  embedding:
+    image: abijith13/runledger-embedding-svc:v1beta1
+    container_name: w5measure-embedding
+    cpuset: "26,27"
+    mem_limit: 1g
+    environment:
+      <<: *dev-secrets
+      EMBEDDING_MODEL: BAAI/bge-small-en-v1.5
+      HF_HUB_OFFLINE: "1"
+    volumes: [embedding_cache:/app/.cache/fastembed]
+
+  semantic-cache:
+    image: abijith13/runledger-semantic-cache-svc:v1beta1
+    container_name: w5measure-semantic-cache
+    cpuset: "28,29"
+    mem_limit: 512m
+    environment:
+      <<: *dev-secrets
+      QDRANT_URL: http://qdrant:6333
+      EMBEDDING_SVC_URL: http://embedding:8100
+      SEMANTIC_CACHE_THRESHOLD: "0.95"
+      EMBEDDING_DIM: "384"
+    depends_on: [qdrant, embedding]
+
+  compiler:
+    image: abijith13/runledger-context-compiler:v1beta1
+    container_name: w5measure-compiler
+    cpuset: "30,31"
+    mem_limit: 1536m
+    environment:
+      <<: *dev-secrets
+      HEADROOM_OFFLINE: "1"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      HEADROOM_TELEMETRY: "off"
+      HEADROOM_BEACON: "off"
+      DO_NOT_TRACK: "1"
+      REDIS_URL: redis://:w5measure@redis:6379/0
+      SECRET_KEY: w5measure-secret-key-0123456789abcdef0123456789
+      ENVIRONMENT: development
+      OLLAMA_BASE_URL: http://mock:11990/v1
+    depends_on: [redis]
+
+  # OpenAI-compatible mock provider (fast_mock_provider.py: same answers as
+  # tests/e2e/helpers/mock_openai_provider.py, keep-alive, one write per response), run
+  # with the API image's Python so no extra image is needed.
+  mock:
+    image: w5measure/api:${W5_SHA:-2eba85a}
+    container_name: w5measure-mock
+    cpuset: "10,11"
+    mem_limit: 256m
+    entrypoint: ["python", "/spike/fast_mock_provider.py", "--host", "0.0.0.0", "--port", "11990"]
+    volumes: ["./:/spike:ro"]
+
+  api:
+    image: w5measure/api:${W5_SHA:-2eba85a}
+    container_name: w5measure-api
+    cpuset: "${W5_API_CPUS:-2}"
+    mem_limit: 2g
+    cap_add: [SYS_PTRACE]  # py-spy
+    ports: ["127.0.0.1:18201:8000"]
+    environment:
+      <<: *dev-secrets
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+asyncpg://runledger:runledger@pg:5432/runledger
+      REDIS_URL: redis://:w5measure@redis:6379/0
+      SECRET_KEY: w5measure-secret-key-0123456789abcdef0123456789
+      LOG_LEVEL: WARNING
+      SEMANTIC_CACHE_SVC_URL: http://semantic-cache:8101
+      EMBEDDING_SVC_URL: http://embedding:8100
+      QDRANT_URL: http://qdrant:6333
+      CONTEXT_COMPILER_SVC_URL: http://compiler:8103
+      GATEWAY_RS_URL: http://gateway:8210
+      OLLAMA_BASE_URL: http://mock:11990/v1
+      RUNLEDGER_MODE: oss
+      CORS_ORIGINS: http://127.0.0.1:18201
+    volumes:
+      - ../../../config:/app/config:ro
+      - ./:/spike
+    depends_on:
+      pg: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health/live')\" || exit 1"]
+      interval: 5s
+      retries: 30
+      start_period: 20s
+
+  gateway:
+    image: w5measure/gateway-rs:${W5_SHA:-2eba85a}
+    container_name: w5measure-gateway
+    cpuset: "4,5"
+    mem_limit: 512m
+    ports: ["127.0.0.1:18210:8210"]
+    environment:
+      RUNLEDGER_GATEWAY_BIND: 0.0.0.0:8210
+      RUNLEDGER_CONTROL_PLANE_URL: http://api:8000
+      RUNLEDGER_CONTROL_PLANE_ADMIN_SECRET: w5measure-admin-secret-0123456789abcdef
+      RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET: w5measure-admin-secret-0123456789abcdef
+      OLLAMA_BASE_URL: http://mock:11990/v1
+    depends_on:
+      api: {condition: service_healthy}
+
+  # Load generator, inside the compose network so no Docker Desktop NAT hop is
+  # measured. Idles; the bench runs with `docker exec w5measure-bench python ...`.
+  bench:
+    image: w5measure/api:${W5_SHA:-2eba85a}
+    container_name: w5measure-bench
+    cpuset: "12-15"
+    mem_limit: 1g
+    entrypoint: ["sleep", "infinity"]
+    working_dir: /repo
+    volumes: ["../../../:/repo"]
+
+volumes:
+  pg_data:
+  qdrant_data:
+  embedding_cache:

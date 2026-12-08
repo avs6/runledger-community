@@ -1,0 +1,26 @@
+[
+  {
+    "alias": "bench-direct",
+    "request_count": 10333,
+    "throughput_rpm": "416.8232",
+    "p50_gateway_overhead_ms": "26.0",
+    "p95_gateway_overhead_ms": "378.0",
+    "p99_gateway_overhead_ms": "441.0",
+    "avg_provider_latency_ms": "0.0",
+    "avg_end_to_end_latency_ms": "76.38",
+    "avg_gateway_overhead_ms": "76.38",
+    "overhead_vs_provider_pct": null
+  },
+  {
+    "alias": "bench-semantic",
+    "request_count": 1,
+    "throughput_rpm": "1.0",
+    "p50_gateway_overhead_ms": "1402.0",
+    "p95_gateway_overhead_ms": "1402.0",
+    "p99_gateway_overhead_ms": "1402.0",
+    "avg_provider_latency_ms": "0.0",
+    "avg_end_to_end_latency_ms": "1402.0",
+    "avg_gateway_overhead_ms": "1402.0",
+    "overhead_vs_provider_pct": null
+  }
+]

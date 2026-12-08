@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave 5 step 1: Rust hot-path measurement spike</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#14171f;--mute:#5b6372;--line:#e3e6ec;--acc:#3b5bdb;--acc-bg:#edf1ff;--ok:#2b8a3e;--ok-bg:#e9f7ec;--warn:#b35c00;--warn-bg:#fff3e0;--bad:#c92a2a;--bad-bg:#fdecec;--code:#f1f3f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--card:#171b23;--ink:#e6e9ef;--mute:#9aa3b2;--line:#2a303c;--acc:#7c95ff;--acc-bg:#1d2540;--ok:#5fcf7a;--ok-bg:#15291b;--warn:#ffb057;--warn-bg:#2e2213;--bad:#ff7b7b;--bad-bg:#331a1a;--code:#1f2430}}
+:root[data-theme="dark"]{--bg:#0f1218;--card:#171b23;--ink:#e6e9ef;--mute:#9aa3b2;--line:#2a303c;--acc:#7c95ff;--acc-bg:#1d2540;--ok:#5fcf7a;--ok-bg:#15291b;--warn:#ffb057;--warn-bg:#2e2213;--bad:#ff7b7b;--bad-bg:#331a1a;--code:#1f2430}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:40px 0 12px;padding-top:8px;border-top:1px solid var(--line)}h3{font-size:16px;margin:0 0 6px}
+p.lede{color:var(--mute);margin:0 0 20px;max-width:760px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}nav.toc a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--card)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stat b{display:block;font-size:26px}.stat span{color:var(--mute);font-size:13px}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.wrap{overflow-x:auto}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;font-weight:600}
+.w0{background:var(--bad-bg);color:var(--bad)}.w4{background:var(--acc-bg);color:var(--acc)}.w5{background:var(--warn-bg);color:var(--warn)}.w6{background:var(--code);color:var(--ink)}.w1{background:var(--acc-bg);color:var(--acc)}.w2{background:var(--warn-bg);color:var(--warn)}.w3{background:var(--ok-bg);color:var(--ok)}
+.stream{margin:14px 0}
+details.card summary{cursor:pointer;font-weight:600;list-style:none}details.card summary::-webkit-details-marker{display:none}
+details.card summary::before{content:"▸ ";color:var(--mute)}details.card[open] summary::before{content:"▾ "}
+.own{font-size:13px;color:var(--mute);margin:8px 0}
+ul.items{margin:6px 0 0;padding-left:18px}ul.items li{margin:2px 0}
+.ids{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--acc)}
+.enh{color:var(--warn);font-weight:600;font-size:12px}
+li.done,tr.done td{text-decoration:line-through;opacity:.55}
+s.idone{opacity:.55}
+.status{background:var(--ok-bg);border:1px solid var(--ok);border-radius:10px;padding:10px 14px;margin:12px 0}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;font-size:12.5px;white-space:pre-wrap;position:relative}
+button.copy{position:absolute;top:6px;right:6px;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:2px 8px;cursor:pointer}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.flow .card{flex:1 1 200px}
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);padding:10px 14px;border-radius:6px;margin:12px 0}
+.sb{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}.sb.ok{background:var(--ok-bg);color:var(--ok)}.sb.pt{background:var(--warn-bg);color:var(--warn)}
+.left{display:inline-block;width:100%;color:var(--warn);font-size:13px;margin-top:2px}
+li.done .left{text-decoration:none}
+.card.done h3,.card.done{text-decoration:line-through;text-decoration-color:var(--mute)}.card.done{opacity:.7}.card.done .sb,.card.done .left{text-decoration:none}
+p.legend{font-size:13px;color:var(--mute)}
+</style>
+
+</head>
+<body>
+<main>
+<h1>Wave 5 step 1: Rust hot-path measurement spike</h1>
+<p class="lede">Is it worth moving Python off gateway-rs's per-request path? This page has the measurements that gate Wave 5: gateway preflight cost and SQL count, end-to-end gateway overhead for six request shapes, every gateway-rs → API hop counted and timed, requests per second per API CPU core at saturation, and the Python preflight split into components. It ends with a target per migration step, a do / defer / skip call for W5-A to W5-E, and the decisions for the owner. Measurement only: no product code changed. Harness and raw results: <code>docs/review/rust-hot-path-spike/</code>. Run on 2026-12-08 against master <code>2eba85a</code>.</p>
+
+<nav class="toc"><a href="#verdict">Verdict</a><a href="#numbers">Headline numbers</a><a href="#overhead">End-to-end overhead</a><a href="#hops">Per-hop breakdown</a><a href="#components">Preflight components</a><a href="#saturation">Saturation</a><a href="#adapter">python_adapter</a><a href="#found">Found on the way</a><a href="#targets">Targets per step</a><a href="#streams">W5-A to W5-E</a><a href="#ci">CI job</a><a href="#questions">Owner decisions</a><a href="#method">Method</a></nav>
+
+<div class="status" id="verdict"><b>Recommendation: go, staged.</b> Every gateway call spends 15–31 ms (p50) waiting on the Python API, and the API caps out at ~97 cache hits or ~46 full calls per second per CPU core, while gateway-rs uses about 1/25 of the CPU for the same traffic. The 5 ms p99 cache-hit target cannot be met in Python: on an exact-cache hit the API's own Python alone (framework, handler, auth, guardrails) is ~9 ms before any SQL. But the largest single costs are not the decision logic. They are a missing <code>TCP_NODELAY</code> on gateway-rs (+43 ms on every streamed response), a route-health write awaited on every call (+4.7 ms) and a synchronous finalize (+15.6 ms). So: (1) ship a small <b>W5-0</b> fix PR first (it needs no migration); (2) run <b>W5-D</b> (async write path) and <b>W5-A → W5-B</b> (snapshot, Rust decision engine); (3) <b>skip W5-C</b>: <code>python_adapter</code> carries almost no traffic, because Anthropic already runs <code>direct_http</code> through its OpenAI-compatible endpoint; (4) <b>skip W5-E</b>: nothing measured points at the router or ingest.</div>
+
+<h2 id="numbers">Headline numbers</h2>
+<div class="grid">
+<div class="card stat"><b>16.3 / 38.9 ms</b><span>gateway overhead on an <b>exact-cache hit</b>, p50 / p99 (client latency minus the client's own 0.7 / 1.2 ms floor; N = 1,000). The plan's target is under 5 ms p99</span></div>
+<div class="card stat"><b>31.5 / 73.7 ms</b><span>overhead on a <b>non-streamed call</b> (direct_http), p50 / p99 (gateway minus the same client calling the mock directly; N = 1,000)</span></div>
+<div class="card stat"><b>71.1 ms</b><span>overhead to the end of a <b>streamed call</b>, p50 (time to first byte 27.3 ms). 43 ms of it is a Nagle stall on gateway-rs's socket, not Python (N = 1,000; stall measured on 305)</span></div>
+<div class="card stat"><b>15 SQL, 11.2 / 24.1 ms</b><span>preflight re-baselined with the CI bench (<code>--bench</code>, 300 iterations, twice): p50 / p99 at the default 5 s hot-path cache. W1-B measured ~14 SQL and 25 / 75 ms</span></div>
+<div class="card stat"><b>96.9 / 46.3 req/s</b><span>per API CPU core at saturation: exact-cache hits / full non-streamed calls. API at 1.00 core; gateway-rs at 0.039 / 0.071 cores for the same traffic (20 s per point)</span></div>
+<div class="card stat"><b>3 hops</b><span>gateway-rs → API calls awaited per non-cached request: preflight, route-result, finalize (streams: events/signed, with finalize after the stream ends); +1 provider-execute on python_adapter. Cache hits: 1. Mirror: background, sampled</span></div>
+</div>
+
+<h2 id="overhead">End-to-end overhead by request shape</h2>
+<p>Client in the compose network (<code>run_benchmark.py</code>, one keep-alive connection, sequential), N = 1,000 each after 20 warm-up requests, all 200 and all with the expected <code>X-RunLedger-Cache</code> header. The mock provider answers in 0.2 ms (seen from gateway-rs), so the gateway's latency is almost all overhead. Overhead = gateway latency minus the same client calling the mock directly (0.67 / 1.21 ms p50 / p99), quantile by quantile, so p99 differences are approximate.</p>
+<div class="wrap"><table><thead><tr><th>Scenario</th><th>Path</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th><th>Overhead p50 / p99</th></tr></thead><tbody>
+<tr><td>Mock provider, direct (baseline)</td><td>client → mock</td><td>0.67</td><td>0.93</td><td>1.21</td><td>–</td></tr>
+<tr><td><b>Exact-cache hit</b></td><td>preflight only; the API answers from the cache</td><td>16.98</td><td>30.65</td><td>40.07</td><td><b>16.3 / 38.9</b></td></tr>
+<tr><td><b>Semantic-cache hit</b></td><td>preflight; the API calls semantic-cache-svc (embedding + Qdrant)</td><td>136.09</td><td>160.74</td><td>173.69</td><td><b>135.4 / 172.5</b></td></tr>
+<tr><td><b>Non-streamed call</b> (direct_http)</td><td>preflight, provider, route-result, finalize</td><td>32.12</td><td>59.24</td><td>74.90</td><td><b>31.5 / 73.7</b></td></tr>
+<tr><td><b>Streamed call</b> (direct_http), to last byte</td><td>preflight, provider, route-result, events/signed; finalize after</td><td>71.72</td><td>84.22</td><td>91.74</td><td><b>71.1 / 90.6</b></td></tr>
+<tr><td>Streamed call, time to first byte</td><td></td><td>27.30</td><td>–</td><td>48.19</td><td>26.8 / 47.2</td></tr>
+<tr><td>Non-streamed, <code>X-RunLedger-Headroom: token</code></td><td>as non-streamed + context-compiler call</td><td>41.56</td><td>72.77</td><td>94.07</td><td>40.9 / 92.9</td></tr>
+<tr><td><b>Streamed call through python_adapter</b> (composed, see <a href="#adapter">below</a>)</td><td>as streamed + provider-execute hop</td><td>≈ 81.6</td><td>–</td><td>≤ 116</td><td>≈ 80.9 / ≤ 115</td></tr>
+</tbody></table></div>
+<p class="legend">Raw: <code>results/scenarios.json</code>, per-request latencies in <code>results/raw/*.jsonl</code>. The gateway's own recorded overhead (<code>report.py --json</code>, <code>results/gateway_recorded_overhead.json</code>) is not used: it pools every run including the saturation sweep, and gateway-rs takes <code>total_wall_ms</code> before it calls finalize, so the dashboard's "gateway overhead" leaves out the finalize hop (15.6 ms p50 here).</p>
+
+<h2 id="hops">Per-hop breakdown</h2>
+<p>tcpdump in gateway-rs's network namespace (<code>nicolaka/netshoot</code>), tshark per HTTP exchange: time from request to response headers, and how many times each hop runs per client request. N = 300 client requests per scenario (plus warm-up). "gateway-rs own" is the client→gateway total minus every hop and the provider (means).</p>
+<div class="wrap"><table><thead><tr><th>Hop (main.rs)</th><th>Exact hit</th><th>Semantic hit</th><th>Non-streamed</th><th>Streamed</th><th>Headroom token</th><th>Awaited?</th></tr></thead><tbody>
+<tr><td><code>preflight</code> (<code>call_preflight</code>)</td><td>1× · 15.2 / 34.6</td><td>1× · 134.7 / 170.4</td><td>1× · 9.9 / 23.4</td><td>1× · 13.0 / 29.3</td><td>1× · 18.1 / 42.6</td><td>yes</td></tr>
+<tr><td>provider (mock)</td><td>–</td><td>–</td><td>1× · 0.2 / 0.4</td><td>1× · 0.2 / 0.5</td><td>1× · 0.2 / 0.4</td><td>yes</td></tr>
+<tr><td><code>provider-execute</code> (python_adapter only)</td><td colspan="5">0× in these routes. Measured directly: 9.9 / 23.7 (JSON), 10.3 / 25.3 (streamed), against a 0.5 ms mock</td><td>yes</td></tr>
+<tr><td><code>route-result</code> (<code>call_route_result</code>)</td><td>–</td><td>–</td><td>1× · 4.7 / 10.2</td><td>1× · 5.1 / 12.0</td><td>1× · 4.8 / 10.8</td><td><b>yes</b>, after every success</td></tr>
+<tr><td><code>events/signed</code> (<code>emit_runtime_events</code>)</td><td>–</td><td>–</td><td>–</td><td>1× · 5.4 / 13.3</td><td>–</td><td><b>yes</b>, before the stream is returned</td></tr>
+<tr><td><code>finalize</code> (<code>call_finalize</code>)</td><td>–</td><td>–</td><td>1× · 15.6 / 38.6</td><td>1× · 12.2 / 29.6</td><td>1× · 15.3 / 34.3</td><td>yes (JSON); spawned after the stream ends</td></tr>
+<tr><td><code>mirror</code> (<code>call_mirror</code>)</td><td colspan="5">0×: no mirror configured. Sampled and spawned in the background, never awaited</td><td>no</td></tr>
+<tr><td><b>client → gateway total</b></td><td>15.5 / 35.0</td><td>134.9 / 170.8</td><td>31.6 / 70.5</td><td>68.3 / 101.8</td><td>40.2 / 84.9</td><td></td></tr>
+<tr><td>gateway-rs own (mean)</td><td>0.3</td><td>0.3</td><td>1.0</td><td>see note</td><td>1.0</td><td></td></tr>
+</tbody></table></div>
+<p class="legend">Cells: count per request · p50 / p99 ms. Raw: <code>results/hops.json</code>. Note on streams: the hops add up to ~24 ms and the body reaches the client at 27 ms, but the 5-byte end-of-stream chunk (<code>0\r\n\r\n</code>) follows the body by <b>42.9 ms p50, 48.0 ms p99</b> (305 requests, <code>results/stream_end_stall.json</code>). That is Nagle's algorithm waiting for the client's delayed ACK: <code>axum::serve</code> in gateway-rs (axum 0.7.9, <code>main.rs:527</code>) does not set <code>TCP_NODELAY</code>. Every streaming client sees its stream end ~43 ms late.</p>
+
+<h2 id="components">Where the Python time goes</h2>
+<p><code>profile_preflight.py</code> runs inside the API container (same image, same pinned CPU, idle stack): the FastAPI app in process over an ASGI transport, real Postgres and Redis, the spike's workload. Each request's wall time is split into exclusive buckets (a nested bucket is not counted twice). N = 300 per endpoint (semantic hit 100), after 20 warm-up requests. Means in ms.</p>
+<div class="wrap"><table><thead><tr><th>Bucket</th><th>Preflight, no cache</th><th>Preflight, exact hit</th><th>Preflight, semantic hit</th><th>Preflight, Headroom token</th><th>Finalize</th><th>Route-result</th></tr></thead><tbody>
+<tr><td>SQL round trips (asyncpg)</td><td>3.66</td><td>5.31</td><td>5.15</td><td>3.35</td><td>5.77</td><td>1.22</td></tr>
+<tr><td>COMMIT (incl. fsync)</td><td>0</td><td>3.39</td><td>4.88</td><td>0</td><td>1.80</td><td>1.40</td></tr>
+<tr><td>Redis</td><td>1.14</td><td>0.50</td><td>0.46</td><td>0.99</td><td>0.98</td><td>0.48</td></tr>
+<tr><td>Guardrails (regex + interpreter, own time)</td><td>1.11</td><td>1.08</td><td>1.01</td><td>0.98</td><td>1.47</td><td>–</td></tr>
+<tr><td>Auth (key hash + lookup, own time)</td><td>1.20</td><td>1.20</td><td>1.09</td><td>1.15</td><td>–</td><td>–</td></tr>
+<tr><td>Semantic-cache service call</td><td>–</td><td>–</td><td><b>116.82</b></td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>Context compiler (Headroom) call</td><td>–</td><td>–</td><td>–</td><td><b>7.24</b></td><td>–</td><td>–</td></tr>
+<tr><td>Handler Python (decision logic, ORM, statement compilation)</td><td>2.67</td><td>4.78</td><td>4.62</td><td>2.58</td><td>5.85</td><td>0.52</td></tr>
+<tr><td>Framework (ASGI, middleware, route matching)</td><td>2.32</td><td>1.88</td><td>1.73</td><td>2.06</td><td>1.87</td><td>1.91</td></tr>
+<tr><td>Request parsing / dependencies</td><td>0.36</td><td>0.36</td><td>0.33</td><td>0.32</td><td>0.34</td><td>0.34</td></tr>
+<tr><td>Response serialization</td><td>0.04</td><td>0.04</td><td>0.04</td><td>0.04</td><td>0.02</td><td>0.02</td></tr>
+<tr><td><b>Total, mean (p50 / p99)</b></td><td><b>12.49</b> (11.0 / 30.8)</td><td><b>18.53</b> (16.6 / 39.2)</td><td><b>136.13</b> (133.6 / 169.0)</td><td><b>18.70</b> (17.7 / 30.4)</td><td><b>18.09</b> (16.6 / 36.0)</td><td><b>5.89</b> (4.8 / 12.9)</td></tr>
+<tr><td>SQL statements / commits per request</td><td>13 / 0</td><td>19 / 3</td><td>19 / 3</td><td>13 / 0</td><td>20 / 2</td><td>2 / 1</td></tr>
+</tbody></table></div>
+<ul class="items">
+<li><b>SQL is about 30%</b> of a preflight (13 round trips, ~0.28 ms each); on a cache hit the hit is <i>recorded</i> synchronously: 6 more statements and <b>3 commits</b> (hit counter, cache outcome, gateway request row), +6 ms.</li>
+<li><b>Redis ~1 ms, guardrail regex ~1 ms, serialization ~0.04 ms.</b> The plan expected serialization to matter; it does not. Pydantic response building and JSON rendering are noise.</li>
+<li><b>The rest is plain Python</b>: ~5 ms of handler and framework per preflight. cProfile (300 profiled preflights, own time per request, inflated ~1.5× by profiling) puts SQLAlchemy's own Python at 5.3 ms and FastAPI's at 2.9 ms; FastAPI's router makes ~356 route-match calls per request on its way to <code>/gateway/runtime/internal/preflight</code> (2.4 ms cumulative under cProfile). <code>results/profile.json</code> has the top 30 functions.</li>
+<li><b>The semantic-cache hit is a service problem</b>: 116.8 of 136 ms is the semantic-cache-svc call, and the embedding service alone answers <code>/embed</code> in 100.4 / 143.7 ms p50 / p99 (N = 200, two pinned E-cores; the shared stack does not pin it; <code>results/service_probes.json</code>). semantic-cache-svc also calls Qdrant with the synchronous client inside an async handler (<code>apps/semantic-cache-svc/app.py:164</code>), so lookups serialize. No Rust step changes this; it is out of Wave 5's scope, as the plan says of the microservices.</li>
+<li><b>Headroom adds 7.2 ms</b> (the compiler call) on a 15-token prompt, where it skips compression; the large-prompt cost was measured in the Headroom spike.</li>
+</ul>
+
+<h2 id="saturation">Requests per second per API core</h2>
+<p>Closed loop, 20 s per point, API pinned to one CPU (<code>cpuset: "2"</code>, a P-core thread whose sibling is left idle), CPU from each container's cgroup <code>cpu.stat</code>. All responses 200; exact-hit points all served from the cache.</p>
+<div class="wrap"><table><thead><tr><th>In flight</th><th>Exact hit: req/s</th><th>p50 / p99 ms</th><th>API cores</th><th>gateway-rs cores</th><th>Non-streamed: req/s</th><th>p50 / p99 ms</th><th>API cores</th><th>gateway-rs cores</th></tr></thead><tbody>
+<tr><td>1</td><td>50.2</td><td>17.6 / 42.2</td><td>0.68</td><td>0.025</td><td>26.4</td><td>32.9 / 78.1</td><td>0.74</td><td>0.035</td></tr>
+<tr><td>2</td><td>80.7</td><td>23.0 / 46.4</td><td>0.89</td><td>0.030</td><td>43.9</td><td>43.5 / 83.9</td><td>0.98</td><td>0.051</td></tr>
+<tr><td>4</td><td>95.3</td><td>40.3 / 77.7</td><td>1.00</td><td>0.039</td><td>46.1</td><td>83.6 / 153.6</td><td>1.00</td><td>0.065</td></tr>
+<tr><td>8</td><td><b>96.9</b></td><td>79.7 / 145.8</td><td>1.00</td><td>0.039</td><td><b>46.3</b></td><td>168.1 / 256.3</td><td>1.00</td><td>0.071</td></tr>
+<tr><td>16</td><td>93.2</td><td>165.4 / 336.3</td><td>1.01</td><td>0.040</td><td>44.4</td><td>350.0 / 469.1</td><td>1.00</td><td>0.068</td></tr>
+<tr><td>32</td><td>88.7</td><td>321.0 / 821.8</td><td>1.00</td><td>0.040</td><td>43.0</td><td>721.6 / 1,176.4</td><td>1.00</td><td>0.065</td></tr>
+</tbody></table></div>
+<ul class="items">
+<li><b>API CPU per request</b>: 10.3 ms for a cache hit, 21.6 ms for a full call (preflight + route-result + finalize). gateway-rs: 0.40 ms and 1.5 ms, including its HTTP client work for those hops. Postgres: 0.18–0.30 cores.</li>
+<li>The API saturates at 4 in flight; beyond that only latency grows (queueing in one event loop). The API container runs <b>one uvicorn process</b> (<code>apps/api/scripts/start.sh</code>), so its <code>cpus: '2.0'</code> limit in <code>docker-compose.yml</code> cannot be used by gateway traffic. More cores need more workers or replicas (not measured here).</li>
+<li>For scale: 1,000 full calls per second needs ~22 API cores today, against ~1.5 gateway-rs cores.</li>
+</ul>
+<p class="legend">Raw: <code>results/saturation_api1cpu.json</code>.</p>
+
+<h2 id="adapter">The python_adapter path</h2>
+<p>The plan assumes Anthropic, Bedrock and others stream through Python (<code>execution_mode = python_adapter</code>). In the code at <code>2eba85a</code> that is mostly not so. <code>_runtime_direct_provider_request</code> (<code>routers/gateway_shared.py:431</code>) returns a direct_http step for <code>openai, anthropic, ollama, vllm, local, groq, mistral, custom</code> (Anthropic through <code>https://api.anthropic.com/v1/chat/completions</code>, its OpenAI-compatible endpoint), for Azure with a base URL, for Vertex (token resolved in the preflight) and for Bedrock when AWS keys are in the environment (SigV4 signed in the preflight, sent by Rust). <code>python_adapter</code> is reached only when that fails: Bedrock without keys in the env (the Python adapter then has no keys either), a Vertex error, or <code>custom</code> without a base URL (which goes to api.openai.com). There is no native Anthropic Messages adapter, so no Anthropic SSE mock was written: nothing would call it.</p>
+<p>No route can be both pointed at a local mock and take <code>python_adapter</code>, so its cost was measured on the real endpoint gateway-rs calls, <code>POST /gateway/runtime/internal/provider-execute</code>, with the same route and mock (<code>provider_execute_probe.py</code>, N = 1,000 each): <b>9.9 / 23.7 ms</b> p50 / p99 non-streamed and <b>10.3 / 25.3 ms</b> streamed (time to first byte 9.9 ms), against 0.5 / 1.4 ms for the mock alone. A streamed python_adapter call therefore costs about <b>+9.8 ms p50</b> over the direct_http stream: ≈ 81.6 ms to the last byte, ≈ 36.7 ms to the first (adding p99s gives an upper bound of ~116 ms).</p>
+<div class="note"><b>Bug found:</b> a streamed provider-execute with a timeout set (the route's <code>timeout_ms</code> or an <code>X-RunLedger-Stream-Timeout-Ms</code> header) raises <code>ValueError: &lt;Token var=&lt;ContextVar name='gateway_timeout_override'&gt;&gt; was created in a different Context</code> after the last chunk (<code>services/gateway_providers.py:59</code>: <code>timeout_override</code> is entered in the endpoint's context and exited in the StreamingResponse task). The client gets the whole body, then the API drops the connection. The probe sends no timeout, as gateway-rs does for a route without one.</div>
+
+<h2 id="found">Found on the way (fixable without the migration)</h2>
+<div class="wrap"><table><thead><tr><th>#</th><th>Finding</th><th>Cost measured</th><th>Fix</th></tr></thead><tbody>
+<tr><td>1</td><td>gateway-rs serves without <code>TCP_NODELAY</code> (<code>main.rs:527</code>)</td><td>+42.9 / 48.0 ms p50 / p99 to the end of every streamed response</td><td><code>axum::serve(...).tcp_nodelay(true)</code></td></tr>
+<tr><td>2</td><td><code>route-result</code> awaited after every successful provider call, and it UPDATEs + COMMITs the route row even when nothing changed (<code>gateway_runtime.py:1687</code>)</td><td>4.7 / 10.2 ms per call, 1 commit, ~2.8 ms of API Python</td><td>Write only on a state change (failures &gt; 0, cooldown or disabled reason set), and spawn the call in gateway-rs</td></tr>
+<tr><td>3</td><td><code>events/signed</code> awaited before a streamed response is returned (<code>main.rs</code>, <code>emit_runtime_events</code> in the Stream arm)</td><td>5.4 / 13.3 ms on time to first byte</td><td><code>tokio::spawn</code> it, as the mirror already is</td></tr>
+<tr><td>4</td><td>Exact and semantic cache hits record the hit with 3 separate commits on the request path</td><td>3.4–4.9 ms of COMMIT, 6 extra statements</td><td>One commit, or hand the recording to W5-D's write path</td></tr>
+<tr><td>5</td><td>Streamed python_adapter call with a timeout drops the connection after <code>[DONE]</code></td><td>(correctness)</td><td>Reset the ContextVar inside the generator's own context, or pass the timeout explicitly</td></tr>
+<tr><td>6</td><td>Dashboard "gateway overhead" excludes the finalize hop (<code>total_wall_ms</code> taken before <code>call_finalize</code>)</td><td>under-reports by ~15.6 ms p50</td><td>Record the finalize time in the run, or say so in the UI</td></tr>
+<tr><td>7</td><td>The API runs one uvicorn process; the compose CPU limit is 2.0</td><td>API capped at 1 core</td><td>Document workers/replicas for gateway-heavy installs</td></tr>
+<tr><td>8</td><td>The plan says Anthropic streams through python_adapter</td><td>–</td><td>Correct the W5 text (Anthropic is direct_http via the OpenAI-compatible endpoint)</td></tr>
+</tbody></table></div>
+<p>Fixes 1–4 together should take a non-streamed call from 31.6 to ~27 ms p50 at the gateway, a cache hit from ~16 to ~13 ms, and a streamed call from ~68 to ~20 ms to the last byte (estimates from the hop numbers above; re-measure after the PR).</p>
+
+<h2 id="targets">Targets per step</h2>
+<p>Measured on this harness (mock provider, compose network, API on one pinned core). Gateway overhead is client latency minus the direct-mock baseline.</p>
+<div class="wrap"><table><thead><tr><th>Step</th><th>Metric</th><th>Now</th><th>Target</th></tr></thead><tbody>
+<tr><td>W5-0 fixes</td><td>Streamed call, overhead to last byte</td><td>71.1 / 90.6 ms</td><td>p50 ≤ 30 ms, and end-of-stream stall ≤ 1 ms</td></tr>
+<tr><td>W5-0 fixes</td><td>Non-streamed overhead</td><td>31.5 / 73.7 ms</td><td>p50 ≤ 27 ms; route-result off the request path</td></tr>
+<tr><td>W5-D</td><td>API hops awaited after the provider answers</td><td>2 (route-result, finalize); streams: route-result and events/signed</td><td>0</td></tr>
+<tr><td>W5-D</td><td>Non-streamed overhead</td><td>31.5 / 73.7 ms</td><td>p50 ≤ 12 ms, p99 ≤ 30 ms (preflight only); verify-budgets and verify-billing exact</td></tr>
+<tr><td>W5-A + W5-B</td><td><b>Exact-cache hit overhead</b></td><td>16.3 / 38.9 ms</td><td><b>p99 ≤ 5 ms</b> (needs W5-D for the hit recording)</td></tr>
+<tr><td>W5-A + W5-B</td><td>Decision overhead on a cache miss (snapshot fresh)</td><td>preflight 9.9 / 23.4 ms</td><td>p99 ≤ 2 ms; fallback rate reported per reason</td></tr>
+<tr><td>W5-A + W5-B + W5-D</td><td>Non-streamed overhead, Rust-decided route</td><td>31.5 / 73.7 ms</td><td>p50 ≤ 3 ms, p99 ≤ 8 ms</td></tr>
+<tr><td>W5-A + W5-B + W5-D</td><td>Throughput per core</td><td>46.3 req/s per API core (full call)</td><td>≥ 1,000 req/s per gateway-rs core on Rust-decided routes; API CPU on the request path ~0</td></tr>
+<tr><td>W5-A</td><td>Golden decision tests</td><td>none</td><td>Python and Rust agree on every case; snapshot publish ≤ 1 s after an audited change</td></tr>
+<tr><td>(not W5)</td><td>Semantic-cache hit overhead</td><td>135.4 / 172.5 ms</td><td>Tracked separately: embedding on 2 cores is 100 ms by itself</td></tr>
+</tbody></table></div>
+
+<h2 id="streams">Expected gain and recommendation per stream</h2>
+<div class="flow">
+<div class="card"><h3>W5-0 · Quick fixes <span class="sb ok">do first</span></h3><p>Not in the plan; findings 1–5 above in one PR. Gain: −43 ms on every streamed response, −4.7 ms and one commit per call, −5.4 ms time to first byte on streams, −2 to −3.4 ms on cache hits, one bug fixed. A day or two of work, no new concepts. Re-measure with <code>run_spike.py</code> before the rest.</p></div>
+<div class="card"><h3>W5-A · Snapshot and golden tests <span class="sb ok">do</span></h3><p>No latency gain by itself; it is what W5-B needs and what makes "one rule source" checkable. The snapshot also replaces most of the preflight's 13 per-request config reads (3.7 ms of SQL).</p></div>
+<div class="card"><h3>W5-B · Rust decision engine <span class="sb ok">do, after A</span></h3><p>Removes the preflight hop for routes Rust can decide: −9.9 / −23.4 ms on a miss, −15.2 / −34.6 ms on an exact hit (with W5-D), and 10–12 ms of API CPU per request. It is the only way to reach the 5 ms p99 cache-hit target: the Python preflight's own framework, handler, auth and guardrail time on a hit is ~9 ms with no SQL at all. Highest risk of the streams: run it shadowed, as planned.</p></div>
+<div class="card"><h3>W5-C · Provider adapters <span class="sb pt">skip</span></h3><p>The hop costs +9.8 ms p50 where it runs, but almost nothing runs it: Anthropic, Vertex and Bedrock-with-keys are already direct_http. Expected gain on current traffic ≈ 0. Fix bug 5 instead. A native Anthropic Messages adapter (prompt-cache controls, Anthropic-only features) is a product feature, not a performance step; decide it on its own.</p></div>
+<div class="card"><h3>W5-D · Async write path <span class="sb ok">do</span></h3><p>The largest saving per non-cached call after W5-0: finalize (15.6 / 38.6 ms), route-result (4.7 / 10.2) and events (5.4 / 13.3 on streams) leave the response path, ~22 ms p50. API CPU on the request path halves (21.6 → ~10 ms per call); the worker still does the finalize work, so total CPU moves rather than shrinks. Independent of W5-B, so it can start alongside W5-A.</p></div>
+<div class="card"><h3>W5-E · Router and ingest <span class="sb pt">skip</span></h3><p>Intelligent routing already classifies in process and was off on the measured routes; nothing in the hop or profile data points at it. Ingest throughput was not a bottleneck in any measurement. Revisit only if a later measurement shows it.</p></div>
+</div>
+
+<h2 id="ci">Proposed change to the gateway-bench CI job (Wave 5.5)</h2>
+<p><code>.github/workflows/</code> is not edited here (the owner is keeping CI for Wave 5.5). Proposed:</p>
+<ul class="items">
+<li>Keep the in-process preflight bench (p50 / p99 / SQL count; budgets 20 SQL and 250 ms p99 still pass: 15 SQL, 24–29 ms p99).</li>
+<li>Add a <code>gateway-e2e-bench</code> job: build the API and gateway-rs images, start <code>docs/review/rust-hot-path-spike/compose.yml</code> without the semantic cache and compiler (or a trimmed copy under <code>scripts/ops/bench/</code>), run <code>setup_workload.py</code>, then <code>run_spike.py scenarios --n 300</code> and <code>run_spike.py saturation --seconds 10 --levels 8</code>; write the overhead table and req/s per API core to <code>GITHUB_STEP_SUMMARY</code>.</li>
+<li>Report-only at first (shared runners are noisy). After W5-0, gate on: streamed overhead p50 &lt; 40 ms (catches a Nagle regression), exact-hit p99 &lt; 60 ms, non-streamed p99 &lt; 120 ms; tighten to the step targets as W5-D and W5-B land.</li>
+<li>Run the hop capture (<code>run_spike.py hops</code>) on demand only: it needs the netshoot image and adds little in CI.</li>
+</ul>
+
+<h2 id="questions">Decisions for the owner</h2>
+<ol>
+<li><b>Go / no-go</b> for Wave 5: go, staged (recommended): W5-0 first, re-measure, then the streams below. No-go is defensible only if gateway traffic stays small: overhead is 1–10% of a real model call, but it dominates cache hits and caps an API core at 46 full calls per second.</li>
+<li><b>W5-0 quick-fix PR</b> (TCP_NODELAY, route-result off the path and write-on-change, spawned events, one commit on cache hits, the python_adapter stream-timeout bug): approve as the first step (recommended).</li>
+<li><b>W5-A</b> snapshot and golden tests: do (recommended).</li>
+<li><b>W5-B</b> Rust decision engine: do, after W5-A and W5-0 (recommended); it is the only route to the 5 ms p99 cache-hit target.</li>
+<li><b>W5-C</b> provider adapters: skip (recommended). Decide a native Anthropic Messages adapter separately, as a feature.</li>
+<li><b>W5-D</b> async write path: do, in parallel with W5-A (recommended).</li>
+<li><b>W5-E</b> router and ingest: skip (recommended).</li>
+<li><b>Accept the targets</b> in <a href="#targets">Targets per step</a> as the Wave 5 "done when" numbers.</li>
+<li><b>CI</b>: take the gateway-bench extension above into Wave 5.5.</li>
+<li><b>Semantic cache</b>: track its 135 ms hit latency (embedding 100 ms, synchronous Qdrant client) as its own item outside Wave 5.</li>
+<li><b>Plan text</b>: correct the W5 section's claim that Anthropic runs through python_adapter.</li>
+</ol>
+
+<h2 id="method">Method</h2>
+<ul class="items">
+<li><b>Hardware</b>: Intel Core i9-13980HX (8 P-cores + 16 E-cores, 32 threads), 64 GB RAM, Windows 11 Pro, Docker Desktop 29.7.2 on WSL2 (kernel 6.18.33; VM: 32 vCPUs, 31 GiB). Power plan Balanced, on mains. Other containers were running on the machine (idle shared stack and unrelated projects); every spike container had its own CPUs.</li>
+<li><b>Stack</b> (<code>compose.yml</code>, project <code>w5measure</code>, development mode, bootstrap admin, torn down with <code>down -v</code> afterwards): API <code>w5measure/api:2eba85a</code> and gateway-rs <code>w5measure/gateway-rs:2eba85a</code> built from this worktree; Postgres, Redis, Qdrant, embedding, semantic cache and context compiler from the published <code>v1beta1</code> images (the compiler image predates <code>61dbb71</code>, a replay-store change that does not touch token mode).</li>
+<li><b>CPU and memory limits</b>: API <code>cpuset 2</code>, 2 GB (one uvicorn process, as shipped); gateway-rs <code>4,5</code>, 512 MB; Postgres <code>6,7</code>, 2 GB; Redis <code>8</code>, 512 MB (no persistence); mock <code>10,11</code>, 256 MB; bench client <code>12-15</code>, 1 GB; Qdrant <code>24,25</code>, embedding <code>26,27</code>, semantic cache <code>28,29</code>, compiler <code>30,31</code> (E-cores). CPUs 0–15 are P-core threads.</li>
+<li><b>Workload</b> (<code>setup_workload.py</code>, public API): one workload key, a price for the mock model, one active pre-call guardrail (built-in financial-advice filter), routes <code>bench-direct</code> and <code>bench-semantic</code> (semantic cache on) on the <code>ollama</code> provider with <code>OLLAMA_BASE_URL</code> at the mock. Prompt: one 15-token user message; semantic hits vary it with a numbered suffix (exact miss, semantic hit at threshold 0.95).</li>
+<li><b>Mock provider</b> (<code>fast_mock_provider.py</code>): OpenAI-compatible, keep-alive, one write per response: 0.67 / 1.21 ms p50 / p99 from the bench client, 0.2 ms seen from gateway-rs. The e2e helper <code>tests/e2e/helpers/mock_openai_provider.py</code> gives the same answers at 1.55 / 2.73 ms (a new connection per call; N = 1,000 each).</li>
+<li><b>Client</b>: <code>scripts/ops/bench/run_benchmark.py</code> (extended for this spike: one shared keep-alive client, <code>--stream</code> with time to first byte, <code>--header</code>, <code>--unique-suffix</code>, <code>--warmup</code>, <code>--expect-cache</code>, <code>--duration-seconds</code>, <code>--raw-out</code>, p50/p95/p99 overhead) run in the bench container with <code>python -P</code>. Without <code>-P</code>, the bind-mounted Windows checkout on <code>sys.path</code> made httpx's async client cost ~10 ms per request in failed import lookups (measured: 10.6 → 0.65 ms p50 against the mock).</li>
+<li><b>Commands</b>:<pre>docker build -f apps/api/Dockerfile -t w5measure/api:2eba85a .
+docker build -t w5measure/gateway-rs:2eba85a apps/gateway-rs
+docker compose -p w5measure -f docs/review/rust-hot-path-spike/compose.yml up -d
+docker exec w5measure-bench python /repo/docs/review/rust-hot-path-spike/setup_workload.py --ctx /tmp/w5ctx.json
+cd docs/review/rust-hot-path-spike
+python run_spike.py scenarios --n 1000                       # results/scenarios.json, results/raw/
+W5_CAPTURE_DIR=&lt;scratch&gt; python run_spike.py hops --hop-n 300  # results/hops.json
+python run_spike.py saturation --seconds 20 --levels 1,2,4,8,16,32   # results/saturation_api1cpu.json
+docker exec w5measure-api python -P /spike/profile_preflight.py --ctx /tmp/w5ctx.json --n 300 \
+    --out /spike/results/profile.json
+# CI preflight bench, from a container-local copy of tests/ and apps/api, one CPU:
+taskset -c 12 python -P -m pytest tests/e2e/test_gateway_runtime.py -m inproc --bench --bench-iterations 300
+docker compose -p w5measure -f docs/review/rust-hot-path-spike/compose.yml down -v</pre></li>
+<li><b>Sample sizes</b>: scenarios 1,000 requests each (+20 warm-up); probes 1,000 each (+30); hops 300 client requests per scenario; profile 300 per endpoint (semantic hit 100) and 300 under cProfile; saturation 20 s per point (530–1,941 requests); CI bench 300 iterations × 2 runs; embedding probe 200; stream stall 305 requests.</li>
+<li><b>Limits</b>: a laptop under Docker Desktop, not server hardware; the mock answers instantly, so provider-side effects (slow first byte, long streams, TLS to the provider) are not in these numbers; the python_adapter streamed figure is composed from two measurements, not one end-to-end run; one guardrail and a short prompt (more rules or longer prompts raise the guardrail share); single runs, not repeated across days.</li>
+</ul>
+</main>
+</body>
+</html>

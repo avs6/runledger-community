@@ -1,0 +1,8 @@
+  SQL statements per preflight: 15 (budget 20); route-row selects: 2
+  ttl=0 (no process cache): p50 12.0 ms  p99 24.3 ms
+  ttl=5s (default): p50 11.5 ms  p99 29.2 ms
+56 passed, 0 failed
+  SQL statements per preflight: 15 (budget 20); route-row selects: 2
+  ttl=0 (no process cache): p50 12.3 ms  p99 34.0 ms
+  ttl=5s (default): p50 11.2 ms  p99 24.1 ms
+56 passed, 0 failed

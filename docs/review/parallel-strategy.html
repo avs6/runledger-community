@@ -423,6 +423,7 @@ Verified after merge on the rebuilt stack: 1210 API tests, Python SDK 142, TS SD
 <li>Profile the Python preflight to split time into SQL, Redis, guardrail regex and serialization.</li>
 <li>Output <code>docs/review/rust-hot-path-spike.html</code> with the numbers and a target per step (for example cache-hit overhead under 5 ms p99). <b>Owner decision:</b> go/no-go, and which of steps 2A–2E to do.</li>
 </ul>
+<div class="status"><b>Spike result (<a href="rust-hot-path-spike.html">rust-hot-path-spike.html</a>):</b> exact-cache hit overhead 16 / 39 ms p50 / p99, non-streamed call 32 / 74 ms, 46 full calls per second per API core; recommendation: a small W5-0 fix PR first, then W5-A, W5-B and W5-D; skip W5-C and W5-E. Awaiting the owner's decisions.</div>
 
 <h3>Step 2 · Migration (streams; 2A first, the rest in parallel once its snapshot exists)</h3>
 <div class="grid">
