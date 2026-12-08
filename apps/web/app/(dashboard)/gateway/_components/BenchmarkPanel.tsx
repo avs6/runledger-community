@@ -34,6 +34,9 @@ export function BenchmarkPanel({ apiKey }: { apiKey: string }) {
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Gateway overhead, throughput, and direct-provider comparison by alias over a rolling window.
           </p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Overhead is the time the gateway adds before the provider answers: auth, preflight, routing and route health. It leaves out finalize, which records the run after the answer (for streams, after the last chunk).
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <select aria-label="Days" value={days} onChange={(e) => setDays(e.target.value)} className={inputCls}>

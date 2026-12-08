@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import uuid
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
+from httpx import AsyncClient
+from runledger_api.core.deps import require_gateway_internal
+from runledger_api.main import app
 from runledger_api.services import gateway_providers
-from runledger_api.services.gateway import forward_request
+from runledger_api.services.gateway import forward_request, stream_request
 from runledger_api.services.gateway_providers import _http_timeout, timeout_override
 
 
@@ -55,3 +60,65 @@ async def test_concurrent_requests_keep_their_own_override() -> None:
             return _http_timeout(route, stream=False)
 
     assert await asyncio.gather(call(1_000), call(9_000)) == [1.0, 9.0]
+
+
+class _StreamAdapter:
+    """A provider adapter whose stream records the stream timeout it sees per chunk."""
+
+    def __init__(self) -> None:
+        self.seen: list[float] = []
+
+    async def stream(self, route: Any, messages: Any, **_: Any) -> Any:
+        for chunk in (b"data: {}\n\n", b"data: {}\n\n", b"data: [DONE]\n\n"):
+            self.seen.append(_http_timeout(route, stream=True))
+            yield chunk
+
+
+@pytest.mark.asyncio
+async def test_stream_override_survives_a_consumer_in_another_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """provider-execute reads the first chunk in the endpoint and StreamingResponse the
+    rest in its own task (another context). Holding the override across a yield made the
+    reset raise after [DONE] and drop the connection (W5-0, spike #5)."""
+    adapter = _StreamAdapter()
+    monkeypatch.setattr(gateway_providers, "get_adapter", lambda provider: adapter)
+    route = _route()
+    chunks = stream_request(route, [], None, None, timeout_override_ms=4_000).__aiter__()
+    first = await chunks.__anext__()
+
+    async def rest() -> list[bytes]:
+        return [chunk async for chunk in chunks]
+
+    tail = await asyncio.create_task(rest())
+    assert [first, *tail][-1] == b"data: [DONE]\n\n"
+    assert adapter.seen == [4.0, 4.0, 4.0]
+    assert _http_timeout(route, stream=True) == 60.0  # nothing leaked into this context
+
+
+@pytest.mark.asyncio
+async def test_streamed_provider_execute_with_timeout_ends_cleanly(
+    monkeypatch: pytest.MonkeyPatch, client: AsyncClient, mock_db_session: Any
+) -> None:
+    """The whole stream arrives and the response completes (it used to be cut after
+    [DONE] when a timeout was set)."""
+    adapter = _StreamAdapter()
+    monkeypatch.setattr(gateway_providers, "get_adapter", lambda provider: adapter)
+    route = _route()
+    mock_db_session.get = AsyncMock(return_value=route)
+    app.dependency_overrides[require_gateway_internal] = lambda: None
+    try:
+        resp = await client.post(
+            "/gateway/runtime/internal/provider-execute",
+            json={
+                "route_id": str(uuid.uuid4()),
+                "request_body": {"messages": [{"role": "user", "content": "hi"}]},
+                "stream": True,
+                "timeout_ms": 2_000,
+            },
+        )
+    finally:
+        app.dependency_overrides.pop(require_gateway_internal, None)
+    assert resp.status_code == 200
+    assert resp.text.endswith("data: [DONE]\n\n")
+    assert adapter.seen == [2.0, 2.0, 2.0]

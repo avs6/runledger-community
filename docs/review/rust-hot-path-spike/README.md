@@ -10,9 +10,10 @@ project (`w5measure`), never the shared local stack or a deployed one.
 | `fast_mock_provider.py` | OpenAI-compatible mock (same answers as `tests/e2e/helpers/mock_openai_provider.py`) with keep-alive and one write per response, so provider time is ~0.2 ms seen from gateway-rs (0.67 ms p50 from the bench client, against 1.55 ms for the e2e helper, which opens a new connection per call). |
 | `setup_workload.py` | Creates the workload through the public API as the development bootstrap admin: a key, a price, one pre-call guardrail, routes `bench-direct` and `bench-semantic`. `--delete` removes them. |
 | `run_spike.py` | `scenarios` (end-to-end latency per scenario with `scripts/ops/bench/run_benchmark.py`, plus the probes), `hops` (tcpdump in the gateway's network namespace, tshark per-hop times), `saturation` (closed-loop concurrency sweep with cgroup CPU accounting). |
+| `stream_end_probe.py` | Client-side end-of-stream stall: time from the `data: [DONE]` line to the end of the response, per streamed call. Run it in the bench container: from a Windows host Docker Desktop's port proxy hides the stall. |
 | `provider_execute_probe.py` | Times the API's internal endpoints directly: preflight, and provider-execute (the python_adapter hop) plain and streamed, against the same mock. |
 | `profile_preflight.py` | Runs inside the API container: the FastAPI app in process, exclusive wall-clock buckets (SQL, commit, Redis, guardrails, semantic cache, compiler, auth, request parse, response serialization, other) per endpoint, and a cProfile pass. |
-| `results/` | Outputs used in the report (`raw/` has per-request latencies). |
+| `results/` | Outputs used in the report (`raw/` has per-request latencies). `results/before-w5-0/` and `results/after-w5-0/` are the W5-0 re-measure (same-session baseline and the fixes), see the report's "After W5-0" section. |
 
 ## Reproduce
 
@@ -36,6 +37,21 @@ docker cp w5measure-bench:/tmp/w5ctx.json - | docker cp - w5measure-api:/tmp/
 docker exec w5measure-api python -P /spike/profile_preflight.py --ctx /tmp/w5ctx.json --n 300 --out /spike/results/profile.json
 
 $C down -v
+```
+
+### W5-0 re-measure
+
+`--results` writes to another folder; `compare` prints overhead per scenario for several
+folders (and the first-to-last-byte gap of streams from the raw files). Build the images
+for each commit (tags `w5measure/api:<tag>`, `w5measure/gateway-rs:<tag>`), then per tag:
+
+```sh
+W5_SHA=<tag> $C up -d   # fresh stack, then setup_workload.py as above
+python run_spike.py scenarios --n 1000 --results results/after-w5-0
+docker exec w5measure-bench python -P /repo/docs/review/rust-hot-path-spike/stream_end_probe.py --ctx /tmp/w5ctx.json --n 300
+python run_spike.py saturation --seconds 20 --levels 8 --results results/after-w5-0
+python run_spike.py compare --compare results,results/before-w5-0,results/after-w5-0 --results results/after-w5-0
+W5_SHA=<tag> $C down -v
 ```
 
 On Windows (Git Bash) export `MSYS_NO_PATHCONV=1` first. Bench scripts run with

@@ -840,11 +840,14 @@ async def _preflight(
     )
     if cache_entry is not None:
         await _cache_hit_rate_limit(workspace.id, rpm_key, seed_routes)
-        await increment_hit_count(db, cache_entry)
+        # The hit counter, the cache outcome and the request row go in one commit
+        # (record_gateway_request's), not three (W5-0, spike #4).
+        await increment_hit_count(db, cache_entry, commit=False)
         await record_cache_outcome(
             db,
             workspace.id,
             hit=True,
+            commit=False,
             savings_usd=await _cache_hit_savings(
                 db,
                 workspace.id,
@@ -917,10 +920,12 @@ async def _preflight(
         if sem_hit is not None:
             await _cache_hit_rate_limit(workspace.id, rpm_key, seed_routes)
             usage = sem_hit.get("usage") or {}
+            # One commit with the request row below (W5-0, spike #4).
             await record_cache_outcome(
                 db,
                 workspace.id,
                 hit=True,
+                commit=False,
                 savings_usd=await _cache_hit_savings(
                     db,
                     workspace.id,
@@ -1692,12 +1697,22 @@ async def gateway_runtime_route_result(
     route = await db.get(GatewayRoute, body.route_id)
     if route is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
-    route.last_health_check_at = datetime.now(UTC)
     if body.success:
+        if (
+            not route.consecutive_health_failures
+            and route.disabled_reason is None
+            and route.cooldown_until is None
+        ):
+            # Already healthy: nothing to write. This is nearly every call, and it used to
+            # UPDATE + COMMIT the route row each time (W5-0, spike #2). The health worker
+            # still stamps last_health_check_at on its own schedule.
+            return {"ok": True}
+        route.last_health_check_at = datetime.now(UTC)
         route.consecutive_health_failures = 0
         route.disabled_reason = None
         route.cooldown_until = None
     else:
+        route.last_health_check_at = datetime.now(UTC)
         route.consecutive_health_failures = (route.consecutive_health_failures or 0) + 1
         route.disabled_reason = body.error_detail
         if body.transient and route.cooldown_seconds:

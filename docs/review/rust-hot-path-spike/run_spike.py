@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE / "results"
+RESULTS = HERE / "results"  # --results changes it (W5-0 re-measure: results/after-w5-0)
 SPIKE_IN_BENCH = "/repo/docs/review/rust-hot-path-spike"
 BENCH = "/repo/scripts/ops/bench/run_benchmark.py"
 ENV = {**os.environ, "MSYS_NO_PATHCONV": "1"}
@@ -79,7 +79,7 @@ def cgroup_usage_us(container: str) -> int:
 def save(name: str, data: dict | list) -> None:
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / name).write_text(json.dumps(data, indent=2), encoding="utf-8")
-    print(f"  wrote results/{name}")
+    print(f"  wrote {(RESULTS / name).relative_to(HERE).as_posix()}")
 
 
 # ── scenarios ──────────────────────────────────────────────────────────────────
@@ -101,7 +101,7 @@ def run_scenarios(n: int) -> None:
                 "20",
                 *extra,
                 "--raw-out",
-                f"{SPIKE_IN_BENCH}/results/raw/{name}.jsonl",
+                f"{SPIKE_IN_BENCH}/{RESULTS.relative_to(HERE).as_posix()}/raw/{name}.jsonl",
             ]
         )
     for name, extra in SCENARIOS.items():
@@ -116,7 +116,7 @@ def run_scenarios(n: int) -> None:
                 *warm,
                 *extra,
                 "--raw-out",
-                f"{SPIKE_IN_BENCH}/results/raw/{name}.jsonl",
+                f"{SPIKE_IN_BENCH}/{RESULTS.relative_to(HERE).as_posix()}/raw/{name}.jsonl",
             ]
         )
         g = out[name]["gateway"]
@@ -348,15 +348,64 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
     save(f"saturation_{label}.json", out)
 
 
+# ── compare ────────────────────────────────────────────────────────────────────
+
+
+def _overhead(folder: Path) -> dict[str, dict]:
+    """Overhead per scenario (gateway minus the direct-mock baseline, quantile by
+    quantile) and, for streams, the client-side gap between first and last byte (the
+    mock answers in one write, so this is the end-of-stream stall plus ~0.1 ms)."""
+    data = json.loads((folder / "scenarios.json").read_text(encoding="utf-8"))
+    out: dict[str, dict] = {}
+    for name in SCENARIOS:
+        if name not in data:
+            continue
+        g = data[name]["gateway"]
+        base = data["mock_stream" if "--stream" in SCENARIOS[name] else "mock_json"]["gateway"]
+        row = {
+            "p50_ms": g["p50_latency_ms"],
+            "p99_ms": g["p99_latency_ms"],
+            "overhead_p50_ms": round(g["p50_latency_ms"] - base["p50_latency_ms"], 1),
+            "overhead_p99_ms": round(g["p99_latency_ms"] - base["p99_latency_ms"], 1),
+        }
+        if "p50_ttfb_ms" in g:
+            row["ttfb_p50_ms"] = g["p50_ttfb_ms"]
+            raw = folder / "raw" / f"{name}.jsonl"
+            if raw.exists():
+                gaps = [
+                    r["ms"] - r["ttfb_ms"]
+                    for r in map(json.loads, raw.read_text(encoding="utf-8").splitlines())
+                    if r.get("ttfb_ms") is not None
+                ]
+                row["end_gap_p50_ms"] = _pct(gaps, 0.5)
+                row["end_gap_p99_ms"] = _pct(gaps, 0.99)
+        out[name] = row
+    return out
+
+
+def run_compare(folders: list[str]) -> None:
+    rows = {f: _overhead(HERE / f) for f in folders}
+    print(json.dumps(rows, indent=2))
+    save("compare.json", rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["scenarios", "hops", "saturation", "all"])
+    ap.add_argument("what", choices=["scenarios", "hops", "saturation", "all", "compare"])
+    ap.add_argument("--compare", default="results", help="compare: comma-separated result folders")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--hop-n", type=int, default=300)
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--levels", default="1,2,4,8,16,32")
     ap.add_argument("--label", default="api1cpu")
+    ap.add_argument("--results", default="results", help="output folder, relative to this one")
     args = ap.parse_args()
+    global RESULTS
+    RESULTS = HERE / args.results
+    (RESULTS / "raw").mkdir(parents=True, exist_ok=True)
+    if args.what == "compare":
+        run_compare(args.compare.split(","))
+        return
     if args.what in ("scenarios", "all"):
         run_scenarios(args.n)
     if args.what in ("hops", "all"):

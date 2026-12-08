@@ -1,0 +1,107 @@
+{
+  "results": {
+    "exact_hit": {
+      "p50_ms": 16.98,
+      "p99_ms": 40.07,
+      "overhead_p50_ms": 16.3,
+      "overhead_p99_ms": 38.9
+    },
+    "semantic_hit": {
+      "p50_ms": 136.09,
+      "p99_ms": 173.69,
+      "overhead_p50_ms": 135.4,
+      "overhead_p99_ms": 172.5
+    },
+    "direct_json": {
+      "p50_ms": 32.12,
+      "p99_ms": 74.9,
+      "overhead_p50_ms": 31.4,
+      "overhead_p99_ms": 73.7
+    },
+    "direct_stream": {
+      "p50_ms": 71.72,
+      "p99_ms": 91.74,
+      "overhead_p50_ms": 71.0,
+      "overhead_p99_ms": 90.6,
+      "ttfb_p50_ms": 27.3,
+      "end_gap_p50_ms": 43.022,
+      "end_gap_p99_ms": 48.226
+    },
+    "headroom_token": {
+      "p50_ms": 41.56,
+      "p99_ms": 94.07,
+      "overhead_p50_ms": 40.9,
+      "overhead_p99_ms": 92.9
+    }
+  },
+  "results/before-w5-0": {
+    "exact_hit": {
+      "p50_ms": 17.49,
+      "p99_ms": 33.02,
+      "overhead_p50_ms": 16.8,
+      "overhead_p99_ms": 31.5
+    },
+    "semantic_hit": {
+      "p50_ms": 138.18,
+      "p99_ms": 190.32,
+      "overhead_p50_ms": 137.5,
+      "overhead_p99_ms": 188.8
+    },
+    "direct_json": {
+      "p50_ms": 31.64,
+      "p99_ms": 59.68,
+      "overhead_p50_ms": 30.9,
+      "overhead_p99_ms": 58.2
+    },
+    "direct_stream": {
+      "p50_ms": 71.64,
+      "p99_ms": 91.64,
+      "overhead_p50_ms": 70.9,
+      "overhead_p99_ms": 89.8,
+      "ttfb_p50_ms": 26.99,
+      "end_gap_p50_ms": 42.961,
+      "end_gap_p99_ms": 47.996
+    },
+    "headroom_token": {
+      "p50_ms": 37.16,
+      "p99_ms": 69.94,
+      "overhead_p50_ms": 36.5,
+      "overhead_p99_ms": 68.4
+    }
+  },
+  "results/after-w5-0": {
+    "exact_hit": {
+      "p50_ms": 14.26,
+      "p99_ms": 28.57,
+      "overhead_p50_ms": 13.7,
+      "overhead_p99_ms": 27.5
+    },
+    "semantic_hit": {
+      "p50_ms": 125.62,
+      "p99_ms": 165.47,
+      "overhead_p50_ms": 125.0,
+      "overhead_p99_ms": 164.4
+    },
+    "direct_json": {
+      "p50_ms": 25.65,
+      "p99_ms": 50.23,
+      "overhead_p50_ms": 25.1,
+      "overhead_p99_ms": 49.1
+    },
+    "direct_stream": {
+      "p50_ms": 20.49,
+      "p99_ms": 41.69,
+      "overhead_p50_ms": 19.9,
+      "overhead_p99_ms": 40.4,
+      "ttfb_p50_ms": 20.26,
+      "end_gap_p50_ms": 0.226,
+      "end_gap_p99_ms": 0.39
+    },
+    "headroom_token": {
+      "p50_ms": 33.23,
+      "p99_ms": 58.99,
+      "overhead_p50_ms": 32.6,
+      "overhead_p99_ms": 57.9
+    }
+  }
+}

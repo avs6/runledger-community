@@ -43,7 +43,7 @@ export default function DecisionPanel({ data, request = null }: { data: GatewayR
         <h2 id="decision-panel-title" className="text-sm font-semibold text-slate-800 dark:text-slate-200">Why this route</h2>
         <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400">
           {data.workflow && <span>Workflow <span className="font-semibold text-slate-800 dark:text-slate-200">{data.workflow}</span></span>}
-          {data.gateway_overhead_ms != null && <span>Gateway overhead <span className="font-semibold text-slate-800 dark:text-slate-200">{data.gateway_overhead_ms} ms</span></span>}
+          {data.gateway_overhead_ms != null && <span title="Overhead is the time the gateway adds before the provider answers: auth, preflight, routing and route health. It leaves out finalize, which records the run after the answer (for streams, after the last chunk).">Gateway overhead <span className="font-semibold text-slate-800 dark:text-slate-200">{data.gateway_overhead_ms} ms</span> (before finalize)</span>}
           <Link href="/runs?tab=requests" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Request explorer</Link>
         </div>
       </div>

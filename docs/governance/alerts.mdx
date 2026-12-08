@@ -37,7 +37,9 @@ The gateway-specific metrics are useful for production acceptance checks:
 - `model_availability`
   Use a threshold like `< 1.0` or `< 0.95` to alert when healthy route coverage drops.
 - `gateway_overhead_p95`
-  Use a threshold in milliseconds to enforce your gateway overhead budget.
+  Use a threshold in milliseconds to enforce your gateway overhead budget. Overhead is measured up to the
+  provider's answer; it leaves out finalize, which records the run afterwards (see
+  [Performance and scale](/gateway/performance-and-scale)).
 
 Configure rules on **Governance › Alert Rules** (`/alert-rules`) and notification channels on **Admin › Organization › Destinations**.
 

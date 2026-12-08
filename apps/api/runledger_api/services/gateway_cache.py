@@ -104,12 +104,34 @@ async def record_cache_outcome(
     *,
     hit: bool,
     savings_usd: Decimal | None = None,
+    commit: bool = True,
 ) -> None:
-    """Count one cacheable request against the profile (atomic upsert; never raises)."""
+    """Count one cacheable request against the profile (atomic upsert; never raises).
+
+    ``commit=False`` leaves the upsert in the caller's transaction, inside a savepoint so
+    a failed counter still can't fail the request: a cache hit records the hit counter,
+    this outcome and its request row in one commit (W5-0)."""
+    if not commit:
+        try:
+            async with db.begin_nested():
+                await _upsert_cache_outcome(db, workspace_id, hit=hit, savings_usd=savings_usd)
+        except Exception:  # noqa: BLE001 — counters must never fail a request
+            log.warning("gateway_cache_counter_failed", workspace_id=str(workspace_id))
+        return
     try:
-        await db.execute(
-            text(
-                """
+        await _upsert_cache_outcome(db, workspace_id, hit=hit, savings_usd=savings_usd)
+        await db.commit()
+    except Exception:  # noqa: BLE001 — counters must never fail a request
+        await db.rollback()
+        log.warning("gateway_cache_counter_failed", workspace_id=str(workspace_id))
+
+
+async def _upsert_cache_outcome(
+    db: AsyncSession, workspace_id: Any, *, hit: bool, savings_usd: Decimal | None
+) -> None:
+    await db.execute(
+        text(
+            """
                 INSERT INTO response_cache_configs
                     (id, workspace_id, name, total_hits, total_misses, total_savings_usd)
                 VALUES (:id, :ws, 'default', :hits, :misses, :savings)
@@ -119,19 +141,15 @@ async def record_cache_outcome(
                     total_savings_usd =
                         response_cache_configs.total_savings_usd + EXCLUDED.total_savings_usd
                 """
-            ),
-            {
-                "id": uuid.uuid4(),
-                "ws": workspace_id,
-                "hits": 1 if hit else 0,
-                "misses": 0 if hit else 1,
-                "savings": savings_usd or Decimal("0"),
-            },
-        )
-        await db.commit()
-    except Exception:  # noqa: BLE001 — counters must never fail a request
-        await db.rollback()
-        log.warning("gateway_cache_counter_failed", workspace_id=str(workspace_id))
+        ),
+        {
+            "id": uuid.uuid4(),
+            "ws": workspace_id,
+            "hits": 1 if hit else 0,
+            "misses": 0 if hit else 1,
+            "savings": savings_usd or Decimal("0"),
+        },
+    )
 
 
 async def enforce_max_entries(db: AsyncSession, workspace_id: Any, profile: CacheProfile) -> int:

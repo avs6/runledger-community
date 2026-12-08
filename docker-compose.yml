@@ -198,6 +198,8 @@ services:
       # Per-channel internal secrets (tr-security); empty = legacy admin-secret fallback.
       GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-}
       MCP_INTERNAL_TOKEN: ${MCP_INTERNAL_TOKEN:-}
+      # uvicorn worker processes; raise for gateway-heavy installs (docs/deployment/configuration.mdx).
+      WEB_CONCURRENCY: ${API_WEB_CONCURRENCY:-1}
       SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:-}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       ALLOW_INSECURE_DEFAULTS: ${ALLOW_INSECURE_DEFAULTS:-false}

@@ -81,6 +81,21 @@ through `TRUSTED_PROXIES`). Responses carry `X-RateLimit-Limit-Requests`,
 
 `0` disables a tier.
 
+### API workers
+
+The API image runs one uvicorn process, which uses one CPU core however many the container is given. On a
+gateway-heavy install the API is the gateway's bottleneck (every call runs preflight and finalize in it;
+about 46 full calls per second per core measured on a laptop), so give it more processes or replicas:
+
+| Variable | Default | Notes |
+|---|---|---|
+| `WEB_CONCURRENCY` | `1` | uvicorn worker processes per API container; about one per core. Compose passes `API_WEB_CONCURRENCY` from `.env`. |
+
+In Helm, scale `api.replicaCount` (default 2) instead of, or as well as, workers. Gateway state is in
+Postgres and Redis, so workers and replicas need no coordination. The MCP server at `/mcp` holds
+streamable-HTTP sessions in the process that opened them: with more than one worker or replica, give `/mcp`
+session affinity. See [Gateway performance and scale](/gateway/performance-and-scale#api-workers-for-gateway-heavy-installs).
+
 ### Celery workers and beat
 
 Three queues: `ingest` (event processing, `runledger-worker-ingest`), `celery` (enrichment, rollups,

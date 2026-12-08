@@ -1,0 +1,1 @@
+{"what": "stream_end_probe.py in the compose network: [DONE] line to end of response, bench-direct, W5-0 baseline images (HEAD a7a9767)", "n": 50, "p50_ms": 42.57, "p99_ms": 47.09, "max_ms": 47.09}
