@@ -80,12 +80,16 @@ def main() -> int:
     cache = Path(os.environ["TIKTOKEN_CACHE_DIR"])
     files = sorted(p for p in cache.iterdir() if p.is_file())
     if len(files) < len(TIKTOKEN_ENCODINGS):
-        failures.append(f"tiktoken cache has {len(files)} files, expected {len(TIKTOKEN_ENCODINGS)}")
+        failures.append(
+            f"tiktoken cache has {len(files)} files, expected {len(TIKTOKEN_ENCODINGS)}"
+        )
     digests = {_sha256(p) for p in files}
     for p in files:
         print(f"bake: tiktoken {p.name} sha256={_sha256(p)}")
     if digests != TIKTOKEN_SHA256:
-        failures.append(f"tiktoken BPE files {sorted(digests)} != expected {sorted(TIKTOKEN_SHA256)}")
+        failures.append(
+            f"tiktoken BPE files {sorted(digests)} != expected {sorted(TIKTOKEN_SHA256)}"
+        )
 
     for repo, revision, filename, expected in HF_ARTIFACTS:
         path = hf_hub_download(repo, filename, revision=revision)

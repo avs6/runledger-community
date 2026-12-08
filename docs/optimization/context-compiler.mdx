@@ -157,7 +157,7 @@ Savings are recorded per request, not modelled:
 - **`gateway_requests`** stores `headroom_status`, `headroom_reason`, `headroom_mode`,
   `headroom_tokens_before`, `headroom_tokens_after`, `headroom_tokens_saved` and
   `headroom_cost_saved_usd` (the saved input tokens at the input price of the route that served).
-  `GET /gateway/requests` and `GET /gateway/requests/{id}` return them.
+  `GET /gateway/requests` and `GET /gateway/requests/{request_id}` return them.
 - **Budgets** count what is sent: a budget tier's tokens-per-minute reservation, taken on the
   prompt as received, is moved onto the compressed prompt once Headroom applies (and settled to the
   provider's real usage at the end, as before).

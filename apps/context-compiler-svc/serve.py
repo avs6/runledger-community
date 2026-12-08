@@ -8,9 +8,8 @@ from __future__ import annotations
 
 import os
 
-import uvicorn
-
 import headroom_selfcheck
+import uvicorn
 
 if __name__ == "__main__":
     headroom_selfcheck.startup()

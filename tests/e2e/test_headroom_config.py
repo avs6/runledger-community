@@ -94,7 +94,11 @@ def tool_heavy(question: str, *, filler: str | None = None) -> list[dict[str, An
             "role": "assistant",
             "content": None,
             "tool_calls": [
-                {"id": "call_1", "type": "function", "function": {"name": "list_requests", "arguments": "{}"}}
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "list_requests", "arguments": "{}"},
+                }
             ],
         },
         {"role": "tool", "tool_call_id": "call_1", "content": json.dumps(rows)},
@@ -132,7 +136,12 @@ def _live_calls(
         "POST",
         "/providers/pricing",
         session,
-        {"provider": "ollama", "model": model, "input_cost_per_1m": 1000, "output_cost_per_1m": 1000},
+        {
+            "provider": "ollama",
+            "model": model,
+            "input_cost_per_1m": 1000,
+            "output_cost_per_1m": 1000,
+        },
     )
     check(price.status_code == 201, "test price created", price.text[:200])
     if price.status_code == 201:
@@ -154,44 +163,78 @@ def _live_calls(
         return
     created["routes"].append(route.json()["id"])
 
-    def chat(messages: list[dict[str, Any]], workflow: str, header: str | None = None, **meta: Any) -> httpx.Response:
+    def chat(
+        messages: list[dict[str, Any]], workflow: str, header: str | None = None, **meta: Any
+    ) -> httpx.Response:
         return httpx.post(
             f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
-            headers={"Authorization": f"Bearer {raw_key}", **({"X-RunLedger-Headroom": header} if header else {})},
-            json={"model": alias, "messages": messages, "cache": False, "metadata": {"workflow": workflow, **meta}},
+            headers={
+                "Authorization": f"Bearer {raw_key}",
+                **({"X-RunLedger-Headroom": header} if header else {}),
+            },
+            json={
+                "model": alias,
+                "messages": messages,
+                "cache": False,
+                "metadata": {"workflow": workflow, **meta},
+            },
             timeout=60,
         )
 
     def record(workflow: str) -> dict[str, Any]:
-        items = _wait(lambda: api.call("GET", "/gateway/requests", session, params={"workflow": workflow}).json().get("items"))
+        items = _wait(
+            lambda: (
+                api.call("GET", "/gateway/requests", session, params={"workflow": workflow})
+                .json()
+                .get("items")
+            )
+        )
         return items[0] if items else {}
 
     def trace(rec: dict[str, Any]) -> dict[str, Any]:
         if not rec.get("run_id"):
             return {}
         r = api.call("GET", f"/gateway/runs/{rec['run_id']}/decision", session)
-        return (r.json().get("decision") or {}).get("headroom") or {} if r.status_code == 200 else {}
+        return (
+            (r.json().get("decision") or {}).get("headroom") or {} if r.status_code == 200 else {}
+        )
 
     # Applied and recorded.
     wf = f"verify-headroom-token-{suffix}"
     resp = chat(tool_heavy("Which request ids failed?"), wf, header="token")
     check(resp.status_code == 200, "tool-heavy request served", resp.text[:200])
     hdr = header_fields(resp)
-    check(hdr.get("headroom") == "applied/token", "X-RunLedger-Decision: headroom=applied/token", hdr)
+    check(
+        hdr.get("headroom") == "applied/token", "X-RunLedger-Decision: headroom=applied/token", hdr
+    )
     check(int(hdr.get("headroom_saved") or 0) > 0, "X-RunLedger-Decision: headroom_saved > 0", hdr)
     rec = record(wf)
     check(rec.get("headroom_status") == "applied", "request record: headroom_status applied", rec)
-    check(rec.get("headroom_mode") == "token", "request record: headroom_mode token", rec.get("headroom_mode"))
+    check(
+        rec.get("headroom_mode") == "token",
+        "request record: headroom_mode token",
+        rec.get("headroom_mode"),
+    )
     before, after = rec.get("headroom_tokens_before") or 0, rec.get("headroom_tokens_after") or 0
     check(0 < after < before, "request record: tokens after < before", (before, after))
     check(
-        rec.get("headroom_tokens_saved") == before - after and str(rec.get("headroom_tokens_saved")) == hdr.get("headroom_saved"),
+        rec.get("headroom_tokens_saved") == before - after
+        and str(rec.get("headroom_tokens_saved")) == hdr.get("headroom_saved"),
         "request record: tokens saved = before - after = header",
         (rec.get("headroom_tokens_saved"), hdr.get("headroom_saved")),
     )
-    check(float(rec.get("headroom_cost_saved_usd") or 0) > 0, "request record: dollars saved > 0", rec.get("headroom_cost_saved_usd"))
+    check(
+        float(rec.get("headroom_cost_saved_usd") or 0) > 0,
+        "request record: dollars saved > 0",
+        rec.get("headroom_cost_saved_usd"),
+    )
     hr = trace(rec)
-    check(hr.get("status") == "applied" and hr.get("tokens_saved") == rec.get("headroom_tokens_saved"), "decision trace matches the record", hr)
+    check(
+        hr.get("status") == "applied"
+        and hr.get("tokens_saved") == rec.get("headroom_tokens_saved"),
+        "decision trace matches the record",
+        hr,
+    )
 
     # Cache mode (route default) without a session id: token-mode fallback, with the reason.
     wf = f"verify-headroom-cache-{suffix}"
@@ -199,7 +242,8 @@ def _live_calls(
     check(resp.status_code == 200, "cache-mode request served", resp.text[:200])
     rec = record(wf)
     check(
-        rec.get("headroom_mode") == "token" and "no_session_id" in (rec.get("headroom_reason") or ""),
+        rec.get("headroom_mode") == "token"
+        and "no_session_id" in (rec.get("headroom_reason") or ""),
         "cache mode without a session id falls back to token mode and says why",
         (rec.get("headroom_mode"), rec.get("headroom_reason")),
     )
@@ -209,15 +253,31 @@ def _live_calls(
     resp = chat(tool_heavy("How many requests?"), wf, header="off")
     check(resp.status_code == 200, "off-override request served", resp.text[:200])
     rec = record(wf)
-    check(rec.get("headroom_status") != "applied", "X-RunLedger-Headroom: off skips the stage", rec.get("headroom_status"))
+    check(
+        rec.get("headroom_status") != "applied",
+        "X-RunLedger-Headroom: off skips the stage",
+        rec.get("headroom_status"),
+    )
 
     # Fail-open: the input gate protects a message Headroom would stall on; the request is served.
     wf = f"verify-headroom-gate-{suffix}"
     resp = chat(tool_heavy("Which failed?", filler="a" * 60_000), wf, header="token")
-    check(resp.status_code == 200, "a request that trips the input gate is still served (fail-open)", resp.text[:200])
+    check(
+        resp.status_code == 200,
+        "a request that trips the input gate is still served (fail-open)",
+        resp.text[:200],
+    )
     rec = record(wf)
-    check(rec.get("headroom_status") in OUTCOMES, "its outcome is recorded", rec.get("headroom_status"))
-    check("input_gate" in (rec.get("headroom_reason") or ""), "the reason names the input gate", rec.get("headroom_reason"))
+    check(
+        rec.get("headroom_status") in OUTCOMES,
+        "its outcome is recorded",
+        rec.get("headroom_status"),
+    )
+    check(
+        "input_gate" in (rec.get("headroom_reason") or ""),
+        "the reason names the input gate",
+        rec.get("headroom_reason"),
+    )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -230,7 +290,9 @@ def run(args: argparse.Namespace) -> int:
         print(f"Sign-in failed ({login.status_code}): {login.text}")
         return 2
     session = login.json()["api_key"]
-    key_resp = api.call("POST", "/settings/api-keys", session, {"name": f"verify-headroom-{suffix}"})
+    key_resp = api.call(
+        "POST", "/settings/api-keys", session, {"name": f"verify-headroom-{suffix}"}
+    )
     if key_resp.status_code not in (200, 201):
         print(f"API key creation failed ({key_resp.status_code}): {key_resp.text}")
         return 2
@@ -262,7 +324,10 @@ def run(args: argparse.Namespace) -> int:
             check(hr.get("verbosity_steering") is False, "verbosity steering defaults off", hr)
             got = api.call("GET", f"/gateway/routes/{route_id}", session)
             check(
-                ((got.json().get("context_compiler_config") or {}).get("headroom") or {}).get("enabled") is True,
+                ((got.json().get("context_compiler_config") or {}).get("headroom") or {}).get(
+                    "enabled"
+                )
+                is True,
                 "route reads back with Headroom enabled",
                 got.text[:200],
             )
@@ -270,10 +335,18 @@ def run(args: argparse.Namespace) -> int:
                 "PUT",
                 f"/gateway/routes/{route_id}",
                 session,
-                {"context_compiler_config": {"headroom": {"enabled": True, "mode": "agent", "lossless_only": True}}},
+                {
+                    "context_compiler_config": {
+                        "headroom": {"enabled": True, "mode": "agent", "lossless_only": True}
+                    }
+                },
             )
             check(up.status_code == 200, "route updated to agent (lossless) mode", up.text[:200])
-            mode = ((up.json().get("context_compiler_config") or {}).get("headroom") or {}).get("mode") if up.status_code == 200 else None
+            mode = (
+                ((up.json().get("context_compiler_config") or {}).get("headroom") or {}).get("mode")
+                if up.status_code == 200
+                else None
+            )
             check(mode == "agent", "mode is now agent", mode)
             bad = api.call(
                 "PUT",
@@ -297,7 +370,7 @@ def run(args: argparse.Namespace) -> int:
         )
         if off.status_code == 201:
             created["routes"].append(off.json()["id"])
-            hr = ((off.json().get("context_compiler_config") or {}).get("headroom") or {})
+            hr = (off.json().get("context_compiler_config") or {}).get("headroom") or {}
             check(not hr.get("enabled"), "Headroom is off on a route that doesn't turn it on", hr)
 
         if args.gateway_url and args.live_calls:

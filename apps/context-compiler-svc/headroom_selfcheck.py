@@ -41,7 +41,12 @@ OFFLINE_ENV: dict[str, str] = {
 
 def _sample_messages() -> list[dict[str, Any]]:
     rows = [
-        {"id": i, "status": "ok" if i % 7 else "error", "region": "eu-west-1", "latency_ms": 40 + i % 13}
+        {
+            "id": i,
+            "status": "ok" if i % 7 else "error",
+            "region": "eu-west-1",
+            "latency_ms": 40 + i % 13,
+        }
         for i in range(120)
     ]
     return [
@@ -51,7 +56,11 @@ def _sample_messages() -> list[dict[str, Any]]:
             "role": "assistant",
             "content": None,
             "tool_calls": [
-                {"id": "call_1", "type": "function", "function": {"name": "list_requests", "arguments": "{}"}}
+                {
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "list_requests", "arguments": "{}"},
+                }
             ],
         },
         {"role": "tool", "tool_call_id": "call_1", "content": json.dumps(rows)},
@@ -71,8 +80,9 @@ def run(*, compress_sample: bool = False) -> dict[str, Any]:
     report["hf_home"] = os.environ.get("HF_HOME")
 
     try:
-        import headroom  # noqa: F401
         from importlib.metadata import version
+
+        import headroom  # noqa: F401
 
         report["headroom_version"] = version("headroom-ai")
     except Exception as exc:  # pragma: no cover - image without headroom
