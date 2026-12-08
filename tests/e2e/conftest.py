@@ -134,7 +134,8 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
     # The in-process module imports runledger_api (and sets throwaway env defaults) at
     # import time; skip importing it at all when only live tests are selected.
     markexpr = config.getoption("markexpr") or ""
-    if collection_path.name == "test_gateway_runtime.py" and markexpr and "inproc" not in markexpr:
+    inproc_only = {"test_gateway_runtime.py", "test_gateway_snapshot.py"}
+    if collection_path.name in inproc_only and markexpr and "inproc" not in markexpr:
         return True
     return None
 

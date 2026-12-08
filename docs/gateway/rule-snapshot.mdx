@@ -1,0 +1,164 @@
+---
+title: "Gateway rule snapshot"
+description: "The signed, versioned per-workspace snapshot of every rule the gateway preflight decides from: what it holds, how it is published and invalidated, and what still needs the Python control plane."
+---
+
+The control plane publishes one **rule snapshot** per workspace: everything the gateway
+preflight decides from (keys, IP ACLs, budgets, routes, guardrails, agent and tool
+policies…), denormalized into one signed JSON document in Redis. A data plane that reads it
+can decide a request without asking Postgres, and the document says explicitly which
+decisions it cannot make alone.
+
+Today `runledger-gateway-rs` still asks the API to decide every request
+(`POST /gateway/runtime/internal/preflight`); the snapshot is the contract the Rust decision
+path (Wave 5) is built against. The Python preflight remains the reference: the
+[golden decision tests](#golden-decision-tests) pin its behaviour.
+
+## What it contains
+
+The body is defined by `GatewayRuleSnapshotBody` in
+`apps/api/runledger_api/schemas/gateway_snapshot.py`; the JSON Schema (draft 2020-12) is
+[`docs/gateway/rule-snapshot.schema.json`](https://github.com/avs6/runledger-community/blob/master/docs/gateway/rule-snapshot.schema.json),
+generated from that model (a unit test fails when it is out of date):
+
+```bash
+cd apps/api && uv run python -m runledger_api.schemas.gateway_snapshot > ../../docs/gateway/rule-snapshot.schema.json
+```
+
+| Section | Contents |
+|---|---|
+| `workspace` | id, org id, status (`active` / `suspended`…), restricted flag, guardrail bypass |
+| `deployment` | `trusted_proxies` of the API (`TRUSTED_PROXIES`); gateway-rs resolves the client address with its own `RUNLEDGER_GATEWAY_TRUSTED_PROXIES`, which must agree |
+| `api_keys` | active, non-session, unexpired keys: id, prefix, **key hash**, scopes, expiry, budget tier, guardrail config, principal user |
+| `ip_acl` | global and workspace rules (legacy unmapped team rules excluded), key- and access-group-scoped, in priority order |
+| `access_groups` | active flag, member user ids, guardrail profile |
+| `required_metadata` | fields and mode (`warn` / `reject`) |
+| `budget_tiers`, `budgets`, `budget_overrides` | active tiers (models, RPM, TPM, spend cap), active budgets (scope, period, limit, action, downgrade model), active unexpired overrides |
+| `routing_groups`, `routes`, `routing_policies` | active groups, routes (priority, tags, region, fallback config, RPM limit, PII redaction, cost caps, sidecar flags, timeouts) and policies |
+| `guardrails` | active rules (built-in filters with their keywords, patterns and threshold; custom logic as a SHA-256 only), partner guardrails, severity thresholds |
+| `pii_redaction` | the redaction patterns the gateway applies |
+| `auto_tag_rules` | active auto-tagging rules |
+| `agents` | registered agents: status, allowed aliases, budget envelope |
+| `tool_policies` | active tool policies |
+| `cache_profile` | the workspace's exact-cache profile (enabled, TTL, scope models) |
+| `requires_python` | the fallback markers below |
+
+**Not in the snapshot** (state, not rules): budget spend, tier RPM/TPM windows, per-user RPM
+windows, runaway holds (all in Redis, under the keys the API services use), route health
+(`cooldown_until`, deployment status, failure counts), cost-cap spend and agent envelope
+spend (Postgres), managed prompts and cached responses. A consumer reads the Redis counters
+itself and falls back for the rest.
+
+## Fallback markers: what Rust cannot decide
+
+`requires_python` lists everything a consumer of the snapshot cannot decide alone; on any
+marker that applies to a request it must hand the request to the Python preflight.
+
+| Scope | Reason | When |
+|---|---|---|
+| `request` | `prompt_ref` | the request names a managed prompt (`body.prompt`) |
+| `request` | `oidc_bearer` | the bearer token is not an API key |
+| `request` | `unknown_api_key` | the key hash is not in `api_keys` (revoked, expired, other workspace) |
+| `request` | `runaway_hold_lookup` | metadata names a run or session and the holds cache `rl:workspace:<id>:runaway_holds` is missing in Redis |
+| `request` | `context_compiler`, `semantic_cache`, `intelligent_routing` | the request opts in (`body.context_compiler`, `X-RunLedger-Headroom`, `body.semantic_cache`, `body.intelligent_routing`) |
+| `request` | `exact_cache_lookup` | the cache profile is on, `cache=true`, not streamed |
+| `request` | `tool_policies` | tool policies exist and the request offers `tools[]` |
+| `request` | `end_user_principal` | access-group-scoped rules exist (ACL, budget, guardrail profile, tool policy) and the request names an end user, who must be mapped to a workspace member |
+| `guardrail` | `custom_guardrail_logic` | a pre-call rule runs custom (sandboxed) logic |
+| `guardrail` | `partner_guardrail` | an active partner guardrail (LLM or vendor check) |
+| `alias` | `routing_policy` | the alias has a routing policy (history-based strategies) |
+| `alias` | `routing_group_strategy` | a routing group uses `round_robin` or `latency_optimized` |
+| `alias` | `region_latency_ranking` | two or more routes of the alias have a region (ranked by recent latency) |
+| `route` | `semantic_cache`, `context_compiler`, `intelligent_routing` | the route enables a Python sidecar |
+| `route` | `route_cost_cap` | the route has a daily or monthly cost cap (spend summed in Postgres) |
+| `agent` | `agent_envelope` | the agent has a monthly budget envelope |
+
+Request-scoped markers are static: they are listed in every snapshot so a consumer has one
+list to read.
+
+## Envelope, versioning and signing
+
+```jsonc
+{
+  "schema": "runledger.gateway.rule_snapshot",
+  "schema_version": 1,
+  "workspace_id": "…",
+  "version": 42,                   // monotonic per workspace (Redis hash fields are strings)
+  "built_at": "2026-12-08T16:00:00.123456+00:00",
+  "published_at": "…",             // Redis only
+  "content_hash": "sha256 hex of body",
+  "signature": "hmac-sha256 hex",
+  "body": "{…canonical JSON…}"     // verified as raw bytes, then parsed
+}
+```
+
+- **Version.** Kept in `gateway_rule_snapshots` (one row per workspace, with content hash,
+  size, marker count, trigger and publish latency). It moves only when the content changes;
+  a rebuild with no rule change keeps it. Publishing takes a per-workspace advisory lock and
+  a Redis script refuses to overwrite a newer version, so versions never go backwards.
+- **Canonical JSON.** Keys sorted, no whitespace, UTF-8 (`ensure_ascii=False`).
+- **Signature.** `hex(HMAC-SHA256(secret, f"{workspace_id}.{version}.{built_at}.".encode() + body))`
+  with the gateway signing secret: `INGEST_SIGNING_SECRET` (else `ADMIN_SECRET`) in the API,
+  `RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET` in gateway-rs, the same key and
+  `workspace.timestamp.body` shape as the signed runtime events. There is no new secret.
+- **Key hashes** are `HMAC-SHA256(pepper, raw_key)` (`services/auth.py`); a consumer hashes the
+  bearer token with the same pepper to look it up.
+
+## Redis layout and invalidation
+
+| Key | Type | Contents |
+|---|---|---|
+| `runledger:gw:snapshot:<workspace_id>` | hash | the envelope fields above |
+| `runledger:gw:snapshot:keys` | hash | `key_hash → workspace_id` for every key in a published snapshot |
+| `runledger:gw:snapshot:<workspace_id>:keyhashes` | set | that workspace's key hashes (to drop stale index entries) |
+| `runledger:gw:snapshot:invalidate` | pub/sub channel | `{"workspace_id", "version", "content_hash", "built_at", "trigger"}`, or `{"workspace_id", "deleted": true}` |
+
+A consumer caches the envelope per workspace, re-reads it on an invalidation message (or
+when the version it holds is older than the message's), and on a Redis miss asks
+`GET /gateway/runtime/internal/snapshot?workspace_id=…`, which publishes on demand.
+
+## When it is published
+
+- **On every audited change.** A session hook marks the workspaces of every snapshot-relevant
+  audit event (`api_key.*`, `ip_acl.*`, `access_group.*`, `security.settings_updated`,
+  `budget_tier.*`, `budget.*`, `budget_override.*`, `gateway_routing_group.*`,
+  `gateway_route.*`, `gateway_policy.*`, `guardrail.*`, `auto_tag_rule.*`, `agent.*`,
+  `tool_policy.*`, `tool_registry.*`, `response_cache.*`, `workspace.status_changed`,
+  `workspace.deleted`) and publishes after the commit; deleting an org republishes (removes)
+  each of its workspaces. The same hook also catches rule rows written without an
+  audit event (logged as `gateway_snapshot_unaudited_change`), so a missed audit call still
+  republishes. A unit test enumerates the covered entities and every writer of a rule table.
+- **From workers** (route health, budget override expiry, the flywheel): queued and published
+  by the worker after its commit.
+- **On start and every `GATEWAY_SNAPSHOT_RECONCILE_SECONDS`** (default 30): a reconciler
+  publishes workspaces with no snapshot, a relevant audit event newer than their snapshot,
+  a Redis copy missing or at another version, or a Redis snapshot whose workspace is gone.
+- **On demand:** `POST /gateway/runtime/snapshot/rebuild`.
+
+Measured from commit to Redis in the in-process end-to-end check: about 65 ms (target ≤ 1 s).
+`GATEWAY_SNAPSHOT_ENABLED=false` turns in-process publishing and the reconciler off.
+
+## Operator endpoints
+
+Org admins and platform admins, for the workspace they are signed in to:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /gateway/runtime/snapshot` | the published snapshot, parsed, with version, age, size and whether the signature verifies; key hashes masked |
+| `GET /gateway/runtime/snapshot/status` | version, content hash, size, marker count, built/published time, age, trigger, publish latency, and whether Redis holds the same version |
+| `POST /gateway/runtime/snapshot/rebuild` | rebuild and publish now (audited as `gateway_snapshot.rebuilt`) |
+| `GET /gateway/runtime/internal/snapshot?workspace_id=` | the signed envelope, for gateway-rs (`x-gateway-internal-token`) |
+
+**Platform → System Status** shows how many workspaces have a published snapshot, how
+many are missing in Redis, the highest version, the oldest snapshot's age, the last publish
+and its latency, total size and fallback markers.
+
+## Golden decision tests
+
+`tests/golden/` holds cases of the form *request + snapshot + counter state → decision,
+status, headers and the `X-RunLedger-Decision` trace*, covering allow, each deny reason,
+fallback order, rate-limit and budget edges, redaction, required metadata, IP ACLs behind
+trusted proxies and the fallback markers. They run against the Python preflight
+(`uv run pytest tests/golden`, a throwaway database) and against any engine that speaks the
+JSON contract in [`tests/golden/README.md`](https://github.com/avs6/runledger-community/blob/master/tests/golden/README.md)
+(`--golden-engine "cmd:<command>"`). They are not in CI yet.

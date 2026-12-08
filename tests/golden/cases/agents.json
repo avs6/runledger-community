@@ -1,0 +1,215 @@
+{
+  "cases": [
+    {
+      "id": "allow-agent-active",
+      "description": "An active agent allowed on the alias: allowed, noted in the decision reason.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "agents": [
+          {
+            "ref": "ag",
+            "name": "triager",
+            "status": "active",
+            "allowed_aliases": [
+              "chat"
+            ]
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "agent_name": "triager"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "decision_reason_contains": "agent:ag"
+      }
+    },
+    {
+      "id": "deny-agent-inactive",
+      "description": "A paused agent is refused: 403 agent_inactive.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "agents": [
+          {
+            "ref": "ag",
+            "name": "triager",
+            "status": "paused"
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "agent_name": "triager"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Agent policy: agent 'triager' is paused",
+        "headers": {
+          "x-agent-policy-reason": "agent_inactive"
+        }
+      }
+    },
+    {
+      "id": "deny-agent-alias",
+      "description": "An agent calling an alias outside its allow-list: 403.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "agents": [
+          {
+            "ref": "ag",
+            "name": "triager",
+            "status": "active",
+            "allowed_aliases": [
+              "other"
+            ]
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "agent_name": "triager"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Agent policy: agent 'triager' may not call alias 'chat'"
+      }
+    },
+    {
+      "id": "fallback-agent-envelope",
+      "description": "An agent with a monthly envelope: spend lives in Postgres, so Rust falls back.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "agents": [
+          {
+            "ref": "ag",
+            "name": "triager",
+            "status": "active",
+            "budget_envelope": 100
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false,
+          "metadata": {
+            "agent_name": "triager"
+          }
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "snapshot_markers": [
+          "agent_envelope"
+        ],
+        "rust": {
+          "fallback": "agent_envelope"
+        }
+      }
+    }
+  ]
+}

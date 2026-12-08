@@ -309,6 +309,7 @@ async def test_gateway_health_check_auto_disables_unhealthy_route():
     route_id = uuid.uuid4()
     route = SimpleNamespace(
         id=route_id,
+        workspace_id=uuid.uuid4(),
         alias="gpt-4o",
         is_active=True,
         health_auto_disable=True,
@@ -338,6 +339,7 @@ async def test_gateway_health_check_auto_disables_unhealthy_route():
 
     mock_db.execute = AsyncMock(side_effect=_execute)
     mock_db.commit = AsyncMock()
+    mock_db.add = MagicMock()
 
     factory = MagicMock()
     factory.return_value.__aenter__ = AsyncMock(return_value=mock_db)
@@ -349,6 +351,9 @@ async def test_gateway_health_check_auto_disables_unhealthy_route():
     # disabled=1 since route hits threshold (3)
     assert result["checked"] == 1
     assert result["disabled"] == 1
+    # Audited, so the gateway rule snapshot is republished (W5-A).
+    actions = [c.args[0].action for c in mock_db.add.call_args_list]
+    assert "gateway_route.auto_disabled" in actions
 
 
 @pytest.mark.asyncio
@@ -358,6 +363,7 @@ async def test_gateway_health_check_recovers_route():
 
     route = SimpleNamespace(
         id=uuid.uuid4(),
+        workspace_id=uuid.uuid4(),
         alias="gpt-4o",
         is_active=False,
         health_auto_disable=True,
@@ -385,6 +391,7 @@ async def test_gateway_health_check_recovers_route():
     mock_db = AsyncMock()
     mock_db.execute = AsyncMock(side_effect=_execute)
     mock_db.commit = AsyncMock()
+    mock_db.add = MagicMock()
 
     factory = MagicMock()
     factory.return_value.__aenter__ = AsyncMock(return_value=mock_db)
@@ -395,3 +402,5 @@ async def test_gateway_health_check_recovers_route():
 
     assert result["recovered"] == 1
     assert result["disabled"] == 0
+    actions = [c.args[0].action for c in mock_db.add.call_args_list]
+    assert "gateway_route.auto_enabled" in actions

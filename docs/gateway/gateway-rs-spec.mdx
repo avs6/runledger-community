@@ -22,8 +22,8 @@ The Rust runtime preserves the behaviour of the former Python gateway:
 
 The API serves these runtime contracts:
 
-- `GET /gateway/runtime/snapshot`
-- `GET /gateway/runtime/internal/snapshot`
+- `GET /gateway/runtime/snapshot`, `GET /gateway/runtime/snapshot/status`, `POST /gateway/runtime/snapshot/rebuild` (operators)
+- `GET /gateway/runtime/internal/snapshot` (the signed rule snapshot for gateway-rs)
 - `POST /gateway/runtime/internal/preflight`
 - `POST /gateway/runtime/internal/finalize`
 - `POST /gateway/runtime/internal/resolve-api-key`, `provider-execute`, `route-result`, `mirror`
@@ -31,7 +31,7 @@ The API serves these runtime contracts:
 
 With them the API:
 
-- emit an effective workspace runtime snapshot for routes, routing groups, policies, and API-key auth material
+- publish a signed, versioned [rule snapshot](/gateway/rule-snapshot) per workspace with every rule the preflight decides from
 - exposes the internal paths (`/gateway/runtime/internal/*`) only to callers with `GATEWAY_INTERNAL_TOKEN`
   (sent as `x-gateway-internal-token`; `ADMIN_SECRET` is accepted only until the token is set), and Caddy
   refuses them from outside
@@ -166,111 +166,26 @@ The Rust implementation must match the current Python surface in these areas:
 | Runtime controls | cost caps, per-user RPM, metadata, IP ACL, guardrails | Deny/allow outcomes must remain explainable and auditable. |
 | Request logging | `GatewayRequest` record path | Analytics, observability, and FinOps must not lose parity. |
 
-## Required control-plane snapshots
+## Rule snapshot
 
-The Rust service should not reconstruct behavior from many normalized tables during live traffic. The control plane should publish denormalized effective snapshots.
+The control plane publishes one signed, versioned **rule snapshot** per workspace to Redis:
+everything the preflight decides from (API keys and their tiers, IP ACLs, access groups,
+required metadata, budgets and overrides, routes, routing groups and policies, guardrails,
+PII redaction patterns, auto-tag rules, agents, tool policies, the cache profile), plus
+`requires_python` markers for every decision a snapshot reader cannot make alone (custom
+guardrail logic, partner guardrails, routing policies, cost caps, agent envelopes, Python
+sidecars, managed prompts…). It is republished after every audited rule change (about 65 ms
+from commit to Redis), announced on a pub/sub channel, reconciled every 30 seconds and
+served to gateway-rs at `GET /gateway/runtime/internal/snapshot`.
 
-### 1. Route snapshot
+Format, signing, Redis keys, markers and operator endpoints:
+[Gateway rule snapshot](/gateway/rule-snapshot). Counters (budget spend, RPM/TPM windows,
+runaway holds) stay in Redis under the API's keys and route health stays in Postgres: they
+are state, not rules, and are not in the snapshot.
 
-One effective route entry per active route:
-
-```json
-{
-  "route_id": "uuid",
-  "workspace_id": "uuid",
-  "alias": "gpt-4o",
-  "routing_group_id": "uuid-or-null",
-  "provider": "openai",
-  "target_model": "gpt-4o-mini",
-  "base_url": "https://api.openai.com/v1",
-  "priority": 10,
-  "required_tags": ["prod"],
-  "excluded_tags": ["batch"],
-  "region": "us",
-  "timeout_ms": 45000,
-  "retry_count": 2,
-  "cooldown_until": "2026-08-13T12:00:00Z",
-  "semantic_cache_enabled": true,
-  "context_compiler_enabled": false,
-  "intelligent_routing_enabled": false,
-  "fallback_config": {},
-  "mirror_config": {},
-  "health_auto_disable": true,
-  "runtime_controls": {
-    "daily_cost_limit_usd": "50.00",
-    "monthly_cost_limit_usd": "500.00",
-    "per_user_rpm_limit": 120,
-    "pii_redaction_enabled": true
-  }
-}
-```
-
-### 2. Routing-group snapshot
-
-Rust needs group metadata only for effective execution:
-
-```json
-{
-  "routing_group_id": "uuid",
-  "workspace_id": "uuid",
-  "alias": "gpt-4o",
-  "name": "Primary GPT-4o",
-  "match_tags": ["prod"],
-  "default_tags": ["chat"],
-  "strategy_type": "manual",
-  "strategy_config": {}
-}
-```
-
-### 3. Effective routing-policy snapshot
-
-The current Python service calculates route choice from the active policy. Rust should consume the resolved policy input, not its own independent authoring model.
-
-```json
-{
-  "workspace_id": "uuid",
-  "alias": "gpt-4o",
-  "policy_type": "latency_optimized",
-  "config": {
-    "lookback_hours": 24,
-    "max_p95_ms": 2500
-  },
-  "version": 14,
-  "published_at": "2026-08-13T12:00:00Z"
-}
-```
-
-### 4. Runtime-enforcement snapshot
-
-This is the minimum hot-path policy material Rust needs:
-
-- workspace API-key binding
-- workspace/org active state
-- required metadata rules
-- IP ACL policy inputs
-- route-level cost caps
-- workspace budget references and stale-read tolerance
-- pass-through endpoint permissions if gateway passthrough stays on the data plane
-
-## Config distribution model
-
-The preferred model is versioned snapshots with local caching in Rust.
-
-### Snapshot rules
-
-- Every workspace snapshot has a monotonic `version`.
-- Snapshots are publishable independently for routes, policies, and auth material, but Rust consumes one effective assembled view.
-- Rust may serve with a cached snapshot inside a bounded stale window.
-- The stale window for budget and enforcement-sensitive config must be smaller than the stale window for descriptive UI fields.
-
-### Proposed stale tolerances
-
-| Snapshot area | Max stale window | Reason |
-|---|---:|---|
-| API-key/workspace auth state | 30 seconds | Revocation must converge quickly. |
-| Route + routing policy | 60 seconds | Supports safe rollout without hammering the DB. |
-| Budget enforcement hints | 15 seconds | Cost-control drift should stay tight. |
-| Health and mirror metadata | 120 seconds | Informational, not authoring-critical. |
+gateway-rs does not read the snapshot yet; every request is still decided by
+`POST /gateway/runtime/internal/preflight`. The golden decision tests (`tests/golden/`) pin
+the Python decisions a snapshot-driven engine must reproduce.
 
 ## Data-plane request pipeline
 
@@ -367,11 +282,12 @@ model as every other ingest path, so schema ownership and ledger side effects st
 
 ## Known gaps
 
-- The dashboard shows gateway health and request logs, but not the runtime topology itself (snapshot
-  version, last publish time, event backlog).
+- The dashboard shows gateway health, request logs and the rule snapshot's version, age and publish
+  latency (System Status), but not the runtime topology itself (event backlog).
 
 ## Related documents
 
 - [Model Gateway overview](/gateway/overview)
 - [Routing & fallback](/gateway/routing)
+- [Gateway rule snapshot](/gateway/rule-snapshot)
 - [API Reference](/reference/api)

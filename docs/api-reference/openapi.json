@@ -18134,15 +18134,70 @@
     "tags": [
      "gateway"
     ],
-    "summary": "Get Gateway Runtime Snapshot",
-    "operationId": "get_gateway_runtime_snapshot_gateway_runtime_snapshot_get",
+    "summary": "Get Gateway Rule Snapshot",
+    "description": "The rule snapshot gateway-rs reads for this workspace (the published Redis copy).",
+    "operationId": "get_gateway_rule_snapshot_gateway_runtime_snapshot_get",
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/GatewayRuntimeSnapshotResponse"
+         "$ref": "#/components/schemas/GatewayRuleSnapshotDocument"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/gateway/runtime/snapshot/status": {
+   "get": {
+    "tags": [
+     "gateway"
+    ],
+    "summary": "Get Gateway Rule Snapshot Status",
+    "description": "Version, age, size and publish latency of this workspace's rule snapshot.",
+    "operationId": "get_gateway_rule_snapshot_status_gateway_runtime_snapshot_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GatewayRuleSnapshotStatus"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/gateway/runtime/snapshot/rebuild": {
+   "post": {
+    "tags": [
+     "gateway"
+    ],
+    "summary": "Rebuild Gateway Rule Snapshot",
+    "description": "Rebuild and republish now. The version only moves if the rules changed.",
+    "operationId": "rebuild_gateway_rule_snapshot_gateway_runtime_snapshot_rebuild_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GatewayRuleSnapshotStatus"
         }
        }
       }
@@ -18160,8 +18215,9 @@
     "tags": [
      "gateway"
     ],
-    "summary": "Get Gateway Runtime Snapshot Internal",
-    "operationId": "get_gateway_runtime_snapshot_internal_gateway_runtime_internal_snapshot_get",
+    "summary": "Get Gateway Rule Snapshot Internal",
+    "description": "The signed envelope for gateway-rs when its Redis read misses (publishes on demand).",
+    "operationId": "get_gateway_rule_snapshot_internal_gateway_runtime_internal_snapshot_get",
     "parameters": [
      {
       "name": "workspace_id",
@@ -18212,7 +18268,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/GatewayRuntimeSnapshotResponse"
+         "$ref": "#/components/schemas/GatewayRuleSnapshotEnvelope"
         }
        }
       }
@@ -52543,141 +52599,6 @@
     ],
     "title": "GatewayRuntimeApiKeyResolveResponse"
    },
-   "GatewayRuntimeAuthKeySnapshot": {
-    "properties": {
-     "api_key_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Api Key Id"
-     },
-     "workspace_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Workspace Id"
-     },
-     "key_prefix": {
-      "type": "string",
-      "title": "Key Prefix"
-     },
-     "key_hash": {
-      "type": "string",
-      "title": "Key Hash"
-     },
-     "name": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Name"
-     },
-     "scopes": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Scopes"
-     },
-     "expires_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Expires At"
-     },
-     "revoked_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Revoked At"
-     },
-     "is_session": {
-      "type": "boolean",
-      "title": "Is Session",
-      "default": false
-     },
-     "is_active": {
-      "type": "boolean",
-      "title": "Is Active",
-      "default": true
-     },
-     "ownership_type": {
-      "type": "string",
-      "title": "Ownership Type"
-     },
-     "owner_reference": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Owner Reference"
-     },
-     "budget_tier_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Budget Tier Id"
-     },
-     "guardrail_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Guardrail Config"
-     }
-    },
-    "type": "object",
-    "required": [
-     "api_key_id",
-     "workspace_id",
-     "key_prefix",
-     "key_hash",
-     "ownership_type"
-    ],
-    "title": "GatewayRuntimeAuthKeySnapshot"
-   },
-   "GatewayRuntimeAuthSnapshot": {
-    "properties": {
-     "mode": {
-      "type": "string",
-      "title": "Mode"
-     },
-     "api_keys": {
-      "items": {
-       "$ref": "#/components/schemas/GatewayRuntimeAuthKeySnapshot"
-      },
-      "type": "array",
-      "title": "Api Keys"
-     }
-    },
-    "type": "object",
-    "required": [
-     "mode"
-    ],
-    "title": "GatewayRuntimeAuthSnapshot"
-   },
    "GatewayRuntimeEventBatchResponse": {
     "properties": {
      "accepted": {
@@ -53151,58 +53072,6 @@
     ],
     "title": "GatewayRuntimeMirrorRequest"
    },
-   "GatewayRuntimePolicySnapshot": {
-    "properties": {
-     "policy_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Policy Id"
-     },
-     "workspace_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Workspace Id"
-     },
-     "alias": {
-      "type": "string",
-      "title": "Alias"
-     },
-     "policy_type": {
-      "type": "string",
-      "title": "Policy Type"
-     },
-     "config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Config"
-     },
-     "is_active": {
-      "type": "boolean",
-      "title": "Is Active"
-     },
-     "created_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Created At"
-     },
-     "updated_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Updated At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "policy_id",
-     "workspace_id",
-     "alias",
-     "policy_type",
-     "is_active",
-     "created_at",
-     "updated_at"
-    ],
-    "title": "GatewayRuntimePolicySnapshot"
-   },
    "GatewayRuntimePreflightRequest": {
     "properties": {
      "raw_key": {
@@ -53604,50 +53473,6 @@
     ],
     "title": "GatewayRuntimeProviderExecuteRequest"
    },
-   "GatewayRuntimeRouteControlsSnapshot": {
-    "properties": {
-     "daily_cost_limit_usd": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Daily Cost Limit Usd"
-     },
-     "monthly_cost_limit_usd": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Monthly Cost Limit Usd"
-     },
-     "per_user_rpm_limit": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Per User Rpm Limit"
-     },
-     "pii_redaction_enabled": {
-      "type": "boolean",
-      "title": "Pii Redaction Enabled",
-      "default": false
-     }
-    },
-    "type": "object",
-    "title": "GatewayRuntimeRouteControlsSnapshot"
-   },
    "GatewayRuntimeRouteResultRequest": {
     "properties": {
      "route_id": {
@@ -53682,397 +53507,6 @@
      "success"
     ],
     "title": "GatewayRuntimeRouteResultRequest"
-   },
-   "GatewayRuntimeRouteSnapshot": {
-    "properties": {
-     "route_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Route Id"
-     },
-     "workspace_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Workspace Id"
-     },
-     "routing_group_id": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "uuid"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Routing Group Id"
-     },
-     "alias": {
-      "type": "string",
-      "title": "Alias"
-     },
-     "provider": {
-      "type": "string",
-      "title": "Provider"
-     },
-     "target_model": {
-      "type": "string",
-      "title": "Target Model"
-     },
-     "base_url": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Base Url"
-     },
-     "api_key_env_var": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Api Key Env Var"
-     },
-     "priority": {
-      "type": "integer",
-      "title": "Priority"
-     },
-     "config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Config"
-     },
-     "required_tags": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Required Tags"
-     },
-     "excluded_tags": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Excluded Tags"
-     },
-     "region": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Region"
-     },
-     "retry_count": {
-      "type": "integer",
-      "title": "Retry Count"
-     },
-     "timeout_ms": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Timeout Ms"
-     },
-     "cooldown_seconds": {
-      "type": "integer",
-      "title": "Cooldown Seconds"
-     },
-     "cooldown_until": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Cooldown Until"
-     },
-     "mirror_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Mirror Config"
-     },
-     "fallback_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Fallback Config"
-     },
-     "semantic_cache_enabled": {
-      "type": "boolean",
-      "title": "Semantic Cache Enabled",
-      "default": false
-     },
-     "context_compiler_enabled": {
-      "type": "boolean",
-      "title": "Context Compiler Enabled",
-      "default": false
-     },
-     "context_compiler_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Context Compiler Config"
-     },
-     "intelligent_routing_enabled": {
-      "type": "boolean",
-      "title": "Intelligent Routing Enabled",
-      "default": false
-     },
-     "routing_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Routing Config"
-     },
-     "health_auto_disable": {
-      "type": "boolean",
-      "title": "Health Auto Disable",
-      "default": true
-     },
-     "deployment_status": {
-      "type": "string",
-      "title": "Deployment Status"
-     },
-     "health_summary": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Health Summary"
-     },
-     "runtime_controls": {
-      "$ref": "#/components/schemas/GatewayRuntimeRouteControlsSnapshot"
-     },
-     "created_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Created At"
-     },
-     "last_health_check_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Last Health Check At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "route_id",
-     "workspace_id",
-     "alias",
-     "provider",
-     "target_model",
-     "priority",
-     "retry_count",
-     "cooldown_seconds",
-     "deployment_status",
-     "runtime_controls",
-     "created_at"
-    ],
-    "title": "GatewayRuntimeRouteSnapshot"
-   },
-   "GatewayRuntimeRoutingGroupSnapshot": {
-    "properties": {
-     "routing_group_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Routing Group Id"
-     },
-     "workspace_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Workspace Id"
-     },
-     "alias": {
-      "type": "string",
-      "title": "Alias"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "description": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Description"
-     },
-     "match_tags": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Match Tags"
-     },
-     "default_tags": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Default Tags"
-     },
-     "strategy_type": {
-      "type": "string",
-      "title": "Strategy Type"
-     },
-     "strategy_config": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Strategy Config"
-     },
-     "is_active": {
-      "type": "boolean",
-      "title": "Is Active"
-     },
-     "created_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Created At"
-     },
-     "updated_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Updated At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "routing_group_id",
-     "workspace_id",
-     "alias",
-     "name",
-     "strategy_type",
-     "is_active",
-     "created_at",
-     "updated_at"
-    ],
-    "title": "GatewayRuntimeRoutingGroupSnapshot"
-   },
-   "GatewayRuntimeSnapshotResponse": {
-    "properties": {
-     "version": {
-      "type": "string",
-      "title": "Version"
-     },
-     "published_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Published At"
-     },
-     "last_config_change_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Last Config Change At"
-     },
-     "workspace": {
-      "$ref": "#/components/schemas/GatewayRuntimeWorkspaceSnapshot"
-     },
-     "auth": {
-      "$ref": "#/components/schemas/GatewayRuntimeAuthSnapshot"
-     },
-     "routing_groups": {
-      "items": {
-       "$ref": "#/components/schemas/GatewayRuntimeRoutingGroupSnapshot"
-      },
-      "type": "array",
-      "title": "Routing Groups"
-     },
-     "routes": {
-      "items": {
-       "$ref": "#/components/schemas/GatewayRuntimeRouteSnapshot"
-      },
-      "type": "array",
-      "title": "Routes"
-     },
-     "routing_policies": {
-      "items": {
-       "$ref": "#/components/schemas/GatewayRuntimePolicySnapshot"
-      },
-      "type": "array",
-      "title": "Routing Policies"
-     }
-    },
-    "type": "object",
-    "required": [
-     "version",
-     "published_at",
-     "last_config_change_at",
-     "workspace",
-     "auth"
-    ],
-    "title": "GatewayRuntimeSnapshotResponse"
-   },
-   "GatewayRuntimeWorkspaceSnapshot": {
-    "properties": {
-     "workspace_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Workspace Id"
-     },
-     "tenant_id": {
-      "type": "string",
-      "format": "uuid",
-      "title": "Tenant Id"
-     },
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "status": {
-      "type": "string",
-      "title": "Status"
-     },
-     "is_restricted": {
-      "type": "boolean",
-      "title": "Is Restricted",
-      "default": false
-     },
-     "guardrail_bypass": {
-      "type": "boolean",
-      "title": "Guardrail Bypass",
-      "default": false
-     }
-    },
-    "type": "object",
-    "required": [
-     "workspace_id",
-     "tenant_id",
-     "name",
-     "status"
-    ],
-    "title": "GatewayRuntimeWorkspaceSnapshot"
    },
    "GatewayStats": {
     "properties": {
@@ -78936,6 +78370,270 @@
      "wizard_href"
     ],
     "title": "WorkflowSummary"
+   },
+   "GatewayRuleSnapshotDocument": {
+    "properties": {
+     "workspace_id": {
+      "type": "string",
+      "title": "Workspace Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "built_at": {
+      "type": "string",
+      "title": "Built At"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "age_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Age Seconds"
+     },
+     "content_hash": {
+      "type": "string",
+      "title": "Content Hash"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "signature": {
+      "type": "string",
+      "title": "Signature"
+     },
+     "signature_valid": {
+      "type": "boolean",
+      "title": "Signature Valid"
+     },
+     "in_redis": {
+      "type": "boolean",
+      "title": "In Redis"
+     },
+     "snapshot": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Snapshot"
+     }
+    },
+    "type": "object",
+    "required": [
+     "workspace_id",
+     "version",
+     "built_at",
+     "published_at",
+     "age_seconds",
+     "content_hash",
+     "size_bytes",
+     "signature",
+     "signature_valid",
+     "in_redis",
+     "snapshot"
+    ],
+    "title": "GatewayRuleSnapshotDocument",
+    "description": "Operator view (``GET /gateway/runtime/snapshot``): the envelope with the body parsed."
+   },
+   "GatewayRuleSnapshotEnvelope": {
+    "properties": {
+     "schema": {
+      "type": "string",
+      "const": "runledger.gateway.rule_snapshot",
+      "title": "Schema",
+      "default": "runledger.gateway.rule_snapshot"
+     },
+     "schema_version": {
+      "type": "integer",
+      "title": "Schema Version"
+     },
+     "workspace_id": {
+      "type": "string",
+      "title": "Workspace Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "built_at": {
+      "type": "string",
+      "title": "Built At"
+     },
+     "content_hash": {
+      "type": "string",
+      "title": "Content Hash"
+     },
+     "signature": {
+      "type": "string",
+      "title": "Signature"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "schema_version",
+     "workspace_id",
+     "version",
+     "built_at",
+     "content_hash",
+     "signature",
+     "body"
+    ],
+    "title": "GatewayRuleSnapshotEnvelope",
+    "description": "What sits in Redis and what the internal endpoint returns.\n\n``signature`` = hex HMAC-SHA256 over the bytes\n``f\"{workspace_id}.{version}.{built_at}.\".encode() + body.encode()`` with the\ngateway signing secret (``RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET`` in gateway-rs,\n``INGEST_SIGNING_SECRET`` / ``ADMIN_SECRET`` in the API): the same key and the same\n``workspace.timestamp.body`` shape as the signed runtime events. ``body`` is the\ncanonical JSON text of :class:`GatewayRuleSnapshotBody`, verified as raw bytes\nbefore it is parsed."
+   },
+   "GatewayRuleSnapshotStatus": {
+    "properties": {
+     "workspace_id": {
+      "type": "string",
+      "title": "Workspace Id"
+     },
+     "published": {
+      "type": "boolean",
+      "title": "Published"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     },
+     "content_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Content Hash"
+     },
+     "size_bytes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Size Bytes"
+     },
+     "fallback_markers": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fallback Markers"
+     },
+     "built_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Built At"
+     },
+     "published_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Published At"
+     },
+     "age_seconds": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Age Seconds"
+     },
+     "trigger": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trigger"
+     },
+     "publish_latency_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Publish Latency Ms"
+     },
+     "in_redis": {
+      "type": "boolean",
+      "title": "In Redis",
+      "default": false
+     },
+     "redis_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Redis Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "workspace_id",
+     "published"
+    ],
+    "title": "GatewayRuleSnapshotStatus",
+    "description": "Operator view (``GET /gateway/runtime/snapshot/status``)."
    }
   },
   "securitySchemes": {

@@ -401,6 +401,43 @@ async def delete_tag(tag_id: uuid.UUID, ws: WorkspaceDep, db: DbDep) -> Response
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+_AUTO_TAG_FIELDS = (
+    "name",
+    "match_type",
+    "match_field",
+    "match_pattern",
+    "tag_key",
+    "tag_value",
+    "priority",
+    "is_active",
+)
+
+
+async def _audit_auto_tag(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    action: str,
+    rule: AutoTaggingRule,
+    before: dict[str, Any] | None,
+    after: dict[str, Any] | None,
+) -> None:
+    """Audit an auto-tagging rule change (W5-A: the gateway rule snapshot follows the
+    audit log, so an unaudited rule change would never reach gateway-rs)."""
+    from runledger_api.services.admin_audit import audit_change, changed_only  # noqa: PLC0415
+
+    if before is not None and after is not None:
+        before, after = changed_only(before, after)
+    await audit_change(
+        db,
+        workspace_id,
+        action,
+        target_type="auto_tag_rule",
+        target_id=rule.id,
+        before=before,
+        after=after,
+    )
+
+
 @tags_router.post(
     "/auto-rules",
     response_model=AutoTaggingRuleResponse,
@@ -429,6 +466,11 @@ async def create_auto_tag_rule(
     )
     db.add(rule)
     auto_tagging.invalidate(ws.id)
+    from runledger_api.services.admin_audit import snapshot  # noqa: PLC0415
+
+    await _audit_auto_tag(
+        db, ws.id, "auto_tag_rule.created", rule, None, snapshot(rule, _AUTO_TAG_FIELDS)
+    )
     await db.commit()
     await db.refresh(rule)
     return _rule_to_response(rule)
@@ -483,10 +525,16 @@ async def update_auto_tag_rule(
         changes.get("match_type", rule.match_type), changes.get("match_pattern", rule.match_pattern)
     ):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, err)
+    from runledger_api.services.admin_audit import snapshot  # noqa: PLC0415
+
+    before = snapshot(rule, _AUTO_TAG_FIELDS)
     for field, value in changes.items():
         setattr(rule, field, value)
     rule.updated_at = datetime.now(UTC)
     auto_tagging.invalidate(ws.id)
+    await _audit_auto_tag(
+        db, ws.id, "auto_tag_rule.updated", rule, before, snapshot(rule, _AUTO_TAG_FIELDS)
+    )
     await db.commit()
     await db.refresh(rule)
     return _rule_to_response(rule)
@@ -509,6 +557,11 @@ async def delete_auto_tag_rule(rule_id: uuid.UUID, ws: WorkspaceDep, db: DbDep) 
     if not rule:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Auto-tagging rule not found")
     auto_tagging.invalidate(ws.id)
+    from runledger_api.services.admin_audit import snapshot  # noqa: PLC0415
+
+    await _audit_auto_tag(
+        db, ws.id, "auto_tag_rule.deleted", rule, snapshot(rule, _AUTO_TAG_FIELDS), None
+    )
     await db.delete(rule)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

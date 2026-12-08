@@ -4,6 +4,8 @@ Celery beat worker: gateway route health monitoring (every 5 minutes).
 For each workspace's active gateway routes, query gateway_requests over the
 last 10 minutes.  If the error rate exceeds 5%, increment consecutive_health_failures.
 When failures reach the threshold (3), auto-disable the route and set disabled_reason.
+Disabling and recovery are audited (gateway_route.auto_disabled / auto_enabled) and
+republish the workspace's gateway rule snapshot.
 
 Recovery: if a previously auto-disabled route now has <5% error rate, re-enable it
 and reset consecutive_health_failures.
@@ -23,6 +25,8 @@ from sqlalchemy.pool import NullPool
 from runledger_api.core.celery_app import celery_app
 from runledger_api.core.config import settings
 from runledger_api.models.gateway import GatewayRequest, GatewayRoute
+from runledger_api.services import gateway_snapshot
+from runledger_api.services.audit import emit_audit_event
 
 log = structlog.get_logger()
 
@@ -120,6 +124,16 @@ async def _run_health_check() -> dict[str, int]:
                 await db.execute(
                     update(GatewayRoute).where(GatewayRoute.id == route.id).values(**updates)
                 )
+                if updates.get("is_active") is False:
+                    await emit_audit_event(
+                        db,
+                        route.workspace_id,
+                        "gateway_route.auto_disabled",
+                        target_type="gateway_route",
+                        target_id=str(route.id),
+                        before={"is_active": True},
+                        after={"is_active": False, "disabled_reason": updates["disabled_reason"]},
+                    )
             else:
                 # Healthy window
                 if (
@@ -138,6 +152,15 @@ async def _run_health_check() -> dict[str, int]:
                         )
                     )
                     recovered_count += 1
+                    await emit_audit_event(
+                        db,
+                        route.workspace_id,
+                        "gateway_route.auto_enabled",
+                        target_type="gateway_route",
+                        target_id=str(route.id),
+                        before={"is_active": False},
+                        after={"is_active": True},
+                    )
                     log.info(
                         "gateway_route_recovered",
                         route_id=str(route.id),
@@ -151,6 +174,10 @@ async def _run_health_check() -> dict[str, int]:
                     )
 
         await db.commit()
+
+    # A route disabled or re-enabled changes routing: republish the gateway rule
+    # snapshot (the audit events above queued the workspaces; W5-A).
+    await gateway_snapshot.flush_worker_pending(factory)
 
     log.info(
         "gateway_health_check_complete",

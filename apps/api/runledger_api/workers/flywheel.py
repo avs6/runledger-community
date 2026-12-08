@@ -23,7 +23,7 @@ from sqlalchemy.pool import NullPool
 from runledger_api.core.celery_app import celery_app
 from runledger_api.core.config import settings
 from runledger_api.models.gateway import GatewayRequest
-from runledger_api.services import flywheel
+from runledger_api.services import flywheel, gateway_snapshot
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +54,9 @@ async def _run() -> dict[str, int]:
             except Exception as exc:  # noqa: BLE001 — fail-open per workspace
                 log.warning("flywheel_worker_skipped ws=%s error=%s", ws, str(exc))
                 await db.rollback()
+    # Applied / rolled-back recommendations change routes: republish the gateway rule
+    # snapshot before this task's loop ends (W5-A).
+    await gateway_snapshot.flush_worker_pending(factory)
     await engine.dispose()
     return {
         "workspaces": workspaces,

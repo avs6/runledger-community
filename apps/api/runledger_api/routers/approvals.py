@@ -923,6 +923,16 @@ async def _activate_budget_override(
         .where(BudgetOverride.id == override_id, BudgetOverride.status == "pending")
         .values(status="active")
     )
+    # The active override changes a budget limit the gateway enforces: audited so the
+    # gateway rule snapshot is republished (W5-A).
+    await emit_audit_event(
+        db,
+        approval.workspace_id,
+        "budget_override.activated",
+        target_type="budget_override",
+        target_id=str(override_id),
+        after={"status": "active", "approval_id": str(approval.id)},
+    )
     log.info("budget_override_activated", override_id=override_id_str, approval_id=str(approval.id))
 
 
@@ -940,6 +950,14 @@ async def _deny_budget_override(db: AsyncSession, approval: Approval) -> None:
 
     await db.execute(
         sa_update(BudgetOverride).where(BudgetOverride.id == override_id).values(status="revoked")
+    )
+    await emit_audit_event(
+        db,
+        approval.workspace_id,
+        "budget_override.revoked",
+        target_type="budget_override",
+        target_id=str(override_id),
+        after={"status": "revoked", "approval_id": str(approval.id)},
     )
     log.info("budget_override_denied", override_id=override_id_str, approval_id=str(approval.id))
 

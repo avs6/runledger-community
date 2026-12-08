@@ -1,0 +1,697 @@
+{
+  "cases": [
+    {
+      "id": "deny-tier-model",
+      "description": "The key's budget tier does not allow the model: 403 model_not_allowed.",
+      "snapshot": {
+        "budget_tiers": [
+          {
+            "ref": "tier",
+            "name": "bronze",
+            "allowed_models": [
+              "small"
+            ]
+          }
+        ],
+        "api_keys": [
+          {
+            "ref": "key",
+            "budget_tier": "tier"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 403,
+        "detail": "Model 'chat' is not allowed by budget tier 'bronze'",
+        "headers": {
+          "x-runledger-limit-reason": "model_not_allowed"
+        }
+      }
+    },
+    {
+      "id": "allow-tier-rpm-under",
+      "description": "Tier RPM: one slot left, allowed.",
+      "snapshot": {
+        "budget_tiers": [
+          {
+            "ref": "tier",
+            "name": "bronze",
+            "rpm_limit": 3
+          }
+        ],
+        "api_keys": [
+          {
+            "ref": "key",
+            "budget_tier": "tier"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "counters": {
+        "tier_rpm_used": {
+          "key": 2
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200
+      }
+    },
+    {
+      "id": "deny-tier-rpm-at-limit",
+      "description": "Tier RPM: window full, 429 tier_rpm with Retry-After.",
+      "snapshot": {
+        "budget_tiers": [
+          {
+            "ref": "tier",
+            "name": "bronze",
+            "rpm_limit": 3
+          }
+        ],
+        "api_keys": [
+          {
+            "ref": "key",
+            "budget_tier": "tier"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "counters": {
+        "tier_rpm_used": {
+          "key": 3
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "detail": "Budget tier 'bronze' allows 3 requests/min",
+        "headers": {
+          "x-runledger-limit-reason": "tier_rpm"
+        }
+      }
+    },
+    {
+      "id": "deny-tier-tpm",
+      "description": "Tier TPM: the estimate does not fit the window, 429 tier_tpm.",
+      "snapshot": {
+        "budget_tiers": [
+          {
+            "ref": "tier",
+            "name": "bronze",
+            "tpm_limit": 1000
+          }
+        ],
+        "api_keys": [
+          {
+            "ref": "key",
+            "budget_tier": "tier"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ]
+      },
+      "counters": {
+        "tier_tpm_used": {
+          "key": 999
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "detail": "Budget tier 'bronze' allows 1000 tokens/min",
+        "headers": {
+          "x-runledger-limit-reason": "tier_tpm"
+        }
+      }
+    },
+    {
+      "id": "allow-budget-under-limit",
+      "description": "A block budget with headroom left: allowed, budget ok.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "budgets": [
+          {
+            "ref": "b",
+            "scope_type": "workspace",
+            "period_type": "monthly",
+            "limit_usd": 10,
+            "action": "block"
+          }
+        ]
+      },
+      "counters": {
+        "budget_spend": {
+          "b": 9.99
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "trace": {
+          "budget": {
+            "status": "ok"
+          }
+        }
+      }
+    },
+    {
+      "id": "deny-budget-block-at-limit",
+      "description": "A block budget at its limit: 429 budget_exceeded.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "budgets": [
+          {
+            "ref": "b",
+            "scope_type": "workspace",
+            "period_type": "monthly",
+            "limit_usd": 10,
+            "action": "block"
+          }
+        ]
+      },
+      "counters": {
+        "budget_spend": {
+          "b": 10
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429
+      }
+    },
+    {
+      "id": "allow-budget-downgrade",
+      "description": "A downgrade budget over its limit reroutes to the alias serving the downgrade model; the trace says so.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          },
+          {
+            "ref": "cheap",
+            "alias": "mini",
+            "provider": "openai",
+            "target_model": "gpt-4o-mini",
+            "priority": 1
+          }
+        ],
+        "budgets": [
+          {
+            "ref": "b",
+            "scope_type": "api_key",
+            "scope": "key",
+            "period_type": "daily",
+            "limit_usd": 1,
+            "action": "downgrade",
+            "downgrade_to_model": "gpt-4o-mini"
+          }
+        ]
+      },
+      "counters": {
+        "budget_spend": {
+          "b": 5
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "route_alias": "mini",
+        "steps": [
+          {
+            "route": "cheap",
+            "alias": "mini",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "gpt-4o-mini"
+          }
+        ],
+        "decision_header": "cache=off; budget=downgrade; guardrail=pass",
+        "trace": {
+          "budget": {
+            "status": "downgrade",
+            "budget_id": "b",
+            "rerouted_from": "chat"
+          }
+        }
+      }
+    },
+    {
+      "id": "deny-budget-downgrade-no-route",
+      "description": "A downgrade budget whose model no route serves: 429.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "budgets": [
+          {
+            "ref": "b",
+            "scope_type": "workspace",
+            "period_type": "daily",
+            "limit_usd": 1,
+            "action": "downgrade",
+            "downgrade_to_model": "gpt-4o-mini"
+          }
+        ]
+      },
+      "counters": {
+        "budget_spend": {
+          "b": 5
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "detail_contains": "no active route serves the downgrade model 'gpt-4o-mini'"
+      }
+    },
+    {
+      "id": "allow-budget-notify-over",
+      "description": "A notify budget over its limit never blocks.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "budgets": [
+          {
+            "ref": "b",
+            "scope_type": "workspace",
+            "period_type": "monthly",
+            "limit_usd": 1,
+            "action": "notify"
+          }
+        ]
+      },
+      "counters": {
+        "budget_spend": {
+          "b": 5
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "trace": {
+          "budget": {
+            "status": "ok"
+          }
+        }
+      }
+    },
+    {
+      "id": "allow-per-user-rpm-skips-route",
+      "description": "Per-user RPM: the first route is full for this key, so it is skipped (recorded in the trace) and the next route serves.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "per_user_rpm_limit": 2
+          },
+          {
+            "ref": "r2",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r2",
+            "priority": 2
+          }
+        ]
+      },
+      "counters": {
+        "route_rpm_used": {
+          "r1": {
+            "subject": "key:key",
+            "count": 2,
+            "limit": 2
+          }
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r2",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r2"
+          }
+        ],
+        "trace": {
+          "skipped_routes": [
+            {
+              "route_id": "r1",
+              "alias": "chat",
+              "why": "Per-user rate limit exceeded for this route"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "deny-per-user-rpm-all-routes",
+      "description": "Per-user RPM on the only route: 429 with Retry-After, not a 502.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "per_user_rpm_limit": 1
+          }
+        ]
+      },
+      "counters": {
+        "route_rpm_used": {
+          "r1": {
+            "subject": "user:alice",
+            "count": 1,
+            "limit": 1
+          }
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "end_user_id": "alice"
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "detail": "Per-user rate limit exceeded for this route"
+      }
+    },
+    {
+      "id": "allow-per-user-rpm-other-user",
+      "description": "Per-user RPM is per subject: another end user still has slots.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "per_user_rpm_limit": 1
+          }
+        ]
+      },
+      "counters": {
+        "route_rpm_used": {
+          "r1": {
+            "subject": "user:alice",
+            "count": 1,
+            "limit": 1
+          }
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": false
+        },
+        "end_user_id": "bob"
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          }
+        ]
+      }
+    }
+  ]
+}

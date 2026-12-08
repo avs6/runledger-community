@@ -1,6 +1,6 @@
 .PHONY: install dev dev-d dev-infra dev-api dev-worker dev-beat dev-web \
         migrate migrate-new migrate-down \
-        test test-sdk test-all test-watch verify verify-inproc \
+        test test-sdk test-all test-watch verify verify-inproc verify-golden \
         lint lint-fix typecheck \
         health check-regression \
         samples-setup samples-env \
@@ -103,15 +103,19 @@ verify:
 verify-inproc:
 	uv run pytest tests/e2e -m inproc -v
 
+## Golden gateway decision tests against DATABASE_URL / REDIS_URL (tests/golden/README.md)
+verify-golden:
+	uv run pytest tests/golden -v
+
 ## Check lint + format
 lint:
-	uv run ruff check apps/api packages/sdk tests/e2e
-	uv run ruff format --check apps/api packages/sdk tests/e2e
+	uv run ruff check apps/api packages/sdk tests/e2e tests/golden
+	uv run ruff format --check apps/api packages/sdk tests/e2e tests/golden
 
 ## Auto-fix lint + format issues
 lint-fix:
-	uv run ruff check --fix apps/api packages/sdk tests/e2e
-	uv run ruff format apps/api packages/sdk tests/e2e
+	uv run ruff check --fix apps/api packages/sdk tests/e2e tests/golden
+	uv run ruff format apps/api packages/sdk tests/e2e tests/golden
 
 ## Type check backend + frontend
 typecheck:
