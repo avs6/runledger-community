@@ -45,6 +45,9 @@ class DecisionTrace:
     intelligent_routing: dict[str, Any] | None = None
     candidates: list[dict[str, Any]] = field(default_factory=list)
     skipped: list[dict[str, Any]] = field(default_factory=list)
+    # Headroom compression (W4): {status, mode, tokens_saved, cost_saved_usd, reason}
+    # plus tokens_before / tokens_after. None when the stage wasn't asked to run.
+    headroom: dict[str, Any] | None = None
 
     def cache_summary(self) -> str:
         if self.cache.get("exact") == "hit":
@@ -77,6 +80,8 @@ class DecisionTrace:
             data["prompt"] = dict(self.prompt)
         if self.intelligent_routing:
             data["intelligent_routing"] = dict(self.intelligent_routing)
+        if self.headroom:
+            data["headroom"] = dict(self.headroom)
         return data
 
     def header(self) -> str:
@@ -91,6 +96,16 @@ class DecisionTrace:
             parts.append(
                 f"prompt={_token(self.prompt['prompt_name'])}@{_token(self.prompt.get('prompt_version'))}"
             )
+        if self.headroom:
+            # headroom=<status>[/<mode>]; headroom_saved=<tokens>; headroom_saved_usd=<usd>
+            hr = self.headroom
+            status = _token(hr.get("status") or "skipped")
+            mode = hr.get("mode")
+            parts.append(f"headroom={status}/{_token(mode)}" if mode else f"headroom={status}")
+            if hr.get("status") == "applied":
+                parts.append(f"headroom_saved={int(hr.get('tokens_saved') or 0)}")
+                if hr.get("cost_saved_usd") is not None:
+                    parts.append(f"headroom_saved_usd={_token(hr['cost_saved_usd'])}")
         return "; ".join(parts)
 
 

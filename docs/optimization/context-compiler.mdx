@@ -1,97 +1,216 @@
 ---
 title: "Context Compiler"
-description: "Shrink an oversized request before it reaches the model — dedup, tool-output compression, relevance rerank, and conversation compaction — with a token report per stage."
+description: "Shrink a request before it reaches the model: dedup, Headroom compression (tool output, logs, search, diffs, HTML, prose), relevance rerank and conversation compaction, with savings recorded per request."
 ---
 
-The Context Compiler is the single biggest token win: it intercepts an oversized `messages` array and
-forwards a smaller, equivalent one — **without changing the reasoning model**. Every stage is
-**opt-in, fail-open, and quality-gated**, and it only runs when a request exceeds a configurable size.
+The Context Compiler shrinks the `messages` array a request carries and forwards a smaller,
+equivalent one, **without changing the model**. Its main stage is **Headroom** (`headroom-ai`,
+Apache-2.0, run as a library inside the compiler): it compresses JSON tool output, logs, search
+results, diffs, HTML, tables and config structurally, and prose with the Kompress model. Every
+stage is opt-in per route and **fails open**: a stage that errors, times out or can't reach a
+service is skipped and its input passes through.
 
 ## How it works
 
 ```mermaid
 flowchart TB
-  in[messages in] --> thr{est. tokens > token_threshold?\n0 = always}
-  thr -- no --> passthru[pass through unchanged]
-  thr -- yes --> dedup[1 · Dedup\ndrop duplicate blocks]
-  dedup --> tool[2 · Tool-output compression\nline-dedupe · head+tail · LLM summary]
-  tool --> rerank[3 · Rerank + prune\ncross-encoder vs the question]
+  in[messages in] --> dedup[1 · Dedup\ndrop duplicate blocks]
+  dedup --> hr[2 · Headroom\ncache · token · agent]
+  hr --> thr{est. tokens > token_threshold?\n0 = always}
+  thr -- no --> out
+  thr -- yes --> rerank[3 · Rerank + prune\ncross-encoder vs the question]
   rerank --> compact[4 · Conversation compaction\nsummarize old turns → checkpoint]
-  compact --> compress[5 · Prompt compression\nLLMLingua-2 · opt-in]
-  compress --> budget[6 · Token budget + token_report]
-  budget --> out[messages out → routing]
+  compact --> out[messages out → routing\n+ token_report]
 
+  hr -.-> redis[(Redis\nencrypted session replay)]
   rerank -.-> rr[reranker-svc]
-  tool -.-> llm[local LLM · Ollama]
-  compact -.-> llm
-  compress -.-> comp[compression-svc]
+  compact -.-> llm[local LLM · Ollama]
 ```
 
-It sits in the gateway **after the semantic-cache miss and before routing**, so both cache and compiler
-get a chance before a provider call. Stages run in order; each is individually toggleable:
+It runs in the gateway preflight **after the cache misses and before routing**. Budgets and route
+selection then see the compressed request.
 
 | Stage | What it does | Engine |
 |---|---|---|
 | **Dedup** | Removes exact-duplicate content blocks (agent loops that resend context). | hashing |
-| **Tool-output compression** | Collapses `role: tool` / oversized messages — dedupe lines, head+tail truncation, or a local-LLM summary for very large outputs. | rules + local LLM |
-| **Rerank + prune** | Splits bulk context into chunks, reranks them against the current question with a cross-encoder, and keeps the top chunks within a per-message budget. | `reranker-svc` |
-| **Conversation compaction** | Summarizes older turns into a compact checkpoint (goal / decisions / facts / artifacts / pending) when over budget. | local LLM |
-| **Prompt compression** | *(opt-in, lossy)* LLMLingua-2 token compression — see [Prompt Compression](/optimization/prompt-compression). | `compression-svc` |
-| **Token budget** | Enforces the input ceiling and emits a `token_report` (before / after per stage). | — |
+| **Headroom** | Compresses tool output, logs, search results, diffs, HTML, tables, config and prose. Its own `min_tokens` gate; runs even below `token_threshold`. | `headroom-ai` (library) |
+| **Rerank + prune** | Splits bulk context into chunks, reranks them against the current question and keeps the top chunks within a per-message budget. Only above `token_budget`. | `reranker-svc` |
+| **Conversation compaction** | Summarizes older turns into a checkpoint when over `token_budget`. | local LLM |
+| **Memory / skills** | *(opt-in)* Inject recalled facts or matched skill bodies. | memory-svc, skill-registry |
 
-### Protected spans
+## Headroom
 
-Rerank, compaction, and compression **never touch** the final user question or the most recent turns
-(`keep_recent`, default 4) or the first system message — only the *bulk middle context* is compressed.
-This is why a short 2-turn conversation is left untouched, while a long agent transcript is shrunk hard.
+Turn it on per route in `context_compiler_config.headroom`:
 
-### Fail-open & quality floor
-
-Any stage that errors (or a downstream service that's down) is skipped, and the original content for that
-stage passes through — the compiler can never turn a good request into a failure. Optimizations are
-measured on the eval harness and can be disabled per route the moment quality regresses.
-
-## Enabling it
-
-- **Dashboard** → Gateway page → **Compiler ON/OFF** badge, with a config popover (compaction model,
-  reranker model, engage threshold, and the compression sub-settings).
-- **Per route** → `"context_compiler_enabled": true` + a `context_compiler_config`:
-
-  ```json
-  {
-    "model": "llama3.1:8b",          // compaction / tool-summary LLM (local)
-    "reranker_model": "flashrank",   // "flashrank" | "bge-reranker-base" | "jina-tiny"
-    "token_threshold": 2000,         // 0 = always engage
-    "token_budget": 32000,           // input ceiling after compile
-    "keep_recent": 4,                // recent turns kept verbatim
-    "stages": { "dedup": true, "tool_output": true, "rerank": true, "compaction": true, "compress": false }
+```json
+{
+  "headroom": {
+    "enabled": true,
+    "mode": "cache",            // "cache" (default) | "token" | "agent"
+    "kompress": true,           // ML prose compression; false = structural compressors only
+    "compressors": null,        // null = Headroom's defaults, or a subset (see below)
+    "protect_recent_turns": 2,  // code in the last N turns stays verbatim
+    "min_tokens": 500,          // smaller requests are left alone
+    "lossless_only": false,     // true = nothing removed, Kompress off
+    "verbosity_steering": false // changes model behaviour: asks for shorter answers
   }
-  ```
+}
+```
 
-- **Per request** → `"context_compiler": true` in a `/gateway/chat/completions` body.
-- **MCP** → the `compile_context` tool on the RunLedger MCP server (for Claude Desktop / Code).
+### Modes
+
+| Mode | What reaches the model | Use it for |
+|---|---|---|
+| **cache** (default) | Per-session replay: whatever was forwarded last turn is resent **byte for byte**, and only what is new is compressed. The provider's prompt cache keeps hitting across an agent loop. | Multi-turn agents and chats that send `metadata.session_id`. |
+| **token** | The whole request is compressed every time. Deterministic, so the same input gives the same bytes. | Stateless calls; the fallback for cache mode. |
+| **agent** | Lossless densification only: no ML text compression, nothing removed, every message verified to round-trip (anything that doesn't is sent as it was). | Tool results an agent must read back exactly. |
+
+Cache mode needs a session id (`metadata.session_id`, `session_id`, `runledger.session_id` or
+`session`) and the replay store. Without either, the request runs in **token** mode and the
+decision says why (`cache_fallback:no_session_id`, `cache_fallback:store_unavailable:…`).
+
+### The replay store
+
+Cache mode keeps, per session, the hashes of the messages it received and the exact messages it
+forwarded. The store is built so no prompt text is ever at rest in plaintext:
+
+- **Redis with a TTL** (`HEADROOM_REPLAY_TTL_SECONDS`, default 3600). Nothing is written to disk
+  by the compiler.
+- **Scoped keys**: derived from SHA-256 of the workspace id and the session id, so no session id
+  appears in a key name and no two scopes share a key.
+- **Encrypted values** in the `core/secrets` envelope (`rlsec:v1:local:<kid>:…`) with
+  `SECRETS_MASTER_KEY` (comma-separated: the first encrypts, all decrypt, so keys rotate as they do
+  for the API). Without `SECRETS_MASTER_KEY` the store is off and cache mode falls back to token mode.
+- **Scope sealed inside the ciphertext**: the workspace and session ids are checked on every read,
+  so one workspace can never read another's state, even under a key collision.
+- States over `HEADROOM_REPLAY_MAX_BYTES` (default 8 MB) are not stored (`replay_state_too_large`).
+
+### Compressors
+
+`compressors` picks Headroom's built-in compressors: `smart_crusher` (JSON arrays and tool output),
+`search`, `log`, `tabular`, `config`, `html`, `code_aware`, `dense_line_elision`, `image`. `null`
+keeps Headroom's defaults. Prose compression is `kompress`, not part of the list. Unknown names are
+refused when the route is saved.
+
+### Per-request override
+
+Send `X-RunLedger-Headroom` to the gateway:
+
+| Value | Effect |
+|---|---|
+| `off` | Skip Headroom for this request (the route's other compiler stages still run). |
+| `cache` / `token` / `agent` | Run Headroom in that mode for this request, even on a route without the compiler (only Headroom runs then). |
+
+Any other value is refused with `400`.
+
+### What is never done
+
+- **No retrieval (CCR).** Headroom's `headroom_retrieve` and its retrieval markers are off; nothing
+  Headroom removes is stored for later retrieval.
+- **Nothing leaves the deployment.** The compiler sets `HEADROOM_OFFLINE=1`, `HF_HUB_OFFLINE=1`,
+  `TRANSFORMERS_OFFLINE=1`, `HEADROOM_TELEMETRY=off`, `HEADROOM_BEACON=off`, `DO_NOT_TRACK=1` and
+  `HEADROOM_STATELESS=1` before Headroom loads; the tokenizer files and the Kompress model are baked
+  into the image.
+- **No verbosity steering unless a route opts in.** `verbosity_steering: true` appends Headroom's
+  "skip preamble and postamble" instruction to the system prompt. It changes how the model answers,
+  not just what it reads, so it is labelled in the decision (`verbosity_steering:on (changes model
+  behaviour)`).
+
+### Fail-open
+
+Headroom runs off the event loop in a small thread pool, under a deadline well inside the API's 5 s
+compiler timeout. Every path ends in one of three outcomes, with a reason:
+
+| Status | Examples of `reason` | What is forwarded |
+|---|---|---|
+| `applied` | `null`, or notes such as `cache_fallback:no_session_id` | The compressed request. |
+| `skipped` | `disabled`, `request_override:off`, `below_min_tokens:500`, `input_gate:too_large:…`, `busy:compression_pool_full`, `nothing_to_compress` | The request as received (in cache mode, with last turn's bytes replayed). |
+| `failed_open` | `deadline_exceeded:2000ms`, `error:<Type>`, `compiler_unavailable` | The request as received (in cache mode, with last turn's bytes replayed). |
+
+**Input gate.** A long run of one repeated character can stall Headroom (50 KB took 18 s in the
+spike). A message holding such a run (`HEADROOM_MAX_CHAR_RUN`, default 2000) is protected from
+compression and passed through as is; a request over `HEADROOM_MAX_INPUT_CHARS` (default 4,000,000
+characters) is skipped.
+
+| Setting (compiler env) | Default | Meaning |
+|---|---|---|
+| `HEADROOM_DEADLINE_MS` | 2000 | Per-request deadline for Headroom. |
+| `HEADROOM_WORKERS` | 2 | Threads compressing at once. |
+| `HEADROOM_MAX_INFLIGHT` | 2 × workers | Beyond this (including timed-out calls still running), requests skip. |
+| `HEADROOM_MAX_CHAR_RUN` | 2000 | Repeated-character run that protects a message. |
+| `HEADROOM_MAX_INPUT_CHARS` | 4000000 | Larger requests skip Headroom. |
+| `HEADROOM_MODEL_LIMIT` | 200000 | Context window Headroom plans against. |
+| `HEADROOM_REPLAY_TTL_SECONDS` | 3600 | Replay state lifetime. |
+| `HEADROOM_REPLAY_MAX_BYTES` | 8388608 | Largest replay state stored. |
+| `HEADROOM_REDIS_URL` / `REDIS_URL` | – | Redis for the replay store. |
+| `SECRETS_MASTER_KEY` | – | Encrypts the replay store (required for cache mode). |
+| `HEADROOM_WARMUP` | 1 | Load Headroom (and Kompress) at startup. |
+
+## Recorded savings
+
+Savings are recorded per request, not modelled:
+
+- **`X-RunLedger-Decision`** (response header) gains
+  `headroom=<status>/<mode>; headroom_saved=<tokens>; headroom_saved_usd=<usd>`. The full decision
+  (stored on the run as `gateway_decision`) carries
+  `headroom: {status, mode, tokens_before, tokens_after, tokens_saved, cost_saved_usd, reason}`.
+- **`gateway_requests`** stores `headroom_status`, `headroom_reason`, `headroom_mode`,
+  `headroom_tokens_before`, `headroom_tokens_after`, `headroom_tokens_saved` and
+  `headroom_cost_saved_usd` (the saved input tokens at the input price of the route that served).
+  `GET /gateway/requests` and `GET /gateway/requests/{id}` return them.
+- **Budgets** count what is sent: a budget tier's tokens-per-minute reservation, taken on the
+  prompt as received, is moved onto the compressed prompt once Headroom applies (and settled to the
+  provider's real usage at the end, as before).
 
 ## The token report
 
-Every compiled request emits a `token_report` — `{ before, after, saved, per_stage }` — so savings are
-attributable per stage. Example (a bloated request with a duplicated system prompt and a 400-line log):
+The compiler's `token_report` is `{ before, after, saved, per_stage, headroom }`, where `headroom`
+is the stage's outcome:
 
 ```json
-{ "before": 1967, "after": 103, "saved": 1864,
-  "per_stage": { "dedup": 73, "tool_output": 1791, "rerank": 0, "compaction": 0 } }
+{ "before": 11239, "after": 4794, "saved": 6445,
+  "per_stage": { "dedup": 0, "headroom": 6445, "rerank": 0, "compaction": 0 },
+  "headroom": { "status": "applied", "mode": "cache", "tokens_before": 11239,
+                "tokens_after": 4794, "tokens_saved": 6445, "replayed_messages": 2,
+                "transforms": ["router:smart_crusher:0.35"], "reason": null } }
 ```
 
-Here dedup removed the duplicate system block and tool-output compression collapsed the log — a **95%**
-reduction — while rerank/compaction correctly did nothing because the request was already under budget.
+## Enabling it
+
+- **Per route**: `"context_compiler_enabled": true` and a `context_compiler_config`:
+
+  ```json
+  {
+    "token_threshold": 2000,        // rerank / compaction engage above this (0 = always)
+    "token_budget": 32000,          // input ceiling for rerank / compaction
+    "keep_recent": 4,               // recent turns rerank / compaction keep verbatim
+    "reranker_model": "flashrank",
+    "model": "llama3.1:8b",         // compaction LLM (local)
+    "stages": { "dedup": true, "rerank": true, "compaction": true, "tools": true },
+    "headroom": { "enabled": true, "mode": "cache" }
+  }
+  ```
+
+- **Per request**: `"context_compiler": true` in a `/gateway/chat/completions` body, or
+  `X-RunLedger-Headroom` for Headroom alone.
+- **MCP**: the `compile_context` tool on the RunLedger MCP server.
+
+### Retired stages
+
+The `tool_output` stage (head+tail truncation and LLM summaries) and the LLMLingua-2 `compress`
+stage were replaced by Headroom: in the W4 spike they kept 14/29 and 12/29 answers correct, against
+24/29 for Headroom (23/29 uncompressed). Stored configs that still carry `stages.tool_output`,
+`stages.compress`, `compression_rate`, `compression_model`, `compress_when` or
+`compress_budget_pct` keep working: the keys are ignored and the compiler returns a deprecation
+note for each.
 
 ## Services
 
 | Service | Port | Role |
 |---|---|---|
-| `runledger-context-compiler` | 8207 | Orchestrates the stages |
+| `runledger-context-compiler` | 8207 | Runs the stages, Headroom included |
 | `runledger-reranker` | 8208 | Cross-encoder rerank (MiniLM / BGE) |
-| `runledger-compression` | 8209 | LLMLingua-2 (prompt compression stage) |
-| local LLM (Ollama / vLLM) | external | Compaction & tool summaries |
+| Redis | – | Headroom's encrypted session replay |
+| local LLM (Ollama / vLLM) | external | Compaction |
 
-See [`examples/63_optimization.py`](https://github.com/avs6/runledger-community/blob/master/examples/63_optimization.py)
-and the [overview](/optimization/overview).
+See the [overview](/optimization/overview).

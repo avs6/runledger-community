@@ -194,6 +194,55 @@ async def enforce_key_tier(
     return tier
 
 
+async def rebase_tier_estimate(
+    redis: Any, request_id: uuid.UUID | str | None, new_estimate: int
+) -> int | None:
+    """Move a request's TPM reservation onto a new estimate (W4-A).
+
+    Preflight reserves on the prompt as received; when the Context Compiler's Headroom
+    stage shrinks it, the reservation is rebased onto the compressed prompt so the
+    budget counts what is actually sent. Adds ``new - old`` at the reservation's own
+    timestamp and keeps the reservation (finalize still settles it to real usage).
+    Returns the correction, or None when there is no reservation (no TPM limit)."""
+    if request_id is None:
+        return None
+    key = _reservation_key(request_id)
+    try:
+        raw = await redis.get(key)
+    except Exception:  # noqa: BLE001
+        log.warning("budget_tier_tpm_rebase_failed", request_id=str(request_id))
+        return None
+    if not raw:
+        return None
+    try:
+        reservation = json.loads(raw)
+        window_key, ts, estimate = (
+            str(reservation["key"]),
+            int(reservation["ts"]),
+            int(reservation["est"]),
+        )
+    except (ValueError, KeyError, TypeError):
+        return None
+    delta = int(new_estimate) - estimate
+    if delta == 0:
+        return 0
+    now_ms = int(time.time() * 1000)
+    if ts + _WINDOW_MS <= now_ms:
+        return None
+    try:
+        await redis.eval(
+            _SETTLE, 1, window_key, ts, f"{ts}:{delta}:{uuid.uuid4().hex[:8]}", _WINDOW_MS, now_ms
+        )
+        remaining = max(1, ts + _WINDOW_MS - now_ms)
+        await redis.set(
+            key, json.dumps({"key": window_key, "ts": ts, "est": int(new_estimate)}), px=remaining
+        )
+    except Exception:  # noqa: BLE001
+        log.warning("budget_tier_tpm_rebase_failed", request_id=str(request_id))
+        return None
+    return delta
+
+
 # Adds a correction member at the reservation's own timestamp, so it leaves the window
 # together with the estimate it corrects. KEYS[1] = window; ARGV = {ts, member, window,
 # now}. The key's expiry is stretched to cover the reservation if it would end sooner.

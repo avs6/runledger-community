@@ -11,19 +11,29 @@ provider at it, e.g. for ``ollama`` routes::
 
 Usage reported on every call: ``prompt_tokens`` = PROMPT_TOKENS, ``completion_tokens`` =
 COMPLETION_TOKENS (see --help). Never use it outside local testing.
+
+``GET /v1/_received?model=<model>`` returns the request bodies received for that model
+(newest last, at most RECEIVED_MAX), so a check can assert exactly what the gateway
+forwarded (for example that Headroom's cache mode resends a byte-stable prefix).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import threading
 import time
 import uuid
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 PROMPT_TOKENS = 7
 COMPLETION_TOKENS = 3
 REPLY = "pong"
+RECEIVED_MAX = 200
+_received: deque[dict] = deque(maxlen=RECEIVED_MAX)
+_received_lock = threading.Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,6 +49,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:  # noqa: N802
+        url = urlparse(self.path)
+        if url.path.rstrip("/").endswith("/_received"):
+            model = (parse_qs(url.query).get("model") or [None])[0]
+            with _received_lock:
+                items = [b for b in _received if model is None or b.get("model") == model]
+            self._json(200, {"items": items})
+            return
         if self.path.rstrip("/").endswith("/models"):
             self._json(200, {"object": "list", "data": [{"id": "llama3", "object": "model"}]})
         else:
@@ -50,6 +67,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = int(self.headers.get("content-length") or 0)
         req = json.loads(self.rfile.read(length) or b"{}")
+        with _received_lock:
+            _received.append(req)
         model = req.get("model") or "llama3"
         cid = f"chatcmpl-{uuid.uuid4().hex[:12]}"
         usage = {

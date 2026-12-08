@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from runledger_api.core.config import settings
 from runledger_api.models.budget_tiers import BudgetTier
+from runledger_api.schemas.gateway import GatewayRequestDetail
 
 from .gateway_shared import *
 
@@ -88,6 +89,21 @@ async def list_gateway_requests(
         items=[GatewayRequestResponse.model_validate(r) for r in items],
         total=total,
     )
+
+
+@router.get("/requests/{request_id}", response_model=GatewayRequestDetail)
+async def get_gateway_request(
+    request_id: uuid.UUID,
+    auth: OrgAdminDep,
+    db: DbDep,
+) -> GatewayRequestDetail:
+    """One gateway request: routing decision, attribution, Headroom savings and the
+    optimization config (with its decision trace) it ran under."""
+    workspace = auth[0]
+    row = await db.get(GatewayRequest, request_id)
+    if row is None or row.workspace_id != workspace.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway request not found")
+    return GatewayRequestDetail.model_validate(row)
 
 
 # ── Stats ──────────────────────────────────────────────────────────────────────

@@ -44,6 +44,9 @@ struct RuntimePreflightRequest {
     end_user_id: Option<String>,
     tags_header: Option<String>,
     region_header: Option<String>,
+    /// X-RunLedger-Headroom (off | cache | token | agent): per-request Headroom override,
+    /// validated by the API (W4-A).
+    headroom_header: Option<String>,
     timeout_ms: Option<i64>,
     completion_timeout_ms: Option<i64>,
     stream_timeout_ms: Option<i64>,
@@ -588,6 +591,7 @@ async fn gateway_chat_completions(
     let end_user_id = header_value(&headers, "x-runledger-end-user-id");
     let tags_header = header_value(&headers, "x-runledger-tags");
     let region_header = header_value(&headers, "x-runledger-region");
+    let headroom_header = header_value(&headers, "x-runledger-headroom");
     let timeout_ms =
         header_value(&headers, "x-runledger-timeout-ms").and_then(|v| v.parse::<i64>().ok());
     let completion_timeout_ms = header_value(&headers, "x-runledger-completion-timeout-ms")
@@ -613,6 +617,7 @@ async fn gateway_chat_completions(
             end_user_id: end_user_id.clone(),
             tags_header,
             region_header,
+            headroom_header,
             timeout_ms,
             completion_timeout_ms,
             stream_timeout_ms,
@@ -2275,6 +2280,7 @@ mod contract {
             end_user_id: Some("user-1".into()),
             tags_header: Some("a,b".into()),
             region_header: Some("eu".into()),
+            headroom_header: Some("token".into()),
             timeout_ms: Some(30000),
             completion_timeout_ms: Some(30000),
             stream_timeout_ms: Some(60000),

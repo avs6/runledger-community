@@ -1,0 +1,32 @@
+[
+ {
+  "method": "hr_default",
+  "baseline_rss_mb": 104.5,
+  "peak_mb": 709.3,
+  "added_peak_mb": 604.8
+ },
+ {
+  "method": "hr_user",
+  "baseline_rss_mb": 104.2,
+  "peak_mb": 885.6,
+  "added_peak_mb": 781.4
+ },
+ {
+  "method": "hr_nok",
+  "baseline_rss_mb": 104.3,
+  "peak_mb": 174.3,
+  "added_peak_mb": 70.1
+ },
+ {
+  "method": "hr_noccr",
+  "baseline_rss_mb": 104.6,
+  "peak_mb": 813.1,
+  "added_peak_mb": 708.5
+ },
+ {
+  "method": "hr_agent",
+  "baseline_rss_mb": 104.7,
+  "peak_mb": 174.4,
+  "added_peak_mb": 69.7
+ }
+]

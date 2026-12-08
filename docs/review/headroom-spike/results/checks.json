@@ -1,0 +1,277 @@
+{
+ "formats": {
+  "openai/token": {
+   "shape_preserved": true,
+   "tokens_before": 26272,
+   "tokens_after": 3829,
+   "saved_pct": 85.4,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:smart_crusher:0.26",
+    "router:log:0.00"
+   ],
+   "lossless": null
+  },
+  "openai/agent": {
+   "shape_preserved": true,
+   "tokens_before": 26272,
+   "tokens_after": 21110,
+   "saved_pct": 19.6,
+   "transforms": [
+    "router:protected:user_message",
+    "router:protected:user_message",
+    "router:smart_crusher:0.26",
+    "router:log:0.00"
+   ],
+   "lossless": true
+  },
+  "anthropic/token": {
+   "shape_preserved": true,
+   "tokens_before": 26242,
+   "tokens_after": 21156,
+   "saved_pct": 19.4,
+   "transforms": [
+    "router:tool_result:smart_crusher"
+   ],
+   "lossless": null
+  },
+  "anthropic/agent": {
+   "shape_preserved": true,
+   "tokens_before": 26242,
+   "tokens_after": 21080,
+   "saved_pct": 19.7,
+   "transforms": [
+    "router:tool_result:smart_crusher"
+   ],
+   "lossless": true
+  }
+ },
+ "cache": {
+  "openai": {
+   "none": {
+    "raw_tokens": 275060,
+    "forwarded_tokens": 275060,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101457,
+    "deterministic": null,
+    "billed_vs_none_pct": 0.0
+   },
+   "token": {
+    "raw_tokens": 275060,
+    "forwarded_tokens": 39348,
+    "saved_pct": 85.7,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13035,
+    "deterministic": true,
+    "billed_vs_none_pct": -87.2
+   },
+   "agent": {
+    "raw_tokens": 275060,
+    "forwarded_tokens": 224004,
+    "saved_pct": 18.6,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 84611,
+    "deterministic": true,
+    "billed_vs_none_pct": -16.6
+   },
+   "cache_stateless": {
+    "raw_tokens": 275060,
+    "forwarded_tokens": 275060,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101457,
+    "deterministic": true,
+    "billed_vs_none_pct": 0.0
+   },
+   "cache_replay": {
+    "raw_tokens": 275060,
+    "forwarded_tokens": 39348,
+    "saved_pct": 85.7,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13035,
+    "deterministic": null,
+    "billed_vs_none_pct": -87.2
+   }
+  },
+  "anthropic": {
+   "none": {
+    "raw_tokens": 274872,
+    "forwarded_tokens": 274872,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101399,
+    "deterministic": null,
+    "billed_vs_none_pct": 0.0
+   },
+   "token": {
+    "raw_tokens": 274872,
+    "forwarded_tokens": 39160,
+    "saved_pct": 85.8,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 12977,
+    "deterministic": true,
+    "billed_vs_none_pct": -87.2
+   },
+   "agent": {
+    "raw_tokens": 274872,
+    "forwarded_tokens": 223816,
+    "saved_pct": 18.6,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 84553,
+    "deterministic": true,
+    "billed_vs_none_pct": -16.6
+   },
+   "cache_stateless": {
+    "raw_tokens": 274872,
+    "forwarded_tokens": 218480,
+    "saved_pct": 20.5,
+    "prefix_stable_turns": "0/7",
+    "billed_units": 91176,
+    "deterministic": true,
+    "billed_vs_none_pct": -10.1
+   },
+   "cache_replay": {
+    "raw_tokens": 274872,
+    "forwarded_tokens": 39160,
+    "saved_pct": 85.8,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 12977,
+    "deterministic": null,
+    "billed_vs_none_pct": -87.2
+   }
+  },
+  "openai_chat": {
+   "none": {
+    "raw_tokens": 275553,
+    "forwarded_tokens": 275553,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101656,
+    "deterministic": null,
+    "billed_vs_none_pct": 0.0
+   },
+   "token": {
+    "raw_tokens": 275553,
+    "forwarded_tokens": 39841,
+    "saved_pct": 85.5,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13234,
+    "deterministic": true,
+    "billed_vs_none_pct": -87.0
+   },
+   "agent": {
+    "raw_tokens": 275553,
+    "forwarded_tokens": 224497,
+    "saved_pct": 18.5,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 84810,
+    "deterministic": true,
+    "billed_vs_none_pct": -16.6
+   },
+   "cache_stateless": {
+    "raw_tokens": 275553,
+    "forwarded_tokens": 275553,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101656,
+    "deterministic": true,
+    "billed_vs_none_pct": 0.0
+   },
+   "cache_replay": {
+    "raw_tokens": 275553,
+    "forwarded_tokens": 39841,
+    "saved_pct": 85.5,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13234,
+    "deterministic": null,
+    "billed_vs_none_pct": -87.0
+   }
+  },
+  "anthropic_chat": {
+   "none": {
+    "raw_tokens": 275365,
+    "forwarded_tokens": 275365,
+    "saved_pct": 0.0,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 101598,
+    "deterministic": null,
+    "billed_vs_none_pct": 0.0
+   },
+   "token": {
+    "raw_tokens": 275365,
+    "forwarded_tokens": 39653,
+    "saved_pct": 85.6,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13176,
+    "deterministic": true,
+    "billed_vs_none_pct": -87.0
+   },
+   "agent": {
+    "raw_tokens": 275365,
+    "forwarded_tokens": 224309,
+    "saved_pct": 18.5,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 84752,
+    "deterministic": true,
+    "billed_vs_none_pct": -16.6
+   },
+   "cache_stateless": {
+    "raw_tokens": 275365,
+    "forwarded_tokens": 218973,
+    "saved_pct": 20.5,
+    "prefix_stable_turns": "0/7",
+    "billed_units": 91375,
+    "deterministic": true,
+    "billed_vs_none_pct": -10.1
+   },
+   "cache_replay": {
+    "raw_tokens": 275365,
+    "forwarded_tokens": 39653,
+    "saved_pct": 85.6,
+    "prefix_stable_turns": "7/7",
+    "billed_units": 13176,
+    "deterministic": null,
+    "billed_vs_none_pct": -87.0
+   }
+  }
+ },
+ "ccr": {
+  "markers_sample": [
+   "[600 lines omitted: 600 INFO]\n[600 lines compressed to 0. Retrieve more: hash=05b7c0328a2c3f8c14d0d8ae]"
+  ],
+  "db_path": "/tmp/headroom/ccr_store.db",
+  "db_exists": true,
+  "columns": [
+   "hash",
+   "entry_json",
+   "created_at",
+   "ttl"
+  ],
+  "entry_fields": [
+   "hash",
+   "original_content",
+   "compressed_content",
+   "original_tokens",
+   "compressed_tokens",
+   "original_item_count",
+   "compressed_item_count",
+   "tool_name",
+   "tool_call_id",
+   "query_context",
+   "created_at",
+   "ttl",
+   "tool_signature_hash",
+   "compression_strategy",
+   "retrieval_count",
+   "search_queries",
+   "last_accessed"
+  ],
+  "original_stored_plaintext": true,
+  "ttl_s": 1800,
+  "hash_is_sha256_prefix_of_original": false,
+  "file_mode": "0o600",
+  "request_scoped_store_hook": true
+ }
+}

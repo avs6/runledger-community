@@ -1,0 +1,8 @@
+[
+ {
+  "method": "rl_compiler",
+  "baseline_rss_mb": 95.6,
+  "peak_mb": 136.2,
+  "added_peak_mb": 40.6
+ }
+]
