@@ -770,6 +770,9 @@ services:
       # the key or Redis, cache mode falls back to token mode and records why.
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@runledger-redis:6379/0
       SECRETS_MASTER_KEY: ${SECRETS_MASTER_KEY:-}
+      # Development only: without SECRETS_MASTER_KEY the store uses the key derived from SECRET_KEY, as the API does.
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
       HEADROOM_REPLAY_TTL_SECONDS: ${HEADROOM_REPLAY_TTL_SECONDS:-3600}
       # 1 = refuse to start if the Headroom self-check fails (model missing, env not offline).
       HEADROOM_SELFCHECK_STRICT: ${HEADROOM_SELFCHECK_STRICT:-0}

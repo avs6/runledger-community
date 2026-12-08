@@ -14,8 +14,9 @@ content, so it is kept here under four rules:
   (``rlsec:v1:local:<kid>:<fernet-token>``) with the keys in
   ``SECRETS_MASTER_KEY`` (comma-separated; the first encrypts, all decrypt), so
   the API and this service read the same format and rotate the same way. Without
-  ``SECRETS_MASTER_KEY`` the store is disabled: no plaintext fallback, and no
-  key derived from anything weaker.
+  ``SECRETS_MASTER_KEY`` the store is disabled (no plaintext fallback), except in
+  development (``ENVIRONMENT=development``), where, like the API, it uses the key
+  derived from ``SECRET_KEY``.
 * **Scope bound inside the ciphertext.** The workspace and session ids are sealed
   into the encrypted payload and checked on every read, so even if two scopes
   ever mapped to the same Redis key, one could never read the other's state.
@@ -61,7 +62,14 @@ def _key_id(key: bytes) -> str:
 
 def master_keys(configured: str | None = None) -> list[bytes]:
     raw = configured if configured is not None else os.getenv("SECRETS_MASTER_KEY", "")
-    return [_as_fernet_key(k) for k in raw.split(",") if k.strip()]
+    keys = [_as_fernet_key(k) for k in raw.split(",") if k.strip()]
+    if not keys and configured is None:
+        # Development only, as in the API's core/secrets: fall back to the key derived
+        # from SECRET_KEY so cache mode works on a dev stack without extra setup.
+        secret_key = os.getenv("SECRET_KEY", "")
+        if secret_key and os.getenv("ENVIRONMENT", "").lower() == "development":
+            keys = [_as_fernet_key(secret_key)]
+    return keys
 
 
 def _h(value: str) -> str:

@@ -80,7 +80,9 @@ forwarded. The store is built so no prompt text is ever at rest in plaintext:
   appears in a key name and no two scopes share a key.
 - **Encrypted values** in the `core/secrets` envelope (`rlsec:v1:local:<kid>:…`) with
   `SECRETS_MASTER_KEY` (comma-separated: the first encrypts, all decrypt, so keys rotate as they do
-  for the API). Without `SECRETS_MASTER_KEY` the store is off and cache mode falls back to token mode.
+  for the API). Without `SECRETS_MASTER_KEY` the store is off and cache mode falls back to token mode,
+  except in development (`ENVIRONMENT=development`), where it uses the key derived from
+  `SECRET_KEY`, as the API does.
 - **Scope sealed inside the ciphertext**: the workspace and session ids are checked on every read,
   so one workspace can never read another's state, even under a key collision.
 - States over `HEADROOM_REPLAY_MAX_BYTES` (default 8 MB) are not stored (`replay_state_too_large`).
