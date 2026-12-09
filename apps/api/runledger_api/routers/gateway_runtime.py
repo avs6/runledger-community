@@ -440,12 +440,14 @@ async def _gateway_capture(
     """The conversation a gateway run keeps, by the capture policy in effect for it
     (workspace default and scopes, as for ingested runs; PII scrubbed). Stored on the
     run's span as ``messages`` / ``response``, which Run detail, the judge, replay and
-    datasets read (Wave 5.5 #13). A response a post-call guardrail blocked is not kept."""
-    key = ("capture_resolver", str(workspace_id))
-    resolver = ttl_cache.get(key)
-    if is_missing(resolver):
-        resolver = await load_resolver(db, str(workspace_id))
-        ttl_cache.put(key, resolver)
+    datasets read (Wave 5.5 #13). A response a post-call guardrail blocked is not kept.
+
+    The policy is read fresh for every run, never from the process TTL cache: it is a
+    privacy control, and a cached copy in another process (the gateway writer) would
+    keep capturing for seconds after a scope is switched to METADATA_ONLY, or miss the
+    first run after one is switched to FULL. It is two indexed queries, off the
+    request path on the Rust engine."""
+    resolver = await load_resolver(db, str(workspace_id))
     mode, rate = resolver.resolve(
         {
             "api_key_id": run.api_key_id,

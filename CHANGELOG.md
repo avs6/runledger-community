@@ -138,6 +138,9 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Capture policy on gateway runs is read fresh for every run. A per-process cached copy (5 s) let the gateway
+  writer keep capturing prompts for a few seconds after a scope was switched to `METADATA_ONLY`, and miss the
+  first run after one was switched to `FULL` (found by CI: example 61 could not replay its run).
 - Semantic-cache hits are 4× faster (Wave 5.5 #19): embedding-svc sizes ONNX Runtime's thread pool from the
   container's CPUs instead of the host's (`EMBEDDING_THREADS` overrides; one sentence 100 → 5.5 ms on two
   cores), and semantic-cache-svc uses the async Qdrant client, one pooled connection to embedding-svc, payload
