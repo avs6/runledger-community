@@ -86,6 +86,7 @@ async def resolve_key_tier(
                 BudgetTier.is_active.is_(True),
                 BudgetTier.is_default.is_(True),
             )
+            .order_by(BudgetTier.name.asc(), BudgetTier.id.asc())
             .limit(1)
         )
     ).scalar_one_or_none()

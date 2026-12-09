@@ -302,10 +302,13 @@ async def get_workspace_budgets_cached(
         return json.loads(cached)  # type: ignore[no-any-return]
 
     result = await db.execute(
-        select(Budget).where(
+        select(Budget)
+        .where(
             Budget.workspace_id == workspace_id,
             Budget.is_active.is_(True),
         )
+        # The first exhausted budget decides: a fixed order (the snapshot's too).
+        .order_by(Budget.created_at.asc(), Budget.id.asc())
     )
     budgets: list[Budget] = list(result.scalars())
 
@@ -316,12 +319,15 @@ async def get_workspace_budgets_cached(
     overrides_map: dict[uuid.UUID, Decimal] = {}
     if budget_ids:
         override_result = await db.execute(
-            select(BudgetOverride.budget_id, BudgetOverride.override_limit_usd).where(
+            select(BudgetOverride.budget_id, BudgetOverride.override_limit_usd)
+            .where(
                 BudgetOverride.budget_id.in_(budget_ids),
                 BudgetOverride.status == "active",
                 BudgetOverride.starts_at <= now,
                 BudgetOverride.expires_at > now,
             )
+            # The last active override wins (the snapshot lists them in this order).
+            .order_by(BudgetOverride.starts_at.asc(), BudgetOverride.id.asc())
         )
         for row in override_result.all():
             budget_id = getattr(row, "budget_id", None)

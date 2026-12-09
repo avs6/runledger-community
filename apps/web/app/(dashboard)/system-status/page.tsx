@@ -285,6 +285,72 @@ export default function SystemStatusPage() {
       </AsyncCard>
 
       <AsyncCard
+        title="Gateway decision engine"
+        description={`Rust decides the gateway preflight from the rule snapshot in workspaces set to rust; shadow workspaces are decided by Python and compared. Numbers cover the last ${data?.gateway_engine?.window_days ?? 7} days. A workspace may switch to rust only with no shadow mismatch; rollback is the per-workspace switch under Gateway → Decision engine.`}
+        loading={loading && !data}
+        error={data ? null : error}
+        empty={!!data && !data.gateway_engine}
+        emptyTitle="No engine status"
+        emptyDescription="The database or Redis is unavailable, so decision engine status could not be read."
+        actions={data?.gateway_engine && <StateBadge state={data.gateway_engine.status} />}
+      >
+        {data?.gateway_engine && (
+          <div className="space-y-3">
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+              {(
+                [
+                  [
+                    'Workspaces',
+                    `${data.gateway_engine.workspaces_by_engine.rust} rust · ${data.gateway_engine.workspaces_by_engine.shadow} shadow · ${data.gateway_engine.workspaces_by_engine.python} python`,
+                  ],
+                  ['Shadow compared', String(data.gateway_engine.window.shadow_compared)],
+                  [
+                    'Shadow mismatch rate',
+                    data.gateway_engine.window.shadow_mismatch_rate == null
+                      ? '—'
+                      : `${(data.gateway_engine.window.shadow_mismatch_rate * 100).toFixed(3)}% (${data.gateway_engine.window.shadow_mismatches})`,
+                  ],
+                  ['Served by Rust', String(data.gateway_engine.window.rust_served)],
+                  [
+                    'Fallback rate',
+                    data.gateway_engine.window.fallback_rate == null ? '—' : `${(data.gateway_engine.window.fallback_rate * 100).toFixed(1)}%`,
+                  ],
+                  [
+                    'Overhead p99',
+                    data.gateway_engine.window.overhead_p99_ms == null
+                      ? '—'
+                      : `${data.gateway_engine.window.overhead_p99_ms.toFixed(2)} ms (target ≤ ${data.gateway_engine.overhead_target_ms} ms)`,
+                  ],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+                  <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {Object.keys(data.gateway_engine.window.fallback_reasons).length > 0 && (
+              <div className="text-sm">
+                <div className="mb-1 text-xs text-slate-500 dark:text-slate-400">Fallbacks to the Python preflight, by reason</div>
+                <ul className="flex flex-wrap gap-2">
+                  {Object.entries(data.gateway_engine.window.fallback_reasons).map(([reason, count]) => (
+                    <li key={reason} className="rounded border border-slate-200 px-2 py-0.5 font-mono text-xs dark:border-slate-700">
+                      {reason}: {count}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {data.gateway_engine.mismatching_workspaces.length > 0 && (
+              <p className="text-sm text-amber-700 dark:text-amber-400">
+                Workspaces with shadow mismatches: {data.gateway_engine.mismatching_workspaces.join(', ')}
+              </p>
+            )}
+          </div>
+        )}
+      </AsyncCard>
+
+      <AsyncCard
         title="Backups"
         description={
           data?.backups?.enabled

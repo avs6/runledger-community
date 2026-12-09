@@ -52,6 +52,15 @@ async def _run(golden: Any, case: Case) -> tuple[World, dict[str, Any], dict[str
         body = json.loads(envelope["body"])
         async with golden.db_factory() as db:
             await apply_counters(db, redis, world, case.counters)
+        if golden.parity:
+            # Shadow mode: the engine decides first without committing, then Python
+            # decides the same state; the engine's comparator checks the two answers.
+            raw = await golden.engine.raw(world, case, dry_run=True)
+            observed = golden.engine.normalize(world, raw)
+            if raw.get("outcome") != "fallback":
+                python_answer = await golden.python.raw(world, case)
+                observed["parity_mismatches"] = golden.engine.compare(raw, python_answer)
+            return world, body, observed
         observed = await golden.engine.decide(world, case)
         return world, body, observed
     except BaseException:
@@ -82,6 +91,10 @@ def test_golden_case(case: Case, golden: Any, runner: Any) -> None:
         assert not missing, f"snapshot lacks fallback markers {missing}; has {sorted(markers)}"
         absent = [m for m in case.expect.get("snapshot_markers_absent", []) if m in markers]
         assert not absent, f"snapshot has unexpected fallback markers {absent}"
+        mismatches = observed.pop("parity_mismatches", [])
+        assert not mismatches, (
+            f"{case.id}: the engine's answer differs from the Python preflight's at {mismatches}"
+        )
         problems = compare(expected_for(golden.engine.name, case), observed)
         assert not problems, (
             f"{case.id} ({case.source}): {case.description}\n  "

@@ -347,6 +347,11 @@ class PythonEngine:
         self.headers = {"x-admin-secret": admin_secret}
 
     async def decide(self, world: World, case: Case) -> dict[str, Any]:
+        status, payload, headers = await self.raw(world, case)
+        return normalize_preflight(world, status, payload, headers)
+
+    async def raw(self, world: World, case: Case) -> tuple[int, Any, dict[str, str]]:
+        """The preflight's answer as served: (status, JSON body, response headers)."""
         from runledger_api.services.security import get_client_ip
 
         request = engine_request(world, case)
@@ -368,7 +373,7 @@ class PythonEngine:
             payload = resp.json()
         except ValueError:
             payload = resp.text
-        return normalize_preflight(world, resp.status_code, payload, resp.headers)
+        return resp.status_code, payload, dict(resp.headers)
 
 
 class CommandEngine:
@@ -379,16 +384,7 @@ class CommandEngine:
         self.redis_url = redis_url
         self.name = f"cmd:{command}"
 
-    async def decide(self, world: World, case: Case) -> dict[str, Any]:
-        assert world.envelope is not None
-        payload = {
-            "contract": 1,
-            "case_id": case.id,
-            "snapshot": world.envelope,
-            "request": engine_request(world, case),
-            "redis_url": self.redis_url,
-            "now": datetime.now(UTC).isoformat(),
-        }
+    def _call(self, payload: dict[str, Any]) -> dict[str, Any]:
         proc = subprocess.run(  # noqa: S603 — the operator names the engine binary
             shlex.split(self.command, posix=True),
             input=json.dumps(payload),
@@ -399,7 +395,41 @@ class CommandEngine:
         )
         if proc.returncode != 0:
             raise RuntimeError(f"engine exited {proc.returncode}: {proc.stderr[-2000:]}")
-        out = json.loads(proc.stdout)
+        return json.loads(proc.stdout)  # type: ignore[no-any-return]
+
+    async def raw(self, world: World, case: Case, *, dry_run: bool = False) -> dict[str, Any]:
+        """The engine's own answer. ``dry_run``: decide without committing the counter
+        changes (shadow mode), so the Python preflight can decide the same state next."""
+        assert world.envelope is not None
+        return self._call(
+            {
+                "contract": 1,
+                "case_id": case.id,
+                "snapshot": world.envelope,
+                "request": engine_request(world, case),
+                "redis_url": self.redis_url,
+                "now": datetime.now(UTC).isoformat(),
+                "dry_run": dry_run,
+            }
+        )
+
+    def compare(self, rust: dict[str, Any], python: tuple[int, Any, dict[str, str]]) -> list[str]:
+        """The engine's shadow comparator on two full answers (paths that differ)."""
+        status, body, headers = python
+        out = self._call(
+            {
+                "contract": 1,
+                "mode": "compare",
+                "rust": rust,
+                "python": {"status": status, "body": body, "headers": headers},
+            }
+        )
+        return list(out.get("mismatches") or [])
+
+    async def decide(self, world: World, case: Case) -> dict[str, Any]:
+        return self.normalize(world, await self.raw(world, case))
+
+    def normalize(self, world: World, out: dict[str, Any]) -> dict[str, Any]:
         if out.get("outcome") == "fallback":
             return {"outcome": "fallback", "fallback_reason": out.get("fallback_reason")}
         if out.get("outcome") == "allow":

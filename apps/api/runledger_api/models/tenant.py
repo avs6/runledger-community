@@ -111,6 +111,11 @@ class Workspace(Base):
     guardrail_bypass: Mapped[bool] = mapped_column(
         sa.Boolean, nullable=False, server_default=sa.text("false")
     )
+    # Which engine decides this workspace's gateway requests (W5-B): python (the
+    # preflight), shadow (preflight decides, Rust is compared) or rust. In the snapshot.
+    gateway_decision_engine: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, server_default="python", default="python"
+    )
     # Version of the per-workspace signed-ingest secret; bumping it rotates the secret.
     ingest_signing_version: Mapped[int] = mapped_column(
         sa.Integer, nullable=False, server_default="1", default=1

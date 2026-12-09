@@ -15,7 +15,12 @@ export REDIS_URL=redis://127.0.0.1:56380/0
 uv run pytest tests/golden                                  # Python preflight
 uv run pytest tests/golden -k acl                           # some cases
 RUNLEDGER_GOLDEN_DUMP=1 uv run pytest tests/golden -s -k allow-basic   # print what the engine said
-uv run pytest tests/golden --golden-engine "cmd:target/release/golden-engine"   # another engine
+# The Rust engine (W5-B), built with the code gateway-rs runs:
+cargo build --release --manifest-path apps/gateway-rs/Cargo.toml
+uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine"
+# ...and shadow parity: Rust decides without committing, Python decides the same state,
+# and gateway-rs's shadow comparator must find the two full answers equal
+uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine" --golden-parity
 ```
 
 The tests skip when `DATABASE_URL` is unreachable. They are not wired into CI yet
@@ -162,6 +167,12 @@ stdout, one of:
 The allow shape is the subset of `GatewayRuntimePreflightResponse` the harness compares,
 so an engine can return its preflight response as is. Route ids are the real UUIDs from
 the snapshot; the harness maps them back to refs.
+
+With `--golden-parity` (or `RUNLEDGER_GOLDEN_PARITY=1`) the stdin document also carries
+`"dry_run": true` (decide, but commit no counter change), and the engine is called a second
+time per decided case with `{"contract": 1, "mode": "compare", "rust": <its answer>,
+"python": {"status", "body", "headers"}}`; it prints `{"mismatches": [paths]}`, which must be
+empty.
 
 ## Adding a case
 

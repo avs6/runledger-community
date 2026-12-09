@@ -44,6 +44,9 @@ UNAUDITED_WRITERS: dict[tuple[str, str], str] = {
     ("workers/budget_overrides.py", "BudgetOverride"): "lifecycle moves are queued with "
     "queue_workspaces() and flushed by the task",
     ("routers/providers.py", "Budget"): "reads provider-profile budget counts only",
+    ("services/pricing_import.py", "ProviderPricing"): "its callers in routers/providers.py "
+    "audit pricing.imported / pricing.synced",
+    ("services/gateway_engine.py", "ApiKey"): "stamps last_used_at only (not in the snapshot)",
 }
 
 

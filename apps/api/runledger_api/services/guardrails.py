@@ -920,7 +920,7 @@ async def evaluate_guardrails(
             GuardrailRule.status == "active",
             GuardrailRule.mode.in_([mode, "both"]),
         )
-        .order_by(GuardrailRule.priority.asc())
+        .order_by(GuardrailRule.priority.asc(), GuardrailRule.id.asc())
     )
     if guardrail_ids:
         stmt = stmt.where(GuardrailRule.id.in_(guardrail_ids))
@@ -954,12 +954,14 @@ async def evaluate_guardrails(
                 extra = (
                     (
                         await db.execute(
-                            select(GuardrailRule).where(
+                            select(GuardrailRule)
+                            .where(
                                 GuardrailRule.workspace_id == workspace_id,
                                 GuardrailRule.name.in_(rule_names),
                                 GuardrailRule.status == "active",
                                 GuardrailRule.mode.in_([mode, "both"]),
                             )
+                            .order_by(GuardrailRule.priority.asc(), GuardrailRule.id.asc())
                         )
                     )
                     .scalars()

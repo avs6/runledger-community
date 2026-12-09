@@ -9,10 +9,11 @@ policies…), denormalized into one signed JSON document in Redis. A data plane 
 can decide a request without asking Postgres, and the document says explicitly which
 decisions it cannot make alone.
 
-Today `runledger-gateway-rs` still asks the API to decide every request
-(`POST /gateway/runtime/internal/preflight`); the snapshot is the contract the Rust decision
-path (Wave 5) is built against. The Python preflight remains the reference: the
-[golden decision tests](#golden-decision-tests) pin its behaviour.
+`runledger-gateway-rs` reads it to decide requests itself in workspaces set to the `shadow`
+or `rust` [decision engine](/gateway/decision-engine); other workspaces are still decided by
+the API (`POST /gateway/runtime/internal/preflight`). The Python preflight remains the
+reference: the [golden decision tests](#golden-decision-tests) pin its behaviour, and both
+engines pass them.
 
 ## What it contains
 
@@ -70,7 +71,7 @@ marker that applies to a request it must hand the request to the Python prefligh
 | `alias` | `routing_group_strategy` | a routing group uses `round_robin` or `latency_optimized` |
 | `alias` | `region_latency_ranking` | two or more routes of the alias have a region (ranked by recent latency) |
 | `route` | `semantic_cache`, `context_compiler`, `intelligent_routing` | the route enables a Python sidecar |
-| `route` | `route_cost_cap` | the route has a daily or monthly cost cap (spend summed in Postgres) |
+| `route` | `route_cost_cap` | the route has a daily or monthly cost cap: Rust decides it from the Redis token counters `rl:costcap:…`, and falls back while they are not seeded |
 | `agent` | `agent_envelope` | the agent has a monthly budget envelope |
 
 Request-scoped markers are static: they are listed in every snapshot so a consumer has one
@@ -161,4 +162,7 @@ fallback order, rate-limit and budget edges, redaction, required metadata, IP AC
 trusted proxies and the fallback markers. They run against the Python preflight
 (`uv run pytest tests/golden`, a throwaway database) and against any engine that speaks the
 JSON contract in [`tests/golden/README.md`](https://github.com/avs6/runledger-community/blob/master/tests/golden/README.md)
-(`--golden-engine "cmd:<command>"`). They are not in CI yet.
+(`--golden-engine "cmd:<command>"`). The Rust engine's `golden-engine` binary passes them
+too, also with `--golden-parity` (the shadow comparison on every case): see
+[Gateway decision engine](/gateway/decision-engine#golden-tests-both-engines). They are not
+in CI yet.

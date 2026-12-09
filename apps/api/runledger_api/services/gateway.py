@@ -74,7 +74,7 @@ async def list_routing_groups_for_alias(
             GatewayRoutingGroup.alias == alias,
             GatewayRoutingGroup.is_active.is_(True),
         )
-        .order_by(GatewayRoutingGroup.created_at.asc())
+        .order_by(GatewayRoutingGroup.created_at.asc(), GatewayRoutingGroup.id.asc())
     )
     result = await db.execute(stmt)
     groups = list(result.scalars().all())
@@ -338,7 +338,10 @@ async def select_routes(
                 GatewayRoute.alias == alias,
                 GatewayRoute.is_active.is_(True),
             )
-            .order_by(GatewayRoute.priority.asc())
+            # Deterministic ties, so the Rust decision engine (W5-B) picks the same route.
+            .order_by(
+                GatewayRoute.priority.asc(), GatewayRoute.created_at.asc(), GatewayRoute.id.asc()
+            )
         )
         result = await db.execute(stmt)
         cached = list(result.scalars().all())

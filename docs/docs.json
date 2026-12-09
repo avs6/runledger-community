@@ -92,7 +92,8 @@
               "gateway/performance-and-scale",
               "gateway/async-writes",
               "gateway/gateway-rs-spec",
-              "gateway/rule-snapshot"
+              "gateway/rule-snapshot",
+              "gateway/decision-engine"
             ]
           },
           {

@@ -1,0 +1,251 @@
+"""The gateway decision engine switch and its statistics (W5-B).
+
+gateway-rs decides the preflight itself from the rule snapshot when a workspace runs
+the Rust engine (docs/gateway/decision-engine.mdx). Each workspace has one setting,
+``workspaces.gateway_decision_engine``:
+
+* ``python`` — the Python preflight decides every request (the default).
+* ``shadow`` — the Python preflight decides and is served; gateway-rs also decides,
+  without changing anything, and counts whether the two answers match.
+* ``rust``   — gateway-rs decides and is served; whatever it can't decide falls back to
+  the Python preflight.
+
+Switching to ``rust`` needs shadow evidence: at least one compared request and no
+mismatch over the last :data:`EVIDENCE_DAYS` days (``force`` overrides it). Rolling
+back is the same switch, with no redeploy: the change is published in the workspace's
+snapshot, which gateway-rs re-reads on the invalidation message.
+
+gateway-rs writes the statistics to Redis (``apps/gateway-rs/src/engine/store.rs``);
+this module reads them. It also records what the Python preflight would have written
+for a request Rust decided (pre-call guardrail events, the key's ``last_used_at``).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import insert, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from runledger_api.models.guardrails import GuardrailEvent
+from runledger_api.models.tenant import ApiKey, Workspace
+
+ENGINES = ("python", "shadow", "rust")
+EVIDENCE_DAYS = 7
+STATS_PREFIX = "runledger:gw:engine:stats:"
+LATENCY_PREFIX = "runledger:gw:engine:latency:"
+MISMATCH_PREFIX = "runledger:gw:engine:mismatches:"
+# The plan's target: decision overhead at most 2 ms p99.
+OVERHEAD_TARGET_MS = 2.0
+
+
+def _days(now: datetime, days: int) -> list[str]:
+    return [(now - timedelta(days=i)).strftime("%Y%m%d") for i in range(days)]
+
+
+def _percentile(values: list[float], pct: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = max(0, math.ceil(pct / 100 * len(ordered)) - 1)
+    return ordered[index]
+
+
+def _counts(raw: dict[Any, Any] | None) -> dict[str, int]:
+    out: dict[str, int] = {}
+    for key, value in (raw or {}).items():
+        name = key.decode() if isinstance(key, bytes) else str(key)
+        try:
+            out[name] = int(value)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def _summary(counts: dict[str, int], latencies_us: list[float]) -> dict[str, Any]:
+    compared = counts.get("shadow_compared", 0)
+    mismatches = counts.get("shadow_mismatch", 0)
+    served = counts.get("rust_served", 0)
+    fallbacks = counts.get("fallback", 0)
+    decided = compared + served
+    reasons = {
+        key.removeprefix("fallback:"): value
+        for key, value in sorted(counts.items())
+        if key.startswith("fallback:")
+    }
+    p50 = _percentile(latencies_us, 50)
+    p99 = _percentile(latencies_us, 99)
+    return {
+        "shadow_compared": compared,
+        "shadow_mismatches": mismatches,
+        "shadow_mismatch_rate": round(mismatches / compared, 6) if compared else None,
+        "rust_served": served,
+        "fallbacks": fallbacks,
+        "fallback_rate": round(fallbacks / (decided + fallbacks), 6)
+        if decided + fallbacks
+        else None,
+        "fallback_reasons": reasons,
+        "overhead_p50_ms": round(p50 / 1000, 3) if p50 is not None else None,
+        "overhead_p99_ms": round(p99 / 1000, 3) if p99 is not None else None,
+        "overhead_samples": len(latencies_us),
+    }
+
+
+async def _window_counts(redis: Any, workspace_id: str, days: int) -> dict[str, int]:
+    pipe = redis.pipeline()
+    for day in _days(datetime.now(UTC), days):
+        pipe.hgetall(f"{STATS_PREFIX}{workspace_id}:{day}")
+    totals: dict[str, int] = {}
+    for raw in await pipe.execute():
+        for key, value in _counts(raw).items():
+            totals[key] = totals.get(key, 0) + value
+    return totals
+
+
+async def _latencies(redis: Any, workspace_id: str) -> list[float]:
+    raw = await redis.lrange(f"{LATENCY_PREFIX}{workspace_id}", 0, -1)
+    out: list[float] = []
+    for value in raw or []:
+        try:
+            out.append(float(value))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+async def engine_stats(redis: Any, workspace_id: uuid.UUID | str) -> dict[str, Any]:
+    """One workspace: the last :data:`EVIDENCE_DAYS` days and the counters since start."""
+    ws = str(workspace_id)
+    latencies = await _latencies(redis, ws)
+    window = _summary(await _window_counts(redis, ws, EVIDENCE_DAYS), latencies)
+    total = _summary(_counts(await redis.hgetall(f"{STATS_PREFIX}{ws}")), latencies)
+    mismatches: list[dict[str, Any]] = []
+    for raw in await redis.lrange(f"{MISMATCH_PREFIX}{ws}", 0, 19) or []:
+        try:
+            mismatches.append(json.loads(raw))
+        except (TypeError, ValueError):
+            continue
+    return {
+        "window_days": EVIDENCE_DAYS,
+        "window": window,
+        "total": total,
+        "recent_mismatches": mismatches,
+        "ready_for_rust": window["shadow_compared"] > 0 and window["shadow_mismatches"] == 0,
+        "overhead_target_ms": OVERHEAD_TARGET_MS,
+    }
+
+
+def switch_problem(target: str, stats: dict[str, Any]) -> str | None:
+    """Why a switch to ``target`` needs ``force``, or None."""
+    if target != "rust" or stats["ready_for_rust"]:
+        return None
+    window = stats["window"]
+    if window["shadow_compared"] == 0:
+        return (
+            f"No shadow comparisons in the last {EVIDENCE_DAYS} days: run the workspace in "
+            "shadow first (or pass force=true)."
+        )
+    return (
+        f"{window['shadow_mismatches']} shadow mismatch(es) in the last {EVIDENCE_DAYS} days: "
+        "the engines must agree before the switch (or pass force=true)."
+    )
+
+
+async def platform_summary(db: AsyncSession, redis: Any) -> dict[str, Any]:
+    """Every workspace, for System Status: engines in use, mismatch and fallback rates
+    and decision overhead (the rollout's go / no-go numbers)."""
+    rows = (await db.execute(select(Workspace.id, Workspace.gateway_decision_engine))).all()
+    by_engine = {engine: 0 for engine in ENGINES}
+    totals: dict[str, int] = {}
+    latencies: list[float] = []
+    mismatching: list[str] = []
+    for workspace_id, engine in rows[:2000]:
+        by_engine[engine if engine in by_engine else "python"] += 1
+        counts = await _window_counts(redis, str(workspace_id), EVIDENCE_DAYS)
+        if not counts:
+            continue
+        for key, value in counts.items():
+            totals[key] = totals.get(key, 0) + value
+        if counts.get("shadow_mismatch"):
+            mismatching.append(str(workspace_id))
+        latencies.extend(await _latencies(redis, str(workspace_id)))
+    window = _summary(totals, latencies)
+    if not totals:
+        state = "idle"
+    elif window["shadow_mismatches"] or (
+        window["overhead_p99_ms"] is not None and window["overhead_p99_ms"] > OVERHEAD_TARGET_MS
+    ):
+        state = "degraded"
+    else:
+        state = "ok"
+    return {
+        "status": state,
+        "workspaces_by_engine": by_engine,
+        "window_days": EVIDENCE_DAYS,
+        "window": window,
+        "mismatching_workspaces": mismatching[:20],
+        "overhead_target_ms": OVERHEAD_TARGET_MS,
+    }
+
+
+_LAST_USED_INTERVAL = timedelta(minutes=5)
+
+
+async def record_decision(db: AsyncSession, payload: dict[str, Any]) -> int:
+    """What the Python preflight writes while deciding, for a request Rust decided:
+    the pre-call guardrail events (one per evaluated rule) and the key's usage stamp.
+    Returns the number of events written."""
+    workspace_id = uuid.UUID(str(payload["workspace_id"]))
+    api_key_id = payload.get("api_key_id")
+    key_uuid = uuid.UUID(str(api_key_id)) if api_key_id else None
+    rows = []
+    for event in payload.get("guardrail_events") or []:
+        rule_id = event.get("guardrail_rule_id")
+        if not rule_id:
+            continue
+        request_id = event.get("gateway_request_id")
+        user_id = event.get("user_id")
+        end_user_id = event.get("end_user_id")
+        rows.append(
+            {
+                "id": uuid.uuid4(),
+                "workspace_id": workspace_id,
+                "guardrail_rule_id": uuid.UUID(str(rule_id)),
+                "guardrail_name": event.get("guardrail_name"),
+                "mode": event.get("mode") or "pre_call",
+                "decision": event.get("decision") or "allow",
+                "reason": event.get("reason"),
+                "latency_ms": 0.0,
+                "request_metadata": {
+                    "model": event.get("model"),
+                    "user_id": user_id,
+                    "end_user_id": end_user_id,
+                },
+                "gateway_request_id": uuid.UUID(str(request_id)) if request_id else None,
+                "run_id": None,
+                "api_key_id": key_uuid,
+                "workflow": event.get("workflow"),
+                "model": event.get("model"),
+                "user_id": user_id or end_user_id,
+                "error": None,
+            }
+        )
+    if rows:
+        await db.execute(insert(GuardrailEvent), rows)
+    if key_uuid is not None and payload.get("stamp_last_used"):
+        now = datetime.now(UTC)
+        await db.execute(
+            update(ApiKey)
+            .where(
+                ApiKey.id == key_uuid,
+                ApiKey.workspace_id == workspace_id,
+                (ApiKey.last_used_at.is_(None)) | (ApiKey.last_used_at < now - _LAST_USED_INTERVAL),
+            )
+            .values(last_used_at=now)
+        )
+    await db.commit()
+    return len(rows)

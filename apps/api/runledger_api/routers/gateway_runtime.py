@@ -111,7 +111,12 @@ async def _route_alias_for_model(
                 GatewayRoute.target_model == model,
                 GatewayRoute.is_active.is_(True),
             )
-            .order_by(GatewayRoute.priority.asc())
+            .order_by(
+                GatewayRoute.priority.asc(),
+                GatewayRoute.alias.asc(),
+                GatewayRoute.created_at.asc(),
+                GatewayRoute.id.asc(),
+            )
             .limit(1)
         )
     ).scalar_one_or_none()
@@ -708,6 +713,26 @@ async def get_gateway_rule_snapshot_internal(
     )
 
 
+class GatewayDecisionRecord(BaseModel):
+    workspace_id: uuid.UUID
+    api_key_id: uuid.UUID | None = None
+    stamp_last_used: bool = False
+    guardrail_events: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+
+
+@router.post("/runtime/internal/decision-record")
+async def record_gateway_decision(
+    body: GatewayDecisionRecord, _: GatewayInternalDep, db: DbDep
+) -> dict[str, int]:
+    """gateway-rs, for a request its decision engine decided (W5-B): what the Python
+    preflight writes while deciding — the pre-call guardrail events and the key's
+    last_used_at stamp."""
+    from runledger_api.services.gateway_engine import record_decision  # noqa: PLC0415
+
+    written = await record_decision(db, body.model_dump(mode="json"))
+    return {"guardrail_events": written}
+
+
 @router.post(
     "/runtime/internal/resolve-api-key",
     response_model=GatewayRuntimeApiKeyResolveResponse,
@@ -753,7 +778,28 @@ async def gateway_runtime_preflight(
 ) -> GatewayRuntimePreflightResponse:
     # Route / group lookups run once per request inside the memo (review cd:gw-perf).
     with request_memo():
-        return await _preflight(body, db)
+        try:
+            return await _preflight(body, db)
+        finally:
+            await _commit_guardrail_events(db)
+
+
+_PENDING_GUARDRAIL_EVENTS = "runledger_pending_guardrail_events"
+
+
+async def _commit_guardrail_events(db: AsyncSession) -> None:
+    """Keep the pre-call guardrail events of an allowed or refused request.
+
+    The preflight inserts them but the request session is never committed unless
+    something else writes (a cache hit's request row does): without this every block and
+    most allow events were lost. A request whose own write committed them already adds
+    no commit (nothing is left in the transaction)."""
+    if db.info.pop(_PENDING_GUARDRAIL_EVENTS, False) and db.in_transaction():
+        try:
+            await db.commit()
+        except Exception:  # noqa: BLE001 — the decision stands without its audit rows
+            log.warning("guardrail_events_commit_failed", exc_info=True)
+            await db.rollback()
 
 
 async def _preflight(
@@ -853,6 +899,10 @@ async def _preflight(
             workflow=workflow,
         )
         trace.guardrail = {"pre_call": gr_decision, "checked": len(gr_results)}
+        # The guardrail events are the governance record of this check: the wrapper
+        # commits them unless a later write already did (see gateway_runtime_preflight).
+        if gr_results:
+            db.info[_PENDING_GUARDRAIL_EVENTS] = True
         if gr_decision == "block":
             blocked_reason = next(
                 (r["reason"] for r in gr_results if r["decision"] == "block"),
@@ -1938,7 +1988,10 @@ async def apply_route_result(db: AsyncSession, body: GatewayRuntimeRouteResultRe
         route.disabled_reason = body.error_detail
         if body.transient and route.cooldown_seconds:
             route.cooldown_until = datetime.now(UTC) + timedelta(seconds=route.cooldown_seconds)
+    workspace_id = route.workspace_id
     await db.commit()
+    # The decision engine in gateway-rs skips routes in cooldown from this mirror (W5-B).
+    await gateway_snapshot.publish_route_health(workspace_id, db=db)
     return True
 
 

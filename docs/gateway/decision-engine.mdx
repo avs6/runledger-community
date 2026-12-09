@@ -1,0 +1,166 @@
+---
+title: "Gateway decision engine"
+description: "gateway-rs decides the gateway preflight itself from the rule snapshot: the python, shadow and rust engines, the per-workspace switch, fallbacks to Python, shadow comparison and the rollout numbers on System Status."
+---
+
+Every gateway request is first **decided**: who is calling, whether the IP, metadata,
+limits, budgets and guardrails allow it, and which routes to try in which order (the
+preflight). By default the API decides it (`POST /gateway/runtime/internal/preflight`).
+With the **Rust decision engine** `runledger-gateway-rs` decides it itself, from the
+workspace's [rule snapshot](/gateway/rule-snapshot) and the shared Redis counters, without
+a control-plane call.
+
+The Python preflight stays the reference. Rust reproduces its answers (status, message,
+headers, route plan and the `X-RunLedger-Decision` trace), and when it cannot, it does
+not guess: the request takes the Python preflight.
+
+## Engines
+
+Each workspace has one setting, `gateway_decision_engine`:
+
+| Engine | Who decides | Who is served |
+|---|---|---|
+| `python` (default) | the API's preflight | Python's answer |
+| `shadow` | Rust first (reading only, changing nothing), then the API | Python's answer; the two are compared and counted |
+| `rust` | gateway-rs | Rust's answer; anything Rust cannot decide falls back to Python |
+
+The setting is in the workspace's rule snapshot, so a switch reaches every gateway within
+about a second (the snapshot is republished on the audit event `gateway_engine.updated`
+and gateway-rs re-reads it on the invalidation message). **Rollback is the same switch**:
+set the workspace back to `python` or `shadow`; nothing is redeployed.
+
+### Switching
+
+In the dashboard: **Model Gateway → Advanced → Decision engine** (organization admins
+change it; workspace admins see it). Through the API:
+
+```bash
+curl -s $RUNLEDGER_API/gateway/engine -H "Authorization: Bearer $SESSION"
+curl -s -X PUT $RUNLEDGER_API/gateway/engine -H "Authorization: Bearer $SESSION" \
+  -H "Content-Type: application/json" -d '{"engine": "shadow"}'
+```
+
+`GET /gateway/engine` returns the engine and its statistics (below). `PUT` takes
+`{"engine": "python" | "shadow" | "rust", "force": false}`. Switching to `rust` needs
+evidence: at least one compared shadow request and **no shadow mismatch in the last 7
+days**; otherwise it answers `409` with the reason. `force: true` switches anyway (an
+internal or test workspace) and is recorded in the audit event. There is no create or
+delete: it is one setting per workspace.
+
+### Rollout
+
+1. Shadow everything: `RUNLEDGER_GATEWAY_DECISION_ENGINE=shadow_all` on gateway-rs (or
+   each workspace on `shadow`).
+2. Watch **System Status → Gateway decision engine** until the mismatch rate is 0.
+3. Switch the internal and test workspaces to `rust`, then everyone.
+
+## What Rust decides
+
+In the Python preflight's order, with its messages and headers:
+
+- bearer auth against the snapshot's key hashes, key scopes, workspace and organization
+  status;
+- the IP ACL (global, workspace, key- and access-group-scoped rules; the client IP behind
+  trusted proxies) and required metadata (warn or reject);
+- runaway holds from the Redis holds cache;
+- budget tiers: allowed models, RPM and TPM on the same sliding windows and member format
+  as Python, the TPM reservation for finalize;
+- request budgets (workspace, end user, workflow, API key, access group) against the Redis
+  spend and pending counters, with overrides: block, downgrade or fallback to another model,
+  throttle; the key tier spend cap;
+- pre-call builtin guardrail filters (keywords and regex patterns, thresholds, access-group
+  profiles, `skip_system_messages`), guardrail bypass and stream buffering for response
+  guardrails;
+- agent status and alias allow-lists;
+- route selection (tags, routing groups, preferred region, manual priority), the fallback
+  queue (configured, request, then policy rules with their prompt and parameter overrides),
+  route cooldowns from the route-health mirror, per-route cost caps from the Redis token
+  counters, provider and model budgets, per-user RPM, the SSRF check of the route host, PII
+  redaction;
+- the provider request of each step (URL, headers from the gateway's own provider-key
+  variables, body), the spend plan for the async write path, and the decision trace.
+
+Counters are shared with Python: a request counts once, whichever engine decided it. A
+decision only reads while it decides; its changes (rate-limit slots, the TPM reservation,
+a throttle hit) are applied afterwards by one Lua script that re-checks every value the
+decision read and applies all of it or nothing. If another request moved a counter in
+between, the request falls back (`counter_race`) instead of being decided on stale numbers.
+
+For a request Rust decided, gateway-rs sends the API what the Python preflight writes while
+deciding — the pre-call guardrail events and the key's `last_used_at` stamp (at most once
+per five minutes per key) — to `POST /gateway/runtime/internal/decision-record`.
+
+## Fallback reasons
+
+A fallback is never an error for the caller: the request takes the Python preflight. Each
+fallback is counted per reason.
+
+| Reason | When |
+|---|---|
+| `unknown_api_key` | the bearer token is not a published key (session or OIDC token, revoked, expired, no snapshot yet) |
+| `legacy_key_hash` | the key still has a pre-pepper hash (Python re-hashes it on first use) |
+| `snapshot_missing`, `snapshot_invalid`, `snapshot_signature`, `snapshot_schema` | no snapshot in Redis (gateway-rs asks the API to publish it), or one it cannot trust |
+| `redis_unavailable` | Redis did not answer |
+| `counter_race` | a counter moved between the decision and its commit |
+| `request_validation` | the body or a timeout header would be refused or coerced by the API's validation |
+| `end_user_principal` | access-group rules exist and the request names an end user to map to a member |
+| `runaway_hold_lookup` | metadata names a run or session and the holds cache is missing |
+| `prompt_ref` | the request names a managed prompt |
+| `partner_guardrail`, `custom_guardrail_logic`, `guardrail_input`, `guardrail_pattern` | a partner or custom-logic guardrail, a non-text message, a pattern Rust cannot run |
+| `tool_policies` | tool policies exist and the request offers tools |
+| `exact_cache_lookup`, `semantic_cache`, `context_compiler`, `intelligent_routing` | the request or route uses a cache or a Python sidecar |
+| `budget_spend_uncached`, `key_tier_spend_uncached` | a budget's or key tier's spend is not in Redis yet (Python reads Postgres and fills it) |
+| `route_cost_cap` | a route's cost-cap token counters are not in Redis yet |
+| `route_health_missing` | the route-health mirror has no entry for a route |
+| `routing_policy`, `routing_group_strategy`, `region_latency_ranking` | history-, rotation- or latency-based route choice |
+| `agent_envelope` | the agent has a monthly budget envelope |
+| `provider_adapter`, `route_config`, `egress_unresolved`, `pii_pattern` | a provider adapter only Python runs, a route field Python would coerce, a route host not resolved yet, a redaction pattern Rust cannot run |
+
+The static ones are also listed in the snapshot's `requires_python` markers.
+
+## Shadow comparison
+
+In `shadow`, the two answers are compared field by field: the outcome; for a refusal its
+status, message and decision headers (`Retry-After` within 2 s); for an allow the whole
+preflight response. Not compared, by design: the request id (each engine mints one), the
+values of provider credentials in step headers (each process reads its own environment)
+and `compiler_config` while the compiler is off. A mismatch records the field paths that
+differed — never values — and the outcome of each engine.
+
+## Statistics and System Status
+
+gateway-rs counts per workspace in Redis (`runledger:gw:engine:*`): compared and
+mismatched shadow requests, Rust-served requests, fallbacks per reason, the last 1,000
+decision times and the last 50 mismatches; each key expires 30 days after its last write
+(the per-day counters after 8), so a deleted workspace's numbers go away on their own. `GET /gateway/engine` shows them for the
+workspace (last 7 days and since the start); **System Status → Gateway decision engine**
+shows every workspace: workspaces per engine, the shadow mismatch rate (must be 0 before a
+switch), the fallback rate per reason and the decision overhead p99 against the 2 ms
+target. The snapshot age is on the **Gateway rule snapshot** card next to it.
+
+## Configuration
+
+| Variable (gateway-rs) | Default | Meaning |
+|---|---|---|
+| `RUNLEDGER_GATEWAY_DECISION_ENGINE` | `per_workspace` | `per_workspace`: each workspace's setting; `shadow_all`: shadow every `python` workspace; `off`: no engine, every request to Python |
+| `RUNLEDGER_GATEWAY_REDIS_URL` | — (`REDIS_URL`) | the API's Redis: snapshots, counters, statistics. Without it the engine is off |
+| `RUNLEDGER_GATEWAY_API_KEY_PEPPER` | `API_KEY_PEPPER`, then `SECRET_KEY` | must equal the API's key pepper (`API_KEY_PEPPER`, else `SECRET_KEY`); otherwise no key matches and every request falls back |
+| `RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET` | — | verifies snapshot signatures (the API signs with `INGEST_SIGNING_SECRET`, else `ADMIN_SECRET`) |
+| provider key variables (`OPENAI_API_KEY`, …) | — | the step headers of Rust-decided requests are built from gateway-rs's own environment |
+
+## Golden tests: both engines
+
+The [golden decision tests](/gateway/rule-snapshot#golden-decision-tests) run against both
+engines. `apps/gateway-rs` builds a `golden-engine` binary that speaks the test contract
+with the same code gateway-rs runs:
+
+```bash
+cargo build --release --manifest-path apps/gateway-rs/Cargo.toml
+uv run pytest tests/golden                                    # Python
+uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine"
+uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine" --golden-parity
+```
+
+`--golden-parity` runs shadow mode on every case: Rust decides without committing, Python
+decides the same state, and the shadow comparator must find the two full answers equal.
+All 57 cases pass in all three runs.

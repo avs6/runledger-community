@@ -1,5 +1,5 @@
 /** Gateway routes, policies, cache, providers, pricing and quota tiers. */
-import type { GatewayRoutingGroup, GatewayRoutingGroupList, GatewayRoutingStrategyComparison, GatewayRoute, GatewayRequestList, GatewayRouteList, GatewayStats, RoutingPolicy, RoutingPolicyList, RoutingPolicyType, Budget, ProviderPricingList, ProviderPricingResponse } from '@/types/api'
+import type { GatewayRoutingGroup, GatewayRoutingGroupList, GatewayRoutingStrategyComparison, GatewayRoute, GatewayRequestList, GatewayRouteList, GatewayStats, RoutingPolicy, RoutingPolicyList, RoutingPolicyType, Budget, ProviderPricingList, ProviderPricingResponse, GatewayDecisionEngine, GatewayEngineState } from '@/types/api'
 import { apiFetch, TimeWindow, _analyticsQs } from './client'
 
 export async function repriceProvider(
@@ -853,4 +853,23 @@ export async function getResponseCacheStats(
   apiKey: string
 ): Promise<import('@/types/api').ResponseCacheStatsResponse> {
   return apiFetch<import('@/types/api').ResponseCacheStatsResponse>('/response-cache/stats', apiKey)
+}
+
+// ── W5-B — gateway decision engine ────────────────────────────────────────────
+
+/** The workspace's decision engine (python | shadow | rust) and its shadow evidence. */
+export async function getGatewayEngine(apiKey: string): Promise<GatewayEngineState> {
+  return apiFetch<GatewayEngineState>('/gateway/engine', apiKey)
+}
+
+/** Switch the decision engine. `rust` needs 7 days of mismatch-free shadow traffic
+ *  unless `force` is set (409 otherwise). */
+export async function updateGatewayEngine(
+  apiKey: string,
+  body: { engine: GatewayDecisionEngine; force?: boolean }
+): Promise<GatewayEngineState> {
+  return apiFetch<GatewayEngineState>('/gateway/engine', apiKey, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
 }
