@@ -23,8 +23,9 @@ uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/g
 uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine" --golden-parity
 ```
 
-The tests skip when `DATABASE_URL` is unreachable. They are not wired into CI yet
-(pending Wave 5.5); run them locally.
+The tests skip when `DATABASE_URL` is unreachable (with `RUNLEDGER_GOLDEN_REQUIRE_DB=1` they
+fail instead). CI runs them in the `golden` job on all three engines: Python, the Rust
+`golden-engine` and `--golden-parity`.
 
 ## What a run does
 

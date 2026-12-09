@@ -138,7 +138,9 @@ def test_partner_guardrails(e2e: E2EConfig) -> None:
         )
         assert events.status_code == 200, events.text
         assert events.json()["items"], "the partner's block is a guardrail event"
-        assert partner(pid)["total_calls"] >= 2, "each request counts a call (the health probe does not)"
+        assert partner(pid)["total_calls"] >= 2, (
+            "each request counts a call (the health probe does not)"
+        )
 
         # ── 5. an unreachable partner follows its fallback ─────────────────
         r = api.put(

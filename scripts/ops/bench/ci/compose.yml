@@ -1,0 +1,109 @@
+# Gateway end-to-end benchmark stack (CI job gateway-e2e-bench; Wave 5.5 #21).
+#
+#   docker build -f apps/api/Dockerfile -t rlbench/api:ci .
+#   docker build -t rlbench/gateway-rs:ci apps/gateway-rs
+#   docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml up -d --wait
+#   python scripts/ops/bench/gateway_e2e_bench.py
+#   docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml down -v
+#
+# A trimmed copy of docs/review/rust-hot-path-spike/compose.yml: no CPU pinning (CI
+# runners have 4 CPUs), no semantic cache or context compiler, no host ports. The load
+# runs inside the bench container, on the compose network. Throwaway, development mode.
+
+name: rlbench
+
+x-dev-secrets: &dev-secrets
+  ADMIN_SECRET: rlbench-admin-secret-0123456789abcdef
+  INTERNAL_SERVICE_TOKEN: rlbench-admin-secret-0123456789abcdef
+
+x-api-env: &api-env
+  <<: *dev-secrets
+  ENVIRONMENT: development
+  DATABASE_URL: postgresql+asyncpg://runledger:runledger@pg:5432/runledger
+  REDIS_URL: redis://:rlbench@redis:6379/0
+  SECRET_KEY: rlbench-secret-key-0123456789abcdef0123456789
+  LOG_LEVEL: WARNING
+  GATEWAY_RS_URL: http://gateway:8210
+  OLLAMA_BASE_URL: http://mock:11990/v1
+  RUNLEDGER_MODE: oss
+
+services:
+  pg:
+    image: postgres:16
+    container_name: rlbench-pg
+    environment:
+      POSTGRES_USER: runledger
+      POSTGRES_PASSWORD: runledger
+      POSTGRES_DB: runledger
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U runledger"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    container_name: rlbench-redis
+    # The gateway write stream needs AOF and a volatile-* (or noeviction) policy, or
+    # gateway-rs falls back to synchronous writes.
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru", "--appendonly", "yes", "--save", "", "--requirepass", "rlbench"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "rlbench", "ping"]
+      interval: 3s
+      retries: 20
+
+  mock:
+    image: rlbench/api:${RLBENCH_TAG:-ci}
+    container_name: rlbench-mock
+    entrypoint: ["python", "/bench/fast_mock_provider.py", "--host", "0.0.0.0", "--port", "11990"]
+    volumes: ["../:/bench:ro"]
+
+  api:
+    image: rlbench/api:${RLBENCH_TAG:-ci}
+    container_name: rlbench-api
+    environment: *api-env
+    volumes: ["../../../../config:/app/config:ro"]
+    depends_on:
+      pg: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/health/live')\" || exit 1"]
+      interval: 5s
+      retries: 30
+      start_period: 20s
+
+  gateway:
+    image: rlbench/gateway-rs:${RLBENCH_TAG:-ci}
+    container_name: rlbench-gateway
+    environment:
+      RUNLEDGER_GATEWAY_BIND: 0.0.0.0:8210
+      RUNLEDGER_CONTROL_PLANE_URL: http://api:8000
+      RUNLEDGER_CONTROL_PLANE_ADMIN_SECRET: rlbench-admin-secret-0123456789abcdef
+      RUNLEDGER_GATEWAY_EVENT_SIGNING_SECRET: rlbench-admin-secret-0123456789abcdef
+      OLLAMA_BASE_URL: http://mock:11990/v1
+      RUNLEDGER_GATEWAY_WRITE_MODE: stream
+      RUNLEDGER_GATEWAY_REDIS_URL: redis://:rlbench@redis:6379/0
+      RUNLEDGER_GATEWAY_DECISION_ENGINE: per_workspace
+      RUNLEDGER_GATEWAY_API_KEY_PEPPER: rlbench-secret-key-0123456789abcdef0123456789
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8210/health/live || exit 1"]
+      interval: 3s
+      retries: 30
+
+  writer:
+    image: rlbench/api:${RLBENCH_TAG:-ci}
+    container_name: rlbench-writer
+    entrypoint: ["python", "-m", "runledger_api.workers.gateway_writer"]
+    environment: *api-env
+    volumes: ["../../../../config:/app/config:ro"]
+    depends_on:
+      api: {condition: service_healthy}
+
+  # Load generator: idles; the driver runs scripts in it with `docker exec`.
+  bench:
+    image: rlbench/api:${RLBENCH_TAG:-ci}
+    container_name: rlbench-bench
+    entrypoint: ["sleep", "infinity"]
+    working_dir: /repo
+    volumes: ["../../../../:/repo"]

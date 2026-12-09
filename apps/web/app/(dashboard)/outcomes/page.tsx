@@ -637,12 +637,12 @@ export default function OutcomesPage() {
       <div className="rounded-xl border border-slate-200 bg-white/90 p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Outcome Ledger</p>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <input aria-label="Filter type"
               value={typeDraft}
               onChange={(e) => setTypeDraft(e.target.value)}
               placeholder="Filter type"
-              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+              className="w-32 min-w-0 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
             />
             <select aria-label="Filter success"
               value={filterSuccess}

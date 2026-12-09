@@ -42,6 +42,14 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Added
 
+- CI (Wave 5.5 #21, Wave 6): a `golden` job runs the golden decision tests on the Python preflight, on the Rust
+  engine and with shadow parity (a missing database fails instead of skipping: `RUNLEDGER_GOLDEN_REQUIRE_DB=1`;
+  locally `make verify-golden-rust`); a `gateway-e2e-bench` job (report-only) measures non-streamed, streamed
+  and exact-cache-hit overhead on both decision engines and req/s per API core on a real stack
+  (`scripts/ops/bench/gateway_e2e_bench.py`, `scripts/ops/bench/ci/compose.yml`), with thresholds, into the job
+  summary. The examples-smoke and live e2e jobs now start the gateway writer (gateway calls were never recorded
+  in CI), the semantic-cache services and the context compiler, and set `RUNLEDGER_BACKUP_SECRET_ACCESS_KEY` and
+  the mock timestamp authority.
 - SCIM 2.0 provisioning (Wave 5.5 #18): `/scim/v2` Users and Groups (create, get, list with `eq` filters,
   PUT, PATCH, DELETE) plus discovery, for Okta, Entra ID and other identity providers. Users are org members
   with a membership in the token's workspace (`active: false` suspends and signs out, DELETE deprovisions);

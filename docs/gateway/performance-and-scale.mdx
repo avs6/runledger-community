@@ -153,3 +153,20 @@ preflight issues more than `GATEWAY_BENCH_MAX_SQL` (20) statements or its p99 ex
 DATABASE_URL=… REDIS_URL=… uv run pytest tests/e2e -m inproc --bench
 ```
 
+CI's gateway-e2e-bench job measures the whole path on a real stack (API, gateway-rs, the gateway
+writer, Postgres, Redis and a fast mock provider): non-streamed, streamed and exact-cache-hit
+overhead over the mock on both [decision engines](/gateway/decision-engine), and requests per
+second per API core. The table goes to the job summary; thresholds are in
+`scripts/ops/bench/gateway_e2e_bench.py` (Rust: exact hit ≤ 15 ms p99, non-streamed ≤ 10 / 30 ms
+p50 / p99; Python: non-streamed ≤ 120 ms p99), with room for shared runners. On a laptop:
+Rust 0.3 / 0.3 ms exact hit, 1.6 / 2.7 ms non-streamed, about 2,000 req/s; Python 12 / 20 ms,
+about 120 req/s per API core. Run it yourself:
+
+```bash
+docker build -f apps/api/Dockerfile -t rlbench/api:ci .
+docker build -t rlbench/gateway-rs:ci apps/gateway-rs
+docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml up -d --wait
+python scripts/ops/bench/gateway_e2e_bench.py
+docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml down -v
+```
+

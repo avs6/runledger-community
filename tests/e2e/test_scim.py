@@ -203,9 +203,7 @@ def run(args: argparse.Namespace) -> int:
             dup.text,
         )
         found = api.call("GET", f'/scim/v2/Users?filter=userName eq "{user_email}"', token).json()
-        check(
-            found["totalResults"] == 1 and found["Resources"][0]["id"] == uid, "filter userName"
-        )
+        check(found["totalResults"] == 1 and found["Resources"][0]["id"] == uid, "filter userName")
         none = api.call("GET", '/scim/v2/Users?filter=userName eq "nobody@x.test"', token).json()
         check(none["totalResults"] == 0, "filter with no match → empty list")
         badf = api.call("GET", '/scim/v2/Users?filter=title co "x"', token)
@@ -322,9 +320,8 @@ def run(args: argparse.Namespace) -> int:
         check(api.call("DELETE", f"/scim/v2/Users/{uid}", token).status_code == 204, "user deleted")
         gone = api.call("GET", f"/scim/v2/Users/{uid}", token)
         check(
-            gone.status_code == 404 and gone.json().get("schemas") == [
-                "urn:ietf:params:scim:api:messages:2.0:Error"
-            ],
+            gone.status_code == 404
+            and gone.json().get("schemas") == ["urn:ietf:params:scim:api:messages:2.0:Error"],
             "user gone (404, SCIM error)",
             gone.text,
         )
@@ -343,9 +340,7 @@ def run(args: argparse.Namespace) -> int:
             "role mapping updated",
             upd.text,
         )
-        check(
-            upd.json().get("last_used_at") is not None, "last use recorded", upd.json()
-        )
+        check(upd.json().get("last_used_at") is not None, "last use recorded", upd.json())
         bad_upd = api.call(
             "PUT", f"/scim-tokens/{token_row['id']}", admin, {"default_role": "owner"}
         )
