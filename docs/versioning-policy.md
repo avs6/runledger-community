@@ -27,8 +27,11 @@ the image tag (`1.0.0-beta.2`) and bakes it into `RUNLEDGER_VERSION`; every othe
 ### Image tags already published
 
 The images on Docker Hub today are tagged **`v1beta1`** (the channel name used before this scheme;
-it corresponds to `1.0.0-beta.1`). Compose defaults to `RUNLEDGER_TAG=v1beta1` so existing deployments keep
-pulling them, and those tags are not renamed. The Helm chart's default image tag is its `appVersion`, which
+it corresponds to `1.0.0-beta.1`), and those tags are not renamed. Compose now defaults to
+`RUNLEDGER_TAG=v1beta100`: the RunLedger services build locally under that tag, and the mirrored
+infrastructure images (Postgres, Redis, Qdrant, MinIO, Caddy, Letta, pgvector, OTel Collector, Redpanda)
+must be pushed with that tag before a host that does not build them can pull them. To stay on the published
+beta images, set `RUNLEDGER_TAG=v1beta1` in `.env`. The Helm chart's default image tag is its `appVersion`, which
 has no published image until `v1.0.0-beta.2` is tagged: set `image.tag` (and `webImage.tag`) explicitly,
 for example `v1beta1` or a `sha-…` tag.
 
