@@ -5508,7 +5508,7 @@
      "runs"
     ],
     "summary": "Run Facets",
-    "description": "Distinct models, providers, workflows (feature tags) and statuses seen recently.",
+    "description": "Distinct models, providers, workflows (feature tags) and statuses seen recently,\nplus the workspace's API keys (id, name, prefix) for the key filter.",
     "operationId": "run_facets_runs_facets_get",
     "security": [
      {
@@ -69405,6 +69405,41 @@
     ],
     "title": "RunEndEvent"
    },
+   "RunFacetKey": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "key_prefix": {
+      "type": "string",
+      "title": "Key Prefix"
+     },
+     "revoked": {
+      "type": "boolean",
+      "title": "Revoked",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "key_prefix"
+    ],
+    "title": "RunFacetKey",
+    "description": "A workspace API key for the runs/requests key filter: id and label only, never\nthe secret or its hash."
+   },
    "RunFacetsResponse": {
     "properties": {
      "models": {
@@ -69434,6 +69469,14 @@
       },
       "type": "array",
       "title": "Statuses"
+     },
+     "api_keys": {
+      "items": {
+       "$ref": "#/components/schemas/RunFacetKey"
+      },
+      "type": "array",
+      "title": "Api Keys",
+      "default": []
      }
     },
     "type": "object",

@@ -4789,11 +4789,20 @@ export interface RunStatsResponse {
   p95_duration_ms: number | null
 }
 
+export interface RunFacetKey {
+  id: string
+  name: string | null
+  key_prefix: string
+  revoked: boolean
+}
+
 export interface RunFacetsResponse {
   models: string[]
   providers: string[]
   feature_tags: string[]
   statuses: string[]
+  /** Workspace workload keys (id, name, prefix; never the secret), active first. */
+  api_keys?: RunFacetKey[]
 }
 
 export interface RunCompareSide {

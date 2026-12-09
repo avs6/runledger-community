@@ -82,7 +82,7 @@ Set scopes with `scopes` on `POST /settings/api-keys` and change them with `PUT 
 
 | Surface | Relationship |
 |---------|-------------|
-| Runs, Run detail | Filter by `api_key_id` to see traffic from one key |
+| Runs, Run detail | Filter by `api_key_id` to see traffic from one key. The Runs and Request Explorer filters offer a key picker (name and prefix, revoked keys marked) from `GET /runs/facets` `api_keys`, which lists the workspace's workload keys and never their secrets or hashes |
 | Request flow | Filter by `api_key_id` for Sankey analysis scoped to one key |
 | Sessions | Filter by `api_key_id` to see sessions initiated by one key |
 | Analytics summary, Spend | Filter by `api_key_id` for key-level cost attribution |

@@ -37,7 +37,7 @@ from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 from runledger_api.models.ledger import CapturePolicy, SecurityEvent, ToolRegistry
 from runledger_api.models.outcomes import Outcome
 from runledger_api.models.tags import Tag
-from runledger_api.models.tenant import Application, Tenant, Workspace
+from runledger_api.models.tenant import ApiKey, Application, Tenant, Workspace
 from runledger_api.models.tool_policies import ToolPolicy
 from runledger_api.schemas.runs import (
     GovernanceAlertEvidence,
@@ -53,6 +53,7 @@ from runledger_api.schemas.runs import (
     RunCompareResponse,
     RunCompareSide,
     RunDetailResponse,
+    RunFacetKey,
     RunFacetsResponse,
     RunFlowRecord,
     RunFlowResponse,
@@ -623,7 +624,8 @@ async def run_facets(
     db: DbDep,
     days: int = Query(30, ge=1, le=365),
 ) -> RunFacetsResponse:
-    """Distinct models, providers, workflows (feature tags) and statuses seen recently."""
+    """Distinct models, providers, workflows (feature tags) and statuses seen recently,
+    plus the workspace's API keys (id, name, prefix) for the key filter."""
     since = datetime.now(UTC) - timedelta(days=days)
 
     async def _distinct(col: Any, created: Any, ws_col: Any) -> list[str]:
@@ -636,7 +638,21 @@ async def run_facets(
         )
         return [str(v) for v in rows.scalars().all() if v]
 
+    keys = (
+        await db.execute(
+            select(ApiKey.id, ApiKey.name, ApiKey.key_prefix, ApiKey.revoked_at)
+            .where(ApiKey.workspace_id == workspace.id, ApiKey.is_session.is_(False))
+            .order_by(ApiKey.revoked_at.is_not(None), ApiKey.name, ApiKey.created_at)
+            .limit(500)
+        )
+    ).all()
     return RunFacetsResponse(
+        api_keys=[
+            RunFacetKey(
+                id=str(k.id), name=k.name, key_prefix=k.key_prefix, revoked=bool(k.revoked_at)
+            )
+            for k in keys
+        ],
         models=await _distinct(
             ProviderCall.model, ProviderCall.created_at, ProviderCall.workspace_id
         ),

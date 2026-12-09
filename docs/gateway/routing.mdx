@@ -74,6 +74,21 @@ Routing strategies are configurable through both the API and the Gateway UI.
 | `complexity_based` | Branch by request complexity |
 | `outcome_optimized` | Lowest cost per successful outcome |
 
+### Routing group strategies
+
+A routing group's `strategy_type` chooses among the group's routes:
+
+| Strategy | Behaviour |
+|---|---|
+| `manual` | Priority order (the default) |
+| `round_robin` | Each request takes the next route in turn, in priority order (ties by route id). The turn is a Redis counter per group, shared by every API replica, so three routes serve requests 1-2-3-1-2-3. Fallback steps in the same request reuse its turn, and **Test request** shows the next turn without taking it. The decision reason carries the turn, e.g. `routing_group:gpu-pool|round_robin:2/3`. If Redis is unreachable, the pick is random and the reason says `round_robin:random(redis_unavailable)`. |
+| `latency_optimized` | Lowest recent average latency among the group's routes |
+
+The counter advances once per request that reaches the group, whatever routes that request is eligible for
+(tags, region, health), so the rotation is exact when every route is eligible and still spreads load when
+some are filtered out. gateway-rs hands round-robin and latency-optimized groups to the Python preflight
+(fallback reason `routing_group_strategy`), so the counter has one owner.
+
 ## Tag-based routing and exclusion flows
 
 Routes support both `required_tags` and `excluded_tags`. This allows:

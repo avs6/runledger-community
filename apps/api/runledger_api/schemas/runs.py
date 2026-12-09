@@ -314,11 +314,24 @@ class RunStatsResponse(BaseModel):
     p95_duration_ms: int | None
 
 
+class RunFacetKey(BaseModel):
+    """A workspace API key for the runs/requests key filter: id and label only, never
+    the secret or its hash."""
+
+    id: str
+    name: str | None = None
+    key_prefix: str
+    revoked: bool = False
+
+
 class RunFacetsResponse(BaseModel):
     models: list[str]
     providers: list[str]
     feature_tags: list[str]
     statuses: list[str]
+    # The workspace's workload keys (not browser sessions), active first, so the key
+    # filter is a picker instead of a typed id. Readable by anyone who can read runs.
+    api_keys: list[RunFacetKey] = []
 
 
 class RunCompareSide(BaseModel):

@@ -9,7 +9,8 @@ Sessions, Outcomes and Analytics report for it:
   3. Runs: unknown status → 422; the (started_at, id) cursor walks every run once;
      /runs/stats reports a 2/3 success rate; export carries the same filters. Server-side
      table paging (Wave 3.5 #17): sort + offset walks every run in order, q finds runs by
-     session and run-id prefix, cursor + sort and an unknown sort are 422.
+     session and run-id prefix, cursor + sort and an unknown sort are 422. The key filter's
+     facets list the workspace's keys (labels only, no sessions) and filter by key.
   4. Explorer: status=failed matches the error call, status=succeeded the two others,
      and the workflow filter is a real feature_tag filter.
   5. Sessions: the session lists three turns; detail and cost-over-turns agree; sort is
@@ -317,6 +318,36 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915
             "model facets come from data",
             facets.get("models"),
         )
+        # Key filter picker (Wave 5.5 #12): the workspace's keys, labels only, and the
+        # key the runs came in on filters them.
+        picked = {k["id"]: k for k in facets.get("api_keys", [])}
+        ingest_key = picked.get(key_ids[0])
+        check(
+            ingest_key is not None and ingest_key["name"] == f"verify-observe-{suffix}",
+            "the key filter lists the workspace's keys by name",
+            sorted(picked)[:5],
+        )
+        check(
+            all(set(k) == {"id", "name", "key_prefix", "revoked"} for k in picked.values()),
+            "key facets carry no secret or hash",
+        )
+        check(
+            not any(k["name"] == "session" or k.get("is_session") for k in picked.values())
+            and sk not in str(facets),
+            "browser sessions are not offered as keys",
+        )
+        by_key = api.call(
+            "GET", "/runs", sk, params={"api_key_id": key_ids[0], "feature_tag": feature, **window}
+        ).json()
+        check(
+            by_key.get("total") == 3,
+            "filtering by the picked key finds its runs",
+            by_key.get("total"),
+        )
+        by_other = api.call(
+            "GET", "/runs", sk, params={"api_key_id": key_ids[1], "feature_tag": feature, **window}
+        ).json()
+        check(by_other.get("total") == 0, "another key finds none", by_other.get("total"))
 
         print("\n→ request explorer")
         failed = api.call(

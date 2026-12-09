@@ -121,6 +121,12 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Round-robin routing groups rotate (Wave 5.5 #14): a Redis counter per group walks the routes in priority
+  order across every API replica, instead of a random pick. One turn per request (fallback steps reuse it),
+  the test-request dry run peeks without advancing, and the decision reason carries the turn
+  (`round_robin:2/3`).
+- The API-key filter on Runs and Request Explorer is a picker of the workspace's keys (Wave 5.5 #12), fed by
+  `GET /runs/facets`, which now returns `api_keys` (id, name, prefix, revoked; no secrets).
 - The savings simulator's compression lever is now Headroom (`enable_headroom`; `enable_compression` is
   still accepted), projected from the savings Headroom actually recorded. The policy simulator no longer
   assumes a fixed 20 % cache and 15 % compression saving; it uses the same observed rates.

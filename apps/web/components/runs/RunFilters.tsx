@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { getRunFacets } from '@/lib/api/observe'
+import { apiKeyLabel, getRunFacets } from '@/lib/api/observe'
+import type { RunFacetsResponse } from '@/types/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -68,23 +69,50 @@ function isoToLocal(iso: string) {
 
 type ModelOption = { label: string; value: string; provider: string }
 
-/** Models seen in this workspace (last 30 days), loaded from /runs/facets (review O-24). */
-function useWorkspaceModels(): ModelOption[] {
+// One /runs/facets request per session token, shared by the model picker and the key picker.
+const facetsCache = new Map<string, Promise<RunFacetsResponse | null>>()
+
+/** Filter facets for this workspace (models seen in the last 30 days, API keys), from
+ *  /runs/facets (review O-24, Wave 5.5 #12). */
+function useRunFacets(): RunFacetsResponse | null {
   const { data: session } = useSession()
   const apiKey = (session as { apiKey?: string } | null)?.apiKey
-  const [models, setModels] = useState<ModelOption[]>([])
+  const [facets, setFacets] = useState<RunFacetsResponse | null>(null)
   useEffect(() => {
     if (!apiKey) return
     let cancelled = false
-    getRunFacets(apiKey)
-      .then(f => {
-        if (cancelled) return
-        setModels(f.models.map(m => ({ label: m, value: m, provider: providerOf(m) })))
-      })
-      .catch(() => { if (!cancelled) setModels([]) })
+    if (!facetsCache.has(apiKey)) facetsCache.set(apiKey, getRunFacets(apiKey).catch(() => null))
+    facetsCache.get(apiKey)!.then(f => { if (!cancelled) setFacets(f) })
     return () => { cancelled = true }
   }, [apiKey])
-  return models
+  return facets
+}
+
+function useWorkspaceModels(): ModelOption[] {
+  const facets = useRunFacets()
+  return (facets?.models ?? []).map(m => ({ label: m, value: m, provider: providerOf(m) }))
+}
+
+/** The workspace's API keys as a picker; a key id from the URL that isn't listed (another
+ *  workspace's, or deleted) stays selectable so the filter in effect is always visible. */
+function ApiKeyPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const keys = useRunFacets()?.api_keys ?? []
+  const known = keys.some(k => k.id === value)
+  return (
+    <select
+      aria-label="API key"
+      data-testid="run-filter-api-key"
+      className="h-8 w-full rounded-md border border-input bg-background pl-8 pr-2 text-sm"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+    >
+      <option value="">Any API key</option>
+      {value && !known && <option value={value}>{value}</option>}
+      {keys.map(k => (
+        <option key={k.id} value={k.id}>{apiKeyLabel(k)}</option>
+      ))}
+    </select>
+  )
 }
 
 function providerOf(model: string): string {
@@ -442,13 +470,7 @@ export default function RunFilters() {
                 </div>
                 <div className="relative">
                   <KeyRound className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="API key ID…"
-                    className="h-8 pl-8 text-sm"
-                    value={draftApiKeyId}
-                    onChange={e => setDraftApiKeyId(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && applyFilters()}
-                  />
+                  <ApiKeyPicker value={draftApiKeyId} onChange={setDraftApiKeyId} />
                 </div>
               </div>
             </div>

@@ -432,6 +432,54 @@ def _sort_by_region_latency(
     )
 
 
+ROUND_ROBIN_KEY = "rl:gateway:rr:{workspace}:{group}"
+ROUND_ROBIN_TTL_S = 30 * 24 * 3600
+
+
+async def _round_robin_pick(
+    workspace_id: Any,
+    group_id: Any,
+    routes: list[GatewayRoute],
+    *,
+    turns: dict[str, int] | None = None,
+    advance: bool = True,
+) -> tuple[GatewayRoute, str]:
+    """Next route of a round-robin group: a Redis counter per group, shared by every API
+    replica, walks the group's routes in a fixed order (priority, then id). Returns the
+    route and the turn label (``2/3``). Without Redis it picks at random and says so.
+
+    The counter advances once per request that reaches this group, whichever of its
+    routes are eligible for that request (tags, region, health), so rotation is exact
+    when every route is eligible and still spreads load when some are filtered out.
+
+    ``turns`` is the request's memo: the preflight chooses the primary route and then
+    the route of each fallback step, so a second pick for the same group in one request
+    reuses the turn it already took. ``advance=False`` (the test-request dry run) peeks
+    at the next turn without taking it.
+    """
+    from runledger_api.core.redis import redis_client  # noqa: PLC0415
+
+    ordered = sorted(routes, key=lambda r: (r.priority, str(r.id)))
+    key = ROUND_ROBIN_KEY.format(workspace=workspace_id, group=group_id)
+    memo_key = str(group_id)
+    try:
+        if turns is not None and memo_key in turns:
+            turn = turns[memo_key]
+        elif not advance:
+            turn = int(await redis_client.get(key) or 0) + 1
+        else:
+            turn = int(await redis_client.incr(key))
+            if turn == 1:
+                await redis_client.expire(key, ROUND_ROBIN_TTL_S)
+        if turns is not None:
+            turns[memo_key] = turn
+    except Exception:  # noqa: BLE001 - never fail a request over the rotation counter
+        log.warning("gateway_round_robin_counter_unavailable group=%s", group_id)
+        return random.choice(ordered), "random(redis_unavailable)"
+    index = (turn - 1) % len(ordered)
+    return ordered[index], f"{index + 1}/{len(ordered)}"
+
+
 async def choose_route_for_alias(
     db: AsyncSession,
     workspace_id: Any,
@@ -439,9 +487,15 @@ async def choose_route_for_alias(
     messages: list[dict[str, Any]],
     request_tags: list[str] | None = None,
     preferred_region: str | None = None,
+    *,
+    rotation_turns: dict[str, int] | None = None,
+    advance_rotation: bool = True,
 ) -> tuple[GatewayRoute | None, str]:
     """
     Return the best route and decision reason for an alias.
+
+    ``rotation_turns`` and ``advance_rotation`` are passed to round-robin groups (see
+    ``_round_robin_pick``).
 
     Uses the routing policy engine when available, then filters the result through
     tag/region/active state checks. Falls back to plain route ordering if a policy
@@ -520,8 +574,14 @@ async def choose_route_for_alias(
     if top_group and top_group.strategy_type == "round_robin":
         group_routes = [route for route in filtered if route.routing_group_id == top_group.id]
         if group_routes:
-            selected = random.choice(group_routes)
-            return selected, f"routing_group:{top_group.name}|round_robin"
+            selected, turn = await _round_robin_pick(
+                workspace_id,
+                top_group.id,
+                group_routes,
+                turns=rotation_turns,
+                advance=advance_rotation,
+            )
+            return selected, f"routing_group:{top_group.name}|round_robin:{turn}"
 
     try:
         policy_route, decision_reason = await select_route_with_policy(
