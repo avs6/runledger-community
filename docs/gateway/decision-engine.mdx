@@ -185,4 +185,5 @@ uv run pytest tests/golden --golden-engine "cmd:apps/gateway-rs/target/release/g
 
 `--golden-parity` runs shadow mode on every case: Rust decides without committing, Python
 decides the same state, and the shadow comparator must find the two full answers equal.
-All 57 cases pass in all three runs.
+All 59 cases pass in all three runs; CI's `golden` job runs the three on every push
+(`make verify-golden-rust` locally, after `make verify-golden`).

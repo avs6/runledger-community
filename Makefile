@@ -1,6 +1,6 @@
 .PHONY: install dev dev-d dev-infra dev-api dev-worker dev-beat dev-web \
         migrate migrate-new migrate-down \
-        test test-sdk test-all test-watch verify verify-inproc verify-golden \
+        test test-sdk test-all test-watch verify verify-inproc verify-golden verify-golden-rust \
         lint lint-fix typecheck \
         health check-regression \
         samples-setup samples-env \
@@ -106,6 +106,12 @@ verify-inproc:
 ## Golden gateway decision tests against DATABASE_URL / REDIS_URL (tests/golden/README.md)
 verify-golden:
 	uv run pytest tests/golden -v
+
+## The same cases on the Rust engine, then with shadow parity (CI job golden)
+verify-golden-rust:
+	cargo build --release --bin golden-engine --manifest-path apps/gateway-rs/Cargo.toml
+	uv run pytest tests/golden -q --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine"
+	uv run pytest tests/golden -q --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine" --golden-parity
 
 ## Check lint + format
 lint:

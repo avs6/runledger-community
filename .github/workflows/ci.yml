@@ -109,19 +109,29 @@ jobs:
             echo "ADMIN_SECRET=ci-admin-secret-0123456789abcdef"
             echo "SECRET_KEY=ci-secret-key-0123456789abcdef0123456789"
             echo "REDIS_PASSWORD=ci-redis-password-0123456789"
+            # docker-compose.yml requires it (MinIO), even when MinIO isn't started.
+            echo "RUNLEDGER_BACKUP_SECRET_ACCESS_KEY=ci-minio-secret-0123456789"
             # Development mode seeds the bootstrap admin the examples sign in with.
             echo "ENVIRONMENT=development"
-            # Model calls go to the mock provider below, through an ollama route.
+            # Model calls go to the mock provider below, through an ollama route; it also
+            # answers RFC 3161 timestamp requests (the ledger anchor) on /tsr.
             echo "OLLAMA_BASE_URL=http://host.docker.internal:11990/v1"
+            echo "LEDGER_TSA_URL=http://host.docker.internal:11990/tsr"
+            echo "EGRESS_PRIVATE_ALLOWLIST=runledger-redpanda,host.docker.internal"
           } > .env
       - name: Start the mock OpenAI-compatible provider
         run: |
           nohup python3 tests/e2e/helpers/mock_openai_provider.py --host 0.0.0.0 --port 11990 > mock-provider.log 2>&1 &
           for i in $(seq 1 20); do curl -fs http://127.0.0.1:11990/v1/models && exit 0; sleep 1; done; exit 1
+      # The gateway writer records gateway calls (gateway-rs writes through a Redis
+      # stream); Qdrant, embedding-svc and semantic-cache-svc serve the semantic cache;
+      # the context compiler (with its reranker) runs Headroom.
       - name: Start the stack
         run: >-
           docker compose up -d --build runledger-postgres runledger-redis runledger-api
           runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs
+          runledger-gateway-writer runledger-qdrant runledger-embedding-svc
+          runledger-semantic-cache-svc runledger-context-compiler
       - name: Wait for the API and the gateway
         run: |
           for i in $(seq 1 60); do curl -fs http://localhost:8201/health/ready && curl -fs http://localhost:8210/health/ready && exit 0; sleep 5; done
@@ -226,6 +236,94 @@ jobs:
       # tests/e2e/test_gateway_runtime.py runs the API in process (marker inproc).
       - name: Verify gateway runtime and benchmark preflight
         run: uv run pytest tests/e2e -m inproc --bench --bench-iterations 300 -v
+
+  # Golden decision tests (W5-A): every case on the Python preflight, on the Rust
+  # decision engine (gateway-rs's golden-engine binary) and with shadow parity, where the
+  # two engines decide the same state and any disagreement fails.
+  golden:
+    name: Golden decisions (Python, Rust, parity)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: runledger
+          POSTGRES_PASSWORD: runledger
+          POSTGRES_DB: runledger
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U runledger" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgresql+asyncpg://runledger:runledger@localhost:5432/runledger
+      REDIS_URL: redis://localhost:6379/0
+      ENVIRONMENT: development
+      RUNLEDGER_GOLDEN_REQUIRE_DB: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          cache-dependency-glob: "uv.lock"
+      - run: uv sync --all-packages
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/gateway-rs
+      - name: Build the Rust golden engine
+        run: cargo build --release --bin golden-engine --manifest-path apps/gateway-rs/Cargo.toml
+      - name: Migrate
+        working-directory: apps/api
+        run: uv run alembic upgrade head
+      - name: Golden cases on the Python preflight
+        run: uv run pytest tests/golden -q
+      - name: Golden cases on the Rust engine
+        run: uv run pytest tests/golden -q --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine"
+      - name: Shadow parity (Rust and Python decide the same state)
+        run: uv run pytest tests/golden -q --golden-engine "cmd:apps/gateway-rs/target/release/golden-engine" --golden-parity
+
+  # End-to-end gateway overhead and throughput on a real stack (Wave 5.5 #21): Python and
+  # Rust decision engines, non-streamed, streamed and exact-cache hits, req/s per API
+  # core. Thresholds in scripts/ops/bench/gateway_e2e_bench.py; the table goes to the job
+  # summary. Report-only until it has run green on GitHub a few times (shared runners).
+  gateway-e2e-bench:
+    name: Gateway end-to-end overhead (Python and Rust engines)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          tags: rlbench/api:ci
+          load: true
+          cache-from: type=gha,scope=api
+      - name: Build the gateway-rs image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/gateway-rs
+          file: apps/gateway-rs/Dockerfile
+          tags: rlbench/gateway-rs:ci
+          load: true
+          cache-from: type=gha,scope=gateway-rs
+      - name: Start the bench stack
+        run: docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml up -d --wait
+      - name: Benchmark
+        run: python3 scripts/ops/bench/gateway_e2e_bench.py --n 300 --out gateway-e2e-bench.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gateway-e2e-bench
+          path: gateway-e2e-bench.json
+      - name: Stack logs
+        if: failure()
+        run: docker compose -p rlbench -f scripts/ops/bench/ci/compose.yml logs --tail 200 api gateway writer
 
   gateway-rs:
     name: Gateway (Rust)
@@ -358,6 +456,9 @@ jobs:
             echo "REDIS_PASSWORD=ci-redis-password-0123456789"
             echo "RUNLEDGER_BACKUP_SECRET_ACCESS_KEY=ci-minio-secret-0123456789"
             echo "OLLAMA_BASE_URL=http://host.docker.internal:11990/v1"
+            # The mock provider also answers RFC 3161 timestamp requests (ledger anchor).
+            echo "LEDGER_TSA_URL=http://host.docker.internal:11990/tsr"
+            echo "EGRESS_PRIVATE_ALLOWLIST=runledger-redpanda,host.docker.internal"
             # Development mode creates the bootstrap admin the tests sign in with.
             echo "ENVIRONMENT=development"
           } > .env
@@ -365,7 +466,13 @@ jobs:
         run: nohup uv run python tests/e2e/helpers/mock_openai_provider.py --host 0.0.0.0 --port 11990 > mock.log 2>&1 &
       - name: Start the stack
         # Both workers (default + ingest queues) and beat: ingest enrichment runs on a schedule.
-        run: docker compose up -d --build runledger-postgres runledger-redis runledger-api runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs runledger-web
+        # The gateway writer records gateway calls; Qdrant, embedding-svc and
+        # semantic-cache-svc serve the semantic cache; the context compiler runs Headroom.
+        run: >-
+          docker compose up -d --build runledger-postgres runledger-redis runledger-api
+          runledger-worker runledger-worker-ingest runledger-beat runledger-gateway-rs
+          runledger-gateway-writer runledger-qdrant runledger-embedding-svc
+          runledger-semantic-cache-svc runledger-context-compiler runledger-web
       - name: Wait for the API, gateway and web
         run: |
           for i in $(seq 1 60); do curl -fs http://localhost:8201/health/live && curl -fs http://localhost:8210/health/live && curl -fs -o /dev/null http://localhost:3201/login && exit 0; sleep 5; done

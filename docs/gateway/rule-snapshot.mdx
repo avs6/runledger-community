@@ -163,5 +163,5 @@ trusted proxies and the fallback markers. They run against the Python preflight
 JSON contract in [`tests/golden/README.md`](https://github.com/avs6/runledger-community/blob/master/tests/golden/README.md)
 (`--golden-engine "cmd:<command>"`). The Rust engine's `golden-engine` binary passes them
 too, also with `--golden-parity` (the shadow comparison on every case): see
-[Gateway decision engine](/gateway/decision-engine#golden-tests-both-engines). They are not
-in CI yet.
+[Gateway decision engine](/gateway/decision-engine#golden-tests-both-engines). CI's `golden`
+job runs all three (Python, Rust, parity) on every push.

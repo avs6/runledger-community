@@ -4,7 +4,6 @@ The Users / Groups flows run end to end in tests/e2e/test_scim.py."""
 from __future__ import annotations
 
 import pytest
-
 from runledger_api.services import scim
 
 

@@ -1,6 +1,5 @@
 # noqa: F401 — import all models so Alembic autogenerate sees them
 from runledger_api.models.access_groups import AccessGroup, AccessGroupMember
-from runledger_api.models.scim import ScimToken
 from runledger_api.models.agents import (
     Agent,
     AgentMemory,
@@ -95,6 +94,7 @@ from runledger_api.models.plugins import Plugin, PluginExecution
 from runledger_api.models.prompts import Prompt, PromptVersion
 from runledger_api.models.replay import UserAnomaly
 from runledger_api.models.retention import RetentionPolicy
+from runledger_api.models.scim import ScimToken
 from runledger_api.models.scores import ScoreEvent, ScoreRollupDaily
 from runledger_api.models.search_tools import SearchTool
 from runledger_api.models.secrets import SecretRecord

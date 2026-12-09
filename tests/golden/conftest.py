@@ -83,7 +83,11 @@ def golden(runner: asyncio.Runner, pytestconfig: pytest.Config) -> Any:
             async with AsyncSessionLocal() as db:
                 head = (await db.execute(text("SELECT version_num FROM alembic_version"))).scalar()
         except Exception as exc:  # noqa: BLE001
-            pytest.skip(f"golden tests need DATABASE_URL (a migrated throwaway DB): {exc}")
+            reason = f"golden tests need DATABASE_URL (a migrated throwaway DB): {exc}"
+            # CI sets RUNLEDGER_GOLDEN_REQUIRE_DB=1: a missing database fails, never skips.
+            if os.environ.get("RUNLEDGER_GOLDEN_REQUIRE_DB") == "1":
+                pytest.fail(reason)
+            pytest.skip(reason)
         redis = await get_redis()
         await redis.ping()
         return head, redis
