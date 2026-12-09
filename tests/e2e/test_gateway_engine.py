@@ -290,6 +290,79 @@ def run(cfg: E2EConfig, platform_token: str) -> Check:
             (blocks_before, blocks),
         )
 
+        if cfg.mock_provider_url:
+            print("\n→ exact cache served by gateway-rs (Wave 5.5)")
+            profile = api.post(
+                "/response-cache",
+                headers=session,
+                json={"name": f"e2e-cache-{suffix}", "is_enabled": True, "ttl_seconds": 300},
+            )
+            check(profile.status_code == 201, "cache profile created", profile.text[:200])
+            time.sleep(1)  # the snapshot is republished and re-read
+
+            def cached_chat() -> httpx.Response:
+                return gateway.post(
+                    "/gateway/chat/completions",
+                    headers={"Authorization": f"Bearer {raw_key}"},
+                    json={
+                        "model": alias,
+                        "messages": [{"role": "user", "content": f"cache me {suffix}"}],
+                        "cache": True,
+                    },
+                )
+
+            served_before = stats()["rust_served"]
+            first = cached_chat()
+            check(
+                first.status_code == 200
+                and "cache=miss" in first.headers.get("x-runledger-decision", ""),
+                "the first call misses the cache",
+                f"{first.status_code} {first.headers.get('x-runledger-decision')}",
+            )
+            # The finalize stores the answer in Postgres and its Redis mirror.
+            hit = None
+            for _ in range(20):
+                time.sleep(0.5)
+                hit = cached_chat()
+                if hit.headers.get("x-runledger-cache") == "exact":
+                    break
+            check(
+                hit is not None
+                and hit.status_code == 200
+                and hit.headers.get("x-runledger-cache") == "exact"
+                and hit.json() == first.json(),
+                "a repeat is answered from the exact cache, unchanged",
+                (hit.status_code, dict(hit.headers)) if hit is not None else None,
+            )
+            after_hit = _wait(stats, lambda s: s["rust_served"] >= served_before + 2)
+            check(
+                after_hit["rust_served"] >= served_before + 2
+                and after_hit.get("fallback_reasons", {}).get("exact_cache_lookup", 0) == 0,
+                "gateway-rs decided the miss and the hit (no exact_cache_lookup fallback)",
+                after_hit,
+            )
+            cache_stats = _wait(
+                lambda: api.get("/response-cache/stats", headers=session).json(),
+                lambda st: st.get("total_hits", 0) >= 1,
+            )
+            check(
+                cache_stats.get("total_hits", 0) >= 1 and cache_stats.get("total_misses", 0) >= 1,
+                "the writer counts the Rust-served hit and miss",
+                cache_stats,
+            )
+            hits = _wait(
+                lambda: api.get(
+                    "/gateway/requests?status=cache_hit&limit=50", headers=session
+                ).json(),
+                lambda body: bool(body.get("items") if isinstance(body, dict) else body),
+            )
+            check(
+                bool(hits.get("items") if isinstance(hits, dict) else hits),
+                "the hit is recorded as a cache_hit request",
+                str(hits)[:200],
+            )
+            api.delete(f"/response-cache/{profile.json()['id']}", headers=session)
+
         print("\n→ rollback")
         resp = api.put("/gateway/engine", headers=session, json={"engine": "python"})
         check(

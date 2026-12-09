@@ -215,64 +215,6 @@
           "fallback": "prompt_ref"
         }
       }
-    },
-    {
-      "id": "fallback-exact-cache",
-      "description": "With the exact cache on and cache=true, the decision depends on a cache lookup: Rust falls back. A miss proceeds to routing.",
-      "snapshot": {
-        "api_keys": [
-          {
-            "ref": "key"
-          }
-        ],
-        "routes": [
-          {
-            "ref": "r1",
-            "alias": "chat",
-            "provider": "openai",
-            "target_model": "chat-r1",
-            "priority": 1
-          }
-        ],
-        "cache_profile": {
-          "name": "golden",
-          "is_enabled": true,
-          "ttl_seconds": 300
-        }
-      },
-      "request": {
-        "api_key": "key",
-        "peer_ip": "203.0.113.10",
-        "body": {
-          "model": "chat",
-          "messages": [
-            {
-              "role": "user",
-              "content": "hello"
-            }
-          ],
-          "cache": true
-        }
-      },
-      "expect": {
-        "outcome": "allow",
-        "status": 200,
-        "steps": [
-          {
-            "route": "r1",
-            "alias": "chat",
-            "trigger": "primary",
-            "provider": "openai",
-            "target_model": "chat-r1"
-          }
-        ],
-        "snapshot_markers": [
-          "request:exact_cache_lookup"
-        ],
-        "rust": {
-          "fallback": "exact_cache_lookup"
-        }
-      }
     }
   ]
 }

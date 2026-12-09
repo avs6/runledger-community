@@ -1,0 +1,277 @@
+{
+  "cases": [
+    {
+      "id": "exact-cache-miss",
+      "description": "Exact cache on, cache=true, nothing stored: a miss (Rust reads the Redis mirror and decides it). The request proceeds to routing.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "cache_profile": {
+          "name": "golden",
+          "is_enabled": true,
+          "ttl_seconds": 300
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": true
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "steps": [
+          {
+            "route": "r1",
+            "alias": "chat",
+            "trigger": "primary",
+            "provider": "openai",
+            "target_model": "chat-r1"
+          }
+        ],
+        "decision_header_contains": "cache=miss",
+        "trace": {
+          "cache": {
+            "exact": "miss"
+          }
+        },
+        "cache_hit_kind": null,
+        "snapshot_markers_absent": [
+          "request:exact_cache_lookup"
+        ]
+      }
+    },
+    {
+      "id": "exact-cache-hit",
+      "description": "Exact cache on and an entry stored for this request: served from the cache with no execution steps (Rust reads the Redis mirror Python wrote).",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1
+          }
+        ],
+        "cache_profile": {
+          "name": "golden",
+          "is_enabled": true,
+          "ttl_seconds": 300
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": true
+        }
+      },
+      "expect": {
+        "outcome": "allow",
+        "status": 200,
+        "route_alias": "chat",
+        "decision_reason": "cache_hit",
+        "steps": [],
+        "cache_hit_kind": "exact",
+        "cached_response": {
+          "id": "chatcmpl-golden",
+          "object": "chat.completion",
+          "model": "chat-r1",
+          "choices": [
+            {
+              "index": 0,
+              "message": {
+                "role": "assistant",
+                "content": "cached hello"
+              },
+              "finish_reason": "stop"
+            }
+          ],
+          "usage": {
+            "prompt_tokens": 5,
+            "completion_tokens": 2,
+            "total_tokens": 7
+          }
+        },
+        "decision_header": "route=cache; cache=exact; budget=skipped; guardrail=pass",
+        "trace": {
+          "cache": {
+            "result": "exact",
+            "exact": "hit"
+          },
+          "route": {
+            "alias": "chat",
+            "reason": "cache_hit"
+          },
+          "budget": {
+            "status": "skipped"
+          }
+        }
+      },
+      "counters": {
+        "cache_entries": [
+          {
+            "body": {
+              "model": "chat",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "hello"
+                }
+              ],
+              "cache": true
+            },
+            "model": "chat-r1",
+            "response": {
+              "id": "chatcmpl-golden",
+              "object": "chat.completion",
+              "model": "chat-r1",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "cached hello"
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 5,
+                "completion_tokens": 2,
+                "total_tokens": 7
+              }
+            },
+            "prompt_tokens": 5,
+            "completion_tokens": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "exact-cache-hit-rpm",
+      "description": "A cache hit still counts against the first route's per-user RPM (G-05): window full, 429 with Retry-After.",
+      "snapshot": {
+        "api_keys": [
+          {
+            "ref": "key"
+          }
+        ],
+        "routes": [
+          {
+            "ref": "r1",
+            "alias": "chat",
+            "provider": "openai",
+            "target_model": "chat-r1",
+            "priority": 1,
+            "per_user_rpm_limit": 2
+          }
+        ],
+        "cache_profile": {
+          "name": "golden",
+          "is_enabled": true,
+          "ttl_seconds": 300
+        }
+      },
+      "request": {
+        "api_key": "key",
+        "peer_ip": "203.0.113.10",
+        "body": {
+          "model": "chat",
+          "messages": [
+            {
+              "role": "user",
+              "content": "hello"
+            }
+          ],
+          "cache": true
+        }
+      },
+      "expect": {
+        "outcome": "deny",
+        "status": 429,
+        "detail": "Per-user rate limit exceeded for this route"
+      },
+      "counters": {
+        "cache_entries": [
+          {
+            "body": {
+              "model": "chat",
+              "messages": [
+                {
+                  "role": "user",
+                  "content": "hello"
+                }
+              ],
+              "cache": true
+            },
+            "model": "chat-r1",
+            "response": {
+              "id": "chatcmpl-golden",
+              "object": "chat.completion",
+              "model": "chat-r1",
+              "choices": [
+                {
+                  "index": 0,
+                  "message": {
+                    "role": "assistant",
+                    "content": "cached hello"
+                  },
+                  "finish_reason": "stop"
+                }
+              ],
+              "usage": {
+                "prompt_tokens": 5,
+                "completion_tokens": 2,
+                "total_tokens": 7
+              }
+            },
+            "prompt_tokens": 5,
+            "completion_tokens": 2
+          }
+        ],
+        "route_rpm_used": {
+          "r1": {
+            "subject": "key:key",
+            "count": 2,
+            "limit": 2
+          }
+        }
+      }
+    }
+  ]
+}

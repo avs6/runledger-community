@@ -77,7 +77,11 @@ Cases live in `cases/*.json` as `{"cases": [ ... ]}`. Ids are unique across file
     "budget_spend": {"b": 5},                         // USD spent this period
     "tier_rpm_used": {"key": 3}, "tier_tpm_used": {"key": 999},
     "route_rpm_used": {"r1": {"subject": "key:key", "count": 2, "limit": 2}},
-    "runaway_holds": [{"subject_type": "run", "subject_id": "run-42"}]
+    "runaway_holds": [{"subject_type": "run", "subject_id": "run-42"}],
+    // exact-cache entries, stored with store_cache (Postgres and the Redis mirror) under
+    // the key this request body makes
+    "cache_entries": [{"body": {"model": "chat", "messages": [{"role": "user", "content": "hello"}], "cache": true},
+                       "model": "m", "response": {"choices": []}, "prompt_tokens": 5, "completion_tokens": 2}]
   },
   "request": {
     "api_key": "key",                 // or "raw_key": "…" for an unknown key

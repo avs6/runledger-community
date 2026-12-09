@@ -62,7 +62,6 @@ marker that applies to a request it must hand the request to the Python prefligh
 | `request` | `unknown_api_key` | the key hash is not in `api_keys` (revoked, expired, other workspace) |
 | `request` | `runaway_hold_lookup` | metadata names a run or session and the holds cache `rl:workspace:<id>:runaway_holds` is missing in Redis |
 | `request` | `context_compiler`, `semantic_cache`, `intelligent_routing` | the request opts in (`body.context_compiler`, `X-RunLedger-Headroom`, `body.semantic_cache`, `body.intelligent_routing`) |
-| `request` | `exact_cache_lookup` | the cache profile is on, `cache=true`, not streamed |
 | `request` | `tool_policies` | tool policies exist and the request offers `tools[]` |
 | `request` | `end_user_principal` | access-group-scoped rules exist (ACL, budget, guardrail profile, tool policy) and the request names an end user, who must be mapped to a workspace member |
 | `guardrail` | `custom_guardrail_logic` | a pre-call rule runs custom (sandboxed) logic |

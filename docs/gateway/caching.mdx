@@ -21,6 +21,10 @@ misses. The key is computed once in preflight and reused when the answer is stor
 always agree (also with the context compiler on). Enable it per request with `"cache": true`; streamed
 requests aren't cached.
 
+Workspaces on the `rust` decision engine are answered by gateway-rs from a Redis mirror of the cache,
+without a call to the API ([decision engine](/gateway/decision-engine#the-exact-cache)); the hit is
+counted and logged as a `cache_hit` request a moment later by the gateway writer.
+
 ```mermaid
 flowchart LR
   req[Request] --> key[SHA-256 of model + messages + params]

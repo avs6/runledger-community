@@ -78,7 +78,22 @@ In the Python preflight's order, with its messages and headers:
   counters, provider and model budgets, per-user RPM, the SSRF check of the route host, PII
   redaction;
 - the provider request of each step (URL, headers from the gateway's own provider-key
-  variables, body), the spend plan for the async write path, and the decision trace.
+  variables, body), the spend plan for the async write path, and the decision trace;
+- the exact cache: the lookup reads the Redis mirror of the cache (below), and a hit is
+  answered by gateway-rs with no call to the API (still under the first route's per-user
+  RPM).
+
+### The exact cache
+
+Postgres keeps the cache entries (hit counts, eviction, the stats on Model Gateway ›
+Cache); the API copies each stored entry to Redis as `rl:gateway:xcache:<workspace>:<key>`,
+expiring with it, and removes evicted ones. Entries stored before the mirror existed are
+copied on their first Python hit. gateway-rs computes the same key as Python, reads the
+mirror and, on a hit, returns the stored answer with `x-runledger-cache: exact`. The hit
+counter, the hit/miss counts with savings and the `cache_hit` request row are written by
+the gateway writer from the request's decision record, off the request path. A missing
+mirror entry (Redis restarted, eviction under memory pressure) is a miss, never a wrong
+answer. The semantic cache still takes the Python preflight (`semantic_cache`).
 
 Counters are shared with Python: a request counts once, whichever engine decided it. A
 decision only reads while it decides; its changes (rate-limit slots, the TPM reservation,
@@ -114,7 +129,8 @@ fallback is counted per reason.
 | `prompt_ref` | the request names a managed prompt |
 | `partner_guardrail`, `custom_guardrail_logic`, `guardrail_input`, `guardrail_pattern` | a partner or custom-logic guardrail, a non-text message, a pattern Rust cannot run |
 | `tool_policies` | tool policies exist and the request offers tools |
-| `exact_cache_lookup`, `semantic_cache`, `context_compiler`, `intelligent_routing` | the request or route uses a cache or a Python sidecar |
+| `semantic_cache`, `context_compiler`, `intelligent_routing` | the request or route uses the semantic cache or a Python sidecar |
+| `exact_cache_lookup` | no longer used (Wave 5.5: Rust reads the exact cache); kept in the schema for older snapshots |
 | `budget_spend_uncached`, `key_tier_spend_uncached` | a budget's or key tier's spend is not in Redis yet (Python reads Postgres and fills it) |
 | `route_cost_cap` | a route's cost-cap token counters are not in Redis yet |
 | `route_health_missing` | the route-health mirror has no entry for a route |

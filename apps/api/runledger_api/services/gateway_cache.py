@@ -175,13 +175,18 @@ async def enforce_max_entries(db: AsyncSession, workspace_id: Any, profile: Cach
             if profile.eviction_policy == "lfu"
             else [PromptCache.expires_at.asc().nulls_last(), PromptCache.created_at.asc()]
         )
-        victims = select(PromptCache.id).where(PromptCache.workspace_id == workspace_id)
-        victim_ids = list(
-            (await db.execute(victims.order_by(*order).limit(overflow))).scalars().all()
+        victims = select(PromptCache.id, PromptCache.cache_key).where(
+            PromptCache.workspace_id == workspace_id
         )
+        rows = (await db.execute(victims.order_by(*order).limit(overflow))).all()
+        victim_ids = [row[0] for row in rows]
         if victim_ids:
             await db.execute(delete(PromptCache).where(PromptCache.id.in_(victim_ids)))
             await db.commit()
+            # gateway-rs reads the Redis mirror: an evicted entry must leave it too.
+            from runledger_api.services.gateway import unmirror_cache_keys  # noqa: PLC0415
+
+            await unmirror_cache_keys(workspace_id, [row[1] for row in rows])
         return len(victim_ids)
     except Exception:  # noqa: BLE001
         await db.rollback()

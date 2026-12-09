@@ -223,6 +223,60 @@ def _shadow_similarity(primary_text: str, mirror_text: str) -> float:
     return len(primary_tokens.intersection(mirror_tokens)) / len(union)
 
 
+# The exact-cache mirror gateway-rs reads (Wave 5.5): one Redis string per live entry,
+# ``rl:gateway:xcache:<workspace>:<cache key>`` → {"id", "model", "response",
+# "prompt_tokens", "completion_tokens"}, expiring with the entry. Postgres stays the
+# record (hit counts, eviction, the stats card); the mirror only answers lookups, so
+# gateway-rs serves a hit without a Python hop. Every write is best effort: a missing
+# mirror entry is a miss for gateway-rs, never a wrong answer.
+XCACHE_PREFIX = "rl:gateway:xcache"
+
+
+def xcache_key(workspace_id: Any, cache_key: str) -> str:
+    return f"{XCACHE_PREFIX}:{workspace_id}:{cache_key}"
+
+
+async def mirror_cache_entry(entry: PromptCache, *, only_if_absent: bool = False) -> None:
+    """Copy a live cache entry to the Redis mirror, expiring with it."""
+    from runledger_api.core.redis import get_redis  # noqa: PLC0415
+
+    ttl = None
+    if entry.expires_at is not None:
+        ttl = int((entry.expires_at - datetime.now(UTC)).total_seconds())
+        if ttl <= 0:
+            return
+    value = json.dumps(
+        {
+            "id": str(entry.id),
+            "model": entry.model,
+            "response": entry.response_json,
+            "prompt_tokens": entry.prompt_tokens,
+            "completion_tokens": entry.completion_tokens,
+        },
+        default=str,
+    )
+    try:
+        redis = await get_redis()
+        await redis.set(
+            xcache_key(entry.workspace_id, entry.cache_key), value, ex=ttl, nx=only_if_absent
+        )
+    except Exception:  # noqa: BLE001 — the mirror is an accelerator, never required
+        log.warning("gateway_xcache_mirror_failed", extra={"workspace_id": str(entry.workspace_id)})
+
+
+async def unmirror_cache_keys(workspace_id: Any, cache_keys: list[str]) -> None:
+    """Drop evicted entries from the Redis mirror."""
+    if not cache_keys:
+        return
+    from runledger_api.core.redis import get_redis  # noqa: PLC0415
+
+    try:
+        redis = await get_redis()
+        await redis.delete(*[xcache_key(workspace_id, k) for k in cache_keys])
+    except Exception:  # noqa: BLE001
+        log.warning("gateway_xcache_unmirror_failed", extra={"workspace_id": str(workspace_id)})
+
+
 async def check_cache(
     db: AsyncSession,
     workspace_id: Any,
@@ -237,7 +291,12 @@ async def check_cache(
     profile = await get_cache_profile(db, workspace_id)
     if not profile.allows(model):
         return None
-    return await _live_cache_entry(db, workspace_id, cache_key)
+    entry = await _live_cache_entry(db, workspace_id, cache_key)
+    if entry is not None:
+        # Entries stored before the mirror existed (or after a Redis restart) are copied
+        # on their first Python hit, so gateway-rs serves the next one.
+        await mirror_cache_entry(entry, only_if_absent=True)
+    return entry
 
 
 async def _live_cache_entry(
@@ -311,6 +370,7 @@ async def store_cache(
     except Exception:
         await db.rollback()
         return
+    await mirror_cache_entry(entry)
     await enforce_max_entries(db, workspace_id, profile)
 
 

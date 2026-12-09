@@ -230,6 +230,68 @@ async def record_decision(
     return written
 
 
+async def _record_rust_cache(
+    db: AsyncSession, workspace_id: uuid.UUID, api_key_id: uuid.UUID | None, cache: dict[str, Any]
+) -> None:
+    """The exact-cache bookkeeping of a request gateway-rs decided (Wave 5.5): a miss
+    counts against the profile; a hit served from the Redis mirror bumps the entry's hit
+    count, counts the hit with its savings and records the request, as the Python
+    preflight does on a hit (``routers/gateway_runtime._preflight``)."""
+    from runledger_api.models.gateway import PromptCache  # noqa: PLC0415
+    from runledger_api.services.gateway import record_gateway_request  # noqa: PLC0415
+    from runledger_api.services.gateway_cache import record_cache_outcome  # noqa: PLC0415
+
+    if cache.get("exact") == "miss":
+        await record_cache_outcome(db, workspace_id, hit=False, commit=False)
+        return
+    hit = cache.get("hit")
+    if cache.get("exact") != "hit" or not isinstance(hit, dict):
+        return
+    entry_id = hit.get("entry_id")
+    if entry_id:
+        await db.execute(
+            update(PromptCache)
+            .where(PromptCache.id == uuid.UUID(str(entry_id)))
+            .values(hit_count=PromptCache.hit_count + 1)
+        )
+    savings = None
+    if hit.get("provider") and hit.get("target_model"):
+        from runledger_api.services.pricing import calculate_cost  # noqa: PLC0415
+
+        try:
+            savings = await calculate_cost(
+                db,
+                provider=hit["provider"],
+                model=hit["target_model"],
+                input_tokens=hit.get("prompt_tokens"),
+                output_tokens=hit.get("completion_tokens"),
+                workspace_id=workspace_id,
+            )
+        except Exception:  # noqa: BLE001
+            savings = None
+    await record_cache_outcome(db, workspace_id, hit=True, commit=False, savings_usd=savings)
+    request_id = hit.get("request_id")
+    await record_gateway_request(
+        db=db,
+        workspace_id=workspace_id,
+        model_requested=hit.get("model_requested") or "",
+        route=None,
+        model_used=hit.get("model"),
+        cache_hit=True,
+        input_tokens=hit.get("prompt_tokens"),
+        output_tokens=hit.get("completion_tokens"),
+        latency_ms=0,
+        req_status="cache_hit",
+        decision_reason="cache_hit",
+        config_fingerprint={"decision": hit.get("decision") or {}},
+        request_id=uuid.UUID(str(request_id)) if request_id else None,
+        api_key_id=api_key_id,
+        workflow=hit.get("workflow"),
+        commit=False,
+        count_route_usage=False,
+    )
+
+
 async def insert_decision_record(
     db: AsyncSession, payload: dict[str, Any], *, run_id: uuid.UUID | None = None
 ) -> int:
@@ -293,6 +355,9 @@ async def insert_decision_record(
         )
     if rows:
         await db.execute(insert(GuardrailEvent), rows)
+    cache = payload.get("cache")
+    if isinstance(cache, dict):
+        await _record_rust_cache(db, workspace_id, key_uuid, cache)
     if key_uuid is not None and payload.get("stamp_last_used"):
         now = datetime.now(UTC)
         await db.execute(
