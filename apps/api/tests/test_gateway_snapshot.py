@@ -318,7 +318,7 @@ def test_markers_flag_everything_rust_cannot_decide() -> None:
     ]
     got = {(m["scope"], m["ref"], m["reason"]) for m in gs._markers(body)}
     smart = body["routes"][3]["route_id"]
-    assert ("request", None, "exact_cache_lookup") in got
+    assert ("request", None, "exact_cache_lookup") not in got  # Rust reads the mirror
     assert ("request", None, "tool_policies") in got
     assert ("request", None, "end_user_principal") in got
     assert ("guardrail", "g-custom", "custom_guardrail_logic") in got

@@ -125,7 +125,7 @@ The feature inventory of the former Python gateway path, and where each behaviou
 | Bearer auth with OIDC workspace sessions | Complete | Internal auth resolution now supports API keys and OIDC bearer flows. |
 | IP ACL enforcement | Complete | Evaluated in Python preflight before route execution starts. |
 | Required metadata checks | Complete | Preflight returns the same metadata warning context used by the original path. |
-| Exact cache lookup and cache-hit logging | Complete | Done in Python preflight with immediate cached return to Rust callers. |
+| Exact cache lookup and cache-hit logging | Complete | With the `rust` decision engine gateway-rs reads the Redis mirror of the cache and answers hits itself; the writer records them. With `python` the preflight looks it up. |
 | Semantic cache lookup and hit logging | Complete | Preserved in preflight for non-stream requests. |
 | Context compiler | Complete | Preflight compiles messages and tools before execution planning. |
 | Intelligent routing | Complete | Preflight produces the routed alias and reasoning-effort override. |

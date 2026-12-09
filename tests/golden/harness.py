@@ -221,7 +221,10 @@ async def apply_counters(db: Any, redis: Any, world: World, counters: dict[str, 
 
     ``budget_spend``: {budget_ref: usd}; ``tier_rpm_used`` / ``tier_tpm_used``:
     {key_ref: n}; ``route_rpm_used``: {route_ref: {"subject": "key:<ref>" | "user:<id>",
-    "count": n, "limit": n}}; ``runaway_holds``: [{"subject_type", "subject_id"}]."""
+    "count": n, "limit": n}}; ``runaway_holds``: [{"subject_type", "subject_id"}];
+    ``cache_entries``: [{"body": <request body>, "model", "response", "prompt_tokens",
+    "completion_tokens"}], stored with ``store_cache`` (Postgres and the Redis mirror)
+    under the key the request body makes."""
     from runledger_api.models.budgets import Budget, RunawayHold
     from runledger_api.services.budget_tier_enforcement import _take
     from runledger_api.services.budgets import _holds_cache_key, set_budget_spend
@@ -246,6 +249,22 @@ async def apply_counters(db: Any, redis: Any, world: World, counters: dict[str, 
                 int(spec["limit"]),
                 consume=True,
             )
+    for spec in counters.get("cache_entries", []):
+        from runledger_api.routers.gateway_runtime import _cache_params
+        from runledger_api.schemas.gateway import GatewayCompletionRequest
+        from runledger_api.services.gateway import make_cache_key, store_cache
+
+        req_body = GatewayCompletionRequest(**spec["body"])
+        await store_cache(
+            db,
+            world.workspace_id,
+            make_cache_key(req_body.model, spec["body"]["messages"], _cache_params(req_body)),
+            spec["model"],
+            spec["response"],
+            spec.get("prompt_tokens"),
+            spec.get("completion_tokens"),
+            scope_model=req_body.model,
+        )
     holds = counters.get("runaway_holds", [])
     for hold in holds:
         db.add(
@@ -305,6 +324,8 @@ def normalize_preflight(world: World, status: int, payload: Any, headers: Any) -
             "route_alias": payload.get("route_alias"),
             "decision_reason": payload.get("decision_reason"),
             "decision_header": payload.get("decision_header"),
+            "cache_hit_kind": payload.get("cache_hit_kind"),
+            "cached_response": payload.get("cached_response"),
             "steps": steps,
             "missing_metadata": payload.get("missing_metadata") or [],
             "request_tags": payload.get("request_tags") or [],

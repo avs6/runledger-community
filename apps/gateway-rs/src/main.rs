@@ -1544,7 +1544,7 @@ fn decision_record_payload(state: &AppState, record: &engine_decide::Record) -> 
         }
         None => false,
     };
-    if record.guardrail_events.is_empty() && !stamp {
+    if record.guardrail_events.is_empty() && !stamp && record.cache.is_none() {
         return None;
     }
     Some(json!({
@@ -1552,6 +1552,8 @@ fn decision_record_payload(state: &AppState, record: &engine_decide::Record) -> 
         "api_key_id": record.api_key_id,
         "stamp_last_used": stamp,
         "guardrail_events": record.guardrail_events,
+        // Exact-cache hit or miss (Wave 5.5), counted by the gateway writer.
+        "cache": record.cache,
     }))
 }
 

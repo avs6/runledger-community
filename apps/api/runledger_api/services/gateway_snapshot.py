@@ -493,8 +493,8 @@ def _markers(body: dict[str, Any]) -> list[dict[str, Any]]:
     add("request", None, "context_compiler", "body.context_compiler, or X-RunLedger-Headroom set")
     add("request", None, "semantic_cache", "body.semantic_cache=true")
     add("request", None, "intelligent_routing", "body.intelligent_routing=true")
-    if body["cache_profile"]["is_enabled"]:
-        add("request", None, "exact_cache_lookup", "cache=true, not streamed, model in scope")
+    # The exact cache no longer needs Python (Wave 5.5): gateway-rs reads the Redis
+    # mirror of the entries (services/gateway.mirror_cache_entry).
     if body["tool_policies"]:
         add("request", None, "tool_policies", "the request offers tools[]")
     group_scoped = (

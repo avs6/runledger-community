@@ -85,6 +85,15 @@ pub struct Record {
     pub workspace_id: String,
     pub api_key_id: Option<String>,
     pub guardrail_events: Vec<Value>,
+    /// The exact-cache bookkeeping (Wave 5.5): `{"exact": "miss"}` or `{"exact": "hit",
+    /// "hit": {...}}`; the gateway writer counts it and, for a hit, records the request
+    /// (`gateway_engine._record_rust_cache`).
+    pub cache: Option<Value>,
+}
+
+/// The Redis mirror of the exact cache (`services/gateway.XCACHE_PREFIX`).
+pub fn xcache_key(workspace_id: &str, cache_key: &str) -> String {
+    format!("rl:gateway:xcache:{}:{}", workspace_id, cache_key)
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -906,9 +915,110 @@ impl<'a> Decider<'a> {
 
         let cache = req.flag("cache");
         if cache && !stream && body.cache_profile.allows(&model) {
-            return fallback("exact_cache_lookup");
+            // Exact cache (Wave 5.5): read the Redis mirror of the entry Python stored
+            // (`services/gateway.mirror_cache_entry`); a missing mirror entry is a miss.
+            let raw = self.io.get(&xcache_key(&snap.workspace_id, &cache_key)).await?;
+            let entry = raw
+                .and_then(|r| serde_json::from_str::<Value>(&r).ok())
+                .filter(|e| e.get("response").map(Value::is_object).unwrap_or(false));
+            if let Some(entry) = entry {
+                let cached_model = entry.get("model").and_then(Value::as_str).unwrap_or("");
+                // Cache hits still count against the per-user RPM of the alias's first
+                // route (`_cache_hit_rate_limit`, G-05).
+                if let Some(route) = seed_routes.first() {
+                    if let Some(limit) = route.per_user_rpm_limit.filter(|l| *l != 0) {
+                        let rkey = format!(
+                            "rl:gateway:rpm:{}:{}:{}",
+                            snap.workspace_id, route.route_id, rpm_subject
+                        );
+                        let peek = self.io.peek_rpm(&rkey, self.now_ms, limit).await?;
+                        self.plan.ops.push(Op::Rpm {
+                            key: rkey,
+                            now_ms: self.now_ms,
+                            limit,
+                            member: format!("{}:{}", self.now_ms, short_nonce()),
+                            expect_allowed: peek.allowed,
+                            consume: true,
+                        });
+                        if !peek.allowed {
+                            let retry = retry_after(peek.retry_ms);
+                            return deny(
+                                429,
+                                "Per-user rate limit exceeded for this route",
+                                &[("Retry-After", retry.as_str())],
+                            );
+                        }
+                    }
+                }
+                // The route whose price the hit saved (`_cache_savings_route`).
+                let savings_route = seed_routes
+                    .iter()
+                    .find(|r| r.target_model == cached_model || r.alias == cached_model)
+                    .or(seed_routes.first());
+                trace.cache.insert("exact".into(), json!("hit"));
+                trace.route = json!({"alias": model, "reason": "cache_hit"})
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default();
+                trace.budget = json!({"status": "skipped"}).as_object().cloned().unwrap_or_default();
+                let decision = trace.as_dict(&request_id, &model);
+                let header = trace.header();
+                self.record.cache = Some(json!({
+                    "exact": "hit",
+                    "hit": {
+                        "entry_id": entry.get("id"),
+                        "model": cached_model,
+                        "model_requested": model,
+                        "prompt_tokens": entry.get("prompt_tokens"),
+                        "completion_tokens": entry.get("completion_tokens"),
+                        "provider": savings_route.map(|r| r.provider.clone()),
+                        "target_model": savings_route.map(|r| r.target_model.clone()),
+                        "request_id": request_id,
+                        "workflow": workflow,
+                        "decision": decision,
+                    },
+                }));
+                return Ok(json!({
+                    "api_key_id": api_key_id,
+                    "workspace_id": snap.workspace_id,
+                    "tenant_id": body.workspace.tenant_id,
+                    "auth_mode": "api_key",
+                    "model_requested": model,
+                    "route_alias": model,
+                    "preferred_region": preferred_region,
+                    "request_tags": request_tags,
+                    "missing_metadata": missing_metadata,
+                    "cache_hit_kind": "exact",
+                    "cached_response": entry.get("response"),
+                    "cache_key": cache_key,
+                    "prepared_messages": messages,
+                    "effective_tools": effective_tools,
+                    "effective_reasoning_effort": req.get("reasoning_effort"),
+                    "decision_reason": "cache_hit",
+                    "execution_steps": [],
+                    "request_id": request_id,
+                    "decision": decision,
+                    "decision_header": header,
+                    // The rest at GatewayRuntimePreflightResponse's defaults, as Python's
+                    // hit answer leaves them (shadow parity compares every field).
+                    "semantic_scope": null,
+                    "compiler_enabled": false,
+                    "compiler_config": null,
+                    "semantic_cache_enabled": false,
+                    "guardrails_enabled": true,
+                    "ir_decision": null,
+                    "buffer_stream": false,
+                    "buffer_stream_reason": null,
+                    "spend_plan": null,
+                    "post_call_checks": true,
+                    "tool_call_rules": true,
+                }));
+            }
+            trace.cache.insert("exact".into(), json!("miss"));
+            self.record.cache = Some(json!({"exact": "miss"}));
+        } else {
+            trace.cache.insert("exact".into(), json!("off"));
         }
-        trace.cache.insert("exact".into(), json!("off"));
         if req.flag("semantic_cache") {
             return fallback("semantic_cache");
         }
