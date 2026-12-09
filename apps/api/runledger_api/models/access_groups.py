@@ -29,6 +29,10 @@ class AccessGroup(Base):
     guardrail_profile: Mapped[str | None] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
     member_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Provisioned by an identity provider over SCIM (Wave 5.5 #18): its IdP id, and
+    # whether SCIM owns the membership (the IdP's next sync overwrites manual edits).
+    scim_external_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    scim_managed: Mapped[bool] = mapped_column(Boolean, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

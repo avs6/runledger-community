@@ -91,6 +91,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""  # Brevo SMTP key
     smtp_from: str = "runledger@gmail.com"
     app_base_url: str = "http://localhost:3201"  # used for verification links
+    # The API's public address, for URLs handed to outside systems (the SCIM base URL an
+    # identity provider calls). Empty: the address the request reached the API at.
+    public_api_url: str = ""
     platform_webhook_url: str = ""
     platform_slack_webhook_url: str = ""
     platform_webhook_events: str = "budget.breach,runaway.detected,backup.failed,backup.completed"

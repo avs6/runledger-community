@@ -33,6 +33,7 @@ This page is the reference for the ones you'll actually touch.
 | `HEALTH_REQUIRE_BEAT` | `true` | `/health` reports `degraded` (503) when Celery beat stops sending heartbeats. Disable only where beat intentionally doesn't run. |
 | `RUNLEDGER_VERSION` / `RUNLEDGER_BUILD_SHA` | baked into the image | Shown on System status; a mismatch between api, workers and beat is reported as version skew. |
 | `CORS_ORIGINS` | `http://localhost:3201` | Dashboard origin(s). |
+| `PUBLIC_API_URL` | `http://127.0.0.1:8201` (Compose); empty | The API's public address. The web build calls it, and the API uses it for URLs it hands to outside systems, such as the [SCIM](/governance/scim) base URL. Empty: the address each request reached the API at. Helm: `publicApiUrl`. |
 | `INTERNAL_SERVICE_TOKEN` | `ADMIN_SECRET` | Shared token every optimization microservice requires on non-health requests; the API, workers, MCP gateway and context compiler send it. |
 | `RUNLEDGER_INTERNAL_BIND` | `127.0.0.1` | Host address for internal ports (databases, queues, Letta, optimization microservices). Only the API, gateway, web, Caddy, MCP gateway and OTLP ports listen on all interfaces. |
 | `INGEST_MAX_BATCH_EVENTS` | `1000` | Max events per `/ingest/v1/batch` request. |

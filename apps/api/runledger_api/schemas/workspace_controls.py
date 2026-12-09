@@ -366,6 +366,8 @@ class AccessGroupResponse(BaseModel):
     guardrail_profile: str | None = None
     is_active: bool
     member_count: int
+    # Provisioned over SCIM: the identity provider owns its name and members.
+    scim_managed: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -387,6 +389,7 @@ class AccessGroupDashboardItem(BaseModel):
     guardrail_profile: str | None = None
     dashboard_filters: dict[str, Any]
     is_active: bool
+    scim_managed: bool = False
 
 
 class AccessGroupDashboardResponse(BaseModel):

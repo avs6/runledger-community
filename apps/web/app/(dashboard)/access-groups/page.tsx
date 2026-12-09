@@ -284,7 +284,17 @@ export default function AccessGroupsPage() {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{group.name}</h3>
+                    <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+                      {group.name}
+                      {group.scim_managed && (
+                        <span
+                          title="Provisioned by your identity provider over SCIM: its next sync overwrites the name and members"
+                          className="ml-2 align-middle rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                        >
+                          SCIM
+                        </span>
+                      )}
+                    </h3>
                     <span
                       className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                         group.is_active

@@ -42,6 +42,13 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Added
 
+- SCIM 2.0 provisioning (Wave 5.5 #18): `/scim/v2` Users and Groups (create, get, list with `eq` filters,
+  PUT, PATCH, DELETE) plus discovery, for Okta, Entra ID and other identity providers. Users are org members
+  with a membership in the token's workspace (`active: false` suspends and signs out, DELETE deprovisions);
+  groups are SCIM-managed access groups, and a token maps group names to workspace roles (the highest
+  wins). Org admins manage tokens at `/scim-tokens` and in Settings → Organization → SCIM provisioning;
+  members and access groups show a SCIM badge. Migration `w55_scim`. Docs: `governance/scim.mdx`; example
+  66; e2e `test_scim.py`.
 - Gateway rule snapshot (Wave 5): every workspace's preflight rules (keys, IP ACLs, budgets, routes,
   guardrails, agent and tool policies…) as one signed, versioned document in Redis, republished after every
   audited change (~65 ms) with a pub/sub invalidation, reconciled every 30 s, and marked where a reader must

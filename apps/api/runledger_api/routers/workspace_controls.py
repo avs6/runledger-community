@@ -192,6 +192,7 @@ def _group_to_response(group: AccessGroup) -> AccessGroupResponse:
         guardrail_profile=group.guardrail_profile,
         is_active=group.is_active,
         member_count=group.member_count,
+        scim_managed=bool(group.scim_managed),
         created_at=group.created_at,
         updated_at=group.updated_at,
     )
@@ -1346,6 +1347,7 @@ async def get_access_group_dashboard(
                 guardrail_profile=row.guardrail_profile,
                 dashboard_filters=(row.permissions or {}).get("dashboard_filters", {}),
                 is_active=row.is_active,
+                scim_managed=bool(row.scim_managed),
             )
             for row in rows
         ],

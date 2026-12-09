@@ -4351,6 +4351,8 @@ export interface AccessGroupResponse {
   guardrail_profile: string | null
   is_active: boolean
   member_count: number
+  /** Provisioned over SCIM: the identity provider owns its name and members. */
+  scim_managed?: boolean
   created_at: string
   updated_at: string
 }
@@ -4380,6 +4382,7 @@ export interface AccessGroupDashboardItem {
   guardrail_profile: string | null
   dashboard_filters: Record<string, unknown>
   is_active: boolean
+  scim_managed?: boolean
 }
 
 export interface AccessGroupDashboardResponse {
