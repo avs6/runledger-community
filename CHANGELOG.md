@@ -121,6 +121,14 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- The savings simulator's compression lever is now Headroom (`enable_headroom`; `enable_compression` is
+  still accepted), projected from the savings Headroom actually recorded. The policy simulator no longer
+  assumes a fixed 20 % cache and 15 % compression saving; it uses the same observed rates.
+- Headroom labels estimated token counts (`tokens_estimated` in `headroom_reason`) for models with no
+  baked tokenizer, such as Llama, whose tokenizer is gated on Hugging Face.
+- The context-compiler image drops LiteLLM's proxy server and boto (1.5 → 1.38 GB), and a lite image
+  without Kompress is available (`--build-arg HEADROOM_KOMPRESS=0`, about 820 MB, `-lite` tags); routes
+  that ask for Kompress there report `kompress_unavailable`.
 - The end-to-end suite defaults to `127.0.0.1` for the API (Windows tried IPv6 first and waited about
   2 s per connection; the API health sweep drops from 8 minutes to 10 seconds), and Playwright waits
   for the API and web app to answer before running (fixes the sign-in flake after an API restart).
