@@ -6,6 +6,8 @@ The harness runs the API in process against the Postgres and Redis in ``DATABASE
 
     uv run pytest tests/golden                       # the Python preflight
     uv run pytest tests/golden --golden-engine "cmd:path/to/engine"   # another engine
+    uv run pytest tests/golden --golden-engine "cmd:path/to/engine" --golden-parity
+        # also: the whole answer must match the Python preflight's (shadow comparison)
 """
 
 from __future__ import annotations
@@ -37,6 +39,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--golden-engine",
         default=os.environ.get("RUNLEDGER_GOLDEN_ENGINE", "python"),
         help="engine to check: python (default) or cmd:<command> (README.md › Engine contract)",
+    )
+    parser.getgroup("runledger-golden").addoption(
+        "--golden-parity",
+        action="store_true",
+        default=bool(os.environ.get("RUNLEDGER_GOLDEN_PARITY")),
+        help="with a cmd engine: the engine decides without committing, then the Python "
+        "preflight decides, and the engine's shadow comparator must find the two full "
+        "answers equal (every case the engine decides)",
     )
 
 
@@ -83,18 +93,25 @@ def golden(runner: asyncio.Runner, pytestconfig: pytest.Config) -> Any:
     gateway_snapshot.enable_publish_on_commit(True)
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://golden")
     choice = str(pytestconfig.getoption("--golden-engine"))
+    python_engine = PythonEngine(client, settings.effective_admin_secret)
     if choice == "python":
-        engine_impl: Any = PythonEngine(client, settings.effective_admin_secret)
+        engine_impl: Any = python_engine
     elif choice.startswith("cmd:"):
         engine_impl = CommandEngine(choice[4:], settings.redis_url)
     else:
         raise pytest.UsageError(f"unknown --golden-engine {choice!r}")
 
+    parity = bool(pytestconfig.getoption("--golden-parity"))
+    if parity and choice == "python":
+        raise pytest.UsageError("--golden-parity needs --golden-engine cmd:<command>")
+
     class Golden:
         db_factory = AsyncSessionLocal
         engine = engine_impl
+        python = python_engine
 
     Golden.redis = redis  # type: ignore[attr-defined]
+    Golden.parity = parity  # type: ignore[attr-defined]
     yield Golden
     runner.run(client.aclose())
     runner.run(gateway_snapshot.drain())

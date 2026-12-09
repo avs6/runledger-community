@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends
 from runledger_api.core.ratelimit import ingest_rate_limit
 
 from . import (
+    gateway_engine,
     gateway_legacy,
     gateway_observability,
     gateway_passthrough,
@@ -29,3 +30,4 @@ router.include_router(gateway_routing.router)
 router.include_router(gateway_passthrough.router)
 router.include_router(gateway_runtime.router)
 router.include_router(gateway_observability.router)
+router.include_router(gateway_engine.router)

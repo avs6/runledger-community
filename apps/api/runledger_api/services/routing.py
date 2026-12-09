@@ -124,7 +124,7 @@ async def _fetch_active_routes(
             GatewayRoute.alias == alias,
             GatewayRoute.is_active.is_(True),
         )
-        .order_by(GatewayRoute.priority.asc())
+        .order_by(GatewayRoute.priority.asc(), GatewayRoute.created_at.asc(), GatewayRoute.id.asc())
     )
     result = await db.execute(stmt)
     routes = list(result.scalars().all())

@@ -134,7 +134,7 @@ async def find_agent_for_request(
             await db.execute(
                 select(Agent)
                 .where(Agent.workspace_id == workspace_id, Agent.name == name.strip())
-                .order_by((Agent.status == "active").desc(), Agent.created_at)
+                .order_by((Agent.status == "active").desc(), Agent.created_at, Agent.id)
                 .limit(1)
             )
         )

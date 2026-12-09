@@ -1,5 +1,9 @@
 mod writes;
 
+use runledger_gateway_rs::engine::decide::{self as engine_decide, Outcome};
+use runledger_gateway_rs::engine::shadow::{self, Answer};
+use runledger_gateway_rs::engine::store::{Mode, Resolved, Store};
+
 use std::collections::HashMap;
 use std::env;
 use std::net::{IpAddr, SocketAddr};
@@ -43,9 +47,14 @@ struct AppState {
     /// Last queued route success per route, so a busy route queues at most one per
     /// second; cleared when this gateway reports a failure for the route.
     route_success_sent: Arc<Mutex<HashMap<String, Instant>>>,
+    /// The Rust decision engine (W5-B): None = every request takes the Python preflight.
+    engine: Option<Arc<Store>>,
+    /// Last `last_used_at` stamp sent per API key for Rust-decided requests (one per
+    /// five minutes, the API's own throttle).
+    last_used_sent: Arc<Mutex<HashMap<String, Instant>>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 struct RuntimePreflightRequest {
     raw_key: String,
     body: Value,
@@ -539,6 +548,10 @@ async fn main() {
         writes.check().await;
         writes.spawn_monitor();
     }
+    let engine = Store::from_env(&event_signing_secret);
+    if let Some(engine) = &engine {
+        engine.spawn_invalidation_listener();
+    }
     let state = Arc::new(AppState {
         http,
         control_plane_url,
@@ -549,6 +562,8 @@ async fn main() {
         control_plane_timeout,
         writes,
         route_success_sent: Arc::new(Mutex::new(HashMap::new())),
+        engine,
+        last_used_sent: Arc::new(Mutex::new(HashMap::new())),
     });
 
     let app = Router::new()
@@ -663,7 +678,7 @@ async fn gateway_chat_completions(
         .to_string(),
     );
 
-    let preflight = match call_preflight(
+    let preflight = match decide_preflight(
         &state,
         RuntimePreflightRequest {
             raw_key,
@@ -1239,10 +1254,12 @@ fn failure_status(upstream: Option<u16>, transient: bool) -> StatusCode {
 
 // ── Control-plane calls ─────────────────────────────────────────────────────────
 
-async fn call_preflight(
+/// The Python preflight's answer as served: (status, JSON body, refusal headers).
+/// Err only when the control plane can't be reached.
+async fn call_preflight_raw(
     state: &AppState,
-    payload: RuntimePreflightRequest,
-) -> Result<RuntimePreflightResponse, Response> {
+    payload: &RuntimePreflightRequest,
+) -> Result<(u16, Value, Vec<(String, String)>), Response> {
     let url = format!(
         "{}/gateway/runtime/internal/preflight",
         state.control_plane_url
@@ -1252,7 +1269,7 @@ async fn call_preflight(
         .post(url)
         .timeout(state.control_plane_timeout)
         .header(state.internal_auth_header, &state.admin_secret)
-        .json(&payload)
+        .json(payload)
         .send()
         .await
         .map_err(|err| {
@@ -1262,19 +1279,271 @@ async fn call_preflight(
             )
                 .into_response()
         })?;
-    // 202 = an approval hold from tool policy (W1-H): forward it, don't parse it.
-    if !resp.status().is_success() || resp.status() == reqwest::StatusCode::ACCEPTED {
-        return Err(response_from_upstream(resp).await);
-    }
-    resp.json::<RuntimePreflightResponse>()
-        .await
-        .map_err(|err| {
-            (
-                StatusCode::BAD_GATEWAY,
-                Json(json!({"detail": format!("gateway preflight parse failed: {}", err)})),
-            )
-                .into_response()
+    let status = resp.status().as_u16();
+    let headers: Vec<(String, String)> = FORWARDED_REFUSAL_HEADERS
+        .iter()
+        .filter_map(|name| {
+            let value = resp.headers().get(*name)?.to_str().ok()?;
+            Some((name.to_string(), value.to_string()))
         })
+        .collect();
+    let bytes = resp.bytes().await.map_err(|err| {
+        (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({"detail": format!("upstream response read failed: {}", err)})),
+        )
+            .into_response()
+    })?;
+    let body = serde_json::from_slice::<Value>(&bytes)
+        .unwrap_or_else(|_| json!({"detail": String::from_utf8_lossy(&bytes).to_string()}));
+    Ok((status, body, headers))
+}
+
+#[allow(clippy::result_large_err)]
+/// A served preflight answer: the parsed response, or the refusal to return as is.
+/// 202 = an approval hold from tool policy (W1-H): forwarded, not parsed.
+fn preflight_from_answer(
+    status: u16,
+    body: Value,
+    headers: &[(String, String)],
+) -> Result<RuntimePreflightResponse, Response> {
+    if !(200..300).contains(&status) || status == 202 {
+        return Err(refusal_response(status, body, headers));
+    }
+    serde_json::from_value::<RuntimePreflightResponse>(body).map_err(|err| {
+        (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({"detail": format!("gateway preflight parse failed: {}", err)})),
+        )
+            .into_response()
+    })
+}
+
+fn refusal_response(status: u16, body: Value, headers: &[(String, String)]) -> Response {
+    let status = StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY);
+    let mut response = (status, Json(body)).into_response();
+    for (name, value) in headers {
+        let lower = name.to_ascii_lowercase();
+        if !FORWARDED_REFUSAL_HEADERS.contains(&lower.as_str()) {
+            continue;
+        }
+        if let (Ok(n), Ok(v)) = (
+            axum::http::HeaderName::from_bytes(lower.as_bytes()),
+            HeaderValue::from_str(value),
+        ) {
+            response.headers_mut().insert(n, v);
+        }
+    }
+    response
+}
+
+async fn call_preflight(
+    state: &AppState,
+    payload: &RuntimePreflightRequest,
+) -> Result<RuntimePreflightResponse, Response> {
+    let (status, body, headers) = call_preflight_raw(state, payload).await?;
+    preflight_from_answer(status, body, &headers)
+}
+
+/// The preflight decision, by the engine the workspace runs (W5-B):
+///
+/// * `python` — the Python preflight decides (one control-plane call).
+/// * `shadow` — Rust decides first without changing anything, then Python decides and
+///   is served; the two answers are compared and counted.
+/// * `rust`   — Rust decides and is served; its counter changes are committed
+///   atomically. Anything it can't decide (a fallback, a counter race, Redis down)
+///   takes the Python preflight, so the request is never refused for that.
+async fn decide_preflight(
+    state: &Arc<AppState>,
+    payload: RuntimePreflightRequest,
+) -> Result<RuntimePreflightResponse, Response> {
+    let Some(engine) = state.engine.clone() else {
+        return call_preflight(state, &payload).await;
+    };
+    let snapshot = match engine.resolve(&payload.raw_key).await {
+        Resolved::Snapshot(snapshot) => snapshot,
+        Resolved::Fallback(workspace, reason) => {
+            if let Some(ws) = workspace {
+                if reason == "snapshot_missing" && engine.should_request(&ws) {
+                    request_snapshot(state, &ws);
+                }
+                engine.record_fallback(&ws, &reason, None);
+            }
+            return call_preflight(state, &payload).await;
+        }
+    };
+    let mode = engine.mode_for(&snapshot);
+    if mode == Mode::Python {
+        return call_preflight(state, &payload).await;
+    }
+    let ws = snapshot.workspace_id.clone();
+    let Some(conn) = engine.connection().await else {
+        engine.record_fallback(&ws, "redis_unavailable", None);
+        return call_preflight(state, &payload).await;
+    };
+    let mut io = runledger_gateway_rs::engine::counters::Io { conn };
+    let input = engine_decide::Input {
+        raw_key: payload.raw_key.clone(),
+        body: payload.body.clone(),
+        end_user_id: payload.end_user_id.clone(),
+        tags_header: payload.tags_header.clone(),
+        region_header: payload.region_header.clone(),
+        headroom_header: payload.headroom_header.clone(),
+        timeout_ms: payload.timeout_ms,
+        completion_timeout_ms: payload.completion_timeout_ms,
+        stream_timeout_ms: payload.stream_timeout_ms,
+        client_ip: payload.client_ip.clone(),
+    };
+    let secret = |name: &str| env::var(name).ok();
+    let resolver = Arc::clone(&engine);
+    let resolve = move |host: &str, port: u16| resolver.resolve_host(host, port);
+    let env_ = engine_decide::Env {
+        pepper: engine.pepper(),
+        secret: &secret,
+        resolve: &resolve,
+        now: Utc::now(),
+        request_id: Uuid::new_v4().to_string(),
+    };
+    let started = Instant::now();
+    let decision = engine_decide::decide(&snapshot, &mut io, &env_, &input).await;
+
+    if mode == Mode::Shadow {
+        let decide_us = started.elapsed().as_micros();
+        let (status, body, headers) = call_preflight_raw(state, &payload).await?;
+        match &decision.outcome {
+            Outcome::Fallback(reason) => engine.record_fallback(&ws, reason, Some(decide_us)),
+            outcome => {
+                let rust = match outcome {
+                    Outcome::Allow(v) => Answer::Allow(v.clone()),
+                    Outcome::Deny { status, detail, headers } => Answer::Deny {
+                        status: *status,
+                        detail: detail.clone(),
+                        headers: headers.clone(),
+                    },
+                    Outcome::Fallback(_) => unreachable!(),
+                };
+                let python = if status == 200 {
+                    Answer::Allow(body.clone())
+                } else {
+                    Answer::Deny {
+                        status,
+                        detail: shadow::detail_text(&body),
+                        headers: headers.clone(),
+                    }
+                };
+                // A tool-policy approval hold (202) is never a Rust answer.
+                let paths = if status == 202 {
+                    vec!["outcome".to_string()]
+                } else {
+                    shadow::compare(&rust, &python)
+                };
+                let mut counters = vec!["shadow_compared".to_string()];
+                let mismatch = if paths.is_empty() {
+                    None
+                } else {
+                    counters.push("shadow_mismatch".into());
+                    let request_id = body.get("request_id").and_then(Value::as_str).unwrap_or("");
+                    let python_kind = if status == 200 { "allow" } else { "deny" };
+                    tracing::warn!(workspace = %ws, ?paths, "decision engine: shadow mismatch");
+                    Some(Store::mismatch_entry(request_id, outcome.kind(), python_kind, &paths))
+                };
+                engine.record(&ws, counters, Some(decide_us), mismatch);
+            }
+        }
+        return preflight_from_answer(status, body, &headers);
+    }
+
+    // rust
+    if let Outcome::Fallback(reason) = &decision.outcome {
+        engine.record_fallback(&ws, reason, Some(started.elapsed().as_micros()));
+        return call_preflight(state, &payload).await;
+    }
+    match decision.plan.commit(&mut io).await {
+        Ok(true) => {}
+        Ok(false) => {
+            engine.record_fallback(&ws, "counter_race", Some(started.elapsed().as_micros()));
+            return call_preflight(state, &payload).await;
+        }
+        Err(_) => {
+            engine.record_fallback(&ws, "redis_unavailable", Some(started.elapsed().as_micros()));
+            return call_preflight(state, &payload).await;
+        }
+    }
+    engine.record(&ws, vec!["rust_served".into()], Some(started.elapsed().as_micros()), None);
+    send_decision_record(state, &decision.record);
+    match decision.outcome {
+        Outcome::Allow(value) => preflight_from_answer(200, value, &[]),
+        Outcome::Deny { status, detail, headers } => {
+            Err(refusal_response(status, json!({"detail": detail}), &headers))
+        }
+        Outcome::Fallback(_) => unreachable!(),
+    }
+}
+
+/// A workspace whose snapshot isn't in Redis: ask the API to publish it (once a
+/// minute); this request already took the Python preflight.
+fn request_snapshot(state: &Arc<AppState>, workspace_id: &str) {
+    let state = Arc::clone(state);
+    let url = format!(
+        "{}/gateway/runtime/internal/snapshot?workspace_id={}",
+        state.control_plane_url, workspace_id
+    );
+    tokio::spawn(async move {
+        let _ = state
+            .http
+            .get(url)
+            .timeout(state.control_plane_timeout)
+            .header(state.internal_auth_header, &state.admin_secret)
+            .send()
+            .await;
+    });
+}
+
+/// What the Python preflight writes while deciding, for a request Rust decided: the
+/// pre-call guardrail events and the key's `last_used_at` stamp.
+fn send_decision_record(state: &Arc<AppState>, record: &engine_decide::Record) {
+    let stamp = match &record.api_key_id {
+        Some(key) => {
+            let mut sent = state.last_used_sent.lock().expect("last_used_sent");
+            match sent.get(key) {
+                Some(at) if at.elapsed() < std::time::Duration::from_secs(300) => false,
+                _ => {
+                    sent.insert(key.clone(), Instant::now());
+                    true
+                }
+            }
+        }
+        None => false,
+    };
+    if record.guardrail_events.is_empty() && !stamp {
+        return;
+    }
+    let state = Arc::clone(state);
+    let payload = json!({
+        "workspace_id": record.workspace_id,
+        "api_key_id": record.api_key_id,
+        "stamp_last_used": stamp,
+        "guardrail_events": record.guardrail_events,
+    });
+    tokio::spawn(async move {
+        let url = format!(
+            "{}/gateway/runtime/internal/decision-record",
+            state.control_plane_url
+        );
+        let result = state
+            .http
+            .post(url)
+            .timeout(state.control_plane_timeout)
+            .header(state.internal_auth_header, &state.admin_secret)
+            .json(&payload)
+            .send()
+            .await;
+        match result {
+            Ok(resp) if resp.status().is_success() => {}
+            Ok(resp) => error!("decision record refused: {}", resp.status()),
+            Err(err) => error!("decision record failed: {}", err),
+        }
+    });
 }
 
 async fn call_finalize(state: &AppState, payload: RuntimeFinalizeRequest) -> Result<(), Response> {
@@ -2665,6 +2934,8 @@ mod background_tests {
             control_plane_timeout: std::time::Duration::from_secs(5),
             writes: None,
             route_success_sent: Arc::new(Mutex::new(HashMap::new())),
+            engine: None,
+            last_used_sent: Arc::new(Mutex::new(HashMap::new())),
         })
     }
 

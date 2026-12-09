@@ -403,12 +403,20 @@
     "BuiltinFilter": {
       "additionalProperties": false,
       "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
         "keywords": {
           "items": {
             "type": "string"
           },
           "title": "Keywords",
           "type": "array"
+        },
+        "known": {
+          "title": "Known",
+          "type": "boolean"
         },
         "name": {
           "title": "Name",
@@ -424,6 +432,8 @@
       },
       "required": [
         "name",
+        "display_name",
+        "known",
         "keywords",
         "patterns"
       ],
@@ -496,6 +506,10 @@
     "DeploymentSection": {
       "additionalProperties": false,
       "properties": {
+        "budget_throttle_rpm": {
+          "title": "Budget Throttle Rpm",
+          "type": "integer"
+        },
         "trusted_proxies": {
           "items": {
             "type": "string"
@@ -505,7 +519,8 @@
         }
       },
       "required": [
-        "trusted_proxies"
+        "trusted_proxies",
+        "budget_throttle_rpm"
       ],
       "title": "DeploymentSection",
       "type": "object"
@@ -893,6 +908,107 @@
       "title": "PiiRedactionSection",
       "type": "object"
     },
+    "ProviderTarget": {
+      "additionalProperties": false,
+      "description": "How the gateway calls this route's provider, without any secret.\n\n``direct_http``: POST ``url`` with the key read from the gateway's own environment\nvariable ``key_env_var`` (None: no key, or a variable the API refuses to read), sent\nas ``Authorization: Bearer`` (``auth`` = bearer) or ``api-key`` (azure; ``none`` when\nunset). ``python_adapter``: the call goes through the API's provider bridge.\n``python_preflight``: the request body or URL is provider-specific (Vertex, Bedrock):\na consumer can't prepare it and falls back to the Python preflight.",
+      "properties": {
+        "auth": {
+          "anyOf": [
+            {
+              "enum": [
+                "bearer",
+                "azure"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auth"
+        },
+        "egress_check": {
+          "default": false,
+          "title": "Egress Check",
+          "type": "boolean"
+        },
+        "egress_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Egress Error"
+        },
+        "egress_host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Egress Host"
+        },
+        "egress_port": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Egress Port"
+        },
+        "key_env_var": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key Env Var"
+        },
+        "mode": {
+          "enum": [
+            "direct_http",
+            "python_adapter",
+            "python_preflight"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "ProviderTarget",
+      "type": "object"
+    },
     "RedactionPattern": {
       "additionalProperties": false,
       "properties": {
@@ -1051,6 +1167,16 @@
           "title": "Pii Redaction Enabled",
           "type": "boolean"
         },
+        "price": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RoutePrice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "priority": {
           "title": "Priority",
           "type": "integer"
@@ -1058,6 +1184,20 @@
         "provider": {
           "title": "Provider",
           "type": "string"
+        },
+        "provider_profile_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Provider Profile Id"
+        },
+        "provider_target": {
+          "$ref": "#/$defs/ProviderTarget"
         },
         "region": {
           "anyOf": [
@@ -1154,9 +1294,31 @@
         "pii_redaction_enabled",
         "per_user_rpm_limit",
         "daily_cost_limit_usd",
-        "monthly_cost_limit_usd"
+        "monthly_cost_limit_usd",
+        "provider_profile_id",
+        "price",
+        "provider_target"
       ],
       "title": "RouteItem",
+      "type": "object"
+    },
+    "RoutePrice": {
+      "additionalProperties": false,
+      "properties": {
+        "input_per_1m": {
+          "title": "Input Per 1M",
+          "type": "string"
+        },
+        "output_per_1m": {
+          "title": "Output Per 1M",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_per_1m",
+        "output_per_1m"
+      ],
+      "title": "RoutePrice",
       "type": "object"
     },
     "RoutingGroupItem": {
@@ -1312,6 +1474,15 @@
     "WorkspaceSection": {
       "additionalProperties": false,
       "properties": {
+        "decision_engine": {
+          "enum": [
+            "python",
+            "shadow",
+            "rust"
+          ],
+          "title": "Decision Engine",
+          "type": "string"
+        },
         "guardrail_bypass": {
           "title": "Guardrail Bypass",
           "type": "boolean"
@@ -1328,6 +1499,10 @@
           "title": "Tenant Id",
           "type": "string"
         },
+        "tenant_status": {
+          "title": "Tenant Status",
+          "type": "string"
+        },
         "workspace_id": {
           "title": "Workspace Id",
           "type": "string"
@@ -1337,8 +1512,10 @@
         "workspace_id",
         "tenant_id",
         "status",
+        "tenant_status",
         "is_restricted",
-        "guardrail_bypass"
+        "guardrail_bypass",
+        "decision_engine"
       ],
       "title": "WorkspaceSection",
       "type": "object"

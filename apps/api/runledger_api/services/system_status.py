@@ -289,8 +289,25 @@ async def system_status(db: AsyncSession, redis: Any) -> dict[str, Any]:
             if health["db"] == "ok" and health["redis"] == "ok"
             else None
         ),
+        "gateway_engine": (
+            await _gateway_engine(db, redis)
+            if health["db"] == "ok" and health["redis"] == "ok"
+            else None
+        ),
         "config_warnings": production_problems(settings),
     }
+
+
+async def _gateway_engine(db: AsyncSession, redis: Any) -> dict[str, Any] | None:
+    """The Rust decision engine's rollout numbers (W5-B): engines in use, shadow
+    mismatch rate, fallback rate per reason and decision overhead."""
+    from runledger_api.services.gateway_engine import platform_summary  # noqa: PLC0415
+
+    try:
+        return await platform_summary(db, redis)
+    except Exception as exc:
+        log.warning("gateway_engine_status_failed", error=str(exc))
+        return None
 
 
 async def _gateway_snapshots(db: AsyncSession, redis: Any) -> dict[str, Any] | None:

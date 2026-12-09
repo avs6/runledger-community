@@ -4669,7 +4669,57 @@ export interface SystemStatus {
   backups: { enabled: boolean; recent: SystemBackupRun[]; last_success: SystemBackupRun | null } | null
   gateway_snapshots?: SystemGatewaySnapshots | null
   gateway_writes?: GatewayWriteStreamStatus
+  gateway_engine?: SystemGatewayEngine | null
   config_warnings: string[]
+}
+
+export type GatewayDecisionEngine = 'python' | 'shadow' | 'rust'
+
+/** W5-B: shadow / fallback / overhead numbers of the Rust decision engine. */
+export interface GatewayEngineWindow {
+  shadow_compared: number
+  shadow_mismatches: number
+  shadow_mismatch_rate: number | null
+  rust_served: number
+  fallbacks: number
+  fallback_rate: number | null
+  fallback_reasons: Record<string, number>
+  overhead_p50_ms: number | null
+  overhead_p99_ms: number | null
+  overhead_samples: number
+}
+
+export interface GatewayEngineMismatch {
+  at: string
+  request_id: string
+  rust: string
+  python: string
+  paths: string[]
+}
+
+/** GET/PUT /gateway/engine: the workspace's decision engine and its evidence. */
+export interface GatewayEngineState {
+  workspace_id: string
+  engine: GatewayDecisionEngine
+  engines: GatewayDecisionEngine[]
+  stats: {
+    window_days: number
+    window: GatewayEngineWindow
+    total: GatewayEngineWindow
+    recent_mismatches: GatewayEngineMismatch[]
+    ready_for_rust: boolean
+    overhead_target_ms: number
+  }
+}
+
+/** System Status: the Rust decision engine rollout across every workspace (W5-B). */
+export interface SystemGatewayEngine {
+  status: 'ok' | 'idle' | 'degraded'
+  workspaces_by_engine: Record<GatewayDecisionEngine, number>
+  window_days: number
+  window: GatewayEngineWindow
+  mismatching_workspaces: string[]
+  overhead_target_ms: number
 }
 
 /** Gateway rule snapshots (W5-A): the per-workspace rules published for the gateway decision path. */

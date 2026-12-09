@@ -338,6 +338,13 @@ services:
       RUNLEDGER_GATEWAY_WRITE_MODE: ${GATEWAY_WRITE_MODE:-stream}
       RUNLEDGER_GATEWAY_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@runledger-redis:6379/0
       RUNLEDGER_GATEWAY_WRITE_STREAM_MAX_LEN: ${GATEWAY_WRITE_STREAM_MAX_LEN:-20000}
+      # W5-B decision engine: per_workspace (each workspace's switch under Gateway →
+      # Advanced), shadow_all (shadow every python workspace) or off. Snapshots and
+      # counters come from the Redis above.
+      RUNLEDGER_GATEWAY_DECISION_ENGINE: ${GATEWAY_DECISION_ENGINE:-per_workspace}
+      # Bearer keys are matched by HMAC-SHA256 with the API's pepper; the API here uses
+      # SECRET_KEY (it is given no API_KEY_PEPPER).
+      RUNLEDGER_GATEWAY_API_KEY_PEPPER: ${SECRET_KEY:?Set SECRET_KEY in .env}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

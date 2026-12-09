@@ -3,6 +3,20 @@ name = "runledger-gateway-rs"
 version = "1.0.0-beta.2"
 edition = "2021"
 
+[lib]
+name = "runledger_gateway_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "runledger-gateway-rs"
+path = "src/main.rs"
+
+# The golden decision tests' engine contract (tests/golden/README.md): one JSON request on
+# stdin, one decision on stdout. Same decision code as the gateway.
+[[bin]]
+name = "golden-engine"
+path = "src/bin/golden_engine.rs"
+
 [dependencies]
 axum = { version = "0.7", features = ["macros", "json"] }
 bytes = "1"
@@ -11,11 +25,13 @@ futures-util = "0.3"
 hex = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["preserve_order"] }
 sha2 = "0.10"
 hmac = "0.12"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 uuid = { version = "1", features = ["v4"] }
-redis = { version = "0.27", default-features = false, features = ["tokio-comp", "connection-manager", "script"] }
+redis = { version = "0.27", default-features = false, features = ["tokio-comp", "aio", "connection-manager", "script"] }
+fancy-regex = "0.14"
+rust_decimal = { version = "1", features = ["serde-str"] }

@@ -5,6 +5,7 @@ import { PassThroughPanel } from './PassThroughPanel'
 import { BudgetTierPanel } from './BudgetTierPanel'
 import { ModelQuotaPanel } from './ModelQuotaPanel'
 import { FlywheelPanel } from './FlywheelPanel'
+import { DecisionEnginePanel } from './DecisionEnginePanel'
 import { useGateway } from './useGatewayState'
 
 export function AdvancedTab() {
@@ -15,6 +16,7 @@ export function AdvancedTab() {
   } = useGateway()
   return (
   <div className="space-y-3">
+  {apiKey && <DecisionEnginePanel apiKey={apiKey} canManage={canManage} />}
   {apiKey && <BenchmarkPanel apiKey={apiKey} />}
   {apiKey && <PassThroughPanel apiKey={apiKey} canManage={canManage} />}
   {apiKey && <BudgetTierPanel apiKey={apiKey} canManage={can('budget_tiers', 'write')} />}

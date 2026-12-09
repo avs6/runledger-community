@@ -224,7 +224,7 @@ async def evaluate_ip_acl(
                     or_(IpAclRule.workspace_id.is_(None), IpAclRule.workspace_id == workspace_id),
                     or_(IpAclRule.api_key_id.is_(None), IpAclRule.api_key_id == api_key_id),
                 )
-                .order_by(IpAclRule.priority.asc(), IpAclRule.created_at.asc())
+                .order_by(IpAclRule.priority.asc(), IpAclRule.created_at.asc(), IpAclRule.id.asc())
             )
         )
         .scalars()

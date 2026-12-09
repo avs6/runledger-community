@@ -85,14 +85,21 @@ class WorkspaceSection(_Strict):
     workspace_id: str
     tenant_id: str
     status: str
+    # The org's status (active / suspended): a suspended org's keys are refused (403).
+    tenant_status: str
     is_restricted: bool
     guardrail_bypass: bool
+    # Which engine decides this workspace's gateway requests (W5-B): python (the
+    # preflight), shadow (the preflight decides, the Rust engine is compared) or rust.
+    decision_engine: Literal["python", "shadow", "rust"]
 
 
 class DeploymentSection(_Strict):
     # TRUSTED_PROXIES of the API (IPs / CIDRs). gateway-rs has its own
     # RUNLEDGER_GATEWAY_TRUSTED_PROXIES for the socket peer; both must agree.
     trusted_proxies: list[str]
+    # BUDGET_THROTTLE_RPM: requests per minute a throttled (over-limit) budget allows.
+    budget_throttle_rpm: int
 
 
 class ApiKeyRule(_Strict):
@@ -173,6 +180,37 @@ class RoutingGroupItem(_Strict):
     strategy_config: dict[str, Any]
 
 
+class RoutePrice(_Strict):
+    # USD per million tokens, as the ledger prices a call to this route now
+    # (services/pricing.get_effective_pricing), as decimal strings.
+    input_per_1m: str
+    output_per_1m: str
+
+
+class ProviderTarget(_Strict):
+    """How the gateway calls this route's provider, without any secret.
+
+    ``direct_http``: POST ``url`` with the key read from the gateway's own environment
+    variable ``key_env_var`` (None: no key, or a variable the API refuses to read), sent
+    as ``Authorization: Bearer`` (``auth`` = bearer) or ``api-key`` (azure; ``none`` when
+    unset). ``python_adapter``: the call goes through the API's provider bridge.
+    ``python_preflight``: the request body or URL is provider-specific (Vertex, Bedrock):
+    a consumer can't prepare it and falls back to the Python preflight."""
+
+    mode: Literal["direct_http", "python_adapter", "python_preflight"]
+    url: str | None = None
+    auth: Literal["bearer", "azure"] | None = None
+    key_env_var: str | None = None
+    # SSRF check of base_url on every request (services/provider_credentials.check_base_url):
+    # ``egress_host`` must resolve only to public addresses unless ``egress_check`` is
+    # False (no base_url, a local-model host, an allow-listed host or EGRESS_ALLOW_PRIVATE).
+    # ``egress_error`` is set when the URL itself is refused (scheme, missing host).
+    egress_check: bool = False
+    egress_host: str | None = None
+    egress_port: int | None = None
+    egress_error: str | None = None
+
+
 class RouteItem(_Strict):
     route_id: str
     alias: str
@@ -200,6 +238,12 @@ class RouteItem(_Strict):
     per_user_rpm_limit: int | None
     daily_cost_limit_usd: str | None
     monthly_cost_limit_usd: str | None
+    # The provider pricing row (provider profile) the route bills under, for
+    # provider_profile budgets (services/budgets.resolve_provider_profile_id).
+    provider_profile_id: str | None
+    # The route's current price; None when its model has no price.
+    price: RoutePrice | None
+    provider_target: ProviderTarget
 
 
 class RoutingPolicyItem(_Strict):
@@ -211,6 +255,10 @@ class RoutingPolicyItem(_Strict):
 
 class BuiltinFilter(_Strict):
     name: str
+    # The filter's display name, used in the block reason ("<display_name>: keyword: …").
+    display_name: str
+    # False when no built-in filter has this name: the rule always allows.
+    known: bool
     keywords: list[str]
     # Python `re` syntax; the snapshot carries them so no consumer hardcodes a copy.
     patterns: list[str]

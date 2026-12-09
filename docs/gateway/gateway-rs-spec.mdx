@@ -183,9 +183,12 @@ Format, signing, Redis keys, markers and operator endpoints:
 runaway holds) stay in Redis under the API's keys and route health stays in Postgres: they
 are state, not rules, and are not in the snapshot.
 
-gateway-rs does not read the snapshot yet; every request is still decided by
-`POST /gateway/runtime/internal/preflight`. The golden decision tests (`tests/golden/`) pin
-the Python decisions a snapshot-driven engine must reproduce.
+gateway-rs reads it in the workspaces that run the `shadow` or `rust`
+[decision engine](/gateway/decision-engine): it caches the verified snapshot, drops it on the
+invalidation message, decides the preflight itself and falls back to
+`POST /gateway/runtime/internal/preflight` for anything it cannot decide. Workspaces on
+`python` (the default) are decided by the API as before. The golden decision tests
+(`tests/golden/`) pass against both engines.
 
 ## Data-plane request pipeline
 
@@ -290,4 +293,5 @@ model as every other ingest path, so schema ownership and ledger side effects st
 - [Model Gateway overview](/gateway/overview)
 - [Routing & fallback](/gateway/routing)
 - [Gateway rule snapshot](/gateway/rule-snapshot)
+- [Gateway decision engine](/gateway/decision-engine)
 - [API Reference](/reference/api)

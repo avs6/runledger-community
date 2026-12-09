@@ -59,9 +59,10 @@ from runledger_api.models.cache_config import ResponseCacheConfig
 from runledger_api.models.gateway import GatewayRoute, GatewayRoutingGroup, RoutingPolicy
 from runledger_api.models.gateway_snapshot import GatewayRuleSnapshot
 from runledger_api.models.guardrails import GuardrailRule, PartnerGuardrail
+from runledger_api.models.metering import ProviderPricing
 from runledger_api.models.security import IpAclRule, WorkspaceSecuritySettings
 from runledger_api.models.tags import AutoTaggingRule
-from runledger_api.models.tenant import ApiKey, User, Workspace
+from runledger_api.models.tenant import ApiKey, Tenant, User, Workspace
 from runledger_api.models.tool_policies import ToolPolicy
 from runledger_api.schemas.gateway_snapshot import (
     SCHEMA_NAME,
@@ -105,7 +106,18 @@ class SnapshotSource:
 
 
 SNAPSHOT_SOURCES: tuple[SnapshotSource, ...] = (
-    SnapshotSource("workspace", (Workspace,), ("workspace.status_changed", "workspace.deleted")),
+    # The org's status gates every key (a suspended org is refused); the decision engine
+    # switch (W5-B) is a workspace setting.
+    SnapshotSource(
+        "workspace",
+        (Workspace, Tenant),
+        (
+            "workspace.status_changed",
+            "workspace.deleted",
+            "org.lifecycle_updated",
+            "gateway_engine.updated",
+        ),
+    ),
     SnapshotSource("api_keys", (ApiKey,), ("api_key.",)),
     SnapshotSource("ip_acl", (IpAclRule,), ("ip_acl.",)),
     SnapshotSource("access_groups", (AccessGroup, AccessGroupMember), ("access_group.",)),
@@ -117,7 +129,12 @@ SNAPSHOT_SOURCES: tuple[SnapshotSource, ...] = (
     SnapshotSource("budget_overrides", (BudgetOverride,), ("budget_override.",)),
     SnapshotSource("routing_groups", (GatewayRoutingGroup,), ("gateway_routing_group.",)),
     # Flywheel recommendations apply / roll back route and policy changes.
-    SnapshotSource("routes", (GatewayRoute,), ("gateway_route.", "flywheel.recommendation_")),
+    # Routes carry their price and provider profile (pricing rows, global or per workspace).
+    SnapshotSource(
+        "routes",
+        (GatewayRoute, ProviderPricing),
+        ("gateway_route.", "flywheel.recommendation_", "pricing."),
+    ),
     SnapshotSource("routing_policies", (RoutingPolicy,), ("gateway_policy.",)),
     SnapshotSource("guardrails", (GuardrailRule, PartnerGuardrail), ("guardrail.",)),
     SnapshotSource("auto_tag_rules", (AutoTaggingRule,), ("auto_tag_rule.",)),
@@ -232,10 +249,18 @@ def _builtin_filter_parts(rule: GuardrailRule) -> tuple[dict[str, Any] | None, i
     threshold = _SEVERITY_THRESHOLDS.get(rule.severity, 2)
     finite = int(threshold) if threshold != float("inf") else None
     if not definition:
-        return {"name": name, "keywords": [], "patterns": []}, finite
+        return {
+            "name": name,
+            "display_name": name,
+            "known": False,
+            "keywords": [],
+            "patterns": [],
+        }, finite
     return (
         {
             "name": name,
+            "display_name": str(definition.get("name") or name),
+            "known": True,
             "keywords": [str(k) for k in definition.get("keywords", [])],
             "patterns": [str(p) for p in definition.get("patterns", [])],
         },
@@ -263,6 +288,143 @@ def _guardrail_item(rule: GuardrailRule) -> dict[str, Any]:
     if rule.rule_type == "builtin_filter":
         item["builtin_filter"], item["threshold"] = _builtin_filter_parts(rule)
     return item
+
+
+# Providers whose chat completions the gateway calls directly over an OpenAI-compatible
+# endpoint (routers/gateway_shared._runtime_direct_provider_request).
+_OPENAI_COMPATIBLE = frozenset(
+    {"openai", "anthropic", "ollama", "vllm", "local", "groq", "mistral", "custom"}
+)
+
+
+def _egress_target(route: GatewayRoute) -> dict[str, Any]:
+    """The request-time SSRF check of a route's base_url (check_base_url), split into
+    what is static (refused URL, skipped host) and the host a consumer must resolve."""
+    from urllib.parse import urlsplit  # noqa: PLC0415
+
+    from runledger_api.services.egress import _allowlisted  # noqa: PLC0415
+    from runledger_api.services.provider_credentials import (  # noqa: PLC0415
+        _LOCAL_PROVIDERS,
+        _local_model_hosts,
+    )
+
+    out: dict[str, Any] = {
+        "egress_check": False,
+        "egress_host": None,
+        "egress_port": None,
+        "egress_error": None,
+    }
+    url = route.base_url
+    if not url:
+        return out
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if (route.provider or "").lower() in _LOCAL_PROVIDERS and host in _local_model_hosts():
+        return out
+    if parts.scheme not in {"http", "https"}:
+        out["egress_error"] = "Destination URL must use http or https"
+        return out
+    if not parts.hostname:
+        out["egress_error"] = "Destination URL must include a host"
+        return out
+    port = parts.port
+    if settings.egress_allow_private or _allowlisted(parts.hostname):
+        return out
+    out.update(egress_check=True, egress_host=parts.hostname, egress_port=port)
+    return out
+
+
+def _provider_target(route: GatewayRoute) -> dict[str, Any]:
+    """How the gateway calls the route's provider (schema ``ProviderTarget``): the same
+    URL and credential variable ``_runtime_direct_provider_request`` uses, never the key."""
+    import os  # noqa: PLC0415
+
+    from runledger_api.services.provider_credentials import (  # noqa: PLC0415
+        _OPENAI_COMPATIBLE_DEFAULTS,
+        env_var_allowed,
+    )
+
+    provider = (route.provider or "").lower()
+    try:
+        egress = _egress_target(route)
+    except ValueError:  # an invalid port: the preflight raises, so it decides
+        return {"mode": "python_preflight"}
+    base: dict[str, Any] = {"url": None, "auth": None, "key_env_var": None, **egress}
+    if provider in _OPENAI_COMPATIBLE:
+        if provider == "custom" and not route.base_url:
+            return {"mode": "python_adapter", **base}
+        default_key: str | None
+        if provider in ("ollama", "local"):
+            default_url = os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434/v1")
+            default_key = None
+        elif provider == "vllm":
+            default_url = os.getenv("VLLM_BASE_URL", "http://host.docker.internal:8001/v1")
+            default_key = None
+        else:
+            default_url, default_key = _OPENAI_COMPATIBLE_DEFAULTS.get(
+                provider, ("https://api.openai.com/v1", "OPENAI_API_KEY")
+            )
+        url = (route.base_url or default_url).rstrip("/")
+        name = route.api_key_env_var or default_key
+        return {
+            **base,
+            "mode": "direct_http",
+            "url": f"{url}/chat/completions",
+            "auth": "bearer",
+            "key_env_var": name if name and env_var_allowed(name, provider) else None,
+        }
+    if provider == "azure":
+        endpoint = (route.base_url or "").rstrip("/")
+        if not endpoint:
+            return {"mode": "python_adapter", **base}
+        cfg = route.config or {}
+        deployment = cfg.get("deployment_name") or route.target_model
+        api_version = cfg.get("api_version") or "2024-02-01"
+        name = route.api_key_env_var or "AZURE_OPENAI_API_KEY"
+        return {
+            **base,
+            "mode": "direct_http",
+            "url": (
+                f"{endpoint}/openai/deployments/{deployment}/chat/completions"
+                f"?api-version={api_version}"
+            ),
+            "auth": "azure",
+            "key_env_var": name if env_var_allowed(name, provider) else None,
+        }
+    if provider in ("vertex", "bedrock"):
+        # Provider-specific payloads and signed or OAuth-token requests.
+        return {"mode": "python_preflight", **base}
+    return {"mode": "python_adapter", **base}
+
+
+async def _route_prices(
+    db: AsyncSession, workspace_id: uuid.UUID, routes: list[GatewayRoute]
+) -> dict[tuple[str, str], tuple[str | None, dict[str, str] | None]]:
+    """(provider profile id, current price) per (provider, model) of the routes."""
+    from runledger_api.services.budgets import resolve_provider_profile_id  # noqa: PLC0415
+    from runledger_api.services.pricing import get_effective_pricing  # noqa: PLC0415
+
+    out: dict[tuple[str, str], tuple[str | None, dict[str, str] | None]] = {}
+    for route in routes:
+        pair = (route.provider, route.target_model)
+        if pair in out:
+            continue
+        profile_id = await resolve_provider_profile_id(
+            db, workspace_id, route.provider, route.target_model
+        )
+        row = await get_effective_pricing(
+            db, provider=route.provider, model=route.target_model, workspace_id=workspace_id
+        )
+        price = (
+            {
+                "input_per_1m": str(row.input_cost_per_1m),
+                "output_per_1m": str(row.output_cost_per_1m),
+            }
+            if row is not None
+            else None
+        )
+        out[pair] = (profile_id, price)
+    return out
 
 
 def _redaction_patterns() -> list[dict[str, str]]:
@@ -446,7 +608,7 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
         db,
         select(BudgetTier)
         .where(BudgetTier.workspace_id == workspace_id, BudgetTier.is_active.is_(True))
-        .order_by(BudgetTier.name.asc()),
+        .order_by(BudgetTier.name.asc(), BudgetTier.id.asc()),
     )
     budgets = await _rows(
         db,
@@ -475,17 +637,24 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
             GatewayRoutingGroup.workspace_id == workspace_id,
             GatewayRoutingGroup.is_active.is_(True),
         )
+        # Per alias in the preflight's order (list_routing_groups_for_alias).
         .order_by(
             GatewayRoutingGroup.alias.asc(),
-            GatewayRoutingGroup.name.asc(),
             GatewayRoutingGroup.created_at.asc(),
+            GatewayRoutingGroup.id.asc(),
         ),
     )
     routes = await _rows(
         db,
         select(GatewayRoute)
         .where(GatewayRoute.workspace_id == workspace_id, GatewayRoute.is_active.is_(True))
-        .order_by(GatewayRoute.alias.asc(), GatewayRoute.priority.asc(), GatewayRoute.id.asc()),
+        # Per alias in the preflight's order (select_routes: priority, created_at, id).
+        .order_by(
+            GatewayRoute.alias.asc(),
+            GatewayRoute.priority.asc(),
+            GatewayRoute.created_at.asc(),
+            GatewayRoute.id.asc(),
+        ),
     )
     policies = await _rows(
         db,
@@ -515,7 +684,7 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
         db,
         select(Agent)
         .where(Agent.workspace_id == workspace_id)
-        .order_by(Agent.name.asc(), Agent.created_at.asc()),
+        .order_by(Agent.name.asc(), Agent.created_at.asc(), Agent.id.asc()),
     )
     tool_policies = await _rows(
         db,
@@ -539,6 +708,9 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
 
     profile = CacheProfile() if cache_row is None else _to_profile(cache_row)
     status_value = getattr(workspace.status, "value", workspace.status)
+    tenant = await db.get(Tenant, workspace.tenant_id)
+    tenant_status = getattr(tenant.status, "value", tenant.status) if tenant else "active"
+    prices = await _route_prices(db, workspace_id, routes)
 
     body: dict[str, Any] = {
         "schema": SCHEMA_NAME,
@@ -547,13 +719,16 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
             "workspace_id": str(workspace.id),
             "tenant_id": str(workspace.tenant_id),
             "status": str(status_value),
+            "tenant_status": str(tenant_status),
             "is_restricted": bool(workspace.is_restricted),
             "guardrail_bypass": bool(workspace.guardrail_bypass),
+            "decision_engine": str(workspace.gateway_decision_engine or "python"),
         },
         "deployment": {
             "trusted_proxies": [
                 p.strip() for p in (settings.trusted_proxies or "").split(",") if p.strip()
             ],
+            "budget_throttle_rpm": int(settings.budget_throttle_rpm),
         },
         "api_keys": [
             {
@@ -671,6 +846,9 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
                 "per_user_rpm_limit": r.per_user_rpm_limit,
                 "daily_cost_limit_usd": _s(r.daily_cost_limit_usd),
                 "monthly_cost_limit_usd": _s(r.monthly_cost_limit_usd),
+                "provider_profile_id": prices[(r.provider, r.target_model)][0],
+                "price": prices[(r.provider, r.target_model)][1],
+                "provider_target": _provider_target(r),
             }
             for r in routes
         ],
@@ -849,6 +1027,7 @@ async def publish_workspace(
             _DELETE_SCRIPT, 3, redis_key(ws), KEY_INDEX, _key_set(ws), str(ws),
             INVALIDATE_CHANNEL, message,
         )  # fmt: skip
+        await redis.delete(route_health_key(ws))
         await db.commit()
         return PublishResult(str(ws), None, True, 0, deleted=True)
 
@@ -901,6 +1080,7 @@ async def publish_workspace(
     latency = (time.perf_counter() - committed_at) * 1000 if committed_at is not None else None
     row.publish_latency_ms = round(latency, 2) if latency is not None else None
     await db.commit()
+    await publish_route_health(ws, db=db, redis=redis)
     if not int(written or 0):
         log.warning("gateway_snapshot_older_version_refused", workspace_id=str(ws), version=version)
     log.info(
@@ -913,6 +1093,106 @@ async def publish_workspace(
         latency_ms=row.publish_latency_ms,
     )
     return PublishResult(str(ws), version, changed, row.size_bytes, latency_ms=latency)
+
+
+# ── Route health mirror (W5-B) ───────────────────────────────────────────────
+#
+# Route health is state, not rules, so it is not in the snapshot. The decision engine
+# in gateway-rs still has to skip routes in cooldown, so the API mirrors each active
+# route's health into one Redis hash per workspace:
+#   runledger:gw:route_health:<workspace_id>
+#     _at          epoch ms of the last full rewrite (absent = incomplete: fall back)
+#     <route_id>   "<cooldown_until epoch ms, 0 = none>:<consecutive failures>:<checked 0|1>"
+# Rewritten with every snapshot publish, after every route-result that the API records,
+# and for every workspace on each reconciler pass.
+
+ROUTE_HEALTH_PREFIX = "runledger:gw:route_health:"
+
+# KEYS[1] = hash; ARGV = {now_ms, route_id, value, route_id, value, …}. Atomic replace.
+_ROUTE_HEALTH_SCRIPT = """
+redis.call('DEL', KEYS[1])
+redis.call('HSET', KEYS[1], '_at', ARGV[1])
+for i = 2, #ARGV, 2 do
+  redis.call('HSET', KEYS[1], ARGV[i], ARGV[i + 1])
+end
+return 1
+"""
+
+
+def route_health_key(workspace_id: uuid.UUID | str) -> str:
+    return f"{ROUTE_HEALTH_PREFIX}{workspace_id}"
+
+
+def route_health_value(
+    cooldown_until: datetime | None, failures: int | None, last_checked: datetime | None
+) -> str:
+    cooldown_ms = 0
+    if cooldown_until is not None:
+        if cooldown_until.tzinfo is None:
+            cooldown_until = cooldown_until.replace(tzinfo=UTC)
+        cooldown_ms = int(cooldown_until.timestamp() * 1000)
+    return f"{cooldown_ms}:{int(failures or 0)}:{1 if last_checked is not None else 0}"
+
+
+async def _write_route_health(redis: Any, workspace_id: uuid.UUID | str, rows: list[Any]) -> None:
+    args: list[str] = [str(int(time.time() * 1000))]
+    for route_id, cooldown_until, failures, last_checked in rows:
+        args += [str(route_id), route_health_value(cooldown_until, failures, last_checked)]
+    await redis.eval(_ROUTE_HEALTH_SCRIPT, 1, route_health_key(workspace_id), *args)
+
+
+def _health_columns() -> tuple[Any, ...]:
+    return (
+        GatewayRoute.id,
+        GatewayRoute.cooldown_until,
+        GatewayRoute.consecutive_health_failures,
+        GatewayRoute.last_health_check_at,
+    )
+
+
+async def publish_route_health(
+    workspace_id: uuid.UUID | str, *, db: AsyncSession | None = None, redis: Any = None
+) -> None:
+    """Rewrite one workspace's route health hash. Never raises (logged): gateway-rs falls
+    back to the Python preflight while the hash is missing or incomplete."""
+    try:
+        ws = uuid.UUID(str(workspace_id))
+        if db is None:
+            from runledger_api.core.db import AsyncSessionLocal  # noqa: PLC0415
+
+            async with AsyncSessionLocal() as own:
+                await publish_route_health(ws, db=own, redis=redis)
+                return
+        redis = redis if redis is not None else await _redis()
+        rows = (
+            await db.execute(
+                select(*_health_columns()).where(
+                    GatewayRoute.workspace_id == ws, GatewayRoute.is_active.is_(True)
+                )
+            )
+        ).all()
+        await _write_route_health(redis, ws, [tuple(r) for r in rows])
+    except Exception:
+        log.warning("gateway_route_health_publish_failed", workspace_id=str(workspace_id))
+
+
+async def refresh_route_health_all(db: AsyncSession, redis: Any) -> int:
+    """Rewrite every workspace's route health hash (reconciler). Returns workspaces written."""
+    rows = (
+        await db.execute(
+            select(GatewayRoute.workspace_id, *_health_columns()).where(
+                GatewayRoute.is_active.is_(True)
+            )
+        )
+    ).all()
+    by_ws: dict[uuid.UUID, list[Any]] = {
+        ws: [] for ws in (await db.execute(select(Workspace.id))).scalars().all()
+    }
+    for workspace_id, *rest in rows:
+        by_ws.setdefault(workspace_id, []).append(tuple(rest))
+    for ws, routes in by_ws.items():
+        await _write_route_health(redis, ws, routes)
+    return len(by_ws)
 
 
 async def read_published(redis: Any, workspace_id: uuid.UUID | str) -> dict[str, Any] | None:
@@ -1018,7 +1298,10 @@ _VOLATILE_COLUMNS: dict[str, frozenset[str]] = {
 }
 # Models where only a few columns feed the snapshot.
 _RELEVANT_COLUMNS: dict[str, frozenset[str]] = {
-    "Workspace": frozenset({"status", "is_restricted", "guardrail_bypass", "tenant_id"}),
+    "Workspace": frozenset(
+        {"status", "is_restricted", "guardrail_bypass", "tenant_id", "gateway_decision_engine"}
+    ),
+    "Tenant": frozenset({"status"}),
     "ApiKey": frozenset(
         {
             "key_hash",
@@ -1055,10 +1338,12 @@ def _owner_key(obj: Any) -> str | None:
         return f"group:{obj.group_id}" if obj.group_id else None
     if name == "BudgetOverride":
         return f"budget:{obj.budget_id}" if obj.budget_id else None
+    if name == "Tenant":
+        return f"tenant:{obj.id}" if obj.id else None
     workspace_id = getattr(obj, "workspace_id", None)
     if workspace_id:
         return f"ws:{workspace_id}"
-    return "global" if name == "IpAclRule" else None
+    return "global" if name in ("IpAclRule", "ProviderPricing") else None
 
 
 def _rule_changed(obj: Any) -> bool:
@@ -1349,6 +1634,10 @@ async def reconcile_once(*, window_s: int | None = None) -> list[PublishResult]:
         return []
     async with AsyncSessionLocal() as db:
         stale = await stale_workspaces(db, redis, window_s=window)
+        try:
+            await refresh_route_health_all(db, redis)
+        except Exception:
+            log.warning("gateway_route_health_refresh_failed", exc_info=True)
     results = []
     for ws in stale:
         try:

@@ -49,6 +49,14 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
   `POST …/snapshot/rebuild`; version and age on System Status. Replaces the unused route-only
   `/gateway/runtime/snapshot` response. Golden decision tests in `tests/golden/`. See
   [docs/gateway/rule-snapshot.mdx](docs/gateway/rule-snapshot.mdx).
+- Rust gateway decision engine (Wave 5): gateway-rs decides the preflight itself from the rule snapshot and the
+  shared Redis counters, per workspace: `python` (default), `shadow` (Rust decides read-only, Python is served,
+  answers compared) or `rust` (Rust served, anything it cannot decide falls back to Python). Switch and stats at
+  `GET/PUT /gateway/engine` and Model Gateway → Advanced; switching to `rust` needs 7 days of mismatch-free
+  shadow traffic (`force` overrides). System Status shows the mismatch rate, fallbacks per reason and decision
+  overhead. gateway-rs settings `RUNLEDGER_GATEWAY_DECISION_ENGINE` and `RUNLEDGER_GATEWAY_API_KEY_PEPPER`. The
+  golden tests pass on both engines (`--golden-engine cmd:…/golden-engine`, `--golden-parity`). See
+  [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
   lossless agent modes, `X-RunLedger-Headroom` per request), fails open and records tokens and dollars saved
@@ -103,6 +111,10 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Pre-call guardrail events are now kept: the gateway preflight committed them only when something later in the
+  request committed, so many allow and every block event were lost. Gateway queries that pick "the first" row
+  (routes, routing groups, budgets, overrides, guardrail rules, default tier, IP ACL rules, agents) now break
+  ties by id, so equal priorities resolve the same way in Python and Rust.
 - Gateway › Policies › Analyze shows the alias's pending Flywheel recommendations next to the traffic analysis,
   and Model Usage › Scorecards has its daily trend again (`GET /analytics/model-score-trends`); both called
   removed endpoints. `GET /gateway/flywheel/recommendations` takes `alias`. Scorecard error rates now count
