@@ -583,6 +583,8 @@ services:
     environment:
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-${ADMIN_SECRET:?Set ADMIN_SECRET in .env}}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+      # ONNX Runtime threads; empty = the container's CPUs (cpuset / quota aware).
+      EMBEDDING_THREADS: ${EMBEDDING_THREADS:-}
     volumes:
       - embedding_cache:/app/.cache/fastembed
     healthcheck:
@@ -607,6 +609,7 @@ services:
       EMBEDDING_SVC_URL: http://runledger-embedding-svc:8100
       SEMANTIC_CACHE_THRESHOLD: ${SEMANTIC_CACHE_THRESHOLD:-0.95}
       EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+      SEMANTIC_CACHE_EMBED_MEMO: ${SEMANTIC_CACHE_EMBED_MEMO:-4096}
     depends_on:
       runledger-qdrant:
         condition: service_healthy

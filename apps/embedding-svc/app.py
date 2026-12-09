@@ -48,10 +48,39 @@ async def _require_internal_token(request: Request, call_next: Any) -> Any:
     return await call_next(request)
 
 
+def _threads() -> int:
+    """ONNX Runtime threads: EMBEDDING_THREADS, else the CPUs this process may run on.
+
+    ONNX Runtime sizes its pool from the host's cores, not the container's CPU limit or
+    cpuset: on a 32-core host pinned to 2 CPUs it starts 32 threads that contend for two,
+    which made a one-sentence embedding take ~100 ms (Wave 5.5 #19)."""
+    configured = os.getenv("EMBEDDING_THREADS", "").strip()
+    if configured:
+        return max(1, int(configured))
+    try:
+        available = len(os.sched_getaffinity(0))
+    except AttributeError:  # not Linux
+        available = os.cpu_count() or 1
+    quota = _cgroup_cpus()
+    return max(1, min(available, quota) if quota else available)
+
+
+def _cgroup_cpus() -> int | None:
+    """The CPU quota of a cgroup v2 container (``--cpus``), rounded up; None when unset."""
+    try:
+        with open("/sys/fs/cgroup/cpu.max", encoding="ascii") as fh:
+            quota, period = fh.read().split()
+    except (OSError, ValueError):
+        return None
+    if quota == "max":
+        return None
+    return max(1, -(-int(quota) // int(period)))
+
+
 @lru_cache(maxsize=1)
 def _model() -> TextEmbedding:
     # Loaded lazily on first request; cached for the process lifetime.
-    return TextEmbedding(model_name=EMBEDDING_MODEL)
+    return TextEmbedding(model_name=EMBEDDING_MODEL, threads=_threads())
 
 
 class EmbedRequest(BaseModel):

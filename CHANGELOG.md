@@ -121,6 +121,11 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Semantic-cache hits are 4× faster (Wave 5.5 #19): embedding-svc sizes ONNX Runtime's thread pool from the
+  container's CPUs instead of the host's (`EMBEDDING_THREADS` overrides; one sentence 100 → 5.5 ms on two
+  cores), and semantic-cache-svc uses the async Qdrant client, one pooled connection to embedding-svc, payload
+  indexes on the scope filter and a memo of recent embeddings (`SEMANTIC_CACHE_EMBED_MEMO`). Spike harness:
+  semantic hit 129.0 / 170.0 → 31.4 / 46.6 ms overhead p50 / p99.
 - gateway-rs answers exact-cache hits itself (Wave 5.5): the API mirrors live cache entries to Redis
   (`rl:gateway:xcache:<workspace>:<key>`, expiring with the entry, removed on eviction) and the `rust` decision
   engine reads the mirror; the gateway writer records the hit (hit count, hit/miss counters with savings, the
