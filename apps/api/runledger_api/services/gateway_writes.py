@@ -17,7 +17,7 @@ pieces both sides share: key names, the idempotency claim, the counters an event
 carries, the spend plan preflight hands to gateway-rs, stream status for the System
 Status page, the dead-letter stream, and reconciliation.
 
-Stream entry fields: ``kind`` (finalize | route_result | mirror), ``event_id``,
+Stream entry fields: ``kind`` (finalize | route_result | mirror | decision), ``event_id``,
 ``at_ms`` (when the gateway queued it), ``body`` (the JSON the synchronous endpoint
 takes), and for finalize ``counters`` (JSON: ``budget_keys``, ``costcap_keys``).
 """

@@ -1,6 +1,7 @@
 """Gateway writer: drains the gateway's write stream into Postgres (W5-D).
 
-gateway-rs queues ``finalize``, ``route_result`` and ``mirror`` writes on a Redis stream
+gateway-rs queues ``finalize``, ``route_result``, ``mirror`` and ``decision`` (W5-B: the
+pre-call guardrail events of a request its decision engine decided) writes on a Redis stream
 (``GATEWAY_WRITE_STREAM``) instead of waiting for the API. This process reads them in a
 consumer group and records each one with the same writer the synchronous endpoints use,
 idempotently (``gateway_write_events``):
@@ -134,6 +135,17 @@ async def handle_entry(
                 if not await apply_route_result(db, result):
                     return "unknown_route"  # deleted since: nothing to record
                 return "recorded"
+            if kind == "decision":
+                from runledger_api.services.gateway_engine import (  # noqa: PLC0415
+                    record_decision,
+                )
+
+                if not isinstance(body.get("workspace_id"), str):
+                    raise PermanentWriteError("decision entry without workspace_id")
+                written = await record_decision(
+                    db, body, event_id=uuid.UUID(event_id), source="stream"
+                )
+                return "duplicate" if written is None else "recorded"
             if kind == "mirror":
                 mirror = GatewayRuntimeMirrorRequest.model_validate({**body, "event_id": event_id})
                 if not await apply_mirror(db, mirror, source="stream", strict_spend=True):

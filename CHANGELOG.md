@@ -55,8 +55,11 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
   `GET/PUT /gateway/engine` and Model Gateway → Advanced; switching to `rust` needs 7 days of mismatch-free
   shadow traffic (`force` overrides). System Status shows the mismatch rate, fallbacks per reason and decision
   overhead. gateway-rs settings `RUNLEDGER_GATEWAY_DECISION_ENGINE` and `RUNLEDGER_GATEWAY_API_KEY_PEPPER`. The
-  golden tests pass on both engines (`--golden-engine cmd:…/golden-engine`, `--golden-parity`). See
-  [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
+  golden tests pass on both engines (`--golden-engine cmd:…/golden-engine`, `--golden-parity`). For a request
+  Rust decided, the pre-call guardrail events and the key's usage stamp ride on its finalize (or, without one,
+  a `decision` entry on the gateway write stream), not an API call per request. Calls from gateway-rs with valid internal credentials no longer count against
+  the `/gateway` ingest rate limit (they shared one per-IP bucket, about 167 calls/s for the whole gateway).
+  See [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
   lossless agent modes, `X-RunLedger-Headroom` per request), fails open and records tokens and dollars saved

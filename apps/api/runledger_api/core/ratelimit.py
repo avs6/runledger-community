@@ -130,6 +130,23 @@ async def _check_rate_limit(tier: str, request: Request, redis: Redis) -> None:
         log.warning("rate_limit_redis_error", tier=tier, error=str(exc))
 
 
+async def gateway_rate_limit(
+    request: Request,
+    redis: Redis = Depends(get_redis),
+) -> None:
+    """The /gateway routes: the ingest tier, except calls from gateway-rs itself
+    (valid internal credentials). gateway-rs carries every client's traffic and has
+    no API key, so it would share one per-IP bucket; its clients are limited at the
+    gateway (tier RPM, route RPM) before it calls the API."""
+    from runledger_api.core.deps import is_gateway_internal_call  # noqa: PLC0415
+
+    if is_gateway_internal_call(
+        request.headers.get("x-gateway-internal-token"), request.headers.get("x-admin-secret")
+    ):
+        return
+    await _check_rate_limit("ingest", request, redis)
+
+
 async def ingest_rate_limit(
     request: Request,
     redis: Redis = Depends(get_redis),

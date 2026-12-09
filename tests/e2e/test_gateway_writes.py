@@ -25,7 +25,11 @@ against a throwaway Postgres and Redis (``inproc``; ``DATABASE_URL`` / ``REDIS_U
      replayed (and dead-lettered again), then discarded with its pending spend.
   8. Route results: a queued success older than the route's last failure is skipped;
      a newer one clears the failure.
-  9. Reconciliation removes pending spend whose write landed and expires day-old
+  9. Decision records (W5-B): the pre-call guardrail events of a request Rust decided
+     ride on its finalize (one entry, one transaction) and are linked to its run. A
+     request with no finalize sends them as kind ``decision``: before or after a
+     finalize they end up linked to the run; a redelivered decision is a duplicate.
+ 10. Reconciliation removes pending spend whose write landed and expires day-old
      orphans; trimming removes only acknowledged entries.
 
 Everything created is removed at the end.
@@ -166,6 +170,7 @@ async def scenario() -> list[str]:
         GatewayRoute,
         GatewayWriteEvent,
     )
+    from runledger_api.models.guardrails import GuardrailEvent  # noqa: PLC0415
     from runledger_api.models.metering import ProviderPricing  # noqa: PLC0415
     from runledger_api.models.tenant import (  # noqa: PLC0415
         ApiKey,
@@ -239,6 +244,7 @@ async def scenario() -> list[str]:
         db.add(budget)
         await db.commit()
         ws_id, tenant_id, route_id, budget_id = ws.id, tenant.id, route.id, budget.id
+        key_id = key.id
     await invalidate_workspace_budgets_cache(redis, ws_id)
     bearer = {"Authorization": f"Bearer {raw_key}"}
 
@@ -503,7 +509,117 @@ async def scenario() -> list[str]:
             r is not None and r.cooldown_until is None and not r.consecutive_health_failures,
         )
 
-        print("\n[9] reconciliation and trimming")
+        print("\n[9] decision records (W5-B): guardrail events through the stream")
+        rule_id = str(uuid.uuid4())
+
+        def decision_body(request_id: str) -> dict[str, Any]:
+            return {
+                "workspace_id": str(ws_id),
+                "api_key_id": str(key_id),
+                "stamp_last_used": False,
+                "guardrail_events": [
+                    {
+                        "guardrail_rule_id": rule_id,
+                        "guardrail_name": "w5b verify",
+                        "decision": "allow",
+                        "mode": "pre_call",
+                        "gateway_request_id": request_id,
+                        "workflow": feature,
+                        "model": model,
+                    }
+                ],
+            }
+
+        async def events_for(request_id: str) -> list[Any]:
+            async with AsyncSessionLocal() as db:
+                return list(
+                    (
+                        await db.execute(
+                            select(GuardrailEvent).where(
+                                GuardrailEvent.gateway_request_id == uuid.UUID(request_id)
+                            )
+                        )
+                    ).scalars()
+                )
+
+        async def run_of(request_id: str) -> uuid.UUID | None:
+            async with AsyncSessionLocal() as db:
+                row = await db.get(GatewayRequest, uuid.UUID(request_id))
+            return row.run_id if row is not None else None
+
+        async def drain() -> dict[str, int]:
+            entries = await gateway_writer.read_new(redis, consumer_a, 100)
+            return await gateway_writer.process(factory, redis, entries)
+
+        # the usual path: the record rides on the request's finalize
+        pre_c = await preflight()
+        await gw.emit(
+            "finalize",
+            str(uuid.uuid4()),
+            {**finalize_body(pre_c), "decision_record": decision_body(pre_c["request_id"])},
+            gw.counters(pre_c, str(route_id), USAGE),
+        )
+        stats = await drain()
+        check("finalize with its decision record recorded", stats["recorded"] == 1, stats)
+        events_c = await events_for(pre_c["request_id"])
+        run_c = await run_of(pre_c["request_id"])
+        check(
+            "finalize-carried event linked to the run",
+            len(events_c) == 1 and run_c is not None and events_c[0].run_id == run_c,
+            [(e.run_id, run_c) for e in events_c],
+        )
+        # a lone decision queued before a finalize
+        pre_a = await preflight()
+        decision_a = str(uuid.uuid4())
+        await gw.emit("decision", decision_a, decision_body(pre_a["request_id"]))
+        await gw.emit(
+            "finalize",
+            str(uuid.uuid4()),
+            finalize_body(pre_a),
+            gw.counters(pre_a, str(route_id), USAGE),
+        )
+        # finalize recorded first, the decision later (another writer was faster)
+        pre_b = await preflight()
+        await gw.emit(
+            "finalize",
+            str(uuid.uuid4()),
+            finalize_body(pre_b),
+            gw.counters(pre_b, str(route_id), USAGE),
+        )
+        stats = await drain()
+        check("decision + 2 finalizes recorded", stats["recorded"] == 3, stats)
+        await gw.emit("decision", str(uuid.uuid4()), decision_body(pre_b["request_id"]))
+        stats = await drain()
+        check("late decision recorded", stats["recorded"] == 1, stats)
+        events_a = await events_for(pre_a["request_id"])
+        events_b = await events_for(pre_b["request_id"])
+        run_a, run_b = await run_of(pre_a["request_id"]), await run_of(pre_b["request_id"])
+        check(
+            "decision before finalize: event linked to the run",
+            len(events_a) == 1 and run_a is not None and events_a[0].run_id == run_a,
+            [(e.run_id, run_a) for e in events_a],
+        )
+        check(
+            "decision after finalize: event linked to the run",
+            len(events_b) == 1 and run_b is not None and events_b[0].run_id == run_b,
+            [(e.run_id, run_b) for e in events_b],
+        )
+        check(
+            "event carries key and workflow",
+            bool(events_a) and events_a[0].api_key_id == key_id and events_a[0].workflow == feature,
+        )
+        await gw.emit("decision", decision_a, decision_body(pre_a["request_id"]))
+        stats = await drain()
+        check("redelivered decision is a duplicate", stats["duplicate"] == 1, stats)
+        check("no second event", len(await events_for(pre_a["request_id"])) == 1)
+        async with AsyncSessionLocal() as db:
+            claimed = await db.get(GatewayWriteEvent, uuid.UUID(decision_a))
+        check(
+            "decision event key recorded (kind=decision)",
+            claimed is not None and claimed.kind == "decision" and claimed.source == "stream",
+        )
+
+        print("\n[10] reconciliation and trimming")
         key = pending_spend_key(budget_id, pk)
         old_ms = int(time.time() * 1000) - (gateway_writes.PENDING_MAX_AGE_S + 60) * 1000
         orphan = str(uuid.uuid4())
@@ -528,6 +644,7 @@ async def scenario() -> list[str]:
         await db.execute(delete(ProviderCall).where(ProviderCall.workspace_id == ws_id))
         await db.execute(delete(Span).where(Span.run_id.in_(run_ids)))
         await db.execute(delete(AgentRun).where(AgentRun.workspace_id == ws_id))
+        await db.execute(delete(GuardrailEvent).where(GuardrailEvent.workspace_id == ws_id))
         await db.execute(delete(GatewayRequest).where(GatewayRequest.workspace_id == ws_id))
         await db.execute(delete(GatewayWriteEvent).where(GatewayWriteEvent.workspace_id == ws_id))
         await db.execute(delete(BudgetSpend).where(BudgetSpend.budget_id == budget_id))

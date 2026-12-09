@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from runledger_api.core.ratelimit import ingest_rate_limit
+from runledger_api.core.ratelimit import gateway_rate_limit
 
 from . import (
     gateway_engine,
@@ -23,7 +23,7 @@ from . import (
 router = APIRouter(
     prefix="/gateway",
     tags=["gateway"],
-    dependencies=[Depends(ingest_rate_limit)],
+    dependencies=[Depends(gateway_rate_limit)],
 )
 router.include_router(gateway_legacy.router)
 router.include_router(gateway_routing.router)

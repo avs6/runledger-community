@@ -158,6 +158,11 @@ struct RuntimePreflightResponse {
     /// W5-D: tool policies exist, so an answer with tool calls awaits finalize.
     #[serde(default = "default_true")]
     tool_call_rules: bool,
+    /// W5-B: what Rust's decision would have had the Python preflight write (guardrail
+    /// events, the key's usage stamp). Rides on this request's finalize, so it is one
+    /// write; sent on its own if the request ends without one. Never from the API.
+    #[serde(skip)]
+    decision_record: Option<Value>,
 }
 
 fn default_true() -> bool {
@@ -192,6 +197,9 @@ struct RuntimeFinalizeRequest {
     event_id: Option<String>,
     /// stream | sync | sync_fallback: how the write reached the API.
     write_source: Option<String>,
+    /// W5-B: the decision record of a request Rust decided (see RuntimePreflightResponse).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decision_record: Option<Value>,
 }
 
 #[derive(Debug, Serialize)]
@@ -699,6 +707,10 @@ async fn gateway_chat_completions(
         Err(response) => return response,
     };
 
+    if preflight.cached_response.is_some() || preflight.execution_steps.is_empty() {
+        // No finalize will carry it.
+        emit_decision_record(&state, preflight.decision_record.clone());
+    }
     if let Some(cached) = preflight.cached_response {
         let mut response = (StatusCode::OK, Json(cached)).into_response();
         let kind = preflight.cache_hit_kind.as_deref().unwrap_or("exact");
@@ -802,6 +814,7 @@ async fn gateway_chat_completions(
                         decision: preflight.decision.clone(),
                         event_id: Some(uuid_like()),
                         write_source: None,
+                        decision_record: preflight.decision_record.clone(),
                     };
                     let mut streamed = tee_stream_for_finalize(
                         response,
@@ -864,6 +877,7 @@ async fn gateway_chat_completions(
                             decision: preflight.decision.clone(),
                             event_id: Some(uuid_like()),
                             write_source: None,
+                            decision_record: preflight.decision_record.clone(),
                         },
                         plan_step(&preflight, &step.route_id).as_ref(),
                         may_queue,
@@ -933,6 +947,8 @@ async fn gateway_chat_completions(
         }
     }
 
+    // Every step failed: no finalize carried the decision record.
+    emit_decision_record(&state, preflight.decision_record.clone());
     let event = request_rejected_event(
         &request_id,
         &preflight,
@@ -1470,10 +1486,18 @@ async fn decide_preflight(
         }
     }
     engine.record(&ws, vec!["rust_served".into()], Some(started.elapsed().as_micros()), None);
-    send_decision_record(state, &decision.record);
+    let record = decision_record_payload(state, &decision.record);
     match decision.outcome {
-        Outcome::Allow(value) => preflight_from_answer(200, value, &[]),
+        Outcome::Allow(value) => {
+            let mut preflight = preflight_from_answer(200, value, &[]);
+            match preflight.as_mut() {
+                Ok(p) => p.decision_record = record,
+                Err(_) => emit_decision_record(state, record),
+            }
+            preflight
+        }
         Outcome::Deny { status, detail, headers } => {
+            emit_decision_record(state, record);
             Err(refusal_response(status, json!({"detail": detail}), &headers))
         }
         Outcome::Fallback(_) => unreachable!(),
@@ -1500,8 +1524,13 @@ fn request_snapshot(state: &Arc<AppState>, workspace_id: &str) {
 }
 
 /// What the Python preflight writes while deciding, for a request Rust decided: the
-/// pre-call guardrail events and the key's `last_used_at` stamp.
-fn send_decision_record(state: &Arc<AppState>, record: &engine_decide::Record) {
+/// pre-call guardrail events and the key's `last_used_at` stamp (at most once per five
+/// minutes per key). None when there is nothing to write.
+///
+/// An allowed request carries it on its finalize (one stream entry, one transaction);
+/// a refused one, or one that ends without a finalize, sends it with
+/// `emit_decision_record`.
+fn decision_record_payload(state: &AppState, record: &engine_decide::Record) -> Option<Value> {
     let stamp = match &record.api_key_id {
         Some(key) => {
             let mut sent = state.last_used_sent.lock().expect("last_used_sent");
@@ -1516,16 +1545,34 @@ fn send_decision_record(state: &Arc<AppState>, record: &engine_decide::Record) {
         None => false,
     };
     if record.guardrail_events.is_empty() && !stamp {
-        return;
+        return None;
     }
-    let state = Arc::clone(state);
-    let payload = json!({
+    Some(json!({
         "workspace_id": record.workspace_id,
         "api_key_id": record.api_key_id,
         "stamp_last_used": stamp,
         "guardrail_events": record.guardrail_events,
-    });
+    }))
+}
+
+/// Send a decision record on its own: queued on the write stream (kind `decision`;
+/// the gateway writer records it once and links the events to the request's run in
+/// either order), or posted to the API when there is no stream.
+fn emit_decision_record(state: &Arc<AppState>, payload: Option<Value>) {
+    let Some(payload) = payload else {
+        return;
+    };
+    let state = Arc::clone(state);
     tokio::spawn(async move {
+        if let Some(writes) = state.writes.as_ref() {
+            if writes
+                .emit("decision", &uuid_like(), &payload, None)
+                .await
+                .is_ok()
+            {
+                return;
+            }
+        }
         let url = format!(
             "{}/gateway/runtime/internal/decision-record",
             state.control_plane_url
@@ -2807,6 +2854,12 @@ mod contract {
             decision: Some(json!({"route": {"alias": "gpt-4o-mini"}})),
             event_id: Some(EVENT.into()),
             write_source: Some("stream".into()),
+            decision_record: Some(json!({
+                "workspace_id": WS,
+                "api_key_id": null,
+                "stamp_last_used": false,
+                "guardrail_events": [],
+            })),
         })
         .unwrap();
         check("finalize_request.json", v);
@@ -2965,6 +3018,7 @@ mod background_tests {
             decision: None,
             event_id: None,
             write_source: None,
+            decision_record: None,
         }
     }
 
