@@ -2,8 +2,28 @@
   "what": "Sustained gateway-writer capacity: writer paused, a backlog queued through gateway-rs (bench-direct, Rust deciding), writer resumed, time to drain to lag 0. Same w5bmeasure stack, image w5b4 (multi-process writer).",
   "date": "2026-12-09",
   "runs": [
-    {"writer_cpus": "16-19", "processes": 4, "backlog": 18169, "seconds": 69.7, "entries_per_s": 260},
-    {"writer_cpus": "16,17", "processes": 2, "backlog": 12050, "seconds": 89.5, "entries_per_s": 135}
+    {
+      "writer_cpus": "16-19",
+      "processes": 4,
+      "backlog": 18169,
+      "seconds": 69.7,
+      "entries_per_s": 260
+    },
+    {
+      "writer_cpus": "16,17",
+      "processes": 2,
+      "backlog": 12050,
+      "seconds": 89.5,
+      "entries_per_s": 135
+    },
+    {
+      "writer_cpus": "16-19",
+      "processes": 4,
+      "backlog": 18162,
+      "seconds": 44.3,
+      "entries_per_s": 410,
+      "image": "w5b5 (finalize trimmed: 15 statements, ~7.8 ms CPU per finalize)"
+    }
   ],
-  "single_process_reference": "about 65 entries/s (profile on the same host: 15-16 ms per finalize, 12 ms of it CPU, 22 SQL statements + 1 commit)"
+  "single_process_reference": "about 65 entries/s before the finalize trim (15-16 ms per finalize, 12 ms CPU, 22 statements); about 91/s after (11 ms, 7.8 ms CPU, 15 statements), profile on the same host"
 }

@@ -88,9 +88,9 @@ the stream is turned off), the reason, and its queued / fallback counters.
 `python -m runledger_api.workers.gateway_writer` (compose: `runledger-gateway-writer`; Helm:
 `gatewayWriter`). Same image and settings as the API. It starts `GATEWAY_WRITER_PROCESSES` writer
 processes, by default one per CPU the container may use (its cgroup CPU quota, else its CPU affinity), at
-most 8, and restarts any that exits. Recording an entry is CPU-bound (about 12 ms of CPU per finalize on
-the W5-B benchmark host, mostly ORM work), so one Python process uses one core and more processes are what
-add throughput. Every process is one consumer of the group `rl-gateway-writers`; for more, give the
+most 8, and restarts any that exits. Recording an entry is CPU-bound (on the W5-B benchmark host about
+8 ms of CPU and 15 SQL statements per finalize, mostly ORM work; it was 11 ms and 22 before the finalize
+path was trimmed), so one Python process uses one core and more processes are what add throughput. Every process is one consumer of the group `rl-gateway-writers`; for more, give the
 container more CPUs or run more containers (Helm `gatewayWriter.replicaCount`; its default CPU limit of
 `500m` means one process per pod).
 

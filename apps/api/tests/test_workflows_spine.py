@@ -510,3 +510,35 @@ async def test_pg_agent_stats_from_agent_runs(pg: Any, pg_client: AsyncClient) -
     assert pf["reason_code"] == "alias_not_allowed"
     pf = (await pg_client.get(f"/agents/{agent_id}/preflight?alias=cheap")).json()
     assert pf["allowed"] is True
+
+
+@needs_db
+@pytest.mark.asyncio
+async def test_pg_tag_match_beats_alias_and_name_match(pg: Any) -> None:
+    """Tag and alias are resolved in one query: a feature-tag match wins over an alias
+    match even when the alias workflow is older and has no tag (a NULL comparison that
+    Postgres would sort first in a plain DESC); among equals the oldest wins."""
+    from datetime import UTC, datetime, timedelta
+
+    from runledger_api.models.agents import WorkflowDefinition
+    from runledger_api.services.workflow_attribution import resolve_workflow
+
+    now = datetime.now(UTC)
+    alias_wf = WorkflowDefinition(
+        workspace_id=pg.ws1, name="by-alias", gateway_alias="chat", created_at=now - timedelta(1)
+    )
+    tag_wf = WorkflowDefinition(workspace_id=pg.ws1, name="by-tag", feature_tag="support")
+    named = WorkflowDefinition(workspace_id=pg.ws1, name="Support", created_at=now - timedelta(2))
+    async with pg.factory() as s:
+        s.add_all([alias_wf, tag_wf, named])
+        await s.commit()
+        got = await resolve_workflow(s, pg.ws1, feature_tag="support", route_alias="chat")
+        assert got is not None and got.id == tag_wf.id
+        got = await resolve_workflow(s, pg.ws1, feature_tag="other", route_alias="chat")
+        assert got is not None and got.id == alias_wf.id
+        assert await resolve_workflow(s, pg.ws1, feature_tag="other", route_alias="x") is None
+        # by reference: the tag match beats the (older, untagged) name match
+        got = await resolve_workflow(s, pg.ws1, workflow="support")
+        assert got is not None and got.id == tag_wf.id
+        # never across workspaces
+        assert await resolve_workflow(s, pg.ws2, feature_tag="support", route_alias="chat") is None

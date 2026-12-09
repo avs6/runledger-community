@@ -533,7 +533,10 @@ async def _record_canonical_gateway_run(
         agent_name=_metadata_text(metadata, *AGENT_NAME_KEYS),
     )
 
+    # Ids are made here so the run, its span and the provider call go out in one flush
+    # (the unit of work orders the inserts by their foreign keys).
     run = AgentRun(
+        id=uuid.uuid4(),
         workspace_id=workspace_id,
         api_key_id=body.api_key_id,
         end_user_id=body.end_user_id,
@@ -565,9 +568,9 @@ async def _record_canonical_gateway_run(
         source_type="gateway-shadow" if shadow_of else "gateway-rs",
     )
     db.add(run)
-    await db.flush()
 
     span = Span(
+        id=uuid.uuid4(),
         run_id=run.id,
         span_type=SpanTypeEnum.llm,
         name=f"{route.provider}:{route.target_model}"[:255],
@@ -585,7 +588,6 @@ async def _record_canonical_gateway_run(
         },
     )
     db.add(span)
-    await db.flush()
 
     provider_call_id = provider_call_id or uuid.uuid4()
     db.add(
@@ -1598,7 +1600,34 @@ async def apply_finalize(
     route = await db.get(GatewayRoute, body.route_id)
     if route is None or route.workspace_id != workspace.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Gateway route not found")
-    if body.event_id is not None and await gateway_writes.event_recorded(db, body.event_id):
+    response_content = ""
+    response_tool_calls: list[dict[str, Any]] = []
+    choices = body.response_json.get("choices", [])
+    if choices:
+        msg = choices[0].get("message", {})
+        response_content = msg.get("content", "") or ""
+        response_tool_calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)]
+    # Tool-call arguments are checked like response text, so a model can't route
+    # blocked content through a function call (review G-10).
+    tool_arg_texts = [
+        str((c.get("function") or {}).get("arguments") or "") for c in response_tool_calls
+    ]
+    response_texts = [t for t in [response_content, *tool_arg_texts] if t]
+    # One indexed lookup instead of evaluating both response phases (and loading the
+    # key) when the workspace has no post_call / during_call rule.
+    check_response = (
+        body.guardrails_enabled
+        and bool(response_texts)
+        and await has_response_guardrails(db, workspace.id)
+    )
+    # Work done before the idempotency claim (guardrail events, cache entries) must not
+    # be repeated by a redelivered event, so check for one first; with none of it, the
+    # claim below is the only check needed.
+    if (
+        body.event_id is not None
+        and (check_response or body.cache or body.semantic_cache_enabled)
+        and await gateway_writes.event_recorded(db, body.event_id)
+    ):
         if counters is not None:
             await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
         return FinalizeOutcome(duplicate=True)
@@ -1607,62 +1636,46 @@ async def apply_finalize(
     # was paid) and skips the caches; the 451 is raised at the end (review G-10).
     blocked_reason: str | None = None
     finalize_workflow = _feature_tag_from(body.request_metadata or {}, body.request_tags)
-    if body.guardrails_enabled:
+    if check_response:
         finalize_key = await db.get(ApiKey, body.api_key_id) if body.api_key_id else None
         principal_user_id = await resolve_principal_user_id(
             db, api_key=finalize_key, end_user_id=body.end_user_id, workspace=workspace
         )
-        response_content = ""
-        response_tool_calls: list[dict[str, Any]] = []
-        choices = body.response_json.get("choices", [])
-        if choices:
-            msg = choices[0].get("message", {})
-            response_content = msg.get("content", "") or ""
-            response_tool_calls = [c for c in (msg.get("tool_calls") or []) if isinstance(c, dict)]
-        # Tool-call arguments are checked like response text, so a model can't route
-        # blocked content through a function call (review G-10).
-        tool_arg_texts = [
-            str((c.get("function") or {}).get("arguments") or "") for c in response_tool_calls
-        ]
-        response_texts = [t for t in [response_content, *tool_arg_texts] if t]
-        if response_texts:
-            post_result = await evaluate_guardrails(
-                db,
-                workspace.id,
-                "post_call",
-                texts=response_texts,
-                tool_calls=response_tool_calls or None,
-                structured_messages=body.prepared_messages,
-                model=body.model_requested,
-                end_user_id=body.end_user_id,
-                user_id=str(principal_user_id) if principal_user_id else None,
-                gateway_request_id=body.request_id,
-                api_key_id=body.api_key_id,
-                workflow=finalize_workflow,
-            )
-            during_result = await evaluate_guardrails(
-                db,
-                workspace.id,
-                "during_call",
-                texts=[
-                    str(m.get("content", "")) for m in body.prepared_messages if m.get("content")
-                ]
-                + response_texts,
-                tool_calls=response_tool_calls or None,
-                structured_messages=body.prepared_messages,
-                model=body.model_requested,
-                end_user_id=body.end_user_id,
-                user_id=str(principal_user_id) if principal_user_id else None,
-                gateway_request_id=body.request_id,
-                api_key_id=body.api_key_id,
-                workflow=finalize_workflow,
-            )
-            for phase_decision, phase_results, _ in [post_result, during_result]:
-                if phase_decision == "block" and blocked_reason is None:
-                    blocked_reason = next(
-                        (r["reason"] for r in phase_results if r["decision"] == "block"),
-                        "Response blocked by guardrail",
-                    )
+        post_result = await evaluate_guardrails(
+            db,
+            workspace.id,
+            "post_call",
+            texts=response_texts,
+            tool_calls=response_tool_calls or None,
+            structured_messages=body.prepared_messages,
+            model=body.model_requested,
+            end_user_id=body.end_user_id,
+            user_id=str(principal_user_id) if principal_user_id else None,
+            gateway_request_id=body.request_id,
+            api_key_id=body.api_key_id,
+            workflow=finalize_workflow,
+        )
+        during_result = await evaluate_guardrails(
+            db,
+            workspace.id,
+            "during_call",
+            texts=[str(m.get("content", "")) for m in body.prepared_messages if m.get("content")]
+            + response_texts,
+            tool_calls=response_tool_calls or None,
+            structured_messages=body.prepared_messages,
+            model=body.model_requested,
+            end_user_id=body.end_user_id,
+            user_id=str(principal_user_id) if principal_user_id else None,
+            gateway_request_id=body.request_id,
+            api_key_id=body.api_key_id,
+            workflow=finalize_workflow,
+        )
+        for phase_decision, phase_results, _ in [post_result, during_result]:
+            if phase_decision == "block" and blocked_reason is None:
+                blocked_reason = next(
+                    (r["reason"] for r in phase_results if r["decision"] == "block"),
+                    "Response blocked by guardrail",
+                )
 
     # Tool policy on the model's tool_calls (W1-H): blocked → 451, approval → 202 hold.
     held_approval_id = None
@@ -1724,16 +1737,6 @@ async def apply_finalize(
         if counters is not None:
             await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
         return FinalizeOutcome(blocked_reason, held_approval_id, duplicate=True)
-    if body.decision_record:
-        # W5-B: the pre-call guardrail events of a request Rust decided, in this
-        # transaction; they are linked to the run below with the post-call ones.
-        from runledger_api.services.gateway_engine import (  # noqa: PLC0415
-            insert_decision_record,
-        )
-
-        await insert_decision_record(
-            db, {**body.decision_record, "workspace_id": str(workspace.id)}, link_runs=False
-        )
     # Tier TPM counts real tokens: settle preflight's estimate (review G-02). The
     # reservation is read with GETDEL, so it is settled at most once.
     from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415
@@ -1799,10 +1802,25 @@ async def apply_finalize(
         commit=False,
         count_route_usage=not (counters is not None and counters.costcap_keys),
     )
+    if body.decision_record:
+        # W5-B: the pre-call guardrail events of a request Rust decided, written here
+        # already pointing at the run.
+        from runledger_api.services.gateway_engine import (  # noqa: PLC0415
+            insert_decision_record,
+        )
+
+        await insert_decision_record(
+            db,
+            {**body.decision_record, "workspace_id": str(workspace.id)},
+            run_id=run_id,
+        )
     # Pre- and post-call guardrail events of this request now point at its run (G-19).
-    await link_guardrail_events_to_run(
-        db, workspace_id=workspace.id, request_id=body.request_id, run_id=run_id
-    )
+    # A request Rust decided has no earlier events (its own came with the record above),
+    # so only post-call events written in this finalize can need it.
+    if body.decision_record is None or check_response:
+        await link_guardrail_events_to_run(
+            db, workspace_id=workspace.id, request_id=body.request_id, run_id=run_id
+        )
     await _record_spend(
         db,
         workspace_id=workspace.id,
