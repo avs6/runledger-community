@@ -121,6 +121,11 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- gateway-rs answers exact-cache hits itself (Wave 5.5): the API mirrors live cache entries to Redis
+  (`rl:gateway:xcache:<workspace>:<key>`, expiring with the entry, removed on eviction) and the `rust` decision
+  engine reads the mirror; the gateway writer records the hit (hit count, hit/miss counters with savings, the
+  `cache_hit` request) from the decision record. Exact-hit overhead on the spike harness: 14.4 / 25.3 → 0.3 / 0.0 ms p50 / p99 (target ≤ 5 ms p99). The
+  `exact_cache_lookup` fallback reason is no longer used.
 - The ledger has an external anchor (Wave 5.5 #17): with `LEDGER_TSA_URL` set, every sealed day gets an
   RFC 3161 trusted timestamp from that Time-Stamping Authority (optionally pinned with
   `LEDGER_TSA_CERT_SHA256`), checked on every verify (a mismatch is `tampered`) and exportable for

@@ -54,7 +54,7 @@ services:
     volumes: [qdrant_data:/qdrant/storage]
 
   embedding:
-    image: abijith13/runledger-embedding-svc:v1beta1
+    image: ${W5_EMBEDDING_IMAGE:-abijith13/runledger-embedding-svc:v1beta1}
     container_name: ${W5_PREFIX:-w5measure}-embedding
     cpuset: "26,27"
     mem_limit: 1g
@@ -65,7 +65,7 @@ services:
     volumes: [embedding_cache:/app/.cache/fastembed]
 
   semantic-cache:
-    image: abijith13/runledger-semantic-cache-svc:v1beta1
+    image: ${W5_SEMANTIC_IMAGE:-abijith13/runledger-semantic-cache-svc:v1beta1}
     container_name: ${W5_PREFIX:-w5measure}-semantic-cache
     cpuset: "28,29"
     mem_limit: 512m

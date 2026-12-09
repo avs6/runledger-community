@@ -77,6 +77,21 @@ p.legend{font-size:13px;color:var(--mute)}
 <li>Not re-run: the <code>hops</code> packet capture (it needs the <code>nicolaka/netshoot</code> image, removed after the spike) and the preflight profile. The end-of-stream stall is measured from the client instead, by <code>stream_end_probe.py</code> in the compose network; from a Windows host Docker Desktop's port proxy acknowledges at once and hides the stall, so <code>tests/e2e/test_gateway_admin.py</code>'s live stream check only catches a Nagle regression on a Linux host.</li>
 </ul>
 
+<h2 id="after-w55-cache">Exact cache in gateway-rs (Wave 5.5, measured 2026-12-09)</h2>
+<div class="status"><b>Cache-hit target met.</b> An exact-cache hit on a workspace on the <code>rust</code> decision engine is answered by gateway-rs from a Redis mirror of the cache: overhead <b>0.3 / &lt; 0.1 ms</b> p50 / p99 (was 14.4 / 25.3 after W5-B; target ≤ 5 ms p99), 0.90 / 1.30 ms end to end against the mock's own 0.63 / 1.28 ms.</div>
+<p>Same harness and pins as the W5-B close-out, a fresh stack (<code>W5_PREFIX=w55measure W5_PORT_PREFIX=48</code>, images built from this branch, Redis durable), the bench workspace switched with <code>PUT /gateway/engine {"engine": "rust", "force": true}</code>, 1,000 requests per scenario. Results: <code>results/w55-rust-cache/</code> (warm) and <code>results/w55-rust-cache-cold/</code> (first run on the fresh stack).</p>
+<div class="wrap"><table>
+<tr><th>Scenario (overhead p50 / p99, ms)</th><th>W5-B close-out (<code>w5b-rust</code>)</th><th>Wave 5.5 (<code>w55-rust-cache</code>)</th><th>Target</th></tr>
+<tr><td><b>Exact-cache hit</b></td><td>14.4 / 25.3</td><td><b>0.3 / 0.0</b></td><td>≤ 5 p99 · met</td></tr>
+<tr><td>Non-streamed, Rust-decided route</td><td>1.0 / 1.7</td><td>0.7 / 1.4</td><td>≤ 3 / ≤ 8</td></tr>
+<tr><td>Semantic-cache hit</td><td>134.7 / 179.9</td><td>129.0 / 170.0</td><td>Wave 5.5 #19</td></tr>
+</table></div>
+<ul class="items">
+<li>How: the API copies each stored entry to <code>rl:gateway:xcache:&lt;workspace&gt;:&lt;key&gt;</code> (expiring with it, removed on eviction); the Rust engine computes the same key, reads it and answers. The hit's bookkeeping (hit count, hit/miss counters with savings, the <code>cache_hit</code> request row) rides the decision record to the gateway writer, off the request path. A missing mirror entry is a miss, never a wrong answer.</li>
+<li>Cold start: on the fresh stack the first 305 of 1,000 requests after the 1-request warm-up missed (695 hits) while the writer stored the warm-up's answer, as in the W5-D run. Hits there measured 0.88 / 1.29 ms, misses 1.41 / 2.04 ms.</li>
+<li>Golden: 3 new cases (miss, hit, hit over the route's per-user RPM), 59/59 on Python, on Rust and with <code>--golden-parity</code>.</li>
+</ul>
+
 <h2 id="after-w5-d">After W5-D (re-measured 2026-12-08)</h2>
 <div class="status"><b>W5-D target met.</b> Non-streamed overhead 26.9 / 50.6 → <b>10.8 / 18.4 ms</b> p50 / p99 (target ≤ 12 / ≤ 30); no API hop is awaited after the provider answers (finalize, route-health success and mirror go on the Redis stream <code>rl:gateway:writes</code>; a route failure is still reported before the next fallback step). Full calls per second with the API on one core: 49.5 → <b>130</b>, because the finalize now runs in <code>runledger-gateway-writer</code> on its own CPUs (1.3 cores at that rate: 56 req/s per API + writer core). Branch <code>claude/w5-d-async-writes-1be920</code>; see <code>docs/gateway/async-writes.mdx</code>.</div>
 <p>Same harness and pinned CPUs, same day, two fresh stacks: the baseline on images built from master <code>bf6a241</code> (W5-0 merged; Redis as before, AOF off and <code>allkeys-lru</code>), then the W5-D images with Redis durable (<code>W5_REDIS_AOF=yes W5_REDIS_POLICY=volatile-lru</code>, without which gateway-rs writes synchronously) and the writer pinned to CPUs 16–17. Run as compose project <code>w5dmeasure</code> (<code>W5_PREFIX</code>, host ports 28xxx) next to W5-A. N = 1,000 per scenario; overhead = gateway minus the direct-mock baseline of the same run, p50 / p99 ms. Raw: <code>results/before-w5-d/</code>, <code>results/after-w5-d/</code>.</p>
