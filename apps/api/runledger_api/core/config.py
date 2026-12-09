@@ -152,6 +152,10 @@ class Settings(BaseSettings):
     gateway_write_group: str = "rl-gateway-writers"
     # Entries the writer reads per XREADGROUP call.
     gateway_write_batch: int = 64
+    # Writer processes per writer container (each its own consumer of the group). The
+    # writer is CPU-bound (ORM work per entry), so one Python process uses one core.
+    # 0 = the CPUs the container may use (cgroup quota, else affinity), at most 8.
+    gateway_writer_processes: int = 0
     # A delivered entry not acknowledged for this long is claimed by another consumer
     # (a writer that crashed mid-batch), and retried.
     gateway_write_claim_idle_ms: int = 30_000

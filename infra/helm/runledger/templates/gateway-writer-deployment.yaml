@@ -1,7 +1,8 @@
 {{- /*
   W5-D gateway writer: records the finalize, route-result and mirror writes gateway-rs
   queues on the rl:gateway:writes Redis stream (consumer group; ack after the Postgres
-  commit; idempotent by event id). Each pod is its own consumer. Idle when gateway-rs
+  commit; idempotent by event id). Each pod runs one writer process per CPU of its
+  limit (GATEWAY_WRITER_PROCESSES overrides), each its own consumer. Idle when gateway-rs
   runs with RUNLEDGER_GATEWAY_WRITE_MODE=sync. See docs/gateway/async-writes.md.
 */ -}}
 {{- if .Values.gatewayWriter.enabled }}

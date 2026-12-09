@@ -59,6 +59,8 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
   Rust decided, the pre-call guardrail events and the key's usage stamp ride on its finalize (or, without one,
   a `decision` entry on the gateway write stream), not an API call per request. Calls from gateway-rs with valid internal credentials no longer count against
   the `/gateway` ingest rate limit (they shared one per-IP bucket, about 167 calls/s for the whole gateway).
+  The gateway writer runs one process per CPU its container may use (`GATEWAY_WRITER_PROCESSES`; recording a
+  write is CPU-bound, so one process was one core).
   See [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /

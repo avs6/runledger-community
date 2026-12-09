@@ -443,8 +443,8 @@ services:
 
   # ── Gateway writer (W5-D): records the finalize, route-result and mirror writes
   #    gateway-rs queues on the rl:gateway:writes Redis stream (consumer group, ack
-  #    after the Postgres commit, idempotent by event id). Scale with replicas; each
-  #    process is its own consumer.
+  #    after the Postgres commit, idempotent by event id). It runs one writer process
+  #    per CPU it may use (GATEWAY_WRITER_PROCESSES overrides), each its own consumer.
   runledger-gateway-writer:
     extends:
       service: runledger-worker

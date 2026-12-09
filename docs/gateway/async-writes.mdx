@@ -86,8 +86,13 @@ the stream is turned off), the reason, and its queued / fallback counters.
 ## The gateway writer
 
 `python -m runledger_api.workers.gateway_writer` (compose: `runledger-gateway-writer`; Helm:
-`gatewayWriter`). Same image and settings as the API. Each process is one consumer of the group
-`rl-gateway-writers`; run more for throughput.
+`gatewayWriter`). Same image and settings as the API. It starts `GATEWAY_WRITER_PROCESSES` writer
+processes, by default one per CPU the container may use (its cgroup CPU quota, else its CPU affinity), at
+most 8, and restarts any that exits. Recording an entry is CPU-bound (about 12 ms of CPU per finalize on
+the W5-B benchmark host, mostly ORM work), so one Python process uses one core and more processes are what
+add throughput. Every process is one consumer of the group `rl-gateway-writers`; for more, give the
+container more CPUs or run more containers (Helm `gatewayWriter.replicaCount`; its default CPU limit of
+`500m` means one process per pod).
 
 - reads `GATEWAY_WRITE_BATCH` entries at a time and records each with the same code the synchronous
   endpoints use;
@@ -123,6 +128,7 @@ was or drops it.
 | `RUNLEDGER_GATEWAY_WRITE_REQUIRE_DURABLE_REDIS` | `true` | gateway-rs |
 | `GATEWAY_WRITE_STREAM` / `GATEWAY_WRITE_GROUP` | `rl:gateway:writes` / `rl-gateway-writers` | API and writer |
 | `GATEWAY_WRITE_BATCH` | `64` | writer |
+| `GATEWAY_WRITER_PROCESSES` | `0` (one per available CPU, at most 8) | writer |
 | `GATEWAY_WRITE_CLAIM_IDLE_MS` | `30000` | writer |
 | `GATEWAY_WRITE_MAX_ATTEMPTS` | `8` | writer |
 | `GATEWAY_WRITE_EVENT_RETENTION_DAYS` | `7` | reconcile task |

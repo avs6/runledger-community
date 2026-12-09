@@ -168,8 +168,10 @@ services:
   writer:
     image: ${W5_PREFIX:-w5measure}/api:${W5_SHA:-2eba85a}
     container_name: ${W5_PREFIX:-w5measure}-writer
-    cpuset: "16,17"
-    mem_limit: 1g
+    # W5_WRITER_CPUS: since the writer runs one process per CPU it may use, more CPUs
+    # here means more writer processes.
+    cpuset: "${W5_WRITER_CPUS:-16,17}"
+    mem_limit: 2g
     entrypoint: ["python", "-m", "runledger_api.workers.gateway_writer"]
     environment:
       <<: *dev-secrets

@@ -116,6 +116,7 @@ their own.
 | `CELERY_VISIBILITY_TIMEOUT` | `7200` | Redis broker redelivery timeout; keep it above the longest task (`BACKUP_TIMEOUT_SECONDS`). |
 | `CELERY_WORKER_MAX_TASKS_PER_CHILD` | `500` | Recycle worker processes. |
 | `GATEWAY_WRITE_BATCH` / `GATEWAY_WRITE_CLAIM_IDLE_MS` / `GATEWAY_WRITE_MAX_ATTEMPTS` | `64` / `30000` / `8` | Gateway writer: entries per read, how long a delivered entry may stay unacknowledged before another writer claims it, failures before it is dead-lettered. |
+| `GATEWAY_WRITER_PROCESSES` | `0` | Gateway writer processes per container; `0` = one per CPU the container may use (cgroup quota, else affinity), at most 8. |
 | `GATEWAY_WRITE_EVENT_RETENTION_DAYS` | `7` | Days to keep gateway write idempotency keys (`gateway_write_events`). |
 
 Daily and weekly jobs run on wall-clock crontab schedules, so a beat restart doesn't shift them.
