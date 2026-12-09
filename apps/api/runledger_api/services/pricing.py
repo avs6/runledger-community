@@ -176,27 +176,23 @@ async def _get_pricing(
         ),
     ]
 
-    # Try workspace-specific override first
-    if workspace_id is not None:
-        ws_stmt = (
-            select(ProviderPricing)
-            .where(and_(*conditions, ProviderPricing.workspace_id == workspace_id))
-            .order_by(ProviderPricing.effective_from.desc())
-            .limit(1)
-        )
-        result = await session.execute(ws_stmt)
-        row = result.scalar_one_or_none()
-        if row is not None:
-            return row
-
-    # Fall back to global pricing
-    global_stmt = (
+    # The workspace override, else the global price, in one query: override rows sort
+    # first, then the most recently effective (then id, so ties resolve the same way).
+    scope = (
+        or_(ProviderPricing.workspace_id == workspace_id, ProviderPricing.workspace_id.is_(None))
+        if workspace_id is not None
+        else ProviderPricing.workspace_id.is_(None)
+    )
+    result = await session.execute(
         select(ProviderPricing)
-        .where(and_(*conditions, ProviderPricing.workspace_id.is_(None)))
-        .order_by(ProviderPricing.effective_from.desc())
+        .where(and_(*conditions, scope))
+        .order_by(
+            ProviderPricing.workspace_id.is_(None).asc(),
+            ProviderPricing.effective_from.desc(),
+            ProviderPricing.id.desc(),
+        )
         .limit(1)
     )
-    result = await session.execute(global_stmt)
     row = result.scalar_one_or_none()
     if row is not None:
         return row

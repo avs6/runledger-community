@@ -113,9 +113,10 @@ async def resolve_workflow(
                             func.lower(WorkflowDefinition.name) == ref.lower(),
                         ),
                     )
-                    # A tag match beats a name match; then the oldest workflow.
+                    # A tag match beats a name match (a workflow with no tag compares as
+                    # NULL, which Postgres would sort first); then the oldest workflow.
                     .order_by(
-                        (WorkflowDefinition.feature_tag == ref).desc(),
+                        (WorkflowDefinition.feature_tag == ref).desc().nulls_last(),
                         WorkflowDefinition.created_at,
                     )
                     .limit(1)
@@ -126,34 +127,30 @@ async def resolve_workflow(
         )
         if wf is not None:
             return wf
+    # Steps 2 and 3 in one query: a feature-tag match beats an alias match; then the
+    # oldest workflow (then id, so ties resolve the same way every time).
+    matches = []
     if feature_tag:
-        wf = (
-            (
-                await session.execute(
-                    select(WorkflowDefinition)
-                    .where(*_active(workspace_id), WorkflowDefinition.feature_tag == feature_tag)
-                    .limit(1)
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if wf is not None:
-            return wf
+        matches.append(WorkflowDefinition.feature_tag == feature_tag)
     if route_alias:
-        return (
-            (
-                await session.execute(
-                    select(WorkflowDefinition)
-                    .where(*_active(workspace_id), WorkflowDefinition.gateway_alias == route_alias)
-                    .order_by(WorkflowDefinition.created_at)
-                    .limit(1)
-                )
+        matches.append(WorkflowDefinition.gateway_alias == route_alias)
+    if not matches:
+        return None
+    tag_first = (
+        [(WorkflowDefinition.feature_tag == feature_tag).desc().nulls_last()] if feature_tag else []
+    )
+    return (
+        (
+            await session.execute(
+                select(WorkflowDefinition)
+                .where(*_active(workspace_id), or_(*matches))
+                .order_by(*tag_first, WorkflowDefinition.created_at, WorkflowDefinition.id)
+                .limit(1)
             )
-            .scalars()
-            .first()
         )
-    return None
+        .scalars()
+        .first()
+    )
 
 
 async def resolve_agent_id(

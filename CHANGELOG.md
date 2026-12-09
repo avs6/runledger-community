@@ -60,7 +60,9 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
   a `decision` entry on the gateway write stream), not an API call per request. Calls from gateway-rs with valid internal credentials no longer count against
   the `/gateway` ingest rate limit (they shared one per-IP bucket, about 167 calls/s for the whole gateway).
   The gateway writer runs one process per CPU its container may use (`GATEWAY_WRITER_PROCESSES`; recording a
-  write is CPU-bound, so one process was one core).
+  write is CPU-bound, so one process was one core), and a finalize costs 15 SQL statements instead of 22
+  (response guardrails evaluated only when the workspace has one, one pricing and one workflow lookup, export
+  configs read once per transaction, the run, span and provider call in one flush): about 28% less CPU.
   See [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
@@ -116,6 +118,9 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Workflow attribution by reference or feature tag no longer lets a workflow without a feature tag win over a
+  tag match (a NULL comparison sorted first in Postgres), and tag/alias ties resolve to the oldest workflow
+  every time.
 - Pre-call guardrail events are now kept: the gateway preflight committed them only when something later in the
   request committed, so many allow and every block event were lost. Gateway queries that pick "the first" row
   (routes, routing groups, budgets, overrides, guardrail rules, default tier, IP ACL rules, agents) now break

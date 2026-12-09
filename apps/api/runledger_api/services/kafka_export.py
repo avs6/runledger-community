@@ -8,8 +8,9 @@ from decimal import Decimal
 from typing import Any
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from runledger_api.core import secrets
 from runledger_api.models.kafka import KafkaExportConfig, KafkaExportDelivery
@@ -268,6 +269,38 @@ async def _deliver_once(
         raise
 
 
+_CONFIGS_MEMO = "runledger_kafka_export_configs"
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _drop_configs_memo(session: Session, _transaction: object) -> None:
+    session.info.pop(_CONFIGS_MEMO, None)
+
+
+async def _enabled_configs(db: AsyncSession, workspace_id: uuid.UUID) -> list[KafkaExportConfig]:
+    """The workspace's enabled export configs, read once per transaction: one gateway
+    finalize publishes two events, and the configs can't change under its transaction.
+    The memo lives on the session and is dropped when its transaction ends."""
+    info = getattr(db, "info", None)
+    memo: dict[uuid.UUID, list[KafkaExportConfig]] = (
+        info.setdefault(_CONFIGS_MEMO, {}) if isinstance(info, dict) else {}
+    )
+    if workspace_id not in memo:
+        memo[workspace_id] = list(
+            (
+                await db.execute(
+                    select(KafkaExportConfig).where(
+                        KafkaExportConfig.workspace_id == workspace_id,
+                        KafkaExportConfig.enabled.is_(True),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    return memo[workspace_id]
+
+
 async def publish_event(
     db: AsyncSession,
     *,
@@ -281,18 +314,7 @@ async def publish_event(
     if and only if the change that produced it was committed. The
     ``kafka.retry_pending_deliveries`` worker delivers them (review I-17).
     """
-    configs = list(
-        (
-            await db.execute(
-                select(KafkaExportConfig).where(
-                    KafkaExportConfig.workspace_id == workspace_id,
-                    KafkaExportConfig.enabled.is_(True),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    configs = await _enabled_configs(db, workspace_id)
     deliveries: list[KafkaExportDelivery] = []
     for config in configs:
         if event_type not in set(config.event_types or []):

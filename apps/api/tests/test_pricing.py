@@ -6,6 +6,7 @@ All DB interactions are mocked — no live database required.
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -277,5 +278,64 @@ async def test_calculate_cost_no_pricing_at_all_returns_none() -> None:
         workspace_id=uuid.uuid4(),
     )
     assert cost is None
-    # workspace @time, global @time, workspace first, global first
-    assert session.execute.call_count == 4
+    # workspace-or-global @time (one query), workspace first, global first
+    assert session.execute.call_count == 3
+
+
+@pytest.mark.skipif(
+    not os.environ.get("RUNLEDGER_TEST_DATABASE_URL"), reason="RUNLEDGER_TEST_DATABASE_URL not set"
+)
+async def test_pg_override_beats_global_in_one_query() -> None:
+    """The workspace override and the global price are read in one query: the override
+    wins even when the global row is newer; otherwise the latest effective global row."""
+    from datetime import UTC, datetime, timedelta
+
+    from runledger_api.models.metering import ProviderPricing
+    from sqlalchemy import delete
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    engine = create_async_engine(os.environ["RUNLEDGER_TEST_DATABASE_URL"], poolclass=NullPool)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    model = f"m-{uuid.uuid4().hex[:8]}"
+    ws = uuid.uuid4()
+    now = datetime.now(UTC)
+
+    def row(cost: str, days_ago: int, workspace: uuid.UUID | None = None) -> ProviderPricing:
+        return ProviderPricing(
+            provider="openai",
+            model=model,
+            workspace_id=workspace,
+            input_cost_per_1m=Decimal(cost),
+            output_cost_per_1m=Decimal(cost),
+            effective_from=now - timedelta(days=days_ago),
+        )
+
+    try:
+        async with factory() as s:
+            s.add_all([row("1", 10), row("2", 1), row("5", 5, ws)])
+            await s.commit()
+            # 1M input tokens at the effective price
+            mine = await calculate_cost(
+                s,
+                provider="openai",
+                model=model,
+                input_tokens=1_000_000,
+                output_tokens=0,
+                workspace_id=ws,
+            )
+            other = await calculate_cost(
+                s,
+                provider="openai",
+                model=model,
+                input_tokens=1_000_000,
+                output_tokens=0,
+                workspace_id=uuid.uuid4(),
+            )
+            assert mine == Decimal("5")  # the override, though the global row is newer
+            assert other == Decimal("2")  # the latest global row in effect
+    finally:
+        async with factory() as s:
+            await s.execute(delete(ProviderPricing).where(ProviderPricing.model == model))
+            await s.commit()
+        await engine.dispose()

@@ -231,13 +231,14 @@ async def record_decision(
 
 
 async def insert_decision_record(
-    db: AsyncSession, payload: dict[str, Any], *, link_runs: bool = True
+    db: AsyncSession, payload: dict[str, Any], *, run_id: uuid.UUID | None = None
 ) -> int:
     """What the Python preflight writes while deciding, for a request Rust decided: the
     pre-call guardrail events (one per evaluated rule) and the key's usage stamp, in the
     caller's transaction. Events whose request already has its run are linked to it
     (the stream gives no order between a lone decision entry and the finalize, which
-    links the rest; it passes ``link_runs=False``). Returns the number of events written."""
+    links the rest). A finalize passes the ``run_id`` it just recorded. Returns the number of
+    events written."""
     from runledger_api.models.gateway import GatewayRequest  # noqa: PLC0415
 
     workspace_id = uuid.UUID(str(payload["workspace_id"]))
@@ -248,7 +249,7 @@ async def insert_decision_record(
         uuid.UUID(str(e["gateway_request_id"])) for e in events if e.get("gateway_request_id")
     }
     runs: dict[uuid.UUID, uuid.UUID] = {}
-    if request_ids and link_runs:
+    if request_ids and run_id is None:
         found = await db.execute(
             select(GatewayRequest.id, GatewayRequest.run_id).where(
                 GatewayRequest.workspace_id == workspace_id,
@@ -282,7 +283,7 @@ async def insert_decision_record(
                     "end_user_id": end_user_id,
                 },
                 "gateway_request_id": uuid.UUID(str(request_id)) if request_id else None,
-                "run_id": runs.get(uuid.UUID(str(request_id))) if request_id else None,
+                "run_id": run_id or (runs.get(uuid.UUID(str(request_id))) if request_id else None),
                 "api_key_id": key_uuid,
                 "workflow": event.get("workflow"),
                 "model": event.get("model"),
