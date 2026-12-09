@@ -1,0 +1,90 @@
+{
+  "what": "gateway-rs capacity with the bench client spread across processes (direct_json, Rust deciding)",
+  "host": "RTX4090 laptop, spike compose: gateway-rs on CPUs 4,5; bench container 12-15; writer 16-19 (w5b5 image)",
+  "single_client_process": {
+    "note": "writer paused; one httpx process at 1.0 core in every run",
+    "runs": [
+      {
+        "concurrency": 4,
+        "rps": 1508
+      },
+      {
+        "concurrency": 16,
+        "rps": 834
+      },
+      {
+        "concurrency": 32,
+        "rps": 632
+      }
+    ]
+  },
+  "same_16_in_flight_split": [
+    {
+      "processes": 1,
+      "rps": 834
+    },
+    {
+      "processes": 2,
+      "rps": 1849
+    },
+    {
+      "processes": 4,
+      "rps": 2055
+    }
+  ],
+  "writer_paused_under_bound": {
+    "note": "4 s runs, stream under its 20000 bound, no synchronous fallback",
+    "runs": [
+      {
+        "concurrency": 8,
+        "processes": 2,
+        "rps": 3112,
+        "p50_ms": 2.39,
+        "p99_ms": 4.69
+      },
+      {
+        "concurrency": 12,
+        "processes": 3,
+        "rps": 4340,
+        "p50_ms": 2.46,
+        "p99_ms": 6.22
+      },
+      {
+        "concurrency": 16,
+        "processes": 4,
+        "rps": 4871,
+        "p50_ms": 3.02,
+        "p99_ms": 7.85
+      },
+      {
+        "concurrency": 32,
+        "processes": 4,
+        "rps": 4341,
+        "p50_ms": 5.66,
+        "p99_ms": 20.12,
+        "note": "stream reached its bound (3 fallbacks)"
+      }
+    ]
+  },
+  "gateway_cpu": [
+    {
+      "concurrency": 16,
+      "processes": 4,
+      "rps": 3934,
+      "p99_ms": 10.06,
+      "gateway_cores": 1.28,
+      "redis_cores": 0.38,
+      "client_cores": 1.89
+    },
+    {
+      "concurrency": 8,
+      "processes": 4,
+      "rps": 3490,
+      "p99_ms": 6.66,
+      "gateway_cores": 1.31,
+      "redis_cores": 0.41,
+      "client_cores": 1.89
+    }
+  ],
+  "with_writer": "saturation_writer4-clientprocs.json: flat 1,258-1,417 req/s from 4 to 32 in flight; the stream reaches its bound and the rest is written synchronously (the writer's limit, ~410 entries/s with 4 processes)"
+}

@@ -61,7 +61,11 @@ and image prefix, `run_spike.py` reads it too), `W5_PORT_PREFIX` (host ports, de
 `W5_REDIS_AOF` / `W5_REDIS_POLICY` (W5-D needs `yes` / `volatile-lru`, or gateway-rs writes
 synchronously) and `W5_WRITE_MODE` (`stream` | `sync`). The `writer` service runs the gateway
 writer on CPUs 16–17 (it exits on images older than W5-D), and `saturation` counts its CPU
-after waiting for the stream to drain. W5-D ran as:
+after waiting for the stream to drain. `saturation` also runs the bench client as several
+processes (`--client-processes`, default one per 4 in flight, at most the bench container's
+4 CPUs), counts the client's CPU and marks a level `CLIENT-BOUND` when the client used nearly
+all of it: one Python client process saturates near 1,500 req/s, and sweeps before this change
+measured the client at 16 and 32 in flight. W5-D ran as:
 
 ```sh
 export W5_PREFIX=w5dmeasure W5_PORT_PREFIX=28

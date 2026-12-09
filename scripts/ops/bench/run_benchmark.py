@@ -30,6 +30,11 @@ Scenarios the Wave 5 measurement spike uses (docs/review/rust-hot-path-spike.htm
 
 Connections are reused across requests (one client per run, as SDKs do), so the numbers
 are the gateway's cost, not TCP setup; --client-per-request restores the old behaviour.
+
+One Python client process tops out near 1,500 requests/s and gets slower per request as
+concurrency grows (at 16-32 in flight it measured the client, not the gateway). Past about
+8 in flight use --processes: the in-flight requests are split across that many worker
+processes, which start together, and their results are merged into one manifest.
 """
 
 from __future__ import annotations
@@ -38,8 +43,10 @@ import argparse
 import asyncio
 import json
 import math
+import multiprocessing
 import statistics
 import time
+from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -63,6 +70,33 @@ WORKLOADS: dict[str, list[dict[str, str]]] = {
         }
     ],
 }
+
+
+class _Body:
+    """Request body for index ``i`` (picklable, so worker processes can build bodies)."""
+
+    def __init__(
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        unique_suffix: str | None,
+        extra: dict[str, Any],
+        index_offset: int = 0,
+    ) -> None:
+        self.model, self.messages, self.unique_suffix = model, messages, unique_suffix
+        self.extra, self.index_offset = extra, index_offset
+
+    def shifted(self, offset: int) -> _Body:
+        return _Body(self.model, self.messages, self.unique_suffix, self.extra, offset)
+
+    def __call__(self, index: int) -> dict[str, Any]:
+        messages = self.messages
+        if self.unique_suffix is not None:
+            last = dict(messages[-1])
+            suffix = self.unique_suffix.replace("{i}", str(self.index_offset + index))
+            last["content"] = last["content"] + suffix
+            messages = [*messages[:-1], last]
+        return {"model": self.model, "messages": messages, **self.extra}
 
 
 def _percentile(values: list[float], q: float) -> float | None:
@@ -182,6 +216,50 @@ async def _run_requests(
     return results
 
 
+def _child_run(start_at: float, kwargs: dict[str, Any]) -> tuple[list[_Result], float]:
+    """One worker process: wait for the common start, run its share, and say when it
+    finished (so pool shutdown is not counted in the measured window)."""
+    time.sleep(max(0.0, start_at - time.time()))
+    results = asyncio.run(_run_requests(**kwargs))
+    return results, time.time()
+
+
+def _split(total: int, parts: int) -> list[int]:
+    return [total // parts + (1 if i < total % parts else 0) for i in range(parts)]
+
+
+async def _run_spread(processes: int, **kwargs: Any) -> tuple[list[_Result], str, str]:
+    """Run ``_run_requests`` in ``processes`` worker processes (one when 1) and merge.
+
+    Returns the results and the ISO start/end of the measured window: the workers wait
+    for a common start time, so their closed loops overlap."""
+    processes = max(1, min(processes, kwargs["concurrency"]))
+    if processes == 1:
+        started = datetime.now(UTC).isoformat()
+        results = await _run_requests(**kwargs)
+        return results, started, datetime.now(UTC).isoformat()
+    start_at = time.time() + 2.0  # room for the workers to start and import httpx
+    shares = []
+    for i, (conc, rep) in enumerate(
+        zip(
+            _split(kwargs["concurrency"], processes),
+            _split(kwargs["repeat"], processes),
+            strict=True,
+        )
+    ):
+        # Distinct request indexes per worker, below the warm-up range (10**8).
+        body = kwargs["body_factory"].shifted(i * 10**7)
+        shares.append({**kwargs, "concurrency": conc, "repeat": rep, "body_factory": body})
+    loop = asyncio.get_running_loop()
+    with ProcessPoolExecutor(processes, mp_context=multiprocessing.get_context("spawn")) as pool:
+        parts = await asyncio.gather(
+            *(loop.run_in_executor(pool, _child_run, start_at, share) for share in shares)
+        )
+    started = datetime.fromtimestamp(start_at, UTC).isoformat()
+    ended = datetime.fromtimestamp(max(end for _, end in parts), UTC).isoformat()
+    return [r for results, _ in parts for r in results], started, ended
+
+
 def _parse_headers(items: list[str]) -> dict[str, str]:
     headers: dict[str, str] = {}
     for item in items:
@@ -199,6 +277,13 @@ async def main_async() -> None:
     ap.add_argument("--workload", default="smoke", choices=list(WORKLOADS))
     ap.add_argument("--repeat", type=int, default=10)
     ap.add_argument("--concurrency", type=int, default=1)
+    ap.add_argument(
+        "--processes",
+        type=int,
+        default=1,
+        help="Split the in-flight requests across this many client processes (one Python "
+        "process saturates near 1,500 req/s; use about one per 4-8 in flight)",
+    )
     ap.add_argument("--cache", action="store_true")
     ap.add_argument("--semantic-cache", action="store_true")
     ap.add_argument("--context-compiler", action="store_true")
@@ -257,24 +342,18 @@ async def main_async() -> None:
     }
     base_messages = WORKLOADS[args.workload]
 
-    def messages_for(index: int) -> list[dict[str, str]]:
-        if args.unique_suffix is None:
-            return base_messages
-        last = dict(base_messages[-1])
-        last["content"] = last["content"] + args.unique_suffix.replace("{i}", str(index))
-        return [*base_messages[:-1], last]
-
-    def gateway_body(index: int) -> dict[str, Any]:
-        body: dict[str, Any] = {
-            "model": args.alias,
-            "messages": messages_for(index),
+    stream_flag: dict[str, Any] = {"stream": True} if args.stream else {}
+    gateway_body = _Body(
+        args.alias,
+        base_messages,
+        args.unique_suffix,
+        {
             "cache": args.cache,
             "semantic_cache": args.semantic_cache,
             "context_compiler": args.context_compiler,
-        }
-        if args.stream:
-            body["stream"] = True
-        return body
+            **stream_flag,
+        },
+    )
 
     common = {
         "timeout_seconds": args.timeout_seconds,
@@ -287,14 +366,14 @@ async def main_async() -> None:
         await _run_requests(
             url=gateway_url,
             headers=gateway_headers,
-            body_factory=lambda i: gateway_body(10**8 + i),
+            body_factory=gateway_body.shifted(10**8),
             repeat=args.warmup,
             concurrency=1,
             **common,
         )
 
-    started = datetime.now(UTC).isoformat()
-    results = await _run_requests(
+    results, started, ended = await _run_spread(
+        args.processes,
         url=gateway_url,
         headers=gateway_headers,
         body_factory=gateway_body,
@@ -303,7 +382,6 @@ async def main_async() -> None:
         duration_seconds=args.duration_seconds,
         **common,
     )
-    ended = datetime.now(UTC).isoformat()
 
     def counted(r: _Result) -> bool:
         return r.ok and (args.expect_cache is None or r.cache == args.expect_cache)
@@ -322,6 +400,7 @@ async def main_async() -> None:
         "repeat": args.repeat,
         "duration_seconds": args.duration_seconds,
         "concurrency": args.concurrency,
+        "processes": max(1, min(args.processes, args.concurrency)),
         "cache": args.cache,
         "semantic_cache": args.semantic_cache,
         "context_compiler": args.context_compiler,
@@ -350,14 +429,9 @@ async def main_async() -> None:
             "Content-Type": "application/json",
         }
 
-        def provider_body(index: int) -> dict[str, Any]:
-            body: dict[str, Any] = {"model": args.provider_model, "messages": messages_for(index)}
-            if args.stream:
-                body["stream"] = True
-            return body
-
-        provider_started = datetime.now(UTC).isoformat()
-        provider_results = await _run_requests(
+        provider_body = _Body(args.provider_model, base_messages, args.unique_suffix, stream_flag)
+        provider_results, provider_started, provider_ended = await _run_spread(
+            args.processes,
             url=args.provider_url,
             headers=provider_headers,
             body_factory=provider_body,
@@ -366,7 +440,6 @@ async def main_async() -> None:
             duration_seconds=args.duration_seconds,
             **common,
         )
-        provider_ended = datetime.now(UTC).isoformat()
         provider_summary = _summarize(
             [r.latency_ms for r in provider_results],
             ok=sum(1 for r in provider_results if r.ok),

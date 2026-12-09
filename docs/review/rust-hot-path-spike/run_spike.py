@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import statistics
 import subprocess
@@ -336,10 +337,25 @@ def _wait_writes_drained(timeout_s: float = 120) -> None:
         time.sleep(0.5)
 
 
-def run_saturation(seconds: float, levels: list[int], label: str) -> None:
+def client_processes(concurrency: int, setting: int) -> int:
+    """Client processes for a level: one Python client saturates near 1,500 req/s and
+    slows per request as concurrency grows, so by default one per 4 in flight, at most
+    the bench container's 4 CPUs."""
+    return setting if setting > 0 else max(1, min(4, math.ceil(concurrency / 4)))
+
+
+def run_saturation(seconds: float, levels: list[int], label: str, processes: int = 0) -> None:
     out: dict[str, list] = {}
-    # W5-D moved the finalize to the gateway writer (its own CPUs): count it too.
-    parts = ("api", "gateway", "pg", "redis", *(("writer",) if _writer_running() else ()))
+    # W5-D moved the finalize to the gateway writer (its own CPUs): count it too. The
+    # bench client is counted so a run that measured the client is visible.
+    parts = (
+        "api",
+        "gateway",
+        "pg",
+        "redis",
+        "bench",
+        *(("writer",) if _writer_running() else ()),
+    )
     for name in ("exact_hit", "direct_json"):
         out[name] = []
         for c in levels:
@@ -352,6 +368,8 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
                     str(seconds),
                     "--concurrency",
                     str(c),
+                    "--processes",
+                    str(client_processes(c, processes)),
                     *SCENARIOS[name],
                     "--timeout-seconds",
                     "30",
@@ -364,8 +382,13 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
             # The CPU delta covers the docker exec around the timed window too, but the
             # containers are idle outside it, so divide by the timed window.
             cores = {k: round((after[k] - before[k]) / 1e6 / g["wall_seconds"], 3) for k in before}
+            procs = manifest.get("processes", 1)
+            # Each client process is one core at most: near that, the client was the limit.
+            client_bound = cores["bench"] >= 0.85 * procs
             row = {
                 "concurrency": c,
+                "client_processes": procs,
+                "client_bound": client_bound,
                 "rps": g["throughput_rps"],
                 "ok": g["ok"],
                 "requests": g["request_count"],
@@ -387,7 +410,9 @@ def run_saturation(seconds: float, levels: list[int], label: str) -> None:
             print(
                 f"   {name} c={c:<3} rps {g['throughput_rps']:<8} p50 {g['p50_latency_ms']:<7} "
                 f"p99 {g['p99_latency_ms']:<8} api cores {cores['api']}  gw {cores['gateway']}  "
-                f"pg {cores['pg']}  writer {cores.get('writer', '-')}  status {manifest['status_counts']}"
+                f"pg {cores['pg']}  writer {cores.get('writer', '-')}  "
+                f"client {cores['bench']}/{procs}{' CLIENT-BOUND' if client_bound else ''}  "
+                f"status {manifest['status_counts']}"
             )
     save(f"saturation_{label}.json", out)
 
@@ -442,6 +467,12 @@ def main() -> None:
     ap.add_argument("--seconds", type=float, default=20)
     ap.add_argument("--levels", default="1,2,4,8,16,32")
     ap.add_argument("--label", default="api1cpu")
+    ap.add_argument(
+        "--client-processes",
+        type=int,
+        default=0,
+        help="saturation: bench client processes per level (0 = one per 4 in flight, max 4)",
+    )
     ap.add_argument("--results", default="results", help="output folder, relative to this one")
     args = ap.parse_args()
     global RESULTS
@@ -455,7 +486,12 @@ def main() -> None:
     if args.what in ("hops", "all"):
         run_hops(args.hop_n)
     if args.what in ("saturation", "all"):
-        run_saturation(args.seconds, [int(x) for x in args.levels.split(",")], args.label)
+        run_saturation(
+            args.seconds,
+            [int(x) for x in args.levels.split(",")],
+            args.label,
+            args.client_processes,
+        )
 
 
 if __name__ == "__main__":

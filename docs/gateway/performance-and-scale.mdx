@@ -33,6 +33,12 @@ RunLedger now exposes a first-class **Performance And Benchmarking** view in the
 2. Optionally compare the same workload against a direct provider endpoint.
 3. Review aggregate results in the dashboard or with `scripts/ops/bench/report.py`.
 
+One Python client process saturates near 1,500 requests per second and gets slower per request
+as concurrency grows, so above about 8 in flight add `--processes` (about one per 4 to 8 in
+flight). The in-flight requests are split across that many client processes, which start together,
+and their results are merged into one manifest. Otherwise a load test measures the client, not
+the gateway.
+
 Example:
 
 ```bash

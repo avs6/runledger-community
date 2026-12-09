@@ -7,7 +7,7 @@ seeds demo data.
 |------|--------------|
 | [`backup.py`](backup.py) | Back up or restore the control-plane Postgres (and the memory DB) to S3-compatible storage. The same code as the dashboard's backup jobs (`runledger_api.services.pg_backup`). |
 | [`restore.sh`](restore.sh) | Restore any subset of the stores written by the Helm backup CronJob: control plane, memory DB, Qdrant, Kùzu, skills. |
-| [`bench/run_benchmark.py`](bench/run_benchmark.py) | Drive a workload through the gateway, optionally against a direct provider, and print overhead and throughput. |
+| [`bench/run_benchmark.py`](bench/run_benchmark.py) | Drive a workload through the gateway, optionally against a direct provider, and print overhead and throughput (`--processes` splits high concurrency across client processes). |
 | [`bench/report.py`](bench/report.py) | Print the gateway's stored benchmark comparison per alias. |
 | [`mcp/validate_mcp_connection.py`](mcp/validate_mcp_connection.py) | Check the MCP endpoint's handshake and that the control-plane tools are listed. |
 | [`mcp/mcp_stdio_bridge.py`](mcp/mcp_stdio_bridge.py), [`mcp/mcp_bridge.bat`](mcp/mcp_bridge.bat) | Thin wrappers around `runledger mcp-bridge` (Python SDK) for configs that launch the file. |
