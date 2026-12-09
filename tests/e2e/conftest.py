@@ -213,17 +213,20 @@ def mock_provider() -> Iterator[str | None]:
         yield None
         return
     host = _env("RUNLEDGER_E2E_MOCK_PROVIDER_HOST", "127.0.0.1") or "127.0.0.1"
+    # Binding to every interface (0.0.0.0, so Docker can reach it) is not an address a
+    # client can connect to on Windows: tests talk to it on loopback.
+    client_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     with socket.socket() as probe:
-        busy = probe.connect_ex((host, int(port))) == 0
+        busy = probe.connect_ex((client_host, int(port))) == 0
     if busy:
-        yield f"http://{host}:{port}/v1"
+        yield f"http://{client_host}:{port}/v1"
         return
     from helpers.mock_openai_provider import Handler
 
     server = ThreadingHTTPServer((host, int(port)), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        yield f"http://{host}:{port}/v1"
+        yield f"http://{client_host}:{port}/v1"
     finally:
         server.shutdown()
         server.server_close()

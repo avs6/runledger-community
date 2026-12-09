@@ -91,7 +91,9 @@ def main() -> int:
             f"tiktoken BPE files {sorted(digests)} != expected {sorted(TIKTOKEN_SHA256)}"
         )
 
-    for repo, revision, filename, expected in HF_ARTIFACTS:
+    # The lite image (HEADROOM_KOMPRESS=0) bakes only the tiktoken files.
+    artifacts = HF_ARTIFACTS if os.environ.get("HEADROOM_KOMPRESS", "1") != "0" else []
+    for repo, revision, filename, expected in artifacts:
         path = hf_hub_download(repo, filename, revision=revision)
         digest = _sha256(path)
         print(f"bake: {repo}@{revision[:8]} {filename} sha256={digest}")

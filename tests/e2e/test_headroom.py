@@ -20,6 +20,9 @@ asserts every step:
   6. Fail-open: an input Headroom would stall on (a 50 KB run of one character; the spike
      measured 18 s) is answered promptly with the message forwarded unchanged and the
      reason in the decision.
+  7. The savings simulator's Headroom lever projects from the savings just recorded (the
+     old ``enable_compression`` name gives the same result), and the policy simulator
+     accepts the lever.
 
 Needs RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_MOCK_PROVIDER_PORT (the ``ollama``
 provider pointed at tests/e2e/helpers/mock_openai_provider.py, which reports what it
@@ -295,6 +298,24 @@ def test_headroom(e2e: E2EConfig) -> None:
         row6 = latest_request(alias, 1)[0]
         assert row6["headroom_status"] in ("skipped", "failed_open"), row6
         assert "input_gate" in (row6["headroom_reason"] or ""), row6
+
+        # ── 7. the savings simulator projects from recorded Headroom savings ──
+        sims = []
+        for flag in ("enable_headroom", "enable_compression"):  # the old name still works
+            sim = api.post("/analytics/simulate-optimization", headers=session, json={flag: True})
+            assert sim.status_code == 200, sim.text
+            sims.append(sim.json())
+            impact = next(
+                (i for i in sim.json()["impacts"] if i["label"].startswith("Headroom")), None
+            )
+            assert impact is not None, f"{flag}: a Headroom impact row"
+            assert "requests Headroom evaluated" in impact["projected_value"], impact
+            assert float(impact["delta_pct"]) < 0, f"{flag}: the recorded saving is projected"
+        assert sims[0]["impacts"] == sims[1]["impacts"], "both names are the same lever"
+        finops = api.post(
+            "/policies/simulate-finops", headers=session, json={"enable_headroom": True}
+        )
+        assert finops.status_code == 200, finops.text
     finally:
         if not e2e.keep:
             for route_id in created["routes"]:

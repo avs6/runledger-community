@@ -782,6 +782,9 @@ services:
     image: abijith13/runledger-context-compiler:${RUNLEDGER_TAG:-v1beta1}
     build:
       context: ./apps/context-compiler-svc
+      # HEADROOM_KOMPRESS=0 builds the lite image (no Kompress model or ONNX runtime).
+      args:
+        HEADROOM_KOMPRESS: ${HEADROOM_KOMPRESS:-1}
     container_name: runledger-context-compiler
     restart: unless-stopped
     # profiles: removed — always starts

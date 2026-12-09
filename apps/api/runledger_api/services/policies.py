@@ -516,8 +516,22 @@ async def simulate_finops_policy(
         if cur_ratio > 0:
             model_cost_ratio = Decimal(str(round(new_ratio / cur_ratio, 4)))
 
-    cache_savings_pct = Decimal("0.20") if body.enable_cache else Decimal(0)
-    compression_pct = Decimal("0.15") if body.enable_compression else Decimal(0)
+    # Cache and Headroom levers use this workspace's observed rates (as the optimization
+    # simulator does); with no observed traffic a lever projects nothing.
+    from runledger_api.services.optimization import observed_rates  # noqa: PLC0415
+
+    observed = await observed_rates(db, workspace_id, t_from)
+    obs_cache, obs_headroom = observed["cache_hit_rate"], observed["headroom_savings_pct"]
+    cache_savings_pct = (
+        Decimal(str(round(float(obs_cache), 4)))
+        if body.enable_cache and obs_cache is not None
+        else Decimal(0)
+    )
+    compression_pct = (
+        Decimal(str(round(float(obs_headroom), 4)))
+        if body.enable_headroom and obs_headroom is not None
+        else Decimal(0)
+    )
     projected_cost = (
         current_cost * model_cost_ratio * (1 - cache_savings_pct) * (1 - compression_pct)
     )
@@ -559,17 +573,25 @@ async def simulate_finops_policy(
             SimulationImpact(
                 label="Cache policy",
                 current_value="Disabled",
-                projected_value="Enabled",
-                delta_pct=Decimal("-20"),
+                projected_value=(
+                    f"Enabled (~{round(float(cache_savings_pct) * 100, 1)}% observed hit rate)"
+                    if obs_cache is not None
+                    else "no observed cache traffic to project from"
+                ),
+                delta_pct=Decimal(str(round(float(cache_savings_pct) * -100, 1))),
             )
         )
-    if body.enable_compression:
+    if body.enable_headroom:
         impacts.append(
             SimulationImpact(
-                label="Prompt compression",
+                label="Headroom (prompt compression)",
                 current_value="Disabled",
-                projected_value="Enabled",
-                delta_pct=Decimal("-15"),
+                projected_value=(
+                    f"Enabled (~{round(float(compression_pct) * 100, 1)}% observed saving)"
+                    if obs_headroom is not None
+                    else "no Headroom traffic in this workspace to project from"
+                ),
+                delta_pct=Decimal(str(round(float(compression_pct) * -100, 1))),
             )
         )
 

@@ -143,13 +143,17 @@ async def price_ratio(
 async def observed_rates(
     db: AsyncSession, workspace_id: uuid.UUID, since: Any
 ) -> dict[str, float | int | None]:
-    """Cache hit rate and compression savings this workspace actually achieved.
+    """Cache hit rate and Headroom savings this workspace actually achieved.
 
     * ``cache_hit_rate``: share of all gateway requests in the window that were served
       from a cache (exact or semantic). Hits and misses come from the same population;
       counting every hit but only some misses made the rate approach 100 %.
-    * ``compression_savings_pct``: savings / baseline cost on provider calls that
-      recorded a compression or context-compiler optimization.
+    * ``headroom_savings_pct``: on the gateway requests Headroom evaluated (applied,
+      skipped or failed open; cache hits excluded), the recorded Headroom saving over
+      what those requests would have cost without it (provider cost + saving). Requests
+      Headroom skipped count in the denominator, so the rate is what turning Headroom on
+      saved overall, not only on the requests it compressed. (The retired compression
+      service's rows are no longer read.)
 
     Either is ``None`` when there is no observed traffic to learn from; the simulator
     then projects nothing for that lever instead of assuming a number (review B-20).
@@ -170,25 +174,33 @@ async def observed_rates(
             )
         )
     ).one()
-    savings, baseline, comp_calls = (
+    run_cost = (
+        select(ProviderCall.run_id, func.sum(ProviderCall.cost_usd).label("cost"))
+        .where(ProviderCall.workspace_id == workspace_id, ProviderCall.created_at >= since)
+        .group_by(ProviderCall.run_id)
+        .subquery()
+    )
+    saved, cost, evaluated = (
         await db.execute(
             select(
-                func.coalesce(func.sum(ProviderCall.savings_usd), 0),
-                func.coalesce(func.sum(ProviderCall.baseline_cost_usd), 0),
-                func.count(ProviderCall.id),
-            ).where(
-                ProviderCall.workspace_id == workspace_id,
-                ProviderCall.created_at >= since,
-                ProviderCall.optimization_applied.in_(
-                    ["prompt_compression", "context_compiler", "compression"]
-                ),
-                ProviderCall.baseline_cost_usd > 0,
+                func.coalesce(func.sum(GatewayRequest.headroom_cost_saved_usd), 0),
+                func.coalesce(func.sum(run_cost.c.cost), 0),
+                func.count(GatewayRequest.id),
+            )
+            .select_from(GatewayRequest)
+            .outerjoin(run_cost, run_cost.c.run_id == GatewayRequest.run_id)
+            .where(
+                GatewayRequest.workspace_id == workspace_id,
+                GatewayRequest.created_at >= since,
+                GatewayRequest.cache_hit.is_(False),
+                GatewayRequest.headroom_status.in_(("applied", "skipped", "failed_open")),
             )
         )
     ).one()
+    without = float(saved or 0) + float(cost or 0)
     return {
         "cache_hit_rate": (float(hits) / float(total)) if total else None,
         "cache_sample": int(total or 0),
-        "compression_savings_pct": (float(savings) / float(baseline)) if baseline else None,
-        "compression_sample": int(comp_calls or 0),
+        "headroom_savings_pct": (float(saved) / without) if evaluated and without else None,
+        "headroom_sample": int(evaluated or 0),
     }

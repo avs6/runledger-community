@@ -1,22 +1,22 @@
 ---
 title: "Optimization › Simulator"
-description: "What-if analysis for model swaps, caching, and compression — estimate savings before making changes."
+description: "What-if analysis for model swaps, caching, and Headroom — estimate savings before making changes."
 ---
 
 **Where it lives:** **Workflows › Optimization › Simulator** tab (`/optimization-opportunities?tab=simulator`).
 The old `/optimization-simulator` URL redirects there. The Opportunities tab of the same page lists
 recommendations from real traffic.
 
-The simulator lets you model the cost and latency impact of switching models, enabling caching, or turning on prompt compression — all based on your real production telemetry.
+The simulator lets you model the cost and latency impact of switching models, enabling caching, or turning on Headroom (prompt compression) — all based on your real production telemetry.
 
 ## How it works
 
 1. **Select a scenario** — pick a current model/provider and a proposed replacement
 2. **Filter scope** — optionally narrow to a specific intent or time range
-3. **Toggle optimizations** — enable semantic cache and/or prompt compression
+3. **Toggle optimizations** — enable caching and/or Headroom
 4. **View projections** — see estimated cost savings, latency changes, quality risk, and per-dimension impact
 
-The simulator queries your actual `provider_calls` data and prices a model swap from real pricing rows: it re-prices the observed input/output token mix of each current model at the proposed model's rates. Only when the proposed model has no pricing row does it fall back to a static ratio table, and then it says so in the description and drops confidence to `directional`. Cache and compression levers use what this workspace actually achieved: the cache hit rate on routes with caching on, and the cost savings recorded on compressed calls, over the same window. With no observed data a lever projects nothing and the impact row says so. The dashboard's model pickers list the target models of your gateway routes.
+The simulator queries your actual `provider_calls` data and prices a model swap from real pricing rows: it re-prices the observed input/output token mix of each current model at the proposed model's rates. Only when the proposed model has no pricing row does it fall back to a static ratio table, and then it says so in the description and drops confidence to `directional`. Cache and Headroom levers use what this workspace actually achieved over the same window: the share of gateway requests served from a cache, and Headroom's recorded saving on the requests it evaluated (applied, skipped or failed open; cache hits excluded) over what they would have cost without it. Requests Headroom skipped count too, so the rate is what turning Headroom on saved overall. With no observed data a lever projects nothing and the impact row says so. The dashboard's model pickers list the target models of your gateway routes.
 
 Optimization **opportunities** come from one engine, the [Flywheel](/optimization/flywheel): each item on the Opportunities tab (and in `GET /analytics/optimization-opportunities`) is a pending Flywheel recommendation with its `recommendation_id`, and **Apply** changes the alias's primary route through `POST /gateway/flywheel/recommendations/{id}/apply`, with audit and rollback. Experiments add recommendations with `POST /experiments/{id}/recommend-route`.
 
@@ -31,7 +31,7 @@ Optimization **opportunities** come from one engine, the [Flywheel](/optimizatio
 | Latency Impact | Estimated latency change from the model swap |
 | Quality Risk | Low / Medium / High / Very High based on model tier change |
 | Confidence | How reliable the projection is (based on sample size) |
-| Impact Breakdown | Per-dimension deltas (model cost, cache savings, compression savings) |
+| Impact Breakdown | Per-dimension deltas (model cost, cache savings, Headroom savings) |
 
 ## API
 
@@ -49,13 +49,13 @@ POST /analytics/simulate-optimization
   "current_provider": "openai",
   "proposed_provider": "openai",
   "enable_cache": true,
-  "enable_compression": false,
+  "enable_headroom": false,
   "from_dt": "2026-07-01T00:00:00Z",
   "to_dt": "2026-08-01T00:00:00Z"
 }
 ```
 
-All fields are optional — omit filters to simulate across all traffic.
+All fields are optional — omit filters to simulate across all traffic. `enable_compression`, the name used before Headroom replaced the compression service, is still accepted and means `enable_headroom`.
 
 Returns `SimulationResult` with cost projections, latency estimates, quality risk, confidence, impact breakdown, and a human-readable description.
 

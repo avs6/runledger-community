@@ -97,7 +97,7 @@ Every request the stage was asked to run on records the outcome on its gateway r
 | Field | Meaning |
 |---|---|
 | `headroom_status` | `applied`, `skipped` or `failed_open` |
-| `headroom_reason` | Why, when it didn't apply or fell back (for example `below_min_tokens`, `deadline_exceeded`, `cache_fallback:no_session_id`) |
+| `headroom_reason` | Why, when it didn't apply or fell back (for example `below_min_tokens`, `deadline_exceeded`, `cache_fallback:no_session_id`), and `tokens_estimated` when the counts are an estimate (see below) |
 | `headroom_mode` | The mode that ran: `cache`, `token` or `agent` |
 | `headroom_tokens_before` / `_after` / `_saved` | Input tokens before and after the stage |
 | `headroom_cost_saved_usd` | Tokens saved priced at the served model's input rate |
@@ -107,6 +107,18 @@ The `X-RunLedger-Decision` response header carries the short form
 (`GET /gateway/runs/{run_id}/decision`) carries the full `headroom` object: `status`, `mode`,
 `tokens_saved`, `cost_saved_usd`, `reason`. Budgets and cost caps estimate on the compressed request.
 FinOps › Savings reports these as recorded savings, not modelled ones.
+
+### Token counts per model family
+
+Headroom counts tokens with the served model's own tokenizer when the image has it: OpenAI models
+(tiktoken, baked) are exact. **Llama** models map to Meta's tokenizers on Hugging Face, which are
+gated: downloading one needs a Hugging Face account that has accepted the Llama licence, so the image
+can't bake it and the offline runtime can't fetch it. Mistral needs `mistral-common`, which isn't
+installed. For those families Headroom estimates about 4 characters per token, and `headroom_reason`
+contains `tokens_estimated`: tokens and dollars saved on those requests are estimates. Compression
+itself is unaffected; only the counts are approximate. To get exact Llama counts, build your own image
+with the tokenizer files in `HF_HOME` (from an account that accepted the licence) and keep the rest of
+the offline setup.
 
 ## Fail-open
 
@@ -184,8 +196,16 @@ are deliberate:
 - **Memory**: Kompress adds 0.6–0.8 GB RSS while compressing (about 0.4 GB idle). Compose limits the
   compiler to `CONTEXT_COMPILER_MEMORY_LIMIT` (default `1536M`); the Helm chart requests 1 Gi and limits
   it to 1536 Mi per replica.
-- **Image**: about 410 MB compressed, most of it the ONNX model and runtime. No model cache volume is
-  needed because nothing is downloaded at runtime.
+- **Image**: about 1.4 GB uncompressed, of which the Kompress model (264 MB) and its ONNX runtime are the
+  largest single parts. LiteLLM's proxy server and boto, pulled in by `headroom-ai` but never imported
+  by the compiler, are removed at build time. No model cache volume is needed because nothing is
+  downloaded at runtime.
+- **Lite image** (about 820 MB): build with `--build-arg HEADROOM_KOMPRESS=0` (Compose:
+  `HEADROOM_KOMPRESS=0 docker compose build runledger-context-compiler`; CI publishes it with `-lite`
+  tags). It leaves out the Kompress model and the ONNX runtime. Headroom still compresses JSON, code,
+  logs, diffs, HTML and tables; prose is left as is. A route that asks for Kompress gets
+  `kompress_unavailable` in `headroom_reason`, and the startup self-check logs
+  `"kompress": "not_installed"`. Memory drops by the 0.6–0.8 GB Kompress needs while compressing.
 - **Replay store**: the compiler needs `REDIS_URL` and `SECRETS_MASTER_KEY` for cache mode. Compose and
   Helm pass both.
 

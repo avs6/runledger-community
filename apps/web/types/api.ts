@@ -2825,7 +2825,8 @@ export interface SimulationRequest {
   current_provider?: string | null
   proposed_provider?: string | null
   enable_cache?: boolean
-  enable_compression?: boolean
+  /** Headroom lever (the API still accepts the old name enable_compression). */
+  enable_headroom?: boolean
   workspace_id?: string | null
   from_dt?: string | null
   to_dt?: string | null

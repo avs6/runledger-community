@@ -415,3 +415,38 @@ async def test_oversized_state_is_not_stored(monkeypatch: pytest.MonkeyPatch) ->
         assert await s.get("w", "s1") is None
     finally:
         hs.set_replay_store(None)
+
+
+async def test_estimated_token_counts_are_labelled() -> None:
+    """Llama's tokenizer is gated on Hugging Face and not baked, so its counts are a
+    ~4 chars/token estimate and the outcome says so; gpt-4o uses tiktoken (no label)."""
+    msgs = _agent_turn(BASE, "c1", _tool_json())
+    _, llama = await run_headroom(
+        msgs, _cfg(mode="token"), workspace="w", session_id=None, model="llama3.1:8b"
+    )
+    _, gpt = await run_headroom(
+        msgs, _cfg(mode="token"), workspace="w", session_id=None, model="gpt-4o"
+    )
+    assert llama["status"] == "applied" and llama["tokens_saved"] > 0
+    assert "tokens_estimated" in (llama["reason"] or ""), llama
+    assert "tokens_estimated" not in (gpt["reason"] or ""), gpt
+
+
+async def test_kompress_requested_without_the_model_is_labelled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On the lite image (no Kompress model) Headroom runs without Kompress; the outcome
+    says kompress_unavailable instead of reporting kompress=True."""
+    monkeypatch.setattr(hs, "_kompress_ready", False)
+    msgs = _agent_turn(BASE, "c1", _tool_json())
+    _, o = await run_headroom(
+        msgs, _cfg(mode="token", kompress=True), workspace="w", session_id=None, model="gpt-4o"
+    )
+    assert o["status"] == "applied" and o["tokens_saved"] > 0
+    assert o["kompress"] is False
+    assert "kompress_unavailable" in (o["reason"] or ""), o
+    monkeypatch.setattr(hs, "_kompress_ready", True)
+    _, o2 = await run_headroom(
+        msgs, _cfg(mode="token", kompress=True), workspace="w", session_id=None, model="gpt-4o"
+    )
+    assert o2["kompress"] is True and "kompress_unavailable" not in (o2["reason"] or "")

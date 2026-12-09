@@ -7,7 +7,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class ScoreGateRequest(BaseModel):
@@ -63,7 +63,10 @@ class FinopsSimulationRequest(BaseModel):
     current_provider: str | None = None
     proposed_provider: str | None = None
     enable_cache: bool = False
-    enable_compression: bool = False
+    # Headroom replaced the compression service; ``enable_compression`` is still accepted.
+    enable_headroom: bool = Field(
+        False, validation_alias=AliasChoices("enable_headroom", "enable_compression")
+    )
     from_dt: datetime | None = None
     to_dt: datetime | None = None
     end_user_id: str | None = None

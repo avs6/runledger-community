@@ -433,12 +433,13 @@ async def test_observed_rates_from_workspace_data() -> None:
     cache_row = MagicMock()
     cache_row.one.return_value = (10, 4)
     comp_row = MagicMock()
-    comp_row.one.return_value = (Decimal("2"), Decimal("10"), 7)
+    comp_row.one.return_value = (Decimal("2"), Decimal("8"), 7)  # saved, cost after, evaluated
     db = AsyncMock()
     db.execute = AsyncMock(side_effect=[cache_row, comp_row])
     rates = await observed_rates(db, uuid.uuid4(), datetime.now(UTC))
     assert rates["cache_hit_rate"] == 0.4 and rates["cache_sample"] == 10
-    assert rates["compression_savings_pct"] == 0.2 and rates["compression_sample"] == 7
+    # saved / (cost + saved): what those requests would have cost without Headroom
+    assert rates["headroom_savings_pct"] == 0.2 and rates["headroom_sample"] == 7
 
 
 @pytest.mark.asyncio
@@ -453,7 +454,7 @@ async def test_observed_rates_none_without_data() -> None:
     db.execute = AsyncMock(side_effect=[empty_cache, empty_comp])
     rates = await observed_rates(db, uuid.uuid4(), datetime.now(UTC))
     assert rates["cache_hit_rate"] is None
-    assert rates["compression_savings_pct"] is None
+    assert rates["headroom_savings_pct"] is None
 
 
 # ── Simulator cache rate on real data (Wave 3 integration fix) ────────────────
@@ -502,6 +503,101 @@ async def test_observed_cache_rate_counts_hits_and_misses_from_the_same_requests
     finally:
         async with factory() as s:
             await s.execute(text("DELETE FROM gateway_requests WHERE workspace_id = :w"), {"w": ws})
+            await s.execute(text("DELETE FROM workspaces WHERE id = :id"), {"id": ws})
+            await s.execute(text("DELETE FROM tenants WHERE id = :id"), {"id": tenant})
+            await s.commit()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.skipif(not _SIM_DB_URL, reason="RUNLEDGER_TEST_DATABASE_URL not set")
+async def test_observed_headroom_rate_from_recorded_savings() -> None:
+    """Headroom saved $1 on a request that then cost $3 (would have cost $4); a skipped
+    request cost $4 more. Turning Headroom on saved 1 / 8 = 12.5 % overall. Cache hits and
+    requests Headroom never evaluated don't count."""
+    from runledger_api.models.events import AgentRun, ProviderCall, Span, SpanTypeEnum
+    from runledger_api.models.gateway import GatewayRequest
+    from runledger_api.services.optimization import observed_rates
+    from sqlalchemy import text
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    assert _SIM_DB_URL
+    engine = create_async_engine(_SIM_DB_URL, poolclass=NullPool)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    tenant, ws = uuid.uuid4(), uuid.uuid4()
+    now = datetime.now(UTC)
+
+    def run_with_cost(cost: str) -> tuple[uuid.UUID, list]:
+        run, span = uuid.uuid4(), uuid.uuid4()
+        return run, [
+            AgentRun(id=run, workspace_id=ws, status="succeeded", started_at=now),
+            Span(id=span, run_id=run, span_type=SpanTypeEnum.llm, name="c", started_at=now),
+            ProviderCall(
+                span_id=span,
+                run_id=run,
+                workspace_id=ws,
+                provider="openai",
+                model="m",
+                cost_usd=Decimal(cost),
+                status="success",
+            ),
+        ]
+
+    try:
+        async with factory() as s:
+            await s.execute(
+                text("INSERT INTO tenants(id, slug, name) VALUES (:id, :slug, 'T')"),
+                {"id": tenant, "slug": f"t-{tenant.hex[:12]}"},
+            )
+            await s.execute(
+                text("INSERT INTO workspaces(id, tenant_id, name) VALUES (:id, :t, 'W')"),
+                {"id": ws, "t": tenant},
+            )
+            applied, rows_a = run_with_cost("3")
+            skipped, rows_s = run_with_cost("4")
+            plain, rows_p = run_with_cost("100")
+            for rows in (rows_a, rows_s, rows_p):
+                s.add(rows[0])
+                await s.flush()
+                s.add(rows[1])
+                await s.flush()
+                s.add(rows[2])
+            s.add_all(
+                [
+                    GatewayRequest(
+                        workspace_id=ws,
+                        model_requested="chat",
+                        run_id=applied,
+                        headroom_status="applied",
+                        headroom_cost_saved_usd=Decimal("1"),
+                    ),
+                    GatewayRequest(
+                        workspace_id=ws,
+                        model_requested="chat",
+                        run_id=skipped,
+                        headroom_status="skipped",
+                    ),
+                    # not evaluated by Headroom, and a cache hit: neither counts
+                    GatewayRequest(workspace_id=ws, model_requested="chat", run_id=plain),
+                    GatewayRequest(
+                        workspace_id=ws,
+                        model_requested="chat",
+                        cache_hit=True,
+                        headroom_status="applied",
+                        headroom_cost_saved_usd=Decimal("9"),
+                    ),
+                ]
+            )
+            await s.commit()
+        async with factory() as s:
+            rates = await observed_rates(s, ws, now - timedelta(days=1))
+        assert rates["headroom_sample"] == 2
+        assert rates["headroom_savings_pct"] == pytest.approx(1 / 8)
+    finally:
+        async with factory() as s:
+            await s.execute(text("DELETE FROM gateway_requests WHERE workspace_id = :w"), {"w": ws})
+            await s.execute(text("DELETE FROM agent_runs WHERE workspace_id = :w"), {"w": ws})
             await s.execute(text("DELETE FROM workspaces WHERE id = :id"), {"id": ws})
             await s.execute(text("DELETE FROM tenants WHERE id = :id"), {"id": tenant})
             await s.commit()
