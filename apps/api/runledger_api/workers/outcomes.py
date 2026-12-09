@@ -10,6 +10,10 @@ rollup_outcomes_daily()
 check_outcome_alerts()
     Detect cost-per-success spikes and success-rate drops.
     Fires structlog warnings; Slack dispatch when workspace has a webhook.
+
+infer_outcomes()
+    Wave 5.5 #16: give every finished run that has no outcome after the grace period an
+    inferred one (outcome_type ``run``, source ``inferred``), from what the run recorded.
 """
 
 from __future__ import annotations
@@ -161,6 +165,115 @@ async def _rollup() -> int:
 
     await engine.dispose()
     return rows_written
+
+
+# A finished run's inferred outcome, first signal wins (Wave 5.5 #16). Tool statuses
+# that count as errors match the pipeline's provider-call vocabulary.
+_TOOL_ERROR_STATUSES = ("error", "failed", "failure", "errored", "timeout")
+INFER_SQL = """
+WITH candidates AS (
+    SELECT r.id, r.workspace_id, r.session_id, r.end_user_id, r.status::text AS status,
+           r.ended_at
+    FROM agent_runs r
+    WHERE r.status IN ('succeeded', 'failed', 'cancelled')
+      AND r.ended_at IS NOT NULL
+      AND r.ended_at <= now() - make_interval(secs => :grace_s)
+      AND r.ended_at > now() - make_interval(hours => :lookback_h)
+      AND NOT EXISTS (SELECT 1 FROM outcomes o WHERE o.run_id = r.id)
+    ORDER BY r.ended_at
+    LIMIT :batch
+),
+signals AS (
+    SELECT c.*,
+        EXISTS (
+            SELECT 1 FROM guardrail_events g
+            WHERE g.run_id = c.id AND g.decision = 'block'
+        ) AS guardrail_block,
+        (
+            SELECT count(*) FROM tool_calls t
+            WHERE t.run_id = c.id AND lower(t.status) = ANY(:tool_errors)
+        ) AS tool_errors,
+        (
+            SELECT count(*) FROM tool_calls t
+            WHERE t.run_id = c.id AND lower(t.status) = 'blocked'
+        ) AS tool_blocks
+    FROM candidates c
+)
+INSERT INTO outcomes (
+    id, workspace_id, run_id, session_id, end_user_id, outcome_type, success, labels,
+    source, created_at
+)
+SELECT
+    gen_random_uuid(), s.workspace_id, s.id, s.session_id, s.end_user_id, 'run',
+    (s.status = 'succeeded' AND NOT s.guardrail_block AND s.tool_errors = 0
+        AND s.tool_blocks = 0),
+    jsonb_build_object(
+        'inferred_from',
+        CASE
+            WHEN s.guardrail_block THEN 'guardrail_block'
+            WHEN s.status = 'failed' THEN 'run_failed'
+            WHEN s.status = 'cancelled' THEN 'run_cancelled'
+            WHEN s.tool_errors > 0 THEN 'tool_error'
+            WHEN s.tool_blocks > 0 THEN 'tool_blocked'
+            ELSE 'run_succeeded'
+        END,
+        'run_status', s.status,
+        'tool_errors', s.tool_errors,
+        'tool_blocks', s.tool_blocks
+    ),
+    'inferred', s.ended_at
+FROM signals s
+ON CONFLICT DO NOTHING
+"""
+
+
+async def _infer(batch: int = 2000) -> int:
+    """Insert inferred outcomes for finished runs without one; returns how many."""
+    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
+
+    from runledger_api.core.config import settings
+
+    if not settings.outcome_inference_enabled:
+        return 0
+    engine = create_async_engine(settings.database_url, poolclass=NullPool)
+    session_factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+    try:
+        async with session_factory() as db:
+            result = await infer_outcomes_once(db, batch=batch)
+            await db.commit()
+            return result
+    finally:
+        await engine.dispose()
+
+
+async def infer_outcomes_once(
+    db: Any, *, batch: int = 2000, grace_s: int | None = None, lookback_h: int | None = None
+) -> int:
+    """One inference pass on an open session (the caller commits)."""
+    from sqlalchemy import text
+
+    from runledger_api.core.config import settings
+
+    result = await db.execute(
+        text(INFER_SQL),
+        {
+            "grace_s": settings.outcome_inference_grace_s if grace_s is None else grace_s,
+            "lookback_h": (
+                settings.outcome_inference_lookback_h if lookback_h is None else lookback_h
+            ),
+            "batch": batch,
+            "tool_errors": list(_TOOL_ERROR_STATUSES),
+        },
+    )
+    return int(result.rowcount or 0)
+
+
+@celery_app.task(name="outcomes.infer")  # type: ignore[untyped-decorator]
+def infer_outcomes() -> None:
+    inferred = asyncio.run(_infer())
+    if inferred:
+        log.info("outcomes_inferred", count=inferred)
 
 
 @celery_app.task(name="outcomes.rollup_daily")  # type: ignore[untyped-decorator]

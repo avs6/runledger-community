@@ -19,11 +19,11 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.core.db import get_db
@@ -106,6 +106,21 @@ def _distinct_outcome_runs(
 # ── Submit outcome ─────────────────────────────────────────────────────────────
 
 
+async def drop_inferred(
+    db: AsyncSession, workspace_id: uuid.UUID, run_id: uuid.UUID | None
+) -> None:
+    """An explicit outcome replaces the run's inferred one (Wave 5.5 #16)."""
+    if run_id is None:
+        return
+    await db.execute(
+        delete(Outcome).where(
+            Outcome.workspace_id == workspace_id,
+            Outcome.run_id == run_id,
+            Outcome.source == "inferred",
+        )
+    )
+
+
 async def _ensure_run_in_workspace(
     db: AsyncSession, workspace_id: uuid.UUID, run_id: uuid.UUID | None
 ) -> None:
@@ -130,8 +145,10 @@ async def create_outcome(
     workspace: WorkspaceDep,
     db: DbDep,
 ) -> OutcomeResponse:
-    """Record a business outcome linked to a run/session/end-user."""
+    """Record a business outcome linked to a run/session/end-user. It replaces the run's
+    inferred outcome, if it has one."""
     await _ensure_run_in_workspace(db, workspace.id, body.run_id)
+    await drop_inferred(db, workspace.id, body.run_id)
     outcome = Outcome(
         workspace_id=workspace.id,
         run_id=body.run_id,
@@ -141,6 +158,7 @@ async def create_outcome(
         success=body.success,
         value_usd=body.value_usd,
         labels=body.labels,
+        source="explicit",
     )
     db.add(outcome)
     await db.flush()
@@ -193,6 +211,10 @@ async def list_outcomes(
     success: Annotated[bool | None, Query()] = None,
     run_id: Annotated[uuid.UUID | None, Query()] = None,
     end_user_id: Annotated[str | None, Query()] = None,
+    source: Annotated[
+        Literal["explicit", "inferred"] | None,
+        Query(description="explicit (sent) or inferred from the run (Wave 5.5 #16)"),
+    ] = None,
     from_dt: Annotated[str | None, Query(alias="from")] = None,
     to_dt: Annotated[str | None, Query(alias="to")] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -222,6 +244,8 @@ async def list_outcomes(
         stmt = stmt.where(Outcome.run_id == run_id)
     if end_user_id:
         stmt = stmt.where(Outcome.end_user_id == end_user_id)
+    if source:
+        stmt = stmt.where(Outcome.source == source)
     search = ilike_any(q, Outcome.outcome_type, Outcome.end_user_id, Outcome.session_id)
     if search is not None:
         stmt = stmt.where(search)
@@ -639,6 +663,8 @@ async def update_outcome(
 ) -> OutcomeResponse:
     outcome = await _load_outcome_or_404(db, workspace.id, outcome_id)
     await _ensure_run_in_workspace(db, workspace.id, body.run_id)
+    # Editing an inferred outcome confirms it: it becomes explicit and stays.
+    outcome.source = "explicit"
     outcome.outcome_type = body.outcome_type
     outcome.success = body.success
     outcome.run_id = body.run_id

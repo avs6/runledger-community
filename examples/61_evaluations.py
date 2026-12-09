@@ -14,6 +14,10 @@
      with score, match rate, latency and cost per model, and the deltas between them.
      A route recommendation can be raised from the result (Optimization › Flywheel).
   6. Score summary and regressions for the workspace.
+  7. Replay a run and add it to a dataset (Run detail › Replay / Add to dataset): FULL
+     capture for one workflow keeps the gateway run's conversation; POST
+     /experiments/from-run replays it on the alias it was sent to; POST /datasets/{id}/runs
+     adds it to the golden dataset.
 
 Docs: docs/governance/evaluations.mdx, docs/observability/replay-lab.mdx
 Dashboard: Evaluation (/evaluation: Scores, Experiments, Datasets, Evaluators)
@@ -32,6 +36,7 @@ from _common import (
     send_traffic,
     step,
     suffix,
+    wait_for,
 )
 
 
@@ -109,6 +114,20 @@ def main() -> None:
             print(f"  {item['name']}: avg {float(item['avg_value']):.2f} over {item['sample_count']} score(s)")
     regressions = expect(s.get("/analytics/scores/regressions"))
     print(f"  regressions: {len(regressions.get('items', regressions) if isinstance(regressions, dict) else regressions)}")
+
+    step("7. Replay a run, add it to a dataset")
+    captured = f"{workflow}-captured"
+    expect(s.put("/settings/capture-policy/scopes", json={"scope_type": "feature_tag", "scope_id": captured, "privacy_mode": "FULL"}))
+    on_exit("delete capture scope", lambda: s.delete("/settings/capture-policy/scopes", params={"scope_type": "feature_tag", "scope_id": captured}))
+    [run_id] = send_traffic(route_a["alias"], captured, count=1)
+    replay = wait_for(lambda: (r := s.post("/experiments/from-run", params={"run_id": run_id}, json={})).status_code == 201 and r.json(), timeout=30)
+    check(replay, "the captured run should replay")
+    on_exit("delete replay", lambda: s.delete(f"/experiments/{replay['id']}"))
+    on_exit("delete replay dataset", lambda: s.delete(f"/datasets/{replay['dataset_id']}"))
+    done = wait_for(lambda: (e := expect(s.get(f"/experiments/{replay['id']}")))["status"] in ("completed", "failed") and e, timeout=60)
+    print(f"  replay of run {run_id[:8]} on {replay['models'][0]['model']}: {done['status']}, {done['results']['summary']['calls']} call(s)")
+    grown = expect(s.post(f"/datasets/{ds['id']}/runs", json={"run_ids": [run_id], "use_output_as_expected": True}))
+    print(f"  added to {grown['name']}: {grown['item_count']} item(s)")
 
 
 if __name__ == "__main__":

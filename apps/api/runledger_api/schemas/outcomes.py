@@ -42,6 +42,8 @@ class OutcomeResponse(BaseModel):
     success: bool
     value_usd: Decimal | None
     labels: dict[str, Any]
+    # explicit | inferred (Wave 5.5 #16; labels.inferred_from says from what)
+    source: str = "explicit"
     created_at: datetime
 
     model_config = {"from_attributes": True}

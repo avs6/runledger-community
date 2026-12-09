@@ -6,12 +6,14 @@ apply to a run by the run's own attributes, most specific first:
     api_key (run.api_key_id) > user (run.end_user_id) > feature_tag > intent > workspace
 
 So "capture FULL payloads for the ``checkout`` feature tag only" or "never capture for
-key X" are enforced on every span the pipeline stores. Scope types that can't be
+key X" are enforced on every span the pipeline stores, and on the conversation of every
+gateway run (Wave 5.5 #13, ``gateway_capture``). Scope types that can't be
 resolved from a run (org, model_route, agent) are refused when saved.
 """
 
 from __future__ import annotations
 
+import random
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,10 +23,34 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runledger_api.models.events import AgentRun
 from runledger_api.models.ledger import CapturePolicy, CapturePolicyScope
+from runledger_api.services.scrubbing import scrub_dict
 
 ENFORCED_SCOPE_TYPES: tuple[str, ...] = ("api_key", "user", "feature_tag", "intent", "workspace")
 _PRECEDENCE = ("api_key", "user", "feature_tag", "intent", "workspace")
 DEFAULT_MODE = ("METADATA_ONLY", 0.0)
+
+
+def apply_capture(
+    privacy_mode: str,
+    sampled_rate: float,
+    raw_metadata: dict[str, Any] | None,
+    status: str,
+) -> dict[str, Any] | None:
+    """Filter span metadata according to the capture mode in effect.
+
+    FULL         — always persist (after PII scrub)
+    ERRORS_ONLY  — persist only on failed/error spans
+    SAMPLED      — persist at the configured sampling rate
+    METADATA_ONLY (default) — never persist payload
+    """
+    if privacy_mode == "FULL":
+        return scrub_dict(raw_metadata)
+    if privacy_mode == "ERRORS_ONLY":
+        return scrub_dict(raw_metadata) if status in ("failed", "error") else None
+    if privacy_mode == "SAMPLED":
+        return scrub_dict(raw_metadata) if random.random() < sampled_rate else None  # noqa: S311
+    # METADATA_ONLY — drop payload
+    return None
 
 
 def _rate(value: Any, fallback: float = 0.1) -> float:

@@ -195,6 +195,12 @@ class Settings(BaseSettings):
     # unless the host is listed here (comma-separated) or private egress is allowed.
     egress_private_allowlist: str = "runledger-redpanda"
     egress_allow_private: bool = False
+    # Outcome inference (Wave 5.5 #16): a finished run with no explicit outcome after the
+    # grace period gets an inferred one (outcomes.infer, every 2 minutes). Runs that
+    # ended more than the lookback ago are left alone.
+    outcome_inference_enabled: bool = True
+    outcome_inference_grace_s: int = 300
+    outcome_inference_lookback_h: int = 6
     # Gateway routes (review S-02): environment variables a route may name as its
     # provider key (globs), and extra hosts a route may send server-side keys to.
     provider_key_env_allowlist: str = "*_API_KEY,*_PROXY_KEY,*_SERVICE_ACCOUNT_JSON"

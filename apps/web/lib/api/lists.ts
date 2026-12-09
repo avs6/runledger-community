@@ -133,7 +133,7 @@ function withBase(base: Record<string, string | number | boolean | undefined | n
 }
 
 /** Outcome ledger (`/outcomes`): `q` matches type, end user or session. */
-export async function getOutcomesPage(apiKey: string, filters: { outcome_type?: string; success?: boolean; from?: string; to?: string }, q: ListQuery): Promise<Page<OutcomeResponse>> {
+export async function getOutcomesPage(apiKey: string, filters: { outcome_type?: string; success?: boolean; source?: 'explicit' | 'inferred'; from?: string; to?: string }, q: ListQuery): Promise<Page<OutcomeResponse>> {
   return apiFetchPage<OutcomeResponse>(`/outcomes?${listQs(withBase(filters), q)}`, apiKey)
 }
 

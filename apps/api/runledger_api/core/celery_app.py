@@ -217,6 +217,12 @@ celery_app.conf.update(
             "task": "evaluators.detect_judge_drift",
             "schedule": crontab(hour="*/6", minute=40),
         },
+        # Outcome inference (Wave 5.5 #16): every 2 minutes, so runs that end before
+        # midnight are inferred before the 00:10 rollup.
+        "outcome-infer-2m": {
+            "task": "outcomes.infer",
+            "schedule": 120.0,
+        },
         # Outcome daily rollup: 00:10 UTC
         "outcome-rollup-daily": {
             "task": "outcomes.rollup_daily",

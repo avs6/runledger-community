@@ -295,6 +295,28 @@ export async function createDatasetFromRuns(
   return apiFetch<EvalDataset>('/datasets/from-runs', apiKey, { method: 'POST', body: JSON.stringify(data) })
 }
 
+/** Append recorded runs to a dataset; runs already in it are skipped (Wave 5.5 #13). */
+export async function addRunsToDataset(
+  apiKey: string,
+  datasetId: string,
+  data: { run_ids: string[]; use_output_as_expected?: boolean }
+): Promise<EvalDataset> {
+  return apiFetch<EvalDataset>(`/datasets/${datasetId}/runs`, apiKey, { method: 'POST', body: JSON.stringify(data) })
+}
+
+/** Replay one recorded run as a started replay experiment (Wave 5.5 #13). Empty models
+ *  replays it on the alias it was sent to. */
+export async function replayRun(
+  apiKey: string,
+  runId: string,
+  data: { models?: ExperimentModelConfig[]; evaluator_ids?: string[]; name?: string } = {}
+): Promise<EvalExperiment> {
+  return apiFetch<EvalExperiment>(`/experiments/from-run?run_id=${encodeURIComponent(runId)}`, apiKey, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  })
+}
+
 /** Turn a completed experiment into a pending Flywheel route recommendation (review B-05). */
 export async function recommendRouteFromExperiment(
   apiKey: string,

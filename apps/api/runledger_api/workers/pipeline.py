@@ -19,14 +19,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import random
 import uuid
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -48,7 +47,7 @@ from runledger_api.models.ingest_dead_letters import IngestDeadLetter
 from runledger_api.models.ledger import CapturePolicy
 from runledger_api.models.outcomes import Outcome
 from runledger_api.services import auto_tagging, kafka_export
-from runledger_api.services.capture_policy import CaptureResolver, load_resolver
+from runledger_api.services.capture_policy import CaptureResolver, apply_capture, load_resolver
 from runledger_api.services.scrubbing import scrub_dict
 from runledger_api.services.workflow_attribution import attribution_from_event
 
@@ -542,27 +541,8 @@ async def _handle_span_start(session: AsyncSession, e: dict[str, Any]) -> None:
     await session.execute(stmt)
 
 
-def _apply_capture_policy(
-    privacy_mode: str,
-    sampled_rate: float,
-    raw_metadata: dict[str, Any] | None,
-    status: str,
-) -> dict[str, Any] | None:
-    """Filter span metadata according to the workspace's CapturePolicy.
-
-    FULL         — always persist (after PII scrub)
-    ERRORS_ONLY  — persist only on failed/error spans
-    SAMPLED      — persist at the configured sampling rate
-    METADATA_ONLY (default) — never persist payload
-    """
-    if privacy_mode == "FULL":
-        return scrub_dict(raw_metadata)
-    if privacy_mode == "ERRORS_ONLY":
-        return scrub_dict(raw_metadata) if status in ("failed", "error") else None
-    if privacy_mode == "SAMPLED":
-        return scrub_dict(raw_metadata) if random.random() < sampled_rate else None
-    # METADATA_ONLY — drop payload
-    return None
+# One implementation for ingest and gateway runs (services.capture_policy).
+_apply_capture_policy = apply_capture
 
 
 async def _handle_span_end(
@@ -734,6 +714,14 @@ async def _handle_outcome(session: AsyncSession, workspace_id: str, e: dict[str,
             )
         )
     ).one_or_none()
+    # An explicit outcome replaces the run's inferred one (Wave 5.5 #16).
+    await session.execute(
+        delete(Outcome).where(
+            Outcome.workspace_id == uuid.UUID(workspace_id),
+            Outcome.run_id == run_id,
+            Outcome.source == "inferred",
+        )
+    )
     await session.execute(
         insert(Outcome)
         .values(

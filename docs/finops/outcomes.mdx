@@ -13,7 +13,8 @@ Cost alone does not tell you whether the spend was worth it. Record a business *
 
 - **Outcome ledger** - create, filter, edit, and delete recorded outcomes. The ledger is a server-paged
   table: search (`q` matches type, end user or session), sort by recorded time, type, result, value or end
-  user, CSV, and the window, type and result filters in the URL (`?days=&otype=&success=`)
+  user, CSV, and the window, type, result and source filters in the URL (`?days=&otype=&success=&source=`).
+  Inferred outcomes carry an **inferred** badge that says what they were inferred from
 - **Outcome summary** - success rate, cost-per-success, and ROI by outcome type
 - **Trend view** - success-rate trend for recent windows
 - **Workflow ROI** - cost and value by feature tag and outcome type (a sortable, searchable table with CSV)
@@ -33,12 +34,41 @@ There is one outcomes table. Outcomes sent through ingest (`event_type: "outcome
 An outcome may only reference a run of its own workspace. When a run has several outcomes, its
 cost is counted once per outcome type (and once per workflow × type), so ROI isn't inflated.
 
+## Inferred outcomes
+
+A run that finishes without an explicit outcome gets an **inferred** one (`source: "inferred"`,
+`outcome_type: "run"`), so success rates, cost-per-success and `outcome_optimized` routing cover traffic you
+never labelled. The `outcomes.infer` task (every 2 minutes) looks at runs that ended more than the grace
+period ago (`OUTCOME_INFERENCE_GRACE_S`, default 300) and less than the lookback ago
+(`OUTCOME_INFERENCE_LOOKBACK_H`, default 6), and records the first signal that applies:
+
+| `labels.inferred_from` | `success` | When |
+|---|---|---|
+| `guardrail_block` | false | a guardrail blocked the run's request or answer |
+| `run_failed` / `run_cancelled` | false | the run's status |
+| `tool_error` | false | a tool call ended in `error`, `failed`, `failure`, `errored` or `timeout` |
+| `tool_blocked` | false | a tool call was blocked by tool policy |
+| `run_succeeded` | true | none of the above |
+
+`labels` also carries `run_status`, `tool_errors` and `tool_blocks`. The outcome is dated when the run
+ended, so the 00:10 daily rollup counts it on the right day.
+
+- An **explicit outcome replaces it**: sending one for the run (`POST /outcomes`, ingest, SDK, MCP) deletes
+  the run's inferred outcome. Explicit always wins, and a run has at most one inferred outcome.
+- **Editing** an inferred outcome confirms it: it becomes explicit. Deleting one within the lookback lets the
+  next pass infer it again; record an explicit outcome instead.
+- Filter with `GET /outcomes?source=explicit|inferred` or the ledger's source filter.
+- Turn inference off for the deployment with `OUTCOME_INFERENCE_ENABLED=false`.
+
+User feedback is an explicit outcome (for example `rl.outcome("thumbs_up", True, run_id=...)`), so it
+replaces the inferred one.
+
 ## Manage recorded outcomes
 
 RunLedger now supports the full lifecycle for recorded outcomes:
 
 - create
-- list and filter (`GET /outcomes?outcome_type=&success=&q=&sort=&dir=&limit=&offset=`; sort keys `created_at`,
+- list and filter (`GET /outcomes?outcome_type=&success=&source=&q=&sort=&dir=&limit=&offset=`; sort keys `created_at`,
   `outcome_type`, `success`, `value_usd`, `end_user_id`; total in `X-Total-Count`)
 - get by id
 - update

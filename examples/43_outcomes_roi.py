@@ -9,6 +9,8 @@
      searched (q), sorted (sort/dir) and paged (limit, X-Total-Count) by the API.
   4. Read the results: outcome summary, ROI per workflow (value vs cost), and how
      quality scores correlate with cost.
+  5. Inferred outcomes: runs nobody labelled get one from what they recorded (status,
+     guardrail blocks, tool errors) a few minutes after they end; source=inferred lists them.
 
 Docs: docs/finops/outcomes.mdx · Dashboard: Outcomes & ROI (/outcomes)
 """
@@ -79,6 +81,13 @@ def main() -> None:
     corr = expect(s.get("/outcomes/quality-correlation"))
     buckets = corr if isinstance(corr, list) else corr.get("items", [])
     print(f"  quality vs cost: {len(buckets)} bucket(s)")
+
+    step("5. Inferred outcomes (runs nobody labelled)")
+    inferred = s.get("/outcomes", params={"source": "inferred", "limit": 5})
+    items = expect(inferred)["items"]
+    print(f"  {inferred.headers.get('x-total-count')} inferred outcome(s) in the last 30 days")
+    for o in items:
+        print(f"  run {str(o['run_id'])[:8]}: success={o['success']} from {o['labels'].get('inferred_from')}")
 
 
 if __name__ == "__main__":
