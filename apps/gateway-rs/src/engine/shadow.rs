@@ -19,7 +19,11 @@ use serde_json::{Map, Value};
 #[derive(Debug, Clone, PartialEq)]
 pub enum Answer {
     Allow(Value),
-    Deny { status: u16, detail: String, headers: Vec<(String, String)> },
+    Deny {
+        status: u16,
+        detail: String,
+        headers: Vec<(String, String)>,
+    },
 }
 
 fn decision_headers(headers: &[(String, String)]) -> Vec<(String, String)> {
@@ -60,7 +64,10 @@ pub fn comparable(payload: &Value) -> Value {
             for step in steps {
                 if let Some(s) = step.as_object_mut() {
                     if let Some(Value::Object(h)) = s.get("request_headers") {
-                        let names: Vec<Value> = h.keys().map(|k| Value::String(k.to_ascii_lowercase())).collect();
+                        let names: Vec<Value> = h
+                            .keys()
+                            .map(|k| Value::String(k.to_ascii_lowercase()))
+                            .collect();
                         s.insert("request_headers".into(), Value::Array(names));
                     }
                 }
@@ -80,7 +87,11 @@ fn diff(path: &str, a: &Value, b: &Value, out: &mut Vec<String>) {
             keys.sort();
             keys.dedup();
             for k in keys {
-                let p = if path.is_empty() { k.clone() } else { format!("{}.{}", path, k) };
+                let p = if path.is_empty() {
+                    k.clone()
+                } else {
+                    format!("{}.{}", path, k)
+                };
                 match (x.get(k), y.get(k)) {
                     (Some(l), Some(r)) => diff(&p, l, r, out),
                     _ => out.push(p),
@@ -118,8 +129,16 @@ pub fn compare(rust: &Answer, python: &Answer) -> Vec<String> {
             out
         }
         (
-            Answer::Deny { status: rs, detail: rd, headers: rh },
-            Answer::Deny { status: ps, detail: pd, headers: ph },
+            Answer::Deny {
+                status: rs,
+                detail: rd,
+                headers: rh,
+            },
+            Answer::Deny {
+                status: ps,
+                detail: pd,
+                headers: ph,
+            },
         ) => {
             let mut out = Vec::new();
             if rs != ps {
@@ -129,15 +148,18 @@ pub fn compare(rust: &Answer, python: &Answer) -> Vec<String> {
                 out.push("detail".into());
             }
             let (rh, ph) = (decision_headers(rh), decision_headers(ph));
-            let keys: std::collections::BTreeSet<&String> = rh.iter().chain(ph.iter()).map(|(k, _)| k).collect();
+            let keys: std::collections::BTreeSet<&String> =
+                rh.iter().chain(ph.iter()).map(|(k, _)| k).collect();
             for k in keys {
                 let l = rh.iter().find(|(x, _)| x == k).map(|(_, v)| v);
                 let r = ph.iter().find(|(x, _)| x == k).map(|(_, v)| v);
                 let same = match (l, r) {
-                    (Some(a), Some(b)) if k == "retry-after" => match (a.parse::<i64>(), b.parse::<i64>()) {
-                        (Ok(x), Ok(y)) => (x - y).abs() <= 2,
-                        _ => a == b,
-                    },
+                    (Some(a), Some(b)) if k == "retry-after" => {
+                        match (a.parse::<i64>(), b.parse::<i64>()) {
+                            (Ok(x), Ok(y)) => (x - y).abs() <= 2,
+                            _ => a == b,
+                        }
+                    }
                     (a, b) => a == b,
                 };
                 if !same {
@@ -185,9 +207,20 @@ mod tests {
     fn reports_paths() {
         let a = json!({"route_alias": "chat", "x": 1.0});
         let b = json!({"route_alias": "mini", "x": 1});
-        assert_eq!(compare(&Answer::Allow(a), &Answer::Allow(b)), vec!["route_alias".to_string()]);
-        let d1 = Answer::Deny { status: 429, detail: "x".into(), headers: vec![("Retry-After".into(), "30".into())] };
-        let d2 = Answer::Deny { status: 429, detail: "x".into(), headers: vec![("retry-after".into(), "31".into())] };
+        assert_eq!(
+            compare(&Answer::Allow(a), &Answer::Allow(b)),
+            vec!["route_alias".to_string()]
+        );
+        let d1 = Answer::Deny {
+            status: 429,
+            detail: "x".into(),
+            headers: vec![("Retry-After".into(), "30".into())],
+        };
+        let d2 = Answer::Deny {
+            status: 429,
+            detail: "x".into(),
+            headers: vec![("retry-after".into(), "31".into())],
+        };
         assert!(compare(&d1, &d2).is_empty());
     }
 }

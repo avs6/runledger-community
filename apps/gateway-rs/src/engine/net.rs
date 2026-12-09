@@ -43,7 +43,11 @@ impl Net {
             }
             Some(p) => {
                 // IPv4 netmask or hostmask form ("255.255.255.0" / "0.0.0.255").
-                let mask: Ipv4Addr = if addr.is_ipv4() { p.parse().ok()? } else { return None };
+                let mask: Ipv4Addr = if addr.is_ipv4() {
+                    p.parse().ok()?
+                } else {
+                    return None;
+                };
                 let bits = v4_bits(mask);
                 let ones = bits.leading_ones();
                 if bits == u32::MAX.checked_shl(32 - ones).unwrap_or(0) {
@@ -65,11 +69,19 @@ impl Net {
     pub fn contains(&self, ip: &IpAddr) -> bool {
         match (self.addr, ip) {
             (IpAddr::V4(net), IpAddr::V4(ip)) => {
-                let mask = if self.prefix == 0 { 0 } else { u32::MAX << (32 - self.prefix) };
+                let mask = if self.prefix == 0 {
+                    0
+                } else {
+                    u32::MAX << (32 - self.prefix)
+                };
                 v4_bits(net) & mask == v4_bits(*ip) & mask
             }
             (IpAddr::V6(net), IpAddr::V6(ip)) => {
-                let mask = if self.prefix == 0 { 0 } else { u128::MAX << (128 - self.prefix) };
+                let mask = if self.prefix == 0 {
+                    0
+                } else {
+                    u128::MAX << (128 - self.prefix)
+                };
                 v6_bits(net) & mask == v6_bits(*ip) & mask
             }
             _ => false,
@@ -222,8 +234,12 @@ mod tests {
     fn client_ip_walk() {
         let trusted = parse_networks(&["10.0.0.0/8".to_string()]);
         assert_eq!(
-            client_ip(Some("198.51.100.7, 203.0.113.10, 10.0.0.9"), Some("10.0.0.5"), &trusted)
-                .as_deref(),
+            client_ip(
+                Some("198.51.100.7, 203.0.113.10, 10.0.0.9"),
+                Some("10.0.0.5"),
+                &trusted
+            )
+            .as_deref(),
             Some("203.0.113.10")
         );
         assert_eq!(

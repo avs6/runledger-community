@@ -58,8 +58,12 @@ async fn main() {
         "ADMIN_SECRET",
     ])
     .expect("a snapshot signing secret");
-    let pepper = env_first(&["RUNLEDGER_GATEWAY_API_KEY_PEPPER", "API_KEY_PEPPER", "SECRET_KEY"])
-        .expect("an API key pepper");
+    let pepper = env_first(&[
+        "RUNLEDGER_GATEWAY_API_KEY_PEPPER",
+        "API_KEY_PEPPER",
+        "SECRET_KEY",
+    ])
+    .expect("an API key pepper");
 
     let envelope: Envelope = match serde_json::from_value(payload["snapshot"].clone()) {
         Ok(e) => e,
@@ -96,11 +100,15 @@ async fn main() {
         client_ip,
     };
 
-    let redis_url = payload["redis_url"].as_str().unwrap_or("redis://127.0.0.1:6379/0");
+    let redis_url = payload["redis_url"]
+        .as_str()
+        .unwrap_or("redis://127.0.0.1:6379/0");
     let client = redis::Client::open(redis_url).expect("redis url");
     let conn = match redis::aio::ConnectionManager::new(client).await {
         Ok(c) => c,
-        Err(_) => return print(json!({"outcome": "fallback", "fallback_reason": "redis_unavailable"})),
+        Err(_) => {
+            return print(json!({"outcome": "fallback", "fallback_reason": "redis_unavailable"}))
+        }
     };
     let mut io = Io { conn };
     let secret_lookup = |name: &str| std::env::var(name).ok();
@@ -124,8 +132,14 @@ async fn main() {
     if !dry_run && !matches!(decision.outcome, Outcome::Fallback(_)) {
         match decision.plan.commit(&mut io).await {
             Ok(true) => {}
-            Ok(false) => return print(json!({"outcome": "fallback", "fallback_reason": "counter_race"})),
-            Err(_) => return print(json!({"outcome": "fallback", "fallback_reason": "redis_unavailable"})),
+            Ok(false) => {
+                return print(json!({"outcome": "fallback", "fallback_reason": "counter_race"}))
+            }
+            Err(_) => {
+                return print(
+                    json!({"outcome": "fallback", "fallback_reason": "redis_unavailable"}),
+                )
+            }
         }
     }
     match decision.outcome {
@@ -135,12 +149,22 @@ async fn main() {
             }
             print(response)
         }
-        Outcome::Deny { status, detail, headers } => {
-            let headers: serde_json::Map<String, Value> =
-                headers.into_iter().map(|(k, v)| (k, Value::String(v))).collect();
-            print(json!({"outcome": "deny", "status": status, "detail": detail, "headers": headers}))
+        Outcome::Deny {
+            status,
+            detail,
+            headers,
+        } => {
+            let headers: serde_json::Map<String, Value> = headers
+                .into_iter()
+                .map(|(k, v)| (k, Value::String(v)))
+                .collect();
+            print(
+                json!({"outcome": "deny", "status": status, "detail": detail, "headers": headers}),
+            )
         }
-        Outcome::Fallback(reason) => print(json!({"outcome": "fallback", "fallback_reason": reason})),
+        Outcome::Fallback(reason) => {
+            print(json!({"outcome": "fallback", "fallback_reason": reason}))
+        }
     }
 }
 
@@ -150,7 +174,10 @@ fn answer_from_rust(out: &Value) -> Option<Answer> {
         "deny" => Some(Answer::Deny {
             status: out["status"].as_u64()? as u16,
             detail: out["detail"].as_str().unwrap_or("").to_string(),
-            headers: out["headers"].as_object().map(shadow::headers_of).unwrap_or_default(),
+            headers: out["headers"]
+                .as_object()
+                .map(shadow::headers_of)
+                .unwrap_or_default(),
         }),
         _ => None,
     }
@@ -164,7 +191,10 @@ fn answer_from_python(py: &Value) -> Option<Answer> {
     Some(Answer::Deny {
         status,
         detail: shadow::detail_text(&py["body"]),
-        headers: py["headers"].as_object().map(shadow::headers_of).unwrap_or_default(),
+        headers: py["headers"]
+            .as_object()
+            .map(shadow::headers_of)
+            .unwrap_or_default(),
     })
 }
 

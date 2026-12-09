@@ -42,6 +42,8 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Added
 
+- Web fonts are self-hosted (npm `@fontsource-variable/*` through `next/font/local`): image builds no longer
+  fetch Google Fonts, which failed CI builds and blocked offline builds.
 - CI (Wave 5.5 #21, Wave 6): a `golden` job runs the golden decision tests on the Python preflight, on the Rust
   engine and with shadow parity (a missing database fails instead of skipping: `RUNLEDGER_GOLDEN_REQUIRE_DB=1`;
   locally `make verify-golden-rust`); a `gateway-e2e-bench` job (report-only) measures non-streamed, streamed

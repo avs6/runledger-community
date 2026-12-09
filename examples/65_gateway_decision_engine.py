@@ -95,6 +95,9 @@ def main() -> None:
         print("  or no Redis / key pepper); every request is decided by the API.")
         return
     show(stats)
+    if stats["window"]["shadow_mismatches"]:
+        for m in stats.get("recent_mismatches") or []:
+            print(f"  mismatch: {m}")
     check(
         stats["window"]["shadow_mismatches"] == 0,
         "Python and Rust disagreed: see recent_mismatches",

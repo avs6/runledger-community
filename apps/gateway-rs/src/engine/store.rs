@@ -135,7 +135,11 @@ impl Store {
             warn!("decision engine: off (no RUNLEDGER_GATEWAY_REDIS_URL / REDIS_URL)");
             return None;
         };
-        let Some(pepper) = env_first(&["RUNLEDGER_GATEWAY_API_KEY_PEPPER", "API_KEY_PEPPER", "SECRET_KEY"]) else {
+        let Some(pepper) = env_first(&[
+            "RUNLEDGER_GATEWAY_API_KEY_PEPPER",
+            "API_KEY_PEPPER",
+            "SECRET_KEY",
+        ]) else {
             warn!("decision engine: off (no RUNLEDGER_GATEWAY_API_KEY_PEPPER / API_KEY_PEPPER / SECRET_KEY)");
             return None;
         };
@@ -279,7 +283,12 @@ impl Store {
         let workspace = match cached_ws {
             Some(ws) => ws,
             None => {
-                let ws: Option<String> = match redis::cmd("HGET").arg(KEY_INDEX).arg(&hash).query_async(&mut conn).await {
+                let ws: Option<String> = match redis::cmd("HGET")
+                    .arg(KEY_INDEX)
+                    .arg(&hash)
+                    .query_async(&mut conn)
+                    .await
+                {
                     Ok(v) => v,
                     Err(_) => return Resolved::Fallback(None, "redis_unavailable".into()),
                 };
@@ -297,34 +306,48 @@ impl Store {
         };
         let fresh = {
             let snapshots = self.snapshots.read().expect("snapshots");
-            snapshots.get(&ws).map(|c| (Arc::clone(&c.snapshot), c.checked.elapsed() < RECHECK))
+            snapshots
+                .get(&ws)
+                .map(|c| (Arc::clone(&c.snapshot), c.checked.elapsed() < RECHECK))
         };
         if let Some((snapshot, true)) = &fresh {
             return Resolved::Snapshot(Arc::clone(snapshot));
         }
         let key = format!("{}{}", SNAPSHOT_PREFIX, ws);
         if let Some((snapshot, false)) = &fresh {
-            let version: Option<String> = match redis::cmd("HGET").arg(&key).arg("version").query_async(&mut conn).await {
+            let version: Option<String> = match redis::cmd("HGET")
+                .arg(&key)
+                .arg("version")
+                .query_async(&mut conn)
+                .await
+            {
                 Ok(v) => v,
                 Err(_) => return Resolved::Fallback(Some(ws), "redis_unavailable".into()),
             };
-            if version.as_deref().and_then(|v| v.trim().parse::<i64>().ok()) == Some(snapshot.version) {
+            if version
+                .as_deref()
+                .and_then(|v| v.trim().parse::<i64>().ok())
+                == Some(snapshot.version)
+            {
                 if let Some(c) = self.snapshots.write().expect("snapshots").get_mut(&ws) {
                     c.checked = Instant::now();
                 }
                 return Resolved::Snapshot(Arc::clone(snapshot));
             }
         }
-        let fields: HashMap<String, String> = match redis::cmd("HGETALL").arg(&key).query_async(&mut conn).await {
-            Ok(v) => v,
-            Err(_) => return Resolved::Fallback(Some(ws), "redis_unavailable".into()),
-        };
+        let fields: HashMap<String, String> =
+            match redis::cmd("HGETALL").arg(&key).query_async(&mut conn).await {
+                Ok(v) => v,
+                Err(_) => return Resolved::Fallback(Some(ws), "redis_unavailable".into()),
+            };
         if fields.is_empty() {
             self.snapshots.write().expect("snapshots").remove(&ws);
             return Resolved::Fallback(Some(ws), "snapshot_missing".into());
         }
-        let as_json: serde_json::Map<String, Value> =
-            fields.into_iter().map(|(k, v)| (k, Value::String(v))).collect();
+        let as_json: serde_json::Map<String, Value> = fields
+            .into_iter()
+            .map(|(k, v)| (k, Value::String(v)))
+            .collect();
         let envelope: Envelope = match serde_json::from_value(Value::Object(as_json)) {
             Ok(e) => e,
             Err(_) => return Resolved::Fallback(Some(ws), "snapshot_invalid".into()),
@@ -338,7 +361,10 @@ impl Store {
                 self.prewarm_dns(&snapshot);
                 self.snapshots.write().expect("snapshots").insert(
                     ws,
-                    Cached { snapshot: Arc::clone(&snapshot), checked: Instant::now() },
+                    Cached {
+                        snapshot: Arc::clone(&snapshot),
+                        checked: Instant::now(),
+                    },
                 );
                 Resolved::Snapshot(snapshot)
             }
@@ -382,7 +408,9 @@ impl Store {
                 Ok(addrs) => Ok(addrs.map(|a| a.ip()).collect::<Vec<_>>()),
                 Err(_) => Err(()),
             };
-            dns.write().expect("dns").insert((host, port), (answer, Instant::now()));
+            dns.write()
+                .expect("dns")
+                .insert((host, port), (answer, Instant::now()));
         });
     }
 
@@ -415,7 +443,9 @@ impl Store {
         let store = Arc::clone(self);
         let ws = ws.to_string();
         tokio::spawn(async move {
-            let Some(mut conn) = store.connection().await else { return };
+            let Some(mut conn) = store.connection().await else {
+                return;
+            };
             let day = format!("{}{}:{}", STATS_PREFIX, ws, Utc::now().format("%Y%m%d"));
             let total = format!("{}{}", STATS_PREFIX, ws);
             let mut pipe = redis::pipe();
@@ -424,7 +454,10 @@ impl Store {
                 pipe.cmd("HINCRBY").arg(&day).arg(field).arg(1).ignore();
             }
             pipe.cmd("EXPIRE").arg(&day).arg(DAY_TTL_SECONDS).ignore();
-            pipe.cmd("EXPIRE").arg(&total).arg(IDLE_TTL_SECONDS).ignore();
+            pipe.cmd("EXPIRE")
+                .arg(&total)
+                .arg(IDLE_TTL_SECONDS)
+                .ignore();
             if let Some(us) = latency_us {
                 let key = format!("{}{}", LATENCY_PREFIX, ws);
                 pipe.cmd("LPUSH").arg(&key).arg(us as u64).ignore();
@@ -442,7 +475,12 @@ impl Store {
     }
 
     pub fn record_fallback(self: &Arc<Self>, ws: &str, reason: &str, latency_us: Option<u128>) {
-        self.record(ws, vec!["fallback".into(), format!("fallback:{}", reason)], latency_us, None);
+        self.record(
+            ws,
+            vec!["fallback".into(), format!("fallback:{}", reason)],
+            latency_us,
+            None,
+        );
     }
 
     pub fn mismatch_entry(request_id: &str, rust: &str, python: &str, paths: &[String]) -> Value {

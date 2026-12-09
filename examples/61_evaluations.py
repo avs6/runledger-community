@@ -120,8 +120,15 @@ def main() -> None:
     expect(s.put("/settings/capture-policy/scopes", json={"scope_type": "feature_tag", "scope_id": captured, "privacy_mode": "FULL"}))
     on_exit("delete capture scope", lambda: s.delete("/settings/capture-policy/scopes", params={"scope_type": "feature_tag", "scope_id": captured}))
     [run_id] = send_traffic(route_a["alias"], captured, count=1)
-    replay = wait_for(lambda: (r := s.post("/experiments/from-run", params={"run_id": run_id}, json={})).status_code == 201 and r.json(), timeout=30)
-    check(replay, "the captured run should replay")
+    last: dict = {}
+
+    def try_replay():  # noqa: ANN202
+        r = s.post("/experiments/from-run", params={"run_id": run_id}, json={})
+        last.update(status=r.status_code, body=r.text[:300])
+        return r.status_code == 201 and r.json()
+
+    replay = wait_for(try_replay, timeout=30)
+    check(replay, f"the captured run should replay (last answer: {last.get('status')} {last.get('body')})")
     on_exit("delete replay", lambda: s.delete(f"/experiments/{replay['id']}"))
     on_exit("delete replay dataset", lambda: s.delete(f"/datasets/{replay['dataset_id']}"))
     done = wait_for(lambda: (e := expect(s.get(f"/experiments/{replay['id']}")))["status"] in ("completed", "failed") and e, timeout=60)

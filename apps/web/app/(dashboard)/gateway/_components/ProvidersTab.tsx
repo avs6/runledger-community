@@ -263,7 +263,7 @@ export default function ProvidersTab() {
           </button>
           {/* Re-loads the deployment's pricing catalog file (PRICING_FILE) into the global rows. */}
           {isPlatformAdmin && (
-            <button onClick={handlePullPricing} disabled={syncing} title="Re-load the pricing catalog file shipped with this deployment into the global prices" className="flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-800/40 disabled:opacity-50">
+            <button onClick={handlePullPricing} disabled={syncing} title="Re-load the pricing catalog file shipped with this deployment into the global prices" className="flex items-center gap-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200 dark:hover:bg-emerald-800/40 disabled:opacity-50">
               <CloudDownload className={`h-3 w-3 ${syncing ? 'animate-pulse' : ''}`} />{syncing ? 'Syncing…' : 'Sync catalog'}
             </button>
           )}
