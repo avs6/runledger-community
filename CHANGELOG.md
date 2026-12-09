@@ -63,6 +63,9 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
   write is CPU-bound, so one process was one core), and a finalize costs 15 SQL statements instead of 22
   (response guardrails evaluated only when the workspace has one, one pricing and one workflow lookup, export
   configs read once per transaction, the run, span and provider call in one flush): about 28% less CPU.
+- `scripts/ops/bench/run_benchmark.py --processes N` splits the in-flight requests across N client
+  processes. One Python client saturates near 1,500 req/s, so load tests at 16 or more in flight were
+  measuring the client: gateway-rs serves 3,500–4,900 req/s on two cores where one client saw 650–800.
   See [docs/gateway/decision-engine.mdx](docs/gateway/decision-engine.mdx).
 - Headroom compression (Wave 4): a Context Compiler stage (headroom-ai 0.45.0, pinned) that compresses tool
   output, logs, search results and prose per route (`context_compiler_config.headroom`, cache / token /
