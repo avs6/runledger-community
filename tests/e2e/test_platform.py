@@ -256,7 +256,7 @@ def _report(check: Check) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8201")
     parser.add_argument("--web-url", default="http://localhost:3201")
     parser.add_argument("--admin-email", default=os.getenv("RUNLEDGER_ADMIN_EMAIL", DEV_SEED_EMAIL))
     parser.add_argument(

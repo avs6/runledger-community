@@ -6,6 +6,9 @@ settings, lists), plus the related-context drawer (GET /context) for each entity
 that needs no id. Any 5xx or dropped connection is a failure. Catches stale column names, missing tables and response-schema mismatches,
 which only surface when the endpoint is actually called.
 
+Event-stream endpoints (paths ending in /stream) are opened, checked for status and the
+first event, and closed, so the sweep doesn't wait out their maximum duration.
+
 Each request uses a fresh connection: after a 500 the server closes the connection,
 and reusing it would turn the next request into a spurious failure.
 
@@ -88,6 +91,19 @@ def run(args: argparse.Namespace) -> int:
             continue
         checked += 1
         try:
+            if path.endswith("/stream"):
+                # Server-sent events stay open for minutes: check the status and the
+                # first event, then hang up.
+                with httpx.stream(
+                    "GET", base + path, headers=headers, timeout=args.timeout
+                ) as resp:
+                    if resp.status_code >= 500:
+                        failures.append(f"{path} → {resp.status_code}")
+                    elif "text/event-stream" not in resp.headers.get("content-type", ""):
+                        failures.append(f"{path} → not an event stream")
+                    else:
+                        next(resp.iter_raw(), None)
+                continue
             resp = httpx.get(base + path, headers=headers, timeout=args.timeout)
             if resp.status_code >= 500:
                 failures.append(f"{path} → {resp.status_code}")
@@ -153,7 +169,7 @@ def run(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8201")
     parser.add_argument("--email", default="admin@runledger.local")
     parser.add_argument("--password", default="runledger")
     parser.add_argument("--prefix", default="", help="Only check paths starting with this.")

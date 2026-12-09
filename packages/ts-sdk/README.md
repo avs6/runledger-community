@@ -11,7 +11,7 @@ Not yet published to npm. Install from the repo:
 ```bash
 npm install /path/to/runledger/packages/ts-sdk
 # or
-pnpm add /path/to/runledger/packages/ts-sdk
+npm install /path/to/runledger/packages/ts-sdk
 ```
 
 Peer dependency (only needed for `rl.instrument(openai)`):

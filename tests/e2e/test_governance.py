@@ -433,7 +433,7 @@ def run(args: argparse.Namespace) -> int:  # noqa: PLR0915 - a linear scenario r
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--base-url", default="http://localhost:8201")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8201")
     parser.add_argument("--email", default="admin@runledger.local")
     parser.add_argument("--password", default="runledger")
     parser.add_argument("--gateway-url", default=None)
