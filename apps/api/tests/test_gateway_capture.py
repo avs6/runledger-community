@@ -11,7 +11,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from runledger_api.routers import gateway_runtime
 from runledger_api.services.capture_policy import CaptureResolver
-from runledger_api.services.gateway_hotpath import ttl_cache
 
 
 def _body() -> SimpleNamespace:
@@ -29,7 +28,6 @@ async def _capture(
     resolver: CaptureResolver, feature: str, *, blocked: bool = False
 ) -> dict | None:
     ws = uuid.uuid4()
-    ttl_cache.pop(("capture_resolver", str(ws)))
     with patch.object(gateway_runtime, "load_resolver", AsyncMock(return_value=resolver)):
         return await gateway_runtime._gateway_capture(
             AsyncMock(),
@@ -60,3 +58,33 @@ async def test_a_blocked_response_is_not_kept() -> None:
     resolver = CaptureResolver(default=("FULL", 1.0))
     got = await _capture(resolver, "x", blocked=True)
     assert got is not None and "response" not in got and got["messages"]
+
+
+@pytest.mark.asyncio
+async def test_a_policy_change_applies_to_the_next_run() -> None:
+    """No stale copy: switching a scope takes effect on the very next run (a cached
+    resolver kept capturing, or kept not capturing, for seconds after a change)."""
+    ws = uuid.uuid4()
+    loads = AsyncMock(
+        side_effect=[
+            CaptureResolver(scopes={("feature_tag", "checkout"): ("FULL", 1.0)}),
+            CaptureResolver(scopes={("feature_tag", "checkout"): ("METADATA_ONLY", 1.0)}),
+        ]
+    )
+    with patch.object(gateway_runtime, "load_resolver", loads):
+        first = await gateway_runtime._gateway_capture(
+            AsyncMock(),
+            ws,
+            _run("checkout"),
+            _body(),
+            blocked=False,  # type: ignore[arg-type]
+        )
+        second = await gateway_runtime._gateway_capture(
+            AsyncMock(),
+            ws,
+            _run("checkout"),
+            _body(),
+            blocked=False,  # type: ignore[arg-type]
+        )
+    assert first is not None
+    assert second is None
