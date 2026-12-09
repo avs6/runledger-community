@@ -33,9 +33,21 @@ async def test_simulate_finops_policy_returns_savings() -> None:
         ]
     )
 
-    with patch(
-        "runledger_api.services.policies.evaluate_policy_check",
-        new=AsyncMock(return_value=SimpleNamespace(allowed=True, decision="allow", reasons=[])),
+    observed = {
+        "cache_hit_rate": 0.25,
+        "cache_sample": 40,
+        "headroom_savings_pct": None,
+        "headroom_sample": 0,
+    }
+    with (
+        patch(
+            "runledger_api.services.policies.evaluate_policy_check",
+            new=AsyncMock(return_value=SimpleNamespace(allowed=True, decision="allow", reasons=[])),
+        ),
+        patch(
+            "runledger_api.services.optimization.observed_rates",
+            new=AsyncMock(return_value=observed),
+        ),
     ):
         result = await simulate_finops_policy(
             db=db,
@@ -52,6 +64,8 @@ async def test_simulate_finops_policy_returns_savings() -> None:
     assert result.current_cost_usd == Decimal("6.00")
     assert result.projected_savings_usd > Decimal("0")
     assert result.policy.decision == "allow"
+    cache = next(i for i in result.impacts if i.label == "Cache policy")
+    assert cache.delta_pct == Decimal("-25.0"), "the observed hit rate, not a fixed 20 %"
 
 
 @pytest.mark.asyncio

@@ -132,8 +132,8 @@ def main() -> None:
     send_traffic(cheap["alias"], f"opportunity-example-{suffix()}", count=2)
     opps = expect(s.get("/analytics/optimization-opportunities"))
     print(f"  {len(opps['items'])} opportunit(ies), ${opps['total_potential_savings_usd']} potential savings")
-    sim = expect(s.post("/analytics/simulate-optimization", json={"enable_cache": True, "enable_compression": True}))
-    print(f"  cache + compression: {sim['affected_requests']} requests, ${sim['current_cost_usd']} -> ${sim['projected_cost_usd']} ({sim['savings_pct']}%), quality risk {sim['quality_risk']}")
+    sim = expect(s.post("/analytics/simulate-optimization", json={"enable_cache": True, "enable_headroom": True}))
+    print(f"  cache + Headroom: {sim['affected_requests']} requests, ${sim['current_cost_usd']} -> ${sim['projected_cost_usd']} ({sim['savings_pct']}%), quality risk {sim['quality_risk']}")
 
     step("5. The flywheel")
     before = expect(s.get("/gateway/flywheel/settings"))

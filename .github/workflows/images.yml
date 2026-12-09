@@ -154,3 +154,31 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      # The context compiler also ships a lite image (-lite tags): no Kompress model or ONNX
+      # runtime, so prose is not compressed (docs/optimization/headroom.mdx).
+      - name: Lite image metadata
+        if: matrix.service == 'context-compiler-svc'
+        id: meta_lite
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.NAMESPACE }}/runledger-${{ matrix.service }}
+          flavor: |
+            latest=false
+            suffix=-lite
+          tags: |
+            type=sha,format=long,prefix=sha-
+            type=semver,pattern={{version}}
+
+      - name: Build & push lite
+        if: matrix.service == 'context-compiler-svc'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/${{ matrix.service }}
+          platforms: linux/amd64
+          push: true
+          build-args: HEADROOM_KOMPRESS=0
+          tags: ${{ steps.meta_lite.outputs.tags }}
+          labels: ${{ steps.meta_lite.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}-lite
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}-lite

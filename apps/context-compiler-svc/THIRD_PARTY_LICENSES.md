@@ -9,6 +9,10 @@ then list `importlib.metadata.distributions()` inside it (name, version, and the
 `License-Expression` field or the `License ::` classifiers). The licence column is what
 each package declares; check the package itself before relying on it.
 
+boto3, botocore and s3transfer (headroom-ai dependencies the compiler never imports) are removed at
+build time. The lite image (`HEADROOM_KOMPRESS=0`) also leaves out onnxruntime and the baked Kompress
+and ModernBERT files; everything else below is the same.
+
 headroom-ai also ships a CycloneDX SBOM of its Rust core in the wheel, inside the image at
 `/usr/local/lib/python3.13/site-packages/headroom_ai-0.45.0.dist-info/sboms/headroom-py.cyclonedx.json`.
 
@@ -40,8 +44,6 @@ in `requirements.txt`.
 | anyio | 4.16.0 | MIT |
 | ast-grep-cli | 0.51.3 | MIT License |
 | attrs | 26.1.0 | MIT |
-| boto3 | 1.44.20 | Apache-2.0 |
-| botocore | 1.44.20 | Apache-2.0 |
 | certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | cffi | 2.1.1 | MIT-0 |
 | charset-normalizer | 3.5.3 | MIT |
@@ -118,7 +120,6 @@ in `requirements.txt`.
 | rich-toolkit | 0.20.6 | MIT |
 | rignore | 0.8.1 | MIT |
 | rpds-py | 2026.9.1 | MIT |
-| s3transfer | 0.19.3 | Apache Software License |
 | safetensors | 0.8.0 | Apache Software License |
 | sentry-sdk | 3.0.2 | MIT |
 | shellingham | 1.5.4 | ISC License (ISCL) |

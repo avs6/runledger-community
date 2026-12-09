@@ -89,18 +89,22 @@ def run(*, compress_sample: bool = False) -> dict[str, Any]:
         report.update(ok=False, kompress="unavailable", error=f"import headroom: {exc}")
         return report
 
-    t0 = time.perf_counter()
-    try:
-        from headroom.transforms.kompress_compressor import warm_kompress_model
+    if os.environ.get("HEADROOM_KOMPRESS", "1") == "0":
+        # Lite image: Kompress was left out on purpose; Headroom runs without it.
+        report["kompress"] = "not_installed"
+    else:
+        t0 = time.perf_counter()
+        try:
+            from headroom.transforms.kompress_compressor import warm_kompress_model
 
-        # Never download at runtime: the model must come from the baked cache.
-        ready = warm_kompress_model(allow_download=False)
-        report["kompress"] = "ready" if ready else "unavailable"
-        if not ready:
-            report["ok"] = False
-    except Exception as exc:
-        report.update(ok=False, kompress="error", error=str(exc)[:300])
-    report["kompress_warm_ms"] = round((time.perf_counter() - t0) * 1000, 1)
+            # Never download at runtime: the model must come from the baked cache.
+            ready = warm_kompress_model(allow_download=False)
+            report["kompress"] = "ready" if ready else "unavailable"
+            if not ready:
+                report["ok"] = False
+        except Exception as exc:
+            report.update(ok=False, kompress="error", error=str(exc)[:300])
+        report["kompress_warm_ms"] = round((time.perf_counter() - t0) * 1000, 1)
 
     if compress_sample:
         t1 = time.perf_counter()

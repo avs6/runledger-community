@@ -9,7 +9,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 
 class AnalyticsSummary(BaseModel):
@@ -366,7 +366,11 @@ class SimulationRequest(BaseModel):
     current_provider: str | None = None
     proposed_provider: str | None = None
     enable_cache: bool = False
-    enable_compression: bool = False
+    # Headroom (W4) replaced the compression service; ``enable_compression`` is still
+    # accepted from older clients and means the same lever.
+    enable_headroom: bool = Field(
+        False, validation_alias=AliasChoices("enable_headroom", "enable_compression")
+    )
     workspace_id: str | None = None
     from_dt: datetime | None = None
     to_dt: datetime | None = None

@@ -67,7 +67,7 @@ export default function OptimizationPage() {
   const [proposedModel, setProposedModel] = useState('')
   const [intent, setIntent] = useState('')
   const [enableCache, setEnableCache] = useState(false)
-  const [enableCompression, setEnableCompression] = useState(false)
+  const [enableHeadroom, setEnableHeadroom] = useState(false)
   const [simRange, setSimRange] = useState('30d')
   const [simRunning, setSimRunning] = useState(false)
   const [simResult, setSimResult] = useState<SimulationResult | null>(null)
@@ -148,7 +148,7 @@ export default function OptimizationPage() {
   const totalProjected = opps.reduce((s, o) => s + Number(o.potential_savings_usd || 0), 0)
   const routeChanges = opps.filter((o) => o.applies_to_route).length
 
-  const canRunSim = Boolean(apiKey) && (proposedModel || enableCache || enableCompression)
+  const canRunSim = Boolean(apiKey) && (proposedModel || enableCache || enableHeadroom)
 
   async function handleRunSim() {
     if (!apiKey || !canRunSim) return
@@ -160,7 +160,7 @@ export default function OptimizationPage() {
         proposed_model: proposedModel || null,
         intent: intent || null,
         enable_cache: enableCache,
-        enable_compression: enableCompression,
+        enable_headroom: enableHeadroom,
         from_dt: win.from,
         to_dt: win.to,
       })
@@ -311,7 +311,7 @@ export default function OptimizationPage() {
             <div className="flex items-center gap-2 mb-3">
               <Layers className="h-4 w-4 text-emerald-600" />
               <h2 className="text-xs font-bold text-slate-800 dark:text-white">Simulation Parameters</h2>
-              <span className="text-[10px] text-slate-400 ml-auto">Select at least one change (model swap, cache, or compression)</span>
+              <span className="text-[10px] text-slate-400 ml-auto">Select at least one change (model swap, cache, or Headroom)</span>
             </div>
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
               <div>
@@ -348,8 +348,8 @@ export default function OptimizationPage() {
                 <span className="text-xs text-slate-700 dark:text-slate-300">Enable caching</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={enableCompression} onChange={e => setEnableCompression(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
-                <span className="text-xs text-slate-700 dark:text-slate-300">Prompt compression</span>
+                <input type="checkbox" checked={enableHeadroom} onChange={e => setEnableHeadroom(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span className="text-xs text-slate-700 dark:text-slate-300">Headroom (prompt compression)</span>
               </label>
               <button type="button" onClick={() => void handleRunSim()} disabled={!canRunSim || simRunning}
                 className="ml-auto flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-40 transition">
@@ -445,7 +445,7 @@ export default function OptimizationPage() {
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/60 px-6 py-14 text-center">
               <Cpu className="h-8 w-8 text-slate-400" />
               <h2 className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">Configure a simulation</h2>
-              <p className="mt-1 max-w-md text-xs text-slate-500">Choose a current model, propose a replacement (or enable caching/compression), and run the simulation to preview savings, latency impact, and quality risk.</p>
+              <p className="mt-1 max-w-md text-xs text-slate-500">Choose a current model, propose a replacement (or enable caching or Headroom), and run the simulation to preview savings, latency impact, and quality risk.</p>
             </div>
           )}
 
@@ -462,7 +462,7 @@ export default function OptimizationPage() {
               <FlaskConical className="mt-0.5 h-4 w-4 text-emerald-600" />
               <div>
                 <h3 className="text-xs font-bold text-slate-800 dark:text-white">How simulations work</h3>
-                <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">Queries real request telemetry, applies cost ratios from known pricing tiers, and estimates cache/compression impact from industry benchmarks. Quality risk is derived from model capability tiers. Projections improve with 100+ requests.</p>
+                <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">Queries real request telemetry, prices model swaps from your pricing rows (a static ratio table when a model has none), and projects cache and Headroom savings from the hit rate and savings this workspace actually recorded; with no such traffic a lever projects nothing. Quality risk is derived from model capability tiers. Projections improve with 100+ requests.</p>
               </div>
             </div>
           </div>

@@ -13,7 +13,7 @@ async def simulate_optimization(
     workspace: Annotated[Workspace, Depends(get_current_workspace)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> SimulationResult:
-    """Simulate savings from a proposed route/model/cache/compression change."""
+    """Simulate savings from a proposed route/model/cache/Headroom change."""
     t_from = _parse_dt(
         body.from_dt.isoformat() if body.from_dt else None,
         _default_from(),
@@ -106,7 +106,7 @@ async def simulate_optimization(
         if cur_ratio > 0:
             model_cost_ratio = Decimal(str(round(new_ratio / cur_ratio, 4)))
 
-    # Cache and compression levers use what this workspace actually achieved
+    # Cache and Headroom levers use what this workspace actually achieved
     # (review B-20); with no observed data the lever projects nothing.
     from runledger_api.services.optimization import observed_rates  # noqa: PLC0415
 
@@ -122,10 +122,10 @@ async def simulate_optimization(
         target_cache_rate = float(observed_cache)
         cache_savings_pct = Decimal(str(round(target_cache_rate, 4)))
 
-    observed_comp = observed["compression_savings_pct"]
+    observed_comp = observed["headroom_savings_pct"]
     compression_pct = (
         Decimal(str(round(float(observed_comp), 4)))
-        if body.enable_compression and observed_comp is not None
+        if body.enable_headroom and observed_comp is not None
         else Decimal(0)
     )
 
@@ -178,16 +178,16 @@ async def simulate_optimization(
                 delta_pct=Decimal(str(round(float(cache_savings_pct) * -100, 1))),
             )
         )
-    if body.enable_compression:
+    if body.enable_headroom:
         impacts.append(
             SimulationImpact(
-                label="Prompt compression",
+                label="Headroom (prompt compression)",
                 current_value="Disabled",
                 projected_value=(
                     f"Enabled (~{round(float(compression_pct) * 100, 1)}% cost reduction "
-                    f"observed on {observed['compression_sample']} calls)"
+                    f"observed on {observed['headroom_sample']} requests Headroom evaluated)"
                     if observed_comp is not None
-                    else "no observed compression savings to project from"
+                    else "no Headroom traffic in this workspace to project from"
                 ),
                 delta_pct=Decimal(str(round(float(compression_pct) * -100, 1))),
             )
@@ -198,8 +198,8 @@ async def simulate_optimization(
         parts.append(f"route from {body.current_model or 'current'} to {body.proposed_model}")
     if body.enable_cache:
         parts.append("enable caching")
-    if body.enable_compression:
-        parts.append("enable compression")
+    if body.enable_headroom:
+        parts.append("enable Headroom")
     basis = (
         " Model cost from pricing rows."
         if priced_from_rows
@@ -207,8 +207,8 @@ async def simulate_optimization(
         if body.proposed_model
         else ""
     )
-    if body.enable_cache or body.enable_compression:
-        basis += " Cache/compression effects use this workspace's observed hit rate and savings."
+    if body.enable_cache or body.enable_headroom:
+        basis += " Cache and Headroom effects use this workspace's observed hit rate and savings."
     desc = (
         f"Simulating: {', '.join(parts) or 'no changes'}.{basis} "
         f"Affects {affected:,} requests with ${float(current_cost):.4f} current spend. "

@@ -242,6 +242,52 @@ class _NullCCRStore:
         return lambda *a, **k: None
 
 
+_kompress_ready: bool | None = None
+
+
+def kompress_available() -> bool:
+    """True when the Kompress model loads from the baked cache (checked once).
+
+    The lite image (``--build-arg HEADROOM_KOMPRESS=0``) leaves the model and its runtime
+    out and sets ``HEADROOM_KOMPRESS=0``. Headroom then runs without Kompress, silently;
+    the outcome says ``kompress_unavailable`` instead of claiming Kompress ran."""
+    global _kompress_ready
+    if _kompress_ready is None:
+        if os.environ.get("HEADROOM_KOMPRESS", "1") == "0":
+            _kompress_ready = False
+        else:
+            try:
+                from headroom.transforms.kompress_compressor import (  # noqa: PLC0415
+                    warm_kompress_model,
+                )
+
+                _kompress_ready = bool(warm_kompress_model(allow_download=False))
+            except Exception:  # noqa: BLE001
+                _kompress_ready = False
+    return _kompress_ready
+
+
+def tokens_estimated(pipe: Any, model: str) -> bool:
+    """True when Headroom has no real tokenizer for ``model`` and counts ~4 chars/token.
+
+    Llama models map to Meta's gated Hugging Face tokenizers, which the image can't bake
+    (downloading needs an account that accepted the Llama licence) and the offline runtime
+    can't fetch; Mistral needs mistral-common. Their token counts (and so tokens and
+    dollars saved) are estimates, and the outcome says so (``tokens_estimated``)."""
+    try:
+        tok = pipe._get_tokenizer(model)
+    except Exception:  # noqa: BLE001 — _count falls back to the estimate too
+        return True
+    tok = getattr(tok, "_counter", tok)  # headroom.tokenizer.Tokenizer wraps the counter
+    if type(tok).__name__ == "EstimatingTokenCounter":
+        return True
+    fallback = getattr(tok, "_use_fallback", None)
+    try:
+        return bool(fallback()) if callable(fallback) else False
+    except Exception:  # noqa: BLE001
+        return True
+
+
 def _count(pipe: Any, model: str, messages: list[dict[str, Any]]) -> int:
     try:
         return int(pipe._get_tokenizer(model).count_messages(messages))
@@ -367,7 +413,10 @@ def warm_up() -> dict[str, Any]:
             "content": json.dumps([{"id": i, "ok": True} for i in range(64)]),
         },
     ]
-    for kompress in (False, True):
+    # Compression with kompress=True succeeds without the model (Headroom skips it), so
+    # whether Kompress is there comes from loading the model, not from that run.
+    info["kompress"] = kompress_available()
+    for kompress in (False, True) if info["kompress"] else (False,):
         try:
             _compress_sync(
                 sample,
@@ -377,8 +426,6 @@ def warm_up() -> dict[str, Any]:
                 frozen=0,
                 protect=set(),
             )
-            if kompress:
-                info["kompress"] = True
         except Exception:  # noqa: BLE001
             continue
     return info
@@ -545,6 +592,12 @@ async def _run(
     ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         before = _count(pipe, model, messages)
         after = _count(pipe, model, final) if final is not messages else before
+        if pipe is not None and tokens_estimated(pipe, model):
+            reasons.append("tokens_estimated")
+        wants_kompress = bool(cfg.kompress and mode != "agent" and not cfg.lossless_only)
+        if wants_kompress and status == "applied" and not kompress_available():
+            reasons.append("kompress_unavailable")
+            wants_kompress = False
         all_reasons = [r for r in [reason, *reasons] if r]
         return final, _outcome(
             status,
@@ -555,7 +608,7 @@ async def _run(
             tokens_after=after,
             tokens_saved=max(0, before - after),
             replayed_messages=k,
-            kompress=bool(cfg.kompress and mode != "agent" and not cfg.lossless_only),
+            kompress=wants_kompress,
             **extra,
         )
 
