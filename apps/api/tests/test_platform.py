@@ -152,6 +152,38 @@ async def test_identity_is_per_key_not_per_prefix() -> None:
     assert anon == "ip:203.0.113.7"
 
 
+async def test_gateway_rate_limit_exempts_gateway_rs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """gateway-rs carries every client's traffic with no API key: its internal calls
+    must not share one per-IP ingest bucket (the W5-B benchmark saw 429s on finalize
+    and decision records). Anyone else on /gateway is still counted."""
+    from fastapi import HTTPException
+    from runledger_api.core import ratelimit
+    from runledger_api.core.config import settings
+
+    monkeypatch.setattr(settings, "gateway_internal_token", "gw-token-0123456789abcdef")
+    monkeypatch.setattr(settings, "ingest_rate_limit_per_minute", 1)
+    redis = _FakeZRedis()
+
+    def request(headers: dict[str, str]) -> MagicMock:
+        req = MagicMock()
+        req.state = SimpleNamespace()
+        req.headers = headers
+        req.client = SimpleNamespace(host="10.0.0.9")
+        return req
+
+    internal = {"x-gateway-internal-token": "gw-token-0123456789abcdef"}
+    for _ in range(5):
+        await ratelimit.gateway_rate_limit(request(internal), redis)  # type: ignore[arg-type]
+    assert redis.sets == {}  # never counted
+    # a wrong token, or the admin secret once a gateway token is configured, is counted
+    for bad in ({"x-gateway-internal-token": "nope"}, {"x-admin-secret": "anything"}):
+        redis = _FakeZRedis()
+        await ratelimit.gateway_rate_limit(request(bad), redis)  # type: ignore[arg-type]
+        with pytest.raises(HTTPException) as exc:
+            await ratelimit.gateway_rate_limit(request(bad), redis)  # type: ignore[arg-type]
+        assert exc.value.status_code == 429
+
+
 # ── Celery queues, limits and schedules (P-12, P-20, cd:S-06) ───────────────────
 
 

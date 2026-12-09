@@ -27,6 +27,7 @@ flowchart LR
 | Route-result, success | Yes, at most once a second per route per gateway process; a success older than the route's last health check is ignored. |
 | Route-result, failure | **No.** It is still sent synchronously before the next fallback step, so that step already sees the cooldown. |
 | Mirror | Yes. |
+| Decision record (W5-B) | Yes. For a request its [decision engine](/gateway/decision-engine) decided, gateway-rs records what the Python preflight would have written while deciding: the pre-call guardrail events and the key's `last_used_at` stamp. An allowed request carries it on its finalize (`decision_record`, same entry and transaction). A refused request, or one that ends without a finalize, queues it on its own (kind `decision`); the writer links its events to the request's run whichever lands first. |
 
 Every queued write carries an `event_id` (a UUID gateway-rs generates). The writer claims it in
 `gateway_write_events` (primary key) in the same transaction as the run, request row and spend, so a

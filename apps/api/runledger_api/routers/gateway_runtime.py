@@ -730,7 +730,7 @@ async def record_gateway_decision(
     from runledger_api.services.gateway_engine import record_decision  # noqa: PLC0415
 
     written = await record_decision(db, body.model_dump(mode="json"))
-    return {"guardrail_events": written}
+    return {"guardrail_events": written or 0}
 
 
 @router.post(
@@ -1724,6 +1724,16 @@ async def apply_finalize(
         if counters is not None:
             await gateway_writes.clear_applied_counters(redis or await get_redis(), counters)
         return FinalizeOutcome(blocked_reason, held_approval_id, duplicate=True)
+    if body.decision_record:
+        # W5-B: the pre-call guardrail events of a request Rust decided, in this
+        # transaction; they are linked to the run below with the post-call ones.
+        from runledger_api.services.gateway_engine import (  # noqa: PLC0415
+            insert_decision_record,
+        )
+
+        await insert_decision_record(
+            db, {**body.decision_record, "workspace_id": str(workspace.id)}, link_runs=False
+        )
     # Tier TPM counts real tokens: settle preflight's estimate (review G-02). The
     # reservation is read with GETDEL, so it is settled at most once.
     from runledger_api.services.budget_tier_enforcement import (  # noqa: PLC0415

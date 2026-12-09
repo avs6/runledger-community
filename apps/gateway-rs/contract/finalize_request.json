@@ -10,6 +10,12 @@
     }
   },
   "decision_reason": "primary",
+  "decision_record": {
+    "api_key_id": null,
+    "guardrail_events": [],
+    "stamp_last_used": false,
+    "workspace_id": "00000000-0000-4000-8000-000000000001"
+  },
   "end_user_id": "user-1",
   "event_id": "00000000-0000-4000-8000-000000000005",
   "guardrails_enabled": true,

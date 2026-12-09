@@ -491,6 +491,23 @@ def _internal_channel(
     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid internal token")
 
 
+def is_gateway_internal_call(token: str | None, admin_secret: str | None) -> bool:
+    """True when the headers carry valid gateway-rs (or mcp-gateway) internal
+    credentials, by the same rules as ``require_gateway_internal``; never raises.
+    The gateway rate limit uses it: gateway-rs speaks for every client at once, so
+    one per-IP bucket would throttle the whole gateway's internal traffic."""
+    configured = [v for v in (settings.gateway_internal_token, settings.mcp_internal_token) if v]
+    if configured:
+        return bool(token) and any(
+            hmac.compare_digest(token.encode(), expected.encode())  # type: ignore[union-attr]
+            for expected in configured
+        )
+    return bool(admin_secret) and hmac.compare_digest(
+        admin_secret.encode(),  # type: ignore[union-attr]
+        settings.effective_admin_secret.encode(),
+    )
+
+
 async def require_runtime_key_resolver(
     x_gateway_internal_token: Annotated[str | None, Header()] = None,
     x_admin_secret: Annotated[str | None, Header()] = None,

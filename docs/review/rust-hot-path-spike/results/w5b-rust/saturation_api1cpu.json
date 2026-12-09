@@ -1,0 +1,134 @@
+{
+  "exact_hit": [
+    {
+      "concurrency": 8,
+      "rps": 98.296,
+      "ok": 1970,
+      "requests": 1970,
+      "status": {
+        "200": 1970
+      },
+      "p50_ms": 70.61,
+      "p99_ms": 221.1,
+      "cpu_cores_used": {
+        "api": 0.995,
+        "gateway": 0.055,
+        "pg": 0.204,
+        "redis": 0.027,
+        "writer": 0.002
+      },
+      "timed_wall_s": 20.04,
+      "rps_per_api_core": 98.8,
+      "rps_per_api_and_writer_core": 98.6
+    },
+    {
+      "concurrency": 16,
+      "rps": 95.71,
+      "ok": 1922,
+      "requests": 1922,
+      "status": {
+        "200": 1922
+      },
+      "p50_ms": 124.63,
+      "p99_ms": 579.21,
+      "cpu_cores_used": {
+        "api": 0.993,
+        "gateway": 0.053,
+        "pg": 0.234,
+        "redis": 0.027,
+        "writer": 0.002
+      },
+      "timed_wall_s": 20.08,
+      "rps_per_api_core": 96.4,
+      "rps_per_api_and_writer_core": 96.2
+    },
+    {
+      "concurrency": 32,
+      "rps": 91.878,
+      "ok": 1865,
+      "requests": 1865,
+      "status": {
+        "200": 1865
+      },
+      "p50_ms": 252.4,
+      "p99_ms": 1391.53,
+      "cpu_cores_used": {
+        "api": 0.987,
+        "gateway": 0.051,
+        "pg": 0.307,
+        "redis": 0.026,
+        "writer": 0.001
+      },
+      "timed_wall_s": 20.3,
+      "rps_per_api_core": 93.1,
+      "rps_per_api_and_writer_core": 93.0
+    }
+  ],
+  "direct_json": [
+    {
+      "concurrency": 8,
+      "rps": 896.886,
+      "ok": 21104,
+      "requests": 21113,
+      "status": {
+        "200": 21104,
+        "502": 1,
+        "429": 8
+      },
+      "p50_ms": 5.11,
+      "p99_ms": 39.48,
+      "cpu_cores_used": {
+        "api": 1.242,
+        "gateway": 0.879,
+        "pg": 1.165,
+        "redis": 0.434,
+        "writer": 4.481
+      },
+      "timed_wall_s": 23.53,
+      "rps_per_api_core": 722.1,
+      "rps_per_api_and_writer_core": 156.7
+    },
+    {
+      "concurrency": 16,
+      "rps": 498.78,
+      "ok": 10541,
+      "requests": 10541,
+      "status": {
+        "200": 10541
+      },
+      "p50_ms": 9.05,
+      "p99_ms": 125.39,
+      "cpu_cores_used": {
+        "api": 1.229,
+        "gateway": 0.487,
+        "pg": 1.363,
+        "redis": 0.391,
+        "writer": 4.937
+      },
+      "timed_wall_s": 21.13,
+      "rps_per_api_core": 405.8,
+      "rps_per_api_and_writer_core": 80.9
+    },
+    {
+      "concurrency": 32,
+      "rps": 409.046,
+      "ok": 10146,
+      "requests": 10146,
+      "status": {
+        "200": 10146
+      },
+      "p50_ms": 35.41,
+      "p99_ms": 280.75,
+      "cpu_cores_used": {
+        "api": 1.064,
+        "gateway": 0.386,
+        "pg": 1.166,
+        "redis": 0.335,
+        "writer": 4.306
+      },
+      "timed_wall_s": 24.8,
+      "rps_per_api_core": 384.4,
+      "rps_per_api_and_writer_core": 76.2
+    }
+  ]
+}

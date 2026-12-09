@@ -86,9 +86,15 @@ a throttle hit) are applied afterwards by one Lua script that re-checks every va
 decision read and applies all of it or nothing. If another request moved a counter in
 between, the request falls back (`counter_race`) instead of being decided on stale numbers.
 
-For a request Rust decided, gateway-rs sends the API what the Python preflight writes while
+For a request Rust decided, gateway-rs records what the Python preflight writes while
 deciding — the pre-call guardrail events and the key's `last_used_at` stamp (at most once
-per five minutes per key) — to `POST /gateway/runtime/internal/decision-record`.
+per five minutes per key). An allowed request carries this record on its finalize, so it is
+written in the same transaction as the run and adds no write of its own. A refused request,
+or one that ends without a finalize, queues it on the [write stream](/gateway/async-writes)
+as a `decision` entry; the gateway writer records it once (by its event id) and links the
+events to the request's run whichever lands first. Without the stream (Redis down,
+`RUNLEDGER_GATEWAY_WRITE_MODE=sync`) gateway-rs posts it to
+`POST /gateway/runtime/internal/decision-record`. Either way the API is off the request path.
 
 ## Fallback reasons
 

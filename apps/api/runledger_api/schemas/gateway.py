@@ -702,6 +702,10 @@ class GatewayRuntimeFinalizeRequest(BaseModel):
     # chose the synchronous call: post-call rules, write stream off) or "sync_fallback"
     # (the write stream was unavailable). Shown on the System Status page.
     write_source: str | None = Field(default=None, max_length=16)
+    # W5-B: for a request gateway-rs's decision engine decided, what the Python preflight
+    # would have written while deciding (pre-call guardrail events, the key's usage
+    # stamp); recorded in this finalize's transaction (services.gateway_engine).
+    decision_record: dict[str, Any] | None = None
 
 
 class GatewayRuntimeFinalizeResponse(BaseModel):

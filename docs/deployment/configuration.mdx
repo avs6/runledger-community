@@ -80,7 +80,7 @@ through `TRUSTED_PROXIES`). Responses carry `X-RateLimit-Limit-Requests`,
 
 | Variable | Default | Applies to |
 |---|---|---|
-| `INGEST_RATE_LIMIT_PER_MINUTE` | `10000` | `/ingest/*` and OTLP |
+| `INGEST_RATE_LIMIT_PER_MINUTE` | `10000` | `/ingest/*`, OTLP and `/gateway/*` (calls from gateway-rs itself, with valid internal credentials, are not counted: it carries every client's traffic, and its clients are limited at the gateway) |
 | `ANALYTICS_RATE_LIMIT_PER_MINUTE` | `1200` | analytics reads |
 | `MANAGEMENT_RATE_LIMIT_PER_MINUTE` | `600` | CRUD and settings |
 | `SYSTEM_RATE_LIMIT_PER_MINUTE` | `600` | `/admin/*` (with `ABUSE_PROTECTION_ENABLED`) |

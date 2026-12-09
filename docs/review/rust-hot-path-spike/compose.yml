@@ -156,6 +156,10 @@ services:
       # W5-D write path (ignored by older images): stream | sync.
       RUNLEDGER_GATEWAY_WRITE_MODE: ${W5_WRITE_MODE:-stream}
       RUNLEDGER_GATEWAY_REDIS_URL: redis://:w5measure@redis:6379/0
+      # W5-B decision engine (ignored by older images): per_workspace | shadow_all | off,
+      # and the API's key pepper (its SECRET_KEY) to match bearer keys in the snapshot.
+      RUNLEDGER_GATEWAY_DECISION_ENGINE: ${W5_DECISION_ENGINE:-per_workspace}
+      RUNLEDGER_GATEWAY_API_KEY_PEPPER: w5measure-secret-key-0123456789abcdef0123456789
     depends_on:
       api: {condition: service_healthy}
 

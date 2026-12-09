@@ -195,15 +195,70 @@ async def platform_summary(db: AsyncSession, redis: Any) -> dict[str, Any]:
 _LAST_USED_INTERVAL = timedelta(minutes=5)
 
 
-async def record_decision(db: AsyncSession, payload: dict[str, Any]) -> int:
-    """What the Python preflight writes while deciding, for a request Rust decided:
-    the pre-call guardrail events (one per evaluated rule) and the key's usage stamp.
-    Returns the number of events written."""
+async def record_decision(
+    db: AsyncSession,
+    payload: dict[str, Any],
+    *,
+    event_id: uuid.UUID | None = None,
+    source: str = "sync",
+) -> int | None:
+    """A decision record sent on its own (a refused request, or one that ended without
+    a finalize; an allowed request carries it on its finalize instead): gateway-rs
+    queues it on the write stream (kind ``decision``) and the gateway writer records it
+    here, or posts it to ``/gateway/runtime/internal/decision-record`` without a stream.
+    ``event_id`` makes a redelivered entry a no-op (returns None). Commits."""
+    from runledger_api.services import gateway_writes  # noqa: PLC0415
+
+    workspace_id = uuid.UUID(str(payload["workspace_id"]))
+    request_ids = {
+        str(e["gateway_request_id"])
+        for e in payload.get("guardrail_events") or []
+        if e.get("gateway_request_id")
+    }
+    if event_id is not None and not await gateway_writes.claim_event(
+        db,
+        event_id,
+        kind="decision",
+        source=source,
+        workspace_id=workspace_id,
+        request_id=uuid.UUID(next(iter(request_ids))) if len(request_ids) == 1 else None,
+    ):
+        await db.rollback()
+        return None
+    written = await insert_decision_record(db, payload)
+    await db.commit()
+    return written
+
+
+async def insert_decision_record(
+    db: AsyncSession, payload: dict[str, Any], *, link_runs: bool = True
+) -> int:
+    """What the Python preflight writes while deciding, for a request Rust decided: the
+    pre-call guardrail events (one per evaluated rule) and the key's usage stamp, in the
+    caller's transaction. Events whose request already has its run are linked to it
+    (the stream gives no order between a lone decision entry and the finalize, which
+    links the rest; it passes ``link_runs=False``). Returns the number of events written."""
+    from runledger_api.models.gateway import GatewayRequest  # noqa: PLC0415
+
     workspace_id = uuid.UUID(str(payload["workspace_id"]))
     api_key_id = payload.get("api_key_id")
     key_uuid = uuid.UUID(str(api_key_id)) if api_key_id else None
+    events = payload.get("guardrail_events") or []
+    request_ids = {
+        uuid.UUID(str(e["gateway_request_id"])) for e in events if e.get("gateway_request_id")
+    }
+    runs: dict[uuid.UUID, uuid.UUID] = {}
+    if request_ids and link_runs:
+        found = await db.execute(
+            select(GatewayRequest.id, GatewayRequest.run_id).where(
+                GatewayRequest.workspace_id == workspace_id,
+                GatewayRequest.id.in_(request_ids),
+                GatewayRequest.run_id.is_not(None),
+            )
+        )
+        runs = {rid: run for rid, run in found.all() if run is not None}
     rows = []
-    for event in payload.get("guardrail_events") or []:
+    for event in events:
         rule_id = event.get("guardrail_rule_id")
         if not rule_id:
             continue
@@ -226,7 +281,7 @@ async def record_decision(db: AsyncSession, payload: dict[str, Any]) -> int:
                     "end_user_id": end_user_id,
                 },
                 "gateway_request_id": uuid.UUID(str(request_id)) if request_id else None,
-                "run_id": None,
+                "run_id": runs.get(uuid.UUID(str(request_id))) if request_id else None,
                 "api_key_id": key_uuid,
                 "workflow": event.get("workflow"),
                 "model": event.get("model"),
@@ -247,5 +302,4 @@ async def record_decision(db: AsyncSession, payload: dict[str, Any]) -> int:
             )
             .values(last_used_at=now)
         )
-    await db.commit()
     return len(rows)

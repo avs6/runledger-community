@@ -65,7 +65,18 @@ def _rust_struct_fields(name: str) -> set[str]:
     src = MAIN_RS.read_text(encoding="utf-8")
     m = re.search(rf"struct {name} \{{(.*?)\n\}}", src, re.S)
     assert m, f"struct {name} not found in main.rs"
-    return set(re.findall(r"^\s*(\w+):", m.group(1), re.M))
+    fields, skipped = set(), False
+    for line in m.group(1).splitlines():
+        line = line.strip()
+        if line.startswith("#[serde(") and re.search(r"\bskip\b(?!_)", line):
+            skipped = True  # never on the wire (e.g. decision_record on the preflight)
+            continue
+        field = re.match(r"(\w+):", line)
+        if field:
+            if not skipped:
+                fields.add(field.group(1))
+            skipped = False
+    return fields
 
 
 @pytest.mark.parametrize("fixture", sorted(RS_TO_API))
