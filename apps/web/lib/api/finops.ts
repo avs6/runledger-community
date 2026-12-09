@@ -1,5 +1,5 @@
 /** Budgets, billing, invoices and ledger. */
-import type { BudgetBurndown, BudgetSimulateRequest, BudgetSimulateResult, RunawayHold, RunawayHoldList, BillingAdjustment, BillingAdjustmentList, BillingPeriod, BillingPeriodList, BreachList, ChargebackReportList, ChargebackRuleList, ChargebackRuleResponse, Budget, BudgetList, BudgetRollupResponse, LedgerSnapshotList, NotificationList, NotificationDeliveryList, NotificationResponse, NotificationTestResult, LedgerSnapshotResponse, LedgerClosureSummary, LedgerVerifyResult, PeriodBreakdown, ReconciliationResult, SharedCostAllocationResult, SharedCostPolicy, SharedCostPolicyList, UsageSnapshot } from '@/types/api'
+import type { BudgetBurndown, BudgetSimulateRequest, BudgetSimulateResult, RunawayHold, RunawayHoldList, BillingAdjustment, BillingAdjustmentList, BillingPeriod, BillingPeriodList, BreachList, ChargebackReportList, ChargebackRuleList, ChargebackRuleResponse, Budget, BudgetList, BudgetRollupResponse, LedgerSnapshotList, NotificationList, NotificationDeliveryList, NotificationResponse, NotificationTestResult, LedgerSnapshotResponse, LedgerTimestampExport, LedgerClosureSummary, LedgerVerifyResult, PeriodBreakdown, ReconciliationResult, SharedCostAllocationResult, SharedCostPolicy, SharedCostPolicyList, UsageSnapshot } from '@/types/api'
 import { apiFetch } from './client'
 
 // ── Budget helpers ─────────────────────────────────────────────────────────────
@@ -411,6 +411,24 @@ export async function anchorLedgerSnapshot(
   return apiFetch<LedgerSnapshotResponse>(`/ledger/snapshots/${snapshotDate}/anchor`, apiKey, {
     method: 'POST',
   })
+}
+
+/** Get an RFC 3161 trusted timestamp for a sealed snapshot (LEDGER_TSA_URL). */
+export async function timestampLedgerSnapshot(
+  apiKey: string,
+  snapshotDate: string
+): Promise<LedgerSnapshotResponse> {
+  return apiFetch<LedgerSnapshotResponse>(`/ledger/snapshots/${snapshotDate}/timestamp`, apiKey, {
+    method: 'POST',
+  })
+}
+
+/** The timestamped payload and token, for offline verification. */
+export async function exportLedgerTimestamp(
+  apiKey: string,
+  snapshotDate: string
+): Promise<LedgerTimestampExport> {
+  return apiFetch<LedgerTimestampExport>(`/ledger/snapshots/${snapshotDate}/timestamp`, apiKey)
 }
 
 export async function getLedgerClosureSummary(apiKey: string): Promise<LedgerClosureSummary> {

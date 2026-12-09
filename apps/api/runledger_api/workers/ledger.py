@@ -29,7 +29,12 @@ from runledger_api.core.config import settings
 from runledger_api.models.events import AgentRun, ProviderCall, ToolCall
 from runledger_api.models.ledger import SecurityEvent
 from runledger_api.services.ledger import seal_snapshot
-from runledger_api.services.ledger_anchor import anchor_snapshot, retry_unanchored
+from runledger_api.services.ledger_anchor import (
+    anchor_snapshot,
+    retry_unanchored,
+    retry_untimestamped,
+    timestamp_snapshot,
+)
 
 log = structlog.get_logger()
 
@@ -79,6 +84,8 @@ async def _run_daily_snapshots() -> dict[str, int]:
                 snapshotted += int(created)
                 if await anchor_snapshot(session, snap) == "anchored":
                     await session.commit()
+                if await timestamp_snapshot(session, snap) == "timestamped":
+                    await session.commit()
             except Exception as exc:  # noqa: BLE001
                 log.error("ledger_snapshot_error", workspace_id=str(workspace_id), error=str(exc))
                 await session.rollback()
@@ -92,8 +99,20 @@ async def _run_daily_snapshots() -> dict[str, int]:
             log.error("ledger_anchor_retry_error", error=str(exc))
             await session.rollback()
             anchored = 0
+        # And the external timestamps (Wave 5.5 #17) a TSA outage left out.
+        try:
+            timestamped = await retry_untimestamped(session)
+            await session.commit()
+        except Exception as exc:  # noqa: BLE001
+            log.error("ledger_timestamp_retry_error", error=str(exc))
+            await session.rollback()
+            timestamped = 0
 
-    return {"workspaces_snapshotted": snapshotted, "anchors_retried": anchored}
+    return {
+        "workspaces_snapshotted": snapshotted,
+        "anchors_retried": anchored,
+        "timestamps_retried": timestamped,
+    }
 
 
 # ── suspicious_sequences ──────────────────────────────────────────────────────

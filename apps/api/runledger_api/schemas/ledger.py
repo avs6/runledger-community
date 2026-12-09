@@ -24,9 +24,28 @@ class LedgerSnapshotResponse(BaseModel):
     anchor_uri: str | None = None
     anchored_at: datetime | None = None
     anchor_locked: bool | None = None
+    # External RFC 3161 anchor (Wave 5.5 #17): when the TSA says the snapshot existed,
+    # which TSA and which certificate signed it.
+    tsa_time: datetime | None = None
+    tsa_url: str | None = None
+    tsa_signer: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class LedgerTimestampExport(BaseModel):
+    """What an auditor needs to verify a snapshot's timestamp offline: the payload the
+    digest covers, its SHA-256 and the RFC 3161 token (``openssl ts -verify -data``)."""
+
+    snapshot_date: date
+    payload: dict[str, Any]
+    payload_json: str
+    digest_sha256: str
+    token_b64: str
+    tsa_url: str | None
+    tsa_time: datetime | None
+    tsa_signer: str | None
 
 
 class LedgerSnapshotList(BaseModel):
@@ -50,6 +69,10 @@ class LedgerVerifyResult(BaseModel):
     # Off-box anchor: True matches, False differs (tampering), None not checkable.
     anchored: bool = False
     anchor_ok: bool | None = None
+    # Trusted timestamp (Wave 5.5 #17): True verifies, False doesn't (tampering), None none.
+    timestamped: bool = False
+    timestamp_ok: bool | None = None
+    timestamp_time: datetime | None = None
     detail: str | None = None
 
 

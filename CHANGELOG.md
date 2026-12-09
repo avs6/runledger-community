@@ -121,6 +121,11 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- The ledger has an external anchor (Wave 5.5 #17): with `LEDGER_TSA_URL` set, every sealed day gets an
+  RFC 3161 trusted timestamp from that Time-Stamping Authority (optionally pinned with
+  `LEDGER_TSA_CERT_SHA256`), checked on every verify (a mismatch is `tampered`) and exportable for
+  `openssl ts -verify` (`POST`/`GET /ledger/snapshots/{date}/timestamp`). Compliance tab: **Timestamp** and
+  **Export**; FinOps › Ledger: a **Trusted timestamp** column. Migration `w55_ledger_timestamp`.
 - Inferred outcomes (Wave 5.5 #16): a finished run with no explicit outcome gets one (`source: "inferred"`,
   `outcome_type: "run"`, `labels.inferred_from`: guardrail block, run status, tool errors or success) from the
   `outcomes.infer` beat task; an explicit outcome replaces it, editing confirms it, `?source=` filters, and

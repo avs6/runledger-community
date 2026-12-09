@@ -27,6 +27,7 @@ export function ledgerVerifySummary(r: LedgerVerifyResult): string {
   if (r.missing_rows) parts.push(`${r.missing_rows} sealed call(s) no longer exist (retention?)`)
   if (r.anchor_ok === true) parts.push('matches the off-box anchor')
   else if (r.anchored === false && r.sealed) parts.push('not anchored off-box yet')
+  if (r.timestamp_ok === true) parts.push('trusted timestamp verifies')
   if (r.detail) parts.push(r.detail)
   return parts.join('; ') || (r.status === 'ok' ? 'Matches the sealed manifest' : r.status)
 }

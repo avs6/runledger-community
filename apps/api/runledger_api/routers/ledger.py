@@ -9,6 +9,8 @@ GET  /ledger/snapshots                        List the workspace's snapshots
 GET  /ledger/closure-summary                  Closure evidence for the workspace
 POST /ledger/snapshots/generate               Seal yesterday's snapshot (immutable once sealed)
 POST /ledger/snapshots/{snapshot_date}/anchor Write a sealed snapshot's hash off-box
+POST /ledger/snapshots/{snapshot_date}/timestamp  Get an RFC 3161 trusted timestamp
+GET  /ledger/snapshots/{snapshot_date}/timestamp  Export it for offline verification
 GET  /ledger/verify/{snapshot_date}           Verify integrity of a snapshot
 
 Tenant view (review ui-fixes #11, Wave 3.5 #12; read-only)
@@ -25,6 +27,8 @@ every workspace, so tenants read and verify, they don't write.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
@@ -53,6 +57,7 @@ from runledger_api.schemas.ledger import (
     LedgerClosureSummary,
     LedgerSnapshotList,
     LedgerSnapshotResponse,
+    LedgerTimestampExport,
     LedgerVerifyResult,
     LedgerWorkspaceAnchorStatus,
     TenantLedgerSnapshot,
@@ -63,7 +68,7 @@ from runledger_api.services.ledger import (
     seal_snapshot,
     verify_snapshot,
 )
-from runledger_api.services.ledger_anchor import anchor_snapshot
+from runledger_api.services.ledger_anchor import anchor_payload, anchor_snapshot, timestamp_snapshot
 
 router = APIRouter(prefix="/ledger", tags=["ledger"])
 log = structlog.get_logger()
@@ -99,6 +104,9 @@ def _snap_to_response(snap: LedgerSnapshot) -> LedgerSnapshotResponse:
         anchor_uri=getattr(snap, "anchor_uri", None),
         anchored_at=getattr(snap, "anchored_at", None),
         anchor_locked=getattr(snap, "anchor_locked", None),
+        tsa_time=getattr(snap, "tsa_time", None),
+        tsa_url=getattr(snap, "tsa_url", None),
+        tsa_signer=getattr(snap, "tsa_signer", None),
         created_at=snap.created_at,
     )
 
@@ -159,6 +167,9 @@ async def generate_snapshot(
     # daily worker retries anything left unanchored.
     if await anchor_snapshot(db, snap) == "anchored":
         await db.commit()
+    # And externally, with a trusted timestamp, when LEDGER_TSA_URL is set (Wave 5.5 #17).
+    if await timestamp_snapshot(db, snap) == "timestamped":
+        await db.commit()
     await db.refresh(snap)
     response.status_code = 201 if created else 200
     return _snap_to_response(snap)
@@ -196,6 +207,71 @@ async def anchor_ledger_snapshot(
     await db.commit()
     await db.refresh(snap)
     return _snap_to_response(snap)
+
+
+async def _own_snapshot(db: AsyncSession, workspace: Workspace, day: date) -> LedgerSnapshot:
+    snap = (
+        await db.execute(
+            select(LedgerSnapshot).where(
+                LedgerSnapshot.workspace_id == workspace.id,
+                LedgerSnapshot.snapshot_date == day,
+            )
+        )
+    ).scalar_one_or_none()
+    if snap is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No snapshot for that day")
+    return snap
+
+
+@router.post("/snapshots/{snapshot_date}/timestamp", response_model=LedgerSnapshotResponse)
+async def timestamp_ledger_snapshot(
+    snapshot_date: date,
+    auth: PlatformAdminDep,
+    db: DbDep,
+) -> LedgerSnapshotResponse:
+    """Get an RFC 3161 trusted timestamp for a sealed snapshot from ``LEDGER_TSA_URL``
+    (Wave 5.5 #17). Idempotent: a timestamped snapshot is returned as it is. 409 when no
+    TSA is configured or the snapshot is a legacy one, 502 when the TSA fails."""
+    snap = await _own_snapshot(db, auth[0], snapshot_date)
+    outcome = await timestamp_snapshot(db, snap)
+    if outcome == "disabled":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Set LEDGER_TSA_URL to a Time-Stamping Authority to timestamp"
+        )
+    if outcome == "unsealed":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Legacy snapshot without a seal")
+    if outcome.startswith("failed"):
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, f"Timestamp {outcome}")
+    await db.commit()
+    await db.refresh(snap)
+    return _snap_to_response(snap)
+
+
+@router.get("/snapshots/{snapshot_date}/timestamp", response_model=LedgerTimestampExport)
+async def export_ledger_timestamp(
+    snapshot_date: date,
+    auth: PlatformAdminDep,
+    db: DbDep,
+) -> LedgerTimestampExport:
+    """The timestamped payload and its RFC 3161 token, for offline verification:
+    save ``payload_json`` and the decoded token, then
+    ``openssl ts -verify -data payload.json -in token.tsr -token_in -CAfile tsa-ca.pem``.
+    404 when the snapshot has no timestamp."""
+    snap = await _own_snapshot(db, auth[0], snapshot_date)
+    if not snap.tsa_token:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "This snapshot has no trusted timestamp")
+    payload = anchor_payload(snap)
+    payload_json = json.dumps(payload, sort_keys=True)
+    return LedgerTimestampExport(
+        snapshot_date=snap.snapshot_date,
+        payload=payload,
+        payload_json=payload_json,
+        digest_sha256=hashlib.sha256(payload_json.encode()).hexdigest(),
+        token_b64=snap.tsa_token,
+        tsa_url=snap.tsa_url,
+        tsa_time=snap.tsa_time,
+        tsa_signer=snap.tsa_signer,
+    )
 
 
 # ── GET /ledger/verify/{snapshot_date} ────────────────────────────────────────

@@ -49,6 +49,8 @@ Platform view (platform admins; the current workspace):
 - `GET /ledger/snapshots`
 - `POST /ledger/snapshots/generate`
 - `POST /ledger/snapshots/{snapshot_date}/anchor`
+- `POST /ledger/snapshots/{snapshot_date}/timestamp` (trusted timestamp; 409 without `LEDGER_TSA_URL`, 502 when the TSA fails)
+- `GET /ledger/snapshots/{snapshot_date}/timestamp` (payload and token for offline checks; 404 when not timestamped)
 - `GET /ledger/verify/{snapshot_date}`
 
 ## Sealing and verification
@@ -93,6 +95,41 @@ signature together, and every in-database check would pass. To catch that, each 
   the bucket is unreachable).
 
 The **Compliance** tab shows each snapshot's anchor state with an **Anchor** button for unanchored ones. **FinOps › Ledger** shows the same state for every workspace in your scope and warns about workspaces with sealed days but no backup target.
+
+## External anchor: trusted timestamps
+
+The bucket anchor is outside the database but inside your deployment: whoever administers the
+bucket (and can turn Object Lock off, or never had it) could rewrite it together with the database.
+A **trusted timestamp** (RFC 3161) anchors each sealed day outside the deployment altogether. Set
+`LEDGER_TSA_URL` on the API and worker to a Time-Stamping Authority, for example
+`https://freetsa.org/tsr`, `http://timestamp.digicert.com` or your own TSA:
+
+- The digest is SHA-256 over the same canonical payload the bucket anchor stores (hash, chain
+  link, manifest root, entry count, key, sealed time). The TSA signs "this digest existed at this
+  time" with its own key, which nobody running RunLedger holds, so a re-signed or re-chained day
+  can't get a matching token dated in the past.
+- Sealing timestamps immediately; the daily job retries days of the last 30 without a token (a
+  TSA outage); `POST /ledger/snapshots/{date}/timestamp` timestamps one by hand. The token, the TSA
+  URL, the attested time (`tsa_time`) and the signing certificate (`tsa_signer`) are stored with the
+  snapshot.
+- `GET /ledger/verify/{date}` checks the token every time: the imprint must equal the digest of the
+  snapshot as it is now, the signed attributes must match the timestamp info and name the signing
+  certificate, and the signature must verify. `timestamp_ok: false` makes the status `tampered`;
+  `timestamped: false` means the day has none.
+- `LEDGER_TSA_CERT_SHA256` pins the TSA's signing certificate (SHA-256 fingerprint, colons
+  optional): a token from any other certificate fails.
+- Chaining the TSA certificate to a trusted root is for the auditor, offline. Export the day
+  (**Export** on the Compliance tab, or `GET /ledger/snapshots/{date}/timestamp`), save
+  `payload_json` as `payload.json` and the base64-decoded `token_b64` as `token.tsr`, then:
+
+```bash
+openssl ts -verify -data payload.json -in token.tsr -token_in -CAfile tsa-ca.pem
+```
+
+Which anchor is enough? The bucket anchor with Object Lock in COMPLIANCE mode protects against a
+database admin; the trusted timestamp also protects against whoever operates the deployment. Use
+both where the ledger backs an external audit. The Compliance tab shows a **Timestamp** button and
+the attested time per day; **FinOps › Ledger** has a **Trusted timestamp** column.
 
 ## Closure workflow
 
