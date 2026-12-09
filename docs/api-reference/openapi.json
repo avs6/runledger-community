@@ -24364,7 +24364,7 @@
      "outcomes"
     ],
     "summary": "Create Outcome",
-    "description": "Record a business outcome linked to a run/session/end-user.",
+    "description": "Record a business outcome linked to a run/session/end-user. It replaces the run's\ninferred outcome, if it has one.",
     "operationId": "create_outcome_outcomes_post",
     "security": [
      {
@@ -24481,6 +24481,28 @@
        ],
        "title": "End User Id"
       }
+     },
+     {
+      "name": "source",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "explicit",
+          "inferred"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "explicit (sent) or inferred from the run (Wave 5.5 #16)",
+       "title": "Source"
+      },
+      "description": "explicit (sent) or inferred from the run (Wave 5.5 #16)"
      },
      {
       "name": "from",
@@ -27213,6 +27235,65 @@
     ]
    }
   },
+  "/datasets/{dataset_id}/runs": {
+   "post": {
+    "tags": [
+     "experiments"
+    ],
+    "summary": "Add Runs To Dataset",
+    "description": "Append recorded runs to a dataset (Run detail › Add to dataset, Wave 5.5 #13).\nRuns already in the dataset are skipped; runs without a captured conversation are\na 422 when none of them can be added.",
+    "operationId": "add_runs_to_dataset_datasets__dataset_id__runs_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dataset_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "title": "Dataset Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DatasetAddRuns"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvalDatasetResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/datasets/{dataset_id}": {
    "get": {
     "tags": [
@@ -27497,6 +27578,67 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/EvalExperimentList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/experiments/from-run": {
+   "post": {
+    "tags": [
+     "experiments"
+    ],
+    "summary": "Replay Run",
+    "description": "Replay one recorded run (Run detail › Replay, Wave 5.5 #13).\n\nCreates a one-item dataset from the run's captured conversation (its recorded answer\nas the expected output) and a ``replay`` experiment on ``models`` (default: the alias\nthe run was sent to), then starts it like ``POST /experiments/{id}/run``. Poll the\nexperiment, or open it on Evaluations › Experiments.",
+    "operationId": "replay_run_experiments_from_run_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid",
+       "description": "The recorded run to replay",
+       "title": "Run Id"
+      },
+      "description": "The recorded run to replay"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplayRun"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EvalExperimentResponse"
         }
        }
       }
@@ -46703,6 +46845,31 @@
     ],
     "title": "CostQualityResponse"
    },
+   "DatasetAddRuns": {
+    "properties": {
+     "run_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "maxItems": 500,
+      "minItems": 1,
+      "title": "Run Ids"
+     },
+     "use_output_as_expected": {
+      "type": "boolean",
+      "title": "Use Output As Expected",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_ids"
+    ],
+    "title": "DatasetAddRuns",
+    "description": "Append recorded runs to a dataset (Wave 5.5 #13); runs already in it are skipped."
+   },
    "DatasetFromRuns": {
     "properties": {
      "name": {
@@ -63254,6 +63421,11 @@
       "type": "object",
       "title": "Labels"
      },
+     "source": {
+      "type": "string",
+      "title": "Source",
+      "default": "explicit"
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -67585,6 +67757,41 @@
      "to_dt"
     ],
     "title": "RegressionList"
+   },
+   "ReplayRun": {
+    "properties": {
+     "models": {
+      "items": {
+       "$ref": "#/components/schemas/ExperimentModelConfig"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Models"
+     },
+     "evaluator_ids": {
+      "items": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "type": "array",
+      "title": "Evaluator Ids"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "title": "ReplayRun",
+    "description": "Replay one recorded run as a replay experiment (Wave 5.5 #13).\n\n``models`` are gateway aliases to replay it on; empty means the alias the run was\nsent to (from its gateway request). The run's recorded answer is the expected output."
    },
    "RepriceRequest": {
     "properties": {

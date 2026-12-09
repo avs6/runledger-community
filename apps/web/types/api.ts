@@ -1713,6 +1713,8 @@ export interface OutcomeResponse {
   success: boolean
   value_usd: string | null
   labels: Record<string, unknown>
+  /** explicit (sent) or inferred from the run (Wave 5.5 #16; labels.inferred_from says from what). */
+  source?: 'explicit' | 'inferred'
   created_at: string
 }
 

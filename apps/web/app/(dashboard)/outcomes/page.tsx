@@ -256,6 +256,7 @@ export default function OutcomesPage() {
   const windowDays = WINDOWS.includes(Number(params.get('days'))) ? Number(params.get('days')) : 30
   const filterOutcomeType = params.get('otype') ?? ''
   const filterSuccess: 'all' | 'true' | 'false' = params.get('success') === 'true' ? 'true' : params.get('success') === 'false' ? 'false' : 'all'
+  const filterSource: '' | 'explicit' | 'inferred' = params.get('source') === 'explicit' ? 'explicit' : params.get('source') === 'inferred' ? 'inferred' : ''
   const setUrl = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString())
     for (const [k, v] of Object.entries(patch)) {
@@ -324,9 +325,10 @@ export default function OutcomesPage() {
       return getOutcomesPage(apiKey, {
         outcome_type: filterOutcomeType || undefined,
         success: filterSuccess === 'all' ? undefined : filterSuccess === 'true',
+        source: filterSource || undefined,
       }, q)
     },
-    [apiKey, filterOutcomeType, filterSuccess],
+    [apiKey, filterOutcomeType, filterSuccess, filterSource],
   )
   const loadLedger = useCallback(async () => setLedgerVersion((v) => v + 1), [])
 
@@ -418,7 +420,16 @@ export default function OutcomesPage() {
 
   const ledgerColumns: DataTableColumn<OutcomeResponse>[] = [
     { key: 'created_at', header: 'Recorded', sortable: true, value: (o) => o.created_at, render: (o) => <span className="whitespace-nowrap text-slate-500"><Time iso={o.created_at} /></span> },
-    { key: 'outcome_type', header: 'Outcome', sortable: true, render: (o) => <span className="font-semibold text-slate-800 dark:text-slate-200">{o.outcome_type}</span> },
+    { key: 'outcome_type', header: 'Outcome', sortable: true, render: (o) => (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="font-semibold text-slate-800 dark:text-slate-200">{o.outcome_type}</span>
+        {o.source === 'inferred' && (
+          <span data-testid="outcome-inferred" title={`Inferred from the run: ${String(o.labels?.inferred_from ?? '')}`} className="rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-semibold text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
+            inferred · {String(o.labels?.inferred_from ?? '').replace(/_/g, ' ')}
+          </span>
+        )}
+      </span>
+    ) },
     { key: 'success', header: 'Result', sortable: true, value: (o) => (o.success ? 'success' : 'failed'), render: (o) => <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${outcomePill(o.success)}`}>{o.success ? 'OK' : 'Fail'}</span> },
     { key: 'value_usd', header: 'Value', sortable: true, value: (o) => o.value_usd ?? '', render: (o) => (o.value_usd ? money(o.value_usd, 2) : '—') },
     { key: 'end_user_id', header: 'End user', sortable: true, value: (o) => o.end_user_id ?? '', render: (o) => (o.end_user_id ? <span className="font-mono">{o.end_user_id}</span> : '—') },
@@ -642,6 +653,15 @@ export default function OutcomesPage() {
               <option value="true">Success</option>
               <option value="false">Failed</option>
             </select>
+            <select aria-label="Filter source"
+              value={filterSource}
+              onChange={(e) => setUrl({ source: e.target.value || null })}
+              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
+            >
+              <option value="">Sent and inferred</option>
+              <option value="explicit">Sent</option>
+              <option value="inferred">Inferred</option>
+            </select>
           </div>
         </div>
 
@@ -661,7 +681,7 @@ export default function OutcomesPage() {
           )}
 
           <DataTable
-            key={`${filterOutcomeType}|${filterSuccess}|${ledgerVersion}`}
+            key={`${filterOutcomeType}|${filterSuccess}|${filterSource}|${ledgerVersion}`}
             label="Outcome ledger"
             columns={ledgerColumns}
             rowKey={(o) => o.id}

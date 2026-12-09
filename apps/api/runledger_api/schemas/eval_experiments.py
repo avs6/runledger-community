@@ -36,6 +36,25 @@ class DatasetFromRuns(BaseModel):
     use_output_as_expected: bool = False
 
 
+class DatasetAddRuns(BaseModel):
+    """Append recorded runs to a dataset (Wave 5.5 #13); runs already in it are skipped."""
+
+    run_ids: list[uuid.UUID] = Field(..., min_length=1, max_length=500)
+    use_output_as_expected: bool = False
+
+
+class ReplayRun(BaseModel):
+    """Replay one recorded run as a replay experiment (Wave 5.5 #13).
+
+    ``models`` are gateway aliases to replay it on; empty means the alias the run was
+    sent to (from its gateway request). The run's recorded answer is the expected output.
+    """
+
+    models: list[ExperimentModelConfig] = Field(default_factory=list, max_length=6)
+    evaluator_ids: list[uuid.UUID] = Field(default_factory=list)
+    name: str | None = Field(None, max_length=255)
+
+
 class EvalDatasetCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     description: str | None = None

@@ -24,6 +24,12 @@ class Outcome(Base):
         sa.Index("ix_outcomes_run", "run_id"),
         sa.Index("ix_outcomes_type", "workspace_id", "outcome_type"),
         sa.Index("ix_outcomes_end_user", "workspace_id", "end_user_id"),
+        sa.Index(
+            "uq_outcomes_inferred_run",
+            "run_id",
+            unique=True,
+            postgresql_where=sa.text("source = 'inferred'"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -38,6 +44,10 @@ class Outcome(Base):
     value_usd: Mapped[Decimal | None] = mapped_column(sa.Numeric(14, 4), nullable=True)
     labels: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=sa.text("'{}'")
+    )
+    # explicit (SDK, MCP, ingest, Outcomes API) | inferred (outcomes.infer, Wave 5.5 #16)
+    source: Mapped[str] = mapped_column(
+        sa.Text, nullable=False, server_default=sa.text("'explicit'")
     )
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False

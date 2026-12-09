@@ -27,6 +27,7 @@ from runledger_api.services.budgets import (
     check_request_budgets,
     record_budget_spend,
 )
+from runledger_api.services.capture_policy import apply_capture, load_resolver
 from runledger_api.services.gateway_cache import get_cache_profile, record_cache_outcome
 from runledger_api.services.gateway_controls import (
     commit_with_route_usage,
@@ -428,6 +429,41 @@ def _optional_int(value: Any) -> int | None:
         return None
 
 
+async def _gateway_capture(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    run: AgentRun,
+    body: GatewayRuntimeFinalizeRequest,
+    *,
+    blocked: bool,
+) -> dict[str, Any] | None:
+    """The conversation a gateway run keeps, by the capture policy in effect for it
+    (workspace default and scopes, as for ingested runs; PII scrubbed). Stored on the
+    run's span as ``messages`` / ``response``, which Run detail, the judge, replay and
+    datasets read (Wave 5.5 #13). A response a post-call guardrail blocked is not kept."""
+    key = ("capture_resolver", str(workspace_id))
+    resolver = ttl_cache.get(key)
+    if is_missing(resolver):
+        resolver = await load_resolver(db, str(workspace_id))
+        ttl_cache.put(key, resolver)
+    mode, rate = resolver.resolve(
+        {
+            "api_key_id": run.api_key_id,
+            "end_user_id": run.end_user_id,
+            "feature_tag": run.feature_tag,
+            "intent": run.intent,
+            "workspace_id": workspace_id,
+        }
+    )
+    if mode == "METADATA_ONLY":
+        return None
+    raw: dict[str, Any] = {"messages": body.prepared_messages}
+    choices = body.response_json.get("choices") or []
+    if not blocked and choices and isinstance(choices[0], dict):
+        raw["response"] = choices[0].get("message") or choices[0].get("text")
+    return apply_capture(mode, rate, raw, "failed" if blocked else "succeeded")
+
+
 async def _record_canonical_gateway_run(
     db: AsyncSession,
     *,
@@ -568,6 +604,7 @@ async def _record_canonical_gateway_run(
         source_type="gateway-shadow" if shadow_of else "gateway-rs",
     )
     db.add(run)
+    captured = await _gateway_capture(db, workspace_id, run, body, blocked=bool(blocked_reason))
 
     span = Span(
         id=uuid.uuid4(),
@@ -585,6 +622,7 @@ async def _record_canonical_gateway_run(
             "model_requested": body.model_requested,
             "decision_reason": body.decision_reason,
             "response_id": response_id,
+            **(captured or {}),
         },
     )
     db.add(span)

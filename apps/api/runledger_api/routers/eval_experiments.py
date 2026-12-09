@@ -8,6 +8,7 @@ Endpoints
 ---------
 POST   /datasets                    Create a dataset
 POST   /datasets/from-runs          Curate a replay dataset from recorded runs
+POST   /datasets/{id}/runs          Add recorded runs to a dataset (run detail, Wave 5.5 #13)
 GET    /datasets                    List datasets (paged; X-Total-Count)
 GET    /datasets/{id}               Get dataset + items
 PUT    /datasets/{id}               Update dataset
@@ -18,6 +19,7 @@ GET    /experiments                 List experiments (paged; ?mode=&status=)
 GET    /experiments/{id}            Get experiment + results
 PUT    /experiments/{id}            Update experiment
 DELETE /experiments/{id}            Delete experiment
+POST   /experiments/from-run        Replay one run: dataset + replay experiment, started
 POST   /experiments/{id}/run        Run the dataset through the gateway
 POST   /experiments/{id}/recommend-route  Turn the result into a Flywheel recommendation
 
@@ -56,10 +58,11 @@ from runledger_api.models.eval_experiments import EvalDataset, EvalExperiment
 from runledger_api.models.evaluators import Evaluator
 from runledger_api.models.events import AgentRun
 from runledger_api.models.flywheel import FlywheelRecommendation
-from runledger_api.models.gateway import GatewayRoute
+from runledger_api.models.gateway import GatewayRequest, GatewayRoute
 from runledger_api.models.prompts import Prompt
 from runledger_api.models.tenant import Workspace
 from runledger_api.schemas.eval_experiments import (
+    DatasetAddRuns,
     DatasetFromRuns,
     EvalDatasetCreate,
     EvalDatasetList,
@@ -69,6 +72,7 @@ from runledger_api.schemas.eval_experiments import (
     EvalExperimentList,
     EvalExperimentResponse,
     EvalExperimentUpdate,
+    ReplayRun,
     RouteRecommendationRequest,
     RouteRecommendationResponse,
 )
@@ -168,12 +172,41 @@ async def create_dataset_from_runs(
     Runs without a captured input are reported back in ``description`` and left out:
     replaying needs the original messages.
     """
-    run_ids = list(dict.fromkeys(body.run_ids))
+    items, uncaptured = await _items_from_runs(
+        db, workspace.id, body.run_ids, use_output_as_expected=body.use_output_as_expected
+    )
+    description = body.description or ""
+    if uncaptured:
+        description = (description + f" ({uncaptured} run(s) skipped: no captured input)").strip()
+    ds = EvalDataset(
+        workspace_id=workspace.id,
+        name=body.name,
+        description=description or None,
+        source="runs",
+        items=items,
+        item_count=len(items),
+    )
+    db.add(ds)
+    await db.commit()
+    await db.refresh(ds)
+    return ds
+
+
+async def _items_from_runs(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    run_ids_in: list[uuid.UUID],
+    *,
+    use_output_as_expected: bool,
+) -> tuple[list[dict[str, Any]], int]:
+    """Dataset items from recorded runs (404 for a run of another workspace, 422 when
+    none has a captured conversation); returns (items, runs skipped as uncaptured)."""
+    run_ids = list(dict.fromkeys(run_ids_in))
     owned = set(
         (
             await db.execute(
                 select(AgentRun.id).where(
-                    AgentRun.workspace_id == workspace.id, AgentRun.id.in_(run_ids)
+                    AgentRun.workspace_id == workspace_id, AgentRun.id.in_(run_ids)
                 )
             )
         )
@@ -196,7 +229,7 @@ async def create_dataset_from_runs(
             continue
         item: dict[str, Any] = {"run_id": str(rid), "messages": messages, "metadata": {}}
         output = captured.get("output_payload")
-        if body.use_output_as_expected and output is not None:
+        if use_output_as_expected and output is not None:
             from runledger_api.services.evaluators import payload_text  # noqa: PLC0415
 
             item["expected_output"] = payload_text(output)[:4000]
@@ -206,20 +239,32 @@ async def create_dataset_from_runs(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "None of these runs has a captured conversation; enable payload capture to replay",
         )
-    description = body.description or ""
-    if uncaptured:
-        description = (description + f" ({uncaptured} run(s) skipped: no captured input)").strip()
-    ds = EvalDataset(
-        workspace_id=workspace.id,
-        name=body.name,
-        description=description or None,
-        source="runs",
-        items=items,
-        item_count=len(items),
-    )
-    db.add(ds)
-    await db.commit()
-    await db.refresh(ds)
+    return items, uncaptured
+
+
+@router.post(
+    "/datasets/{dataset_id}/runs",
+    response_model=EvalDatasetResponse,
+    dependencies=[Depends(require_workspace_writer)],
+)
+async def add_runs_to_dataset(
+    dataset_id: uuid.UUID, body: DatasetAddRuns, workspace: WorkspaceDep, db: DbDep
+) -> EvalDataset:
+    """Append recorded runs to a dataset (Run detail › Add to dataset, Wave 5.5 #13).
+    Runs already in the dataset are skipped; runs without a captured conversation are
+    a 422 when none of them can be added."""
+    ds = await _dataset_or_404(db, dataset_id, workspace)
+    present = {str(i.get("run_id")) for i in (ds.items or []) if i.get("run_id")}
+    new_ids = [r for r in body.run_ids if str(r) not in present]
+    if new_ids:
+        items, _ = await _items_from_runs(
+            db, workspace.id, new_ids, use_output_as_expected=body.use_output_as_expected
+        )
+        ds.items = [*(ds.items or []), *items]
+        ds.item_count = len(ds.items)
+        ds.updated_at = datetime.now(UTC)
+        await db.commit()
+        await db.refresh(ds)
     return ds
 
 
@@ -316,6 +361,88 @@ async def create_experiment(
     await db.commit()
     await db.refresh(exp)
     log.info("eval_experiment.created", workspace_id=str(workspace.id), experiment_id=str(exp.id))
+    return exp
+
+
+@router.post(
+    "/experiments/from-run",
+    response_model=EvalExperimentResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_workspace_writer)],
+)
+async def replay_run(
+    run_id: Annotated[uuid.UUID, Query(description="The recorded run to replay")],
+    body: ReplayRun,
+    request: Request,
+    background: BackgroundTasks,
+    workspace: WorkspaceDep,
+    db: DbDep,
+) -> EvalExperiment:
+    """Replay one recorded run (Run detail › Replay, Wave 5.5 #13).
+
+    Creates a one-item dataset from the run's captured conversation (its recorded answer
+    as the expected output) and a ``replay`` experiment on ``models`` (default: the alias
+    the run was sent to), then starts it like ``POST /experiments/{id}/run``. Poll the
+    experiment, or open it on Evaluations › Experiments.
+    """
+    authorization = gateway_client.bearer_from_headers(request.headers)
+    if authorization is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Replays run through the gateway with your API key; send it as a Bearer token",
+        )
+    items, _ = await _items_from_runs(db, workspace.id, [run_id], use_output_as_expected=True)
+    models = [m.model_dump(exclude_none=True) for m in body.models]
+    if not models:
+        alias = (
+            await db.execute(
+                select(GatewayRequest.model_requested)
+                .where(
+                    GatewayRequest.workspace_id == workspace.id,
+                    GatewayRequest.run_id == run_id,
+                )
+                .order_by(GatewayRequest.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if not alias:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "This run didn't go through the gateway; name the models (aliases) to replay it on",
+            )
+        models = [{"model": alias, "label": "original alias"}]
+    await _validate_refs(
+        db, workspace, dataset_id=None, prompt_name=None, evaluator_ids=body.evaluator_ids
+    )
+    short = str(run_id)[:8]
+    ds = EvalDataset(
+        workspace_id=workspace.id,
+        name=f"Replay of run {short}",
+        description=f"Run {run_id}, from Run detail › Replay",
+        source="runs",
+        items=items,
+        item_count=len(items),
+    )
+    db.add(ds)
+    await db.flush()
+    exp = EvalExperiment(
+        workspace_id=workspace.id,
+        dataset_id=ds.id,
+        name=body.name or f"Replay of run {short}",
+        description=f"Replays run {run_id}",
+        mode="replay",
+        evaluator_ids=[str(e) for e in body.evaluator_ids],
+        models=models,
+        status="running",
+        started_at=datetime.now(UTC),
+        run_count=0,
+        scores_created=0,
+    )
+    db.add(exp)
+    await db.commit()
+    await db.refresh(exp)
+    background.add_task(_run_in_background, exp.id, authorization)
+    log.info("eval_experiment.replay_run", workspace_id=str(workspace.id), run_id=str(run_id))
     return exp
 
 

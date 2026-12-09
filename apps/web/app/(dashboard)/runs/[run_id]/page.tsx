@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { getAccessGroupDashboard, getGatewayRunDecision, getRun, getRunGovernanceContext, getRunGraph, listGatewayRequestsForRun } from '@/lib/api'
 import DecisionPanel from './_components/DecisionPanel'
 import CancelRunButton from '@/components/runs/CancelRunButton'
+import RunDatasetActions from '@/components/runs/RunDatasetActions'
 import RunSummaryBar from '@/components/runs/RunSummaryBar'
 import RunGraph from '@/components/dag/RunGraph'
 import PayloadViewer from '@/components/runs/PayloadViewer'
@@ -354,8 +355,10 @@ export default async function RunDetailPage({
 
       {/* Run actions — inline */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-700/60 dark:bg-slate-900">
-        <p className="text-xs text-slate-500 dark:text-slate-400">Cancel a stuck run when it is still marked as running.</p>
-        <CancelRunButton runId={run.id} status={run.status} />
+        <RunDatasetActions runId={run.id} captured={run.payloads_redacted || run.input_payload != null} />
+        {run.status === 'running'
+          ? <CancelRunButton runId={run.id} status={run.status} />
+          : null}
       </div>
 
       {/* Payload viewer — captured payloads only for roles allowed to read them (O-05) */}

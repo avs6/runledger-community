@@ -91,7 +91,12 @@ flowchart LR
 ```
 
 - Replays need the original messages, so only runs captured under a `SAMPLED`/`FULL` capture policy can
-  be added; others are reported and skipped.
+  be added (ingested and gateway runs alike); others are reported and skipped.
+- **From Run detail**: **Replay** (`POST /experiments/from-run?run_id=`) makes a one-item dataset of the run,
+  with its recorded answer as the expected output, and starts a `replay` experiment on the alias the run was
+  sent to (or the `models` you pass; a run that didn't go through the gateway needs them). **Add to dataset**
+  appends the run to an existing dataset (`POST /datasets/{id}/runs`, runs already in it are skipped) or
+  starts a new one (`POST /datasets/from-runs`).
 - Set `use_output_as_expected` when curating to score replies against the recorded answer (a regression
   check).
 

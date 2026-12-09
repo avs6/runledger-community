@@ -121,6 +121,13 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Inferred outcomes (Wave 5.5 #16): a finished run with no explicit outcome gets one (`source: "inferred"`,
+  `outcome_type: "run"`, `labels.inferred_from`: guardrail block, run status, tool errors or success) from the
+  `outcomes.infer` beat task; an explicit outcome replaces it, editing confirms it, `?source=` filters, and
+  `OUTCOME_INFERENCE_ENABLED=false` turns it off. Migration `w55_outcome_source`.
+- Run detail has **Replay** and **Add to dataset** (Wave 5.5 #13): `POST /experiments/from-run` and
+  `POST /datasets/{id}/runs`. Gateway runs now honour the capture policy (they kept no conversation before),
+  so a captured gateway run can be replayed, judged and added to datasets.
 - Partner guardrails are called in the request path (Wave 5.5 #15): OpenAI moderation, Lakera, Presidio
   (block or redact) and Guardrails AI partners run in the guardrail stage with the rules, in priority order,
   follow their `fallback_action` when unavailable and write guardrail events. Health calls the partner
