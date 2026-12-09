@@ -9,10 +9,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 import structlog
-from sqlalchemy import func, insert, select
+from sqlalchemy import func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from runledger_api.models.guardrails import GuardrailEvent, GuardrailRule
+from runledger_api.models.guardrails import GuardrailEvent, GuardrailRule, PartnerGuardrail
+from runledger_api.services import partner_guardrails
 
 log = structlog.get_logger()
 
@@ -884,7 +885,38 @@ async def has_response_guardrails(db: AsyncSession, workspace_id: uuid.UUID) -> 
             .limit(1)
         )
     ).first()
-    return row is not None
+    if row is not None:
+        return True
+    partner = (
+        await db.execute(
+            select(PartnerGuardrail.id)
+            .where(
+                PartnerGuardrail.workspace_id == workspace_id,
+                PartnerGuardrail.status == "active",
+                PartnerGuardrail.provider.in_(partner_guardrails.ENFORCED_PROVIDERS),
+                PartnerGuardrail.mode.in_(RESPONSE_MODES),
+            )
+            .limit(1)
+        )
+    ).first()
+    return partner is not None
+
+
+async def _active_partners(
+    db: AsyncSession, workspace_id: uuid.UUID, mode: str, guardrail_ids: list[uuid.UUID] | None
+) -> list[PartnerGuardrail]:
+    """Enforced, active partner guardrails for this mode (Wave 5.5 #15). A request or key
+    that names guardrail ids selects partners by the same ids."""
+    stmt = select(PartnerGuardrail).where(
+        PartnerGuardrail.workspace_id == workspace_id,
+        PartnerGuardrail.status == "active",
+        PartnerGuardrail.provider.in_(partner_guardrails.ENFORCED_PROVIDERS),
+        PartnerGuardrail.mode.in_([mode, "both"]),
+    )
+    if guardrail_ids:
+        stmt = stmt.where(PartnerGuardrail.id.in_(guardrail_ids))
+    stmt = stmt.order_by(PartnerGuardrail.priority.asc(), PartnerGuardrail.id.asc())
+    return list((await db.execute(stmt)).scalars().all())
 
 
 async def evaluate_guardrails(
@@ -908,7 +940,9 @@ async def evaluate_guardrails(
     run_id: uuid.UUID | None = None,
 ) -> tuple[str, list[dict[str, Any]], float]:
     """
-    Run all active guardrails for a workspace in priority order.
+    Run all active guardrails for a workspace in priority order: rules and enforced
+    partner guardrails together (a partner calls its external checker, see
+    ``services.partner_guardrails``).
 
     Returns (overall_decision, results_list, total_latency_ms).
     Short-circuits on first block().
@@ -973,6 +1007,13 @@ async def evaluate_guardrails(
         except Exception as exc:  # noqa: BLE001
             log.warning("access_group_guardrail_resolution_failed", error=str(exc))
 
+    partners = await _active_partners(db, workspace_id, mode, guardrail_ids)
+    # One order for both kinds: priority, rules first on a tie (sort is stable).
+    steps: list[GuardrailRule | PartnerGuardrail] = sorted(
+        [*rules, *partners], key=lambda g: g.priority
+    )
+    called_partners: list[uuid.UUID] = []
+
     results: list[dict[str, Any]] = []
     overall_decision = "allow"
     total_latency = 0.0
@@ -985,11 +1026,25 @@ async def evaluate_guardrails(
     # instead of one ORM add per rule (review cd:gw-perf).
     event_rows: list[dict[str, Any]] = []
 
-    for rule in rules:
+    for rule in steps:
         start = time.monotonic()
+        provider: str | None = None
+        error_str: str | None = None
 
         eval_texts = texts
-        if rule.skip_system_messages and _msgs:
+        if isinstance(rule, PartnerGuardrail):
+            provider = rule.provider
+            verdict, error_str = await partner_guardrails.evaluate_partner(rule, eval_texts)
+            called_partners.append(rule.id)
+            if verdict.decision == "block":
+                gr = block(verdict.reason or f"Blocked by {rule.name}")
+            elif verdict.decision == "modify":
+                gr = modify(texts=verdict.texts)
+                gr.reason = verdict.reason
+            else:
+                gr = allow()
+                gr.reason = verdict.reason
+        elif rule.skip_system_messages and _msgs:
             eval_texts = [
                 m.get("content", "")
                 for m in _msgs
@@ -998,9 +1053,9 @@ async def evaluate_guardrails(
             if not eval_texts:
                 eval_texts = texts
 
-        error_str: str | None = None
-
-        if rule.rule_type == "builtin_filter":
+        if isinstance(rule, PartnerGuardrail):
+            pass
+        elif rule.rule_type == "builtin_filter":
             gr = evaluate_builtin_filter(
                 rule.template_id or rule.name.lower().replace(" ", "_"),
                 eval_texts,
@@ -1041,6 +1096,8 @@ async def evaluate_guardrails(
             "modified_tool_calls": gr.modified_tool_calls,
             "error": error_str,
         }
+        if provider:
+            entry["partner"] = provider
         results.append(entry)
 
         event_rows.append(
@@ -1057,6 +1114,7 @@ async def evaluate_guardrails(
                     "model": model,
                     "user_id": user_id,
                     "end_user_id": end_user_id,
+                    **({"partner_provider": provider} if provider else {}),
                 },
                 "gateway_request_id": gateway_request_id,
                 "run_id": run_id,
@@ -1078,6 +1136,12 @@ async def evaluate_guardrails(
 
     if event_rows:
         await db.execute(insert(GuardrailEvent), event_rows)
+    if called_partners:
+        await db.execute(
+            update(PartnerGuardrail)
+            .where(PartnerGuardrail.id.in_(called_partners))
+            .values(total_calls=PartnerGuardrail.total_calls + 1)
+        )
     return overall_decision, results, round(total_latency, 2)
 
 

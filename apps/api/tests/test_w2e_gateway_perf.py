@@ -285,7 +285,9 @@ async def test_guardrail_events_are_written_in_one_insert():
     rules_result.scalars.return_value.all.return_value = rules
     db = AsyncMock()
     db.add = MagicMock()
-    db.execute = AsyncMock(side_effect=[rules_result, MagicMock()])
+    no_partners = MagicMock()
+    no_partners.scalars.return_value.all.return_value = []
+    db.execute = AsyncMock(side_effect=[rules_result, no_partners, MagicMock()])
 
     decision, results, _ = await evaluate_guardrails(
         db, uuid.uuid4(), "pre_call", texts=["hello"], workflow="support-bot"
@@ -293,7 +295,8 @@ async def test_guardrail_events_are_written_in_one_insert():
     assert decision == "allow"
     assert len(results) == 3
     db.add.assert_not_called()
-    assert db.execute.await_count == 2  # the rule query + one multi-row INSERT
-    insert_rows = db.execute.await_args_list[1].args[1]
+    # The rule query, the partner query (Wave 5.5 #15) and one multi-row INSERT.
+    assert db.execute.await_count == 3
+    insert_rows = db.execute.await_args_list[2].args[1]
     assert [r["guardrail_name"] for r in insert_rows] == ["rule-0", "rule-1", "rule-2"]
     assert all(r["workflow"] == "support-bot" and r["mode"] == "pre_call" for r in insert_rows)

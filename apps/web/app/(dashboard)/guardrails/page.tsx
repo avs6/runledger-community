@@ -330,7 +330,7 @@ export default function GuardrailsPage() {
   }
 
   async function handleDeletePartner(p: PartnerGuardrailResponse) { if (!apiKey || !(await confirm({ title: `Delete "${p.name}"?`, description: 'Its stored credentials are deleted too.', destructive: true, confirmLabel: 'Delete' }))) return; try { await deletePartnerGuardrail(apiKey, p.id); toast.success('Deleted'); await loadData() } catch { toast.error('Failed') } }
-  async function handleHealthCheckPartner(p: PartnerGuardrailResponse) { if (!apiKey) return; try { await healthCheckPartner(apiKey, p.id); toast.success(`Health checked ${p.name}`); await loadData() } catch { toast.error('Failed') } }
+  async function handleHealthCheckPartner(p: PartnerGuardrailResponse) { if (!apiKey) return; try { const r = await healthCheckPartner(apiKey, p.id); const msg = `${p.name}: ${r.health_status}${r.health_detail ? ` (${r.health_detail})` : ''}`; if (r.health_status === 'unhealthy') toast.error(msg); else toast.success(msg); await loadData() } catch { toast.error('Failed') } }
   async function handleTogglePartnerStatus(p: PartnerGuardrailResponse) { if (!apiKey) return; try { await updatePartnerGuardrail(apiKey, p.id, { status: p.status === 'active' ? 'disabled' : 'active' }); toast.success(p.status === 'active' ? 'Paused' : 'Activated'); await loadData() } catch { toast.error('Failed') } }
 
   async function handleMarkFalsePositive(eventId: string) { if (!apiKey) return; const reason = prompt('Why false positive? (optional)') || ''; try { await submitGuardrailFeedback(apiKey, eventId, { is_false_positive: true, reason: reason.trim() || undefined }); toast.success('Marked false positive'); await loadData() } catch { toast.error('Failed') } }
@@ -763,8 +763,8 @@ export default function GuardrailsPage() {
             <div>
               <h2 className="text-xs font-bold text-slate-900 dark:text-white">Partner Guardrails</h2>
               <p className="text-[10px] text-slate-500">{partners.length} external vendor(s) configured.</p>
-              <p role="note" className="mt-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[10px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                Not enforced yet: the gateway does not call partner endpoints, and Health only records when it was checked. Use custom rules for enforcement.
+              <p role="note" className="mt-1 text-[10px] text-slate-500">
+                The gateway calls OpenAI moderation, Lakera, Presidio and Guardrails AI partners in the guardrail stage, in priority order with your rules; one that times out or errors follows its fallback. Bedrock, Model Armor, Prompt Security and Lasso are stored but not enforced. Health sends a probe the way the gateway would.
               </p>
             </div>
           </div>
@@ -779,7 +779,10 @@ export default function GuardrailsPage() {
                       <div className="flex items-center gap-1.5">
                         <h3 className="text-xs font-semibold text-slate-900 dark:text-white">{p.name}</h3>
                         <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500 uppercase">{p.provider}</span>
-                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${p.health_status === 'healthy' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{p.health_status || 'unchecked'}</span>
+                        {p.enforced
+                          ? <span data-testid="partner-enforced" className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">enforced</span>
+                          : <span data-testid="partner-not-enforced" className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">not enforced</span>}
+                        <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${p.health_status === 'healthy' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : p.health_status === 'unhealthy' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'}`}>{p.health_status || 'unchecked'}</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-1.5">
                         {[`${p.mode} mode`, `${p.timeout_ms}ms timeout`, `fallback: ${p.fallback_action}`, `${p.total_calls} calls`, `$${num(p.total_cost_usd || 0).toFixed(2)} cost`].map((chip) => (
@@ -963,7 +966,10 @@ export default function GuardrailsPage() {
                 <label className="grid min-w-0 gap-1">
                   <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300">Provider</span>
                   <select value={partnerForm.provider} onChange={(e) => setPartnerForm((c) => ({ ...c, provider: e.target.value }))} disabled={Boolean(partnerForm.id)} className={inputCls}>
-                    {['presidio', 'bedrock', 'lakera', 'openai_moderation', 'google_model_armor', 'guardrails_ai', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
+                    {['openai_moderation', 'lakera', 'presidio', 'guardrails_ai'].map((p) => <option key={p} value={p}>{p}</option>)}
+                    <optgroup label="Stored, not enforced">
+                      {['bedrock', 'google_model_armor', 'prompt_security', 'lasso'].map((p) => <option key={p} value={p}>{p}</option>)}
+                    </optgroup>
                   </select>
                 </label>
                 <div className="grid min-w-0 gap-1">

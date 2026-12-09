@@ -3252,6 +3252,10 @@ export interface GuardrailTemplate {
 export interface PartnerGuardrailResponse {
   /** Names of stored credential fields; values are never returned. */
   credential_keys?: string[]
+  /** Whether the gateway calls this provider while a request runs (Wave 5.5 #15). */
+  enforced?: boolean
+  /** What the last health check found (only on the health-check response). */
+  health_detail?: string | null
   id: string
   workspace_id: string
   provider: string

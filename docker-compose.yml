@@ -227,6 +227,9 @@ services:
       MEMORY_SVC_URL: http://runledger-memory-svc:8107
       KG_SVC_URL: http://runledger-kg-svc:8106
       FLYWHEEL_SVC_URL: http://runledger-flywheel:8109
+      # Tenant-configured destinations (webhooks, partner guardrails) may reach these
+      # private hosts (comma-separated); everything else private is refused.
+      EGRESS_PRIVATE_ALLOWLIST: ${EGRESS_PRIVATE_ALLOWLIST:-runledger-redpanda}
       # External local-LLM runtimes (Ollama on the host / a remote vLLM) — OpenAI-compatible
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       VLLM_BASE_URL: ${VLLM_BASE_URL:-}

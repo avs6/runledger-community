@@ -104,8 +104,9 @@ last 7 days. No provider is called and nothing is recorded.
 Some controls are stored and shown but not yet checked at request time. The dashboard labels them:
 
 - **Per-model quotas** (Advanced tab): moving into Budgets with a `model` scope.
-- **Partner guardrails**: the gateway does not call partner endpoints yet, and **Health** only records when
-  it was checked (`unverified`). Use custom guardrail rules for enforcement.
+- **Partner guardrails** for `bedrock`, `google_model_armor`, `prompt_security` and `lasso` are stored but not
+  called (`enforced: false`). OpenAI moderation, Lakera, Presidio and Guardrails AI partners are enforced: see
+  [Partner guardrails](/gateway/runtime-controls#partner-guardrails).
 - The **Rate Limits** tab is an overview; limits are set on routes (per-user RPM) and budget tiers (per key).
 
 ## Related

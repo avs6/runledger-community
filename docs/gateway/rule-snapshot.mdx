@@ -66,7 +66,7 @@ marker that applies to a request it must hand the request to the Python prefligh
 | `request` | `tool_policies` | tool policies exist and the request offers `tools[]` |
 | `request` | `end_user_principal` | access-group-scoped rules exist (ACL, budget, guardrail profile, tool policy) and the request names an end user, who must be mapped to a workspace member |
 | `guardrail` | `custom_guardrail_logic` | a pre-call rule runs custom (sandboxed) logic |
-| `guardrail` | `partner_guardrail` | an active partner guardrail (LLM or vendor check) |
+| `guardrail` | `partner_guardrail` | an active, enforced partner guardrail (an external checker; providers that aren't called are left out of the snapshot) |
 | `alias` | `routing_policy` | the alias has a routing policy (history-based strategies) |
 | `alias` | `routing_group_strategy` | a routing group uses `round_robin` or `latency_optimized` |
 | `alias` | `region_latency_ranking` | two or more routes of the alias have a region (ranked by recent latency) |

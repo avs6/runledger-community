@@ -47,6 +47,8 @@ UNAUDITED_WRITERS: dict[tuple[str, str], str] = {
     ("services/pricing_import.py", "ProviderPricing"): "its callers in routers/providers.py "
     "audit pricing.imported / pricing.synced",
     ("services/gateway_engine.py", "ApiKey"): "stamps last_used_at only (not in the snapshot)",
+    ("services/guardrails.py", "PartnerGuardrail"): "counts partner calls (total_calls, not in "
+    "the snapshot)",
 }
 
 

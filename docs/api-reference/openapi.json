@@ -63688,6 +63688,22 @@
       "type": "array",
       "title": "Credential Keys"
      },
+     "enforced": {
+      "type": "boolean",
+      "title": "Enforced",
+      "default": false
+     },
+     "health_detail": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Health Detail"
+     },
      "timeout_ms": {
       "type": "integer",
       "title": "Timeout Ms"

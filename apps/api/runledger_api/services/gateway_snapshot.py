@@ -69,6 +69,7 @@ from runledger_api.schemas.gateway_snapshot import (
     SCHEMA_VERSION,
     GatewayRuleSnapshotBody,
 )
+from runledger_api.services.partner_guardrails import ENFORCED_PROVIDERS
 
 log = structlog.get_logger()
 
@@ -671,7 +672,12 @@ async def build_snapshot_body(db: AsyncSession, workspace_id: uuid.UUID) -> dict
     partners = await _rows(
         db,
         select(PartnerGuardrail)
-        .where(PartnerGuardrail.workspace_id == workspace_id, PartnerGuardrail.status == "active")
+        .where(
+            PartnerGuardrail.workspace_id == workspace_id,
+            PartnerGuardrail.status == "active",
+            # Only partners the gateway calls (Wave 5.5 #15); the rest change nothing.
+            PartnerGuardrail.provider.in_(ENFORCED_PROVIDERS),
+        )
         .order_by(PartnerGuardrail.priority.asc(), PartnerGuardrail.id.asc()),
     )
     tag_rules = await _rows(

@@ -127,6 +127,36 @@ A rule that errors or exceeds a limit lets the request through and records the r
 so a broken rule can't take the gateway down. Creating or editing rules needs a
 workspace admin.
 
+## Partner guardrails
+
+A partner guardrail sends the request's text (or, in `post_call` mode, the answer) to an external checker and
+turns its verdict into a guardrail decision. Partners run in the same guardrail stage as rules, in one priority
+order (a rule wins a tie), and write the same guardrail events under the partner's name. Manage them on
+**Guardrails › Partners** or with `/guardrails/partners` (create, list, get, update, delete, health).
+
+| Provider | Call | Credential / config | Blocks when |
+|---|---|---|---|
+| `openai_moderation` | `POST {endpoint}/v1/moderations` (default `https://api.openai.com`) | `api_key`; `model` | any input is flagged |
+| `lakera` | `POST {endpoint}/v2/guard` (default `https://api.lakera.ai`) | `api_key`; `project_id` | `flagged` |
+| `presidio` | analyzer `POST {endpoint}/analyze` (endpoint required) | `language`, `entities`, `score_threshold`, `action` | a finding, with `action: "block"` (default); `"redact"` replaces each finding with `<ENTITY_TYPE>` and lets the request through |
+| `guardrails_ai` | `POST {endpoint}/guards/{guard_name}/validate` (endpoint required) | optional `api_key`; `guard_name` | `validationPassed` is false |
+
+`bedrock`, `google_model_armor`, `prompt_security` and `lasso` can be stored but are **not called**: the API
+returns them with `enforced: false`, the dashboard labels them, and they don't change any request.
+
+- **Fallback.** A partner that times out (`timeout_ms`), errors, returns an HTTP error or is missing its
+  endpoint or key follows `fallback_action`: `allow` lets the request through and records
+  `partner unavailable: …` on the event; `block` refuses it (451, `… (fallback: block)`).
+- **Health.** `POST /guardrails/partners/{id}/health` calls the partner with a probe text exactly as the
+  gateway would: `healthy` (it answered; `health_detail` says what), `unhealthy` (the gateway would use the
+  fallback; `health_detail` says why) or `not_enforced`.
+- **Egress.** Partner endpoints pass the outbound-destination check when saved and before each call: a
+  private or internal address is refused unless the operator lists the host in `EGRESS_PRIVATE_ALLOWLIST`
+  (for example an in-cluster Presidio).
+- **Counters.** `total_calls` counts the partner's calls from requests (health probes aren't counted).
+- **gateway-rs** hands a request to the Python preflight when the workspace has an active, enforced partner
+  (fallback reason `partner_guardrail`), so partners are called once, from one place.
+
 ## Health auto-disable
 
 A route that fails health checks repeatedly is automatically taken out of rotation (`health_auto_disable`),
