@@ -1,0 +1,85 @@
+---
+title: "SCIM provisioning"
+description: "Let your identity provider create, update and remove members, and drive workspace roles and access groups from its groups."
+---
+
+RunLedger is a SCIM 2.0 service provider (RFC 7643 / 7644). Point your identity provider's SCIM app
+(Okta, Microsoft Entra ID, OneLogin, JumpCloud, …) at it and joiners, movers and leavers are handled
+there: a new hire gets a workspace membership, a team change moves them between access groups and
+roles, and a leaver is signed out and removed.
+
+## How SCIM maps onto RunLedger
+
+| SCIM | RunLedger |
+| --- | --- |
+| **User** | An org member with a membership in the token's workspace. `id` is the RunLedger user id, `userName` the email, `externalId` the IdP's id. |
+| `active: false` | The org membership and every workspace membership in the org are **suspended** and the member's sessions are revoked. `active: true` restores them. |
+| DELETE User | The org and workspace memberships and their access-group memberships are removed and sessions revoked. The account row is kept (runs, approvals and the audit log point at it) and deactivated when your org alone owns it. |
+| **Group** | An **access group** in the token's workspace, marked SCIM-managed. Its members get what access groups already drive: [guardrail profiles](/governance/security-controls), IP ACL scopes, spend budgets and dashboard filters. |
+| Group → role mapping | A member's workspace role is the highest role one of their SCIM groups maps to on the token, else the token's default role. It is re-derived whenever their groups change. |
+
+The identity provider is the source of truth for what it provisions: the next sync overwrites manual
+edits to a SCIM-managed access group. SCIM can't change an access group created in RunLedger (it
+answers `400 mutability`); give the IdP group another name.
+
+Org roles (org admin, billing admin, …) are not provisioned: grant them in **Settings → Organization →
+Members**.
+
+## Set it up
+
+1. In **Settings → Organization → SCIM provisioning** (org admins), choose **New SCIM token**:
+   - **Workspace**: where provisioned members land.
+   - **Default role**: Viewer, Contributor, Editor or Workspace admin.
+   - **Group mappings**: SCIM group name → role, for example `Platform engineers → Editor`.
+2. Copy the **SCIM base URL** and the **token**. The token is shown once; RunLedger stores only its hash.
+3. In the identity provider's SCIM app, set the base URL, choose *HTTP header / Bearer token*
+   authentication with the token, and enable *Create users*, *Update user attributes*,
+   *Deactivate users* and *Push groups*.
+
+Use one token per identity provider and workspace. The token list shows when each was last used.
+Revoking a token locks the IdP out at once; members it provisioned keep their access until they are
+deprovisioned another way.
+
+<Note>
+The base URL is `PUBLIC_API_URL` + `/scim/v2` (Helm: `publicApiUrl`). Set it to the address your
+identity provider reaches the API at, such as `https://api.runledger.example.com`; when it is empty
+the URL shown is the address the dashboard reached the API at, which may be an internal one.
+</Note>
+
+### Signing in
+
+SCIM manages membership, not sign-in. A provisioned account has a random password nobody is told:
+members set their own with **Forgot password** on the sign-in page (needs [email
+delivery](/administration/system-status)), or an org admin sets a temporary one from **Members**.
+
+## Endpoints
+
+All under `/scim/v2`, with `Authorization: Bearer <SCIM token>`, answering `application/scim+json`.
+
+| Endpoint | Supported |
+| --- | --- |
+| `GET /ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | Discovery (the IdP's *test connection*) |
+| `GET /Users` | `filter=userName eq "…"`, `externalId eq "…"`, `id eq "…"`; `startIndex`, `count` (max 200) |
+| `POST /Users` | Creates the member, or adopts an existing account with that email |
+| `GET`, `PUT`, `PATCH`, `DELETE /Users/{id}` | PATCH `add` / `replace` / `remove` on `active`, `userName`, `name.*`, `displayName`, `emails`, `externalId` |
+| `GET /Groups` | `filter=displayName eq "…"`, `externalId eq "…"`; `excludedAttributes=members` |
+| `POST /Groups` | Creates the access group with its members |
+| `GET`, `PUT`, `PATCH`, `DELETE /Groups/{id}` | PATCH members `add`, `replace`, `remove` (also `members[value eq "…"]`), `displayName`, `externalId` |
+
+Not supported: bulk operations, sorting, ETags, password changes. Errors use the SCIM error schema
+with `scimType` (`uniqueness`, `invalidFilter`, `invalidValue`, `mutability`, `invalidSyntax`).
+
+The token admin API is `GET/POST /scim-tokens`, `PUT /scim-tokens/{id}` (name, default role,
+mappings) and `DELETE /scim-tokens/{id}` (revoke), for org admins.
+
+## Audit
+
+Every change is in the [audit log](/governance/audit-log): `scim.user.provisioned`,
+`scim.user.deactivated` / `activated`, `scim.user.role_changed`, `scim.user.deprovisioned`, the
+`access_group.*` events of SCIM groups (actor `scim`), and `scim_token.created` / `updated` /
+`revoked`. Access-group changes reach the gateway's rule snapshot like any other access-group change.
+
+## Try it
+
+[`examples/66_scim_provisioning.py`](https://github.com/avs6/runledger-community/blob/master/examples/66_scim_provisioning.py)
+plays the identity provider end to end; `tests/e2e/test_scim.py` verifies every step above.

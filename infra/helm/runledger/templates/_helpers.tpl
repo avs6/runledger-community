@@ -291,6 +291,8 @@ Common environment variables shared by api, worker, and beat.
   value: {{ .Values.email.smtpFrom | quote }}
 - name: APP_BASE_URL
   value: {{ .Values.email.appBaseUrl | quote }}
+- name: PUBLIC_API_URL
+  value: {{ .Values.publicApiUrl | default "" | quote }}
 {{- if .Values.optimization.enabled }}
 {{ include "runledger.optimizationEnv" . }}
 {{- end }}

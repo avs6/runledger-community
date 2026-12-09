@@ -798,6 +798,7 @@ async def list_org_members(
             is_active=u.is_active,
             last_login_at=u.last_login_at,
             created_at=tu.created_at,
+            scim_managed=bool(tu.scim_managed),
         )
         for tu, u in _page_rows(result.all(), response, int(total), limit, offset)
     ]

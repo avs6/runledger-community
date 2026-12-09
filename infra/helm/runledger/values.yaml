@@ -104,6 +104,10 @@ service:
     type: ClusterIP
     port: 3000
 
+# The API's public address (https://api.runledger.example.com): the SCIM base URL shown to
+# org admins. Empty: the address each request reached the API at.
+publicApiUrl: ""
+
 # ── Ingress ───────────────────────────────────────────────────────────────────
 ingress:
   enabled: false

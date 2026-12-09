@@ -310,6 +310,8 @@ class TenantMemberResponse(BaseModel):
     is_active: bool
     last_login_at: datetime | None
     created_at: datetime
+    # Provisioned by an identity provider over SCIM (Wave 5.5 #18).
+    scim_managed: bool = False
     # Only set when the invite created a brand-new account.
     temporary_password: str | None = None
 

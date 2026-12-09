@@ -10,6 +10,7 @@ import { focusOnMount } from '@/lib/focus'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { useFormErrors } from '@/lib/form-errors'
 import { FieldError } from '@/components/ui/field-error'
+import ScimProvisioning from '@/components/settings/ScimProvisioning'
 
 interface OrgProfile {
   id: string
@@ -38,6 +39,7 @@ interface OrgMember {
   is_active: boolean
   last_login_at: string | null
   created_at: string
+  scim_managed?: boolean
 }
 
 const inputCls =
@@ -957,7 +959,12 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
                         </div>
                         <div className="min-w-0">
                           <p className="font-medium text-gray-900 dark:text-gray-100 truncate">{m.full_name ?? <span className="text-gray-400 italic">No name</span>}</p>
-                          <p className="text-xs text-gray-400 truncate">{m.email}</p>
+                          <p className="text-xs text-gray-400 truncate">
+                            {m.email}
+                            {m.scim_managed && (
+                              <span title="Provisioned by your identity provider over SCIM" className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">SCIM</span>
+                            )}
+                          </p>
                         </div>
                       </div>
                     </td>
@@ -1139,6 +1146,12 @@ export default function OrgTab({ apiKey, apiBase }: { apiKey: string; apiBase: s
           </button>
         )}
       </section>
+
+      <ScimProvisioning
+        apiKey={apiKey}
+        apiBase={apiBase}
+        workspaces={workspaces.filter((w) => w.status === 'active').map((w) => ({ id: w.id, name: w.name }))}
+      />
 
       {confirmDialog}
     </div>

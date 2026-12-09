@@ -38,6 +38,7 @@ _AUTH_DEPS = {
     "require_admin",
     "require_gateway_internal",  # per-channel internal secrets (tr-security)
     "require_runtime_key_resolver",
+    "scim_token",  # /scim/v2: a SCIM bearer token, scoped to one org and workspace
 }
 _ROLE_DEPS = {
     "require_workspace_writer",
@@ -50,6 +51,9 @@ _ROLE_DEPS = {
     "_dep",  # require_billing_access / require_audit_access
     "require_gateway_internal",
     "require_runtime_key_resolver",
+    # A SCIM token is an org admin's grant to one identity provider: it may provision
+    # members into its one workspace (roles capped by the token's configuration).
+    "scim_token",
 }
 
 # Routes that authenticate inside the handler or are intentionally public.

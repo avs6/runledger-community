@@ -56,6 +56,7 @@ from runledger_api.routers import prompts as prompts_router
 from runledger_api.routers import providers as providers_router
 from runledger_api.routers import retention as retention_router
 from runledger_api.routers import runbooks as runbooks_router
+from runledger_api.routers import scim as scim_router
 from runledger_api.routers import search as search_router
 from runledger_api.routers import security as security_router
 from runledger_api.routers import sessions as sessions_router
@@ -130,6 +131,8 @@ from runledger_api.core.mcp_guard import McpPathNormalizer  # noqa: E402
 app.add_middleware(McpPathNormalizer)
 
 app.include_router(health.router)
+app.include_router(scim_router.router)
+app.include_router(scim_router.tokens_router)
 app.include_router(ingest.router)
 app.include_router(auth.router)
 app.include_router(analytics.router)

@@ -110,7 +110,8 @@
               "governance/notification-centre",
               "governance/tags-taxonomy",
               "governance/retention",
-              "governance/rbac"
+              "governance/rbac",
+              "governance/scim"
             ]
           },
           {

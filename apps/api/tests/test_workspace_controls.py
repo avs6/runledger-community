@@ -117,6 +117,7 @@ def _make_group(**overrides):
         guardrail_profile="standard",
         is_active=True,
         member_count=2,
+        scim_managed=False,
         created_at=now,
         updated_at=now,
     )

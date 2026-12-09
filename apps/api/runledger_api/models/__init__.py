@@ -1,5 +1,6 @@
 # noqa: F401 — import all models so Alembic autogenerate sees them
 from runledger_api.models.access_groups import AccessGroup, AccessGroupMember
+from runledger_api.models.scim import ScimToken
 from runledger_api.models.agents import (
     Agent,
     AgentMemory,
@@ -192,6 +193,7 @@ __all__ = [
     "ToolPolicy",
     "AccessGroup",
     "AccessGroupMember",
+    "ScimToken",
     "BackupRun",
     "BackupTargetConfig",
     "BackupSnapshot",

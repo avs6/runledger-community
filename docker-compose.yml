@@ -273,6 +273,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3201}
+      # The API's public address (the SCIM base URL shown to admins); the web build uses it too.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://127.0.0.1:8201}
       # Optional: Firebase social login
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL:-}

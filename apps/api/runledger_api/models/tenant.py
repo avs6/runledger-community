@@ -332,6 +332,11 @@ class TenantUser(Base):
         sa.String(16), nullable=False, server_default="active"
     )
     invited_by: Mapped[uuid.UUID | None] = mapped_column(PGUUID(as_uuid=True), nullable=True)
+    # Provisioned over SCIM (Wave 5.5 #18): the IdP's id for this member of the org.
+    scim_external_id: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    scim_managed: Mapped[bool] = mapped_column(
+        sa.Boolean, nullable=False, server_default=sa.text("false")
+    )
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()")
     )
