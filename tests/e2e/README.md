@@ -16,7 +16,7 @@ hosts unless `RUNLEDGER_E2E_ALLOW_REMOTE=1`.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `RUNLEDGER_E2E_API_URL` | `http://localhost:8201` | control-plane API |
+| `RUNLEDGER_E2E_API_URL` | `http://127.0.0.1:8201` | control-plane API |
 | `RUNLEDGER_E2E_WEB_URL` | `http://localhost:3201` | web app (BFF proxy, redirects, API docs) |
 | `RUNLEDGER_E2E_GATEWAY_URL` | unset | gateway-rs; gateway checks are skipped without it |
 | `RUNLEDGER_E2E_GATEWAY_ALIAS` | unset | route alias for the live gateway calls |

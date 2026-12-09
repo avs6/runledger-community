@@ -132,7 +132,7 @@ test('live views have a Pause control', async ({ page }) => {
 test('the Pipeline feed announces only requests that arrive while it is open', async ({ page, playwright }) => {
   test.skip(!process.env.E2E_GATEWAY_URL, 'needs E2E_GATEWAY_URL (gateway-rs + mock provider)')
   test.setTimeout(120_000)
-  const api = await playwright.request.newContext({ baseURL: process.env.E2E_API_URL ?? 'http://localhost:8201' })
+  const api = await playwright.request.newContext({ baseURL: process.env.E2E_API_URL ?? 'http://127.0.0.1:8201' })
   const gw = await playwright.request.newContext({ baseURL: process.env.E2E_GATEWAY_URL })
   const login = await api.post('/auth/login', { data: { email: EMAIL, password: PASSWORD } })
   const session = { Authorization: `Bearer ${(await login.json()).api_key}` }

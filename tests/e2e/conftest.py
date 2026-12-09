@@ -8,7 +8,7 @@ Two kinds of test live here:
   ===============================  ==========================  =========================
   variable                         default                     used for
   ===============================  ==========================  =========================
-  RUNLEDGER_E2E_API_URL            http://localhost:8201       control-plane API
+  RUNLEDGER_E2E_API_URL            http://127.0.0.1:8201       control-plane API
   RUNLEDGER_E2E_WEB_URL            http://localhost:3201       web app (BFF, redirects)
   RUNLEDGER_E2E_GATEWAY_URL        unset (gateway checks off)  gateway-rs
   RUNLEDGER_E2E_GATEWAY_ALIAS      unset (picked per test)     route alias for live calls
@@ -19,6 +19,10 @@ Two kinds of test live here:
   RUNLEDGER_E2E_KEEP               unset                       keep created data (=1)
   RUNLEDGER_E2E_ALLOW_REMOTE       unset                       allow non-local hosts
   ===============================  ==========================  =========================
+
+  The API default is 127.0.0.1, not localhost: on Windows "localhost" tries IPv6 first and
+  Docker's published ports answer only on IPv4, so every new connection waited about 2 s
+  (the API health sweep took 8 minutes). Use 127.0.0.1 for a gateway URL too.
 
   The defaults are the development bootstrap admin (``ENVIRONMENT=development`` only).
   The tests create throwaway orgs, keys and routes and remove them afterwards, but they
@@ -143,7 +147,7 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
 @pytest.fixture(scope="session")
 def e2e_config() -> E2EConfig:
     config = E2EConfig(
-        api_url=(_env("RUNLEDGER_E2E_API_URL", "http://localhost:8201") or "").rstrip("/"),
+        api_url=(_env("RUNLEDGER_E2E_API_URL", "http://127.0.0.1:8201") or "").rstrip("/"),
         web_url=(_env("RUNLEDGER_E2E_WEB_URL", "http://localhost:3201") or "").rstrip("/"),
         gateway_url=(_env("RUNLEDGER_E2E_GATEWAY_URL") or "").rstrip("/") or None,
         gateway_alias=_env("RUNLEDGER_E2E_GATEWAY_ALIAS"),

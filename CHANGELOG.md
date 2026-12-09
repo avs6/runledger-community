@@ -121,6 +121,9 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- The end-to-end suite defaults to `127.0.0.1` for the API (Windows tried IPv6 first and waited about
+  2 s per connection; the API health sweep drops from 8 minutes to 10 seconds), and Playwright waits
+  for the API and web app to answer before running (fixes the sign-in flake after an API restart).
 - Workflow attribution by reference or feature tag no longer lets a workflow without a feature tag win over a
   tag match (a NULL comparison sorted first in Postgres), and tag/alias ties resolve to the oldest workflow
   every time.

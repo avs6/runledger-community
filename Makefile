@@ -7,8 +7,8 @@
         build down down-volumes ps logs logs-api
 
 # API base URL used by the `health` target. Defaults to the Docker Compose stack
-# (host port 8201). Override for a local hot-reload API: make health API_URL=http://localhost:8201
-API_URL ?= http://localhost:8201
+# (host port 8201). Override for a local hot-reload API: make health API_URL=http://127.0.0.1:8201
+API_URL ?= http://127.0.0.1:8201
 
 # ── Setup ──────────────────────────────────────────────────────────────────────
 
@@ -64,7 +64,7 @@ migrate-down:
 
 # ── Health ─────────────────────────────────────────────────────────────────────
 
-## Check all health endpoints (uses API_URL, default http://localhost:8201)
+## Check all health endpoints (uses API_URL, default http://127.0.0.1:8201)
 health:
 	@echo "── /health (legacy) ──────────────────────────────────"
 	@curl -s $(API_URL)/health | python -m json.tool

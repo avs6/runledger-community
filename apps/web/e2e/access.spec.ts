@@ -4,10 +4,10 @@ import { expect, request, test, type Page } from '@playwright/test'
 // through the public API, opens pages its role can't see, and must get the 403 page (what is
 // missing, who to ask), not a redirect, an empty state or an error. Pages the viewer may open
 // still render. The viewer is removed from the workspace and the org at the end.
-// Needs E2E_API_URL (default http://localhost:8201) and the development bootstrap admin.
+// Needs E2E_API_URL (default http://127.0.0.1:8201) and the development bootstrap admin.
 const EMAIL = process.env.E2E_EMAIL ?? 'admin@runledger.local'
 const PASSWORD = process.env.E2E_PASSWORD ?? 'runledger'
-const API = process.env.E2E_API_URL ?? 'http://localhost:8201'
+const API = process.env.E2E_API_URL ?? 'http://127.0.0.1:8201'
 const VIEWER_PASSWORD = 'Viewer-pass-2026!'
 
 async function signIn(page: Page, email: string, password: string) {
