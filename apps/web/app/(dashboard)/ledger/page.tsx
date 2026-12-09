@@ -112,6 +112,19 @@ function LedgerInner() {
         return <span title={s.anchor_uri ?? undefined} className={`rounded px-2 py-0.5 text-xs ${a.cls}`}>{a.text}</span>
       },
     },
+    {
+      key: 'tsa_time',
+      header: 'Trusted timestamp',
+      value: (s) => s.tsa_time ?? '',
+      render: (s) =>
+        s.tsa_time ? (
+          <span title={s.tsa_signer ?? undefined}>
+            <Time iso={s.tsa_time} />
+          </span>
+        ) : (
+          <span className="text-xs text-gray-400">—</span>
+        ),
+    },
     { key: 'anchored_at', header: 'Anchored', defaultHidden: true, value: (s) => s.anchored_at ?? '', render: (s) => <Time iso={s.anchored_at} /> },
     {
       key: 'verify',

@@ -11915,6 +11915,102 @@
     }
    }
   },
+  "/ledger/snapshots/{snapshot_date}/timestamp": {
+   "post": {
+    "tags": [
+     "ledger"
+    ],
+    "summary": "Timestamp Ledger Snapshot",
+    "description": "Get an RFC 3161 trusted timestamp for a sealed snapshot from ``LEDGER_TSA_URL``\n(Wave 5.5 #17). Idempotent: a timestamped snapshot is returned as it is. 409 when no\nTSA is configured or the snapshot is a legacy one, 502 when the TSA fails.",
+    "operationId": "timestamp_ledger_snapshot_ledger_snapshots__snapshot_date__timestamp_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "snapshot_date",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Snapshot Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerSnapshotResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "ledger"
+    ],
+    "summary": "Export Ledger Timestamp",
+    "description": "The timestamped payload and its RFC 3161 token, for offline verification:\nsave ``payload_json`` and the decoded token, then\n``openssl ts -verify -data payload.json -in token.tsr -token_in -CAfile tsa-ca.pem``.\n404 when the snapshot has no timestamp.",
+    "operationId": "export_ledger_timestamp_ledger_snapshots__snapshot_date__timestamp_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "snapshot_date",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "title": "Snapshot Date"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LedgerTimestampExport"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/ledger/verify/{snapshot_date}": {
    "get": {
     "tags": [
@@ -59591,6 +59687,40 @@
       ],
       "title": "Anchor Locked"
      },
+     "tsa_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Time"
+     },
+     "tsa_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Url"
+     },
+     "tsa_signer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Signer"
+     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -59610,6 +59740,79 @@
      "created_at"
     ],
     "title": "LedgerSnapshotResponse"
+   },
+   "LedgerTimestampExport": {
+    "properties": {
+     "snapshot_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Snapshot Date"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Payload"
+     },
+     "payload_json": {
+      "type": "string",
+      "title": "Payload Json"
+     },
+     "digest_sha256": {
+      "type": "string",
+      "title": "Digest Sha256"
+     },
+     "token_b64": {
+      "type": "string",
+      "title": "Token B64"
+     },
+     "tsa_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Url"
+     },
+     "tsa_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Time"
+     },
+     "tsa_signer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Signer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "snapshot_date",
+     "payload",
+     "payload_json",
+     "digest_sha256",
+     "token_b64",
+     "tsa_url",
+     "tsa_time",
+     "tsa_signer"
+    ],
+    "title": "LedgerTimestampExport",
+    "description": "What an auditor needs to verify a snapshot's timestamp offline: the payload the\ndigest covers, its SHA-256 and the RFC 3161 token (``openssl ts -verify -data``)."
    },
    "LedgerVerificationSummary": {
     "properties": {
@@ -59749,6 +59952,34 @@
        }
       ],
       "title": "Anchor Ok"
+     },
+     "timestamped": {
+      "type": "boolean",
+      "title": "Timestamped",
+      "default": false
+     },
+     "timestamp_ok": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timestamp Ok"
+     },
+     "timestamp_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timestamp Time"
      },
      "detail": {
       "anyOf": [
@@ -74302,6 +74533,40 @@
        }
       ],
       "title": "Anchor Locked"
+     },
+     "tsa_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Time"
+     },
+     "tsa_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Url"
+     },
+     "tsa_signer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tsa Signer"
      },
      "created_at": {
       "type": "string",

@@ -429,11 +429,15 @@ async def verify_snapshot(
             modified += 1
     late_arrivals = len(set(live) - sealed_ids)
 
-    from runledger_api.services.ledger_anchor import check_anchor  # noqa: PLC0415
+    from runledger_api.services.ledger_anchor import (  # noqa: PLC0415
+        check_anchor,
+        check_timestamp,
+    )
 
     anchor_ok, anchor_detail = await check_anchor(db, snapshot)
+    timestamp_ok, timestamp_detail = check_timestamp(snapshot)
 
-    if not signature_ok or not chain_ok or modified or anchor_ok is False:
+    if not signature_ok or not chain_ok or modified or anchor_ok is False or timestamp_ok is False:
         status_ = "tampered"
     elif missing:
         status_ = "incomplete"
@@ -454,6 +458,8 @@ async def verify_snapshot(
         problems.append("previous-snapshot link does not match")
     if anchor_ok is False and anchor_detail:
         problems.append(anchor_detail)
+    if timestamp_ok is False and timestamp_detail:
+        problems.append(timestamp_detail)
     return LedgerVerifyResult(
         snapshot_date=snapshot_date,
         status=status_,
@@ -469,6 +475,9 @@ async def verify_snapshot(
         late_arrival_rows=late_arrivals,
         anchored=bool(getattr(snapshot, "anchor_uri", None)),
         anchor_ok=anchor_ok,
+        timestamped=bool(getattr(snapshot, "tsa_token", None)),
+        timestamp_ok=timestamp_ok,
+        timestamp_time=getattr(snapshot, "tsa_time", None),
         detail="; ".join(problems) or None,
     )
 

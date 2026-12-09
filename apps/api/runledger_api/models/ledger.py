@@ -69,6 +69,13 @@ class LedgerSnapshot(Base):
     anchor_uri: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     anchored_at: Mapped[datetime | None] = mapped_column(sa.TIMESTAMP(timezone=True), nullable=True)
     anchor_locked: Mapped[bool | None] = mapped_column(sa.Boolean, nullable=True)
+    # External anchor (Wave 5.5 #17, services.ledger_timestamp): an RFC 3161 token from
+    # LEDGER_TSA_URL over the anchor payload's digest (DER, base64), the time it attests
+    # and the TSA certificate that signed it.
+    tsa_token: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    tsa_url: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    tsa_time: Mapped[datetime | None] = mapped_column(sa.TIMESTAMP(timezone=True), nullable=True)
+    tsa_signer: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         sa.TIMESTAMP(timezone=True), server_default=sa.text("NOW()"), nullable=False
     )

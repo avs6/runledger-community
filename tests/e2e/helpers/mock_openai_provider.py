@@ -20,6 +20,7 @@ forwarded (for example that Headroom's cache mode resends a byte-stable prefix).
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import threading
 import time
@@ -34,6 +35,13 @@ REPLY = "pong"
 RECEIVED_MAX = 200
 _received: deque[dict] = deque(maxlen=RECEIVED_MAX)
 _received_lock = threading.Lock()
+
+
+@functools.cache
+def _tsa():  # noqa: ANN202
+    from helpers.mock_tsa import MockTSA  # noqa: PLC0415
+
+    return MockTSA()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -62,6 +70,22 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"status": "ok"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path.rstrip("/").endswith("/tsr"):
+            # An RFC 3161 Time-Stamping Authority for the ledger's external anchor
+            # (Wave 5.5 #17): point LEDGER_TSA_URL at http://<host>:<port>/tsr.
+            length = int(self.headers.get("content-length") or 0)
+            try:
+                answer = _tsa().build_response(self.rfile.read(length))
+            except Exception:  # noqa: BLE001
+                self.send_response(400)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("content-type", "application/timestamp-reply")
+            self.send_header("content-length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+            return
         if self.path.rstrip("/").endswith("/v1/moderations"):
             # An OpenAI-style moderation endpoint for partner guardrails: flags any input
             # that contains FLAG-ME. Recorded under model "__moderation__" with the auth.

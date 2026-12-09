@@ -195,6 +195,11 @@ class Settings(BaseSettings):
     # unless the host is listed here (comma-separated) or private egress is allowed.
     egress_private_allowlist: str = "runledger-redpanda"
     egress_allow_private: bool = False
+    # Ledger external anchoring (Wave 5.5 #17): an RFC 3161 Time-Stamping Authority that
+    # timestamps every sealed snapshot (empty = off), e.g. https://freetsa.org/tsr or
+    # http://timestamp.digicert.com; optionally pin its signing certificate (SHA-256).
+    ledger_tsa_url: str = ""
+    ledger_tsa_cert_sha256: str = ""
     # Outcome inference (Wave 5.5 #16): a finished run with no explicit outcome after the
     # grace period gets an inferred one (outcomes.infer, every 2 minutes). Runs that
     # ended more than the lookback ago are left alone.

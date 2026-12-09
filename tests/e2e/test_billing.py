@@ -39,6 +39,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import calendar
 import csv
 import hashlib
@@ -633,6 +634,41 @@ def run(args: argparse.Namespace) -> int:
             )
             anchored = api.call("GET", f"/ledger/verify/{day}", platform).json()
             check(anchored.get("anchor_ok") is True, "verify matches the off-box anchor", anchored)
+
+        print("\n→ ledger external anchor: RFC 3161 timestamp (Wave 5.5 #17)")
+        stamped = api.call("POST", f"/ledger/snapshots/{day}/timestamp", platform)
+        if stamped.status_code == 409:
+            print("  · trusted timestamp skipped (LEDGER_TSA_URL not set)")
+        else:
+            body = stamped.json()
+            check(
+                stamped.status_code == 200 and bool(body.get("tsa_time")),
+                "sealed snapshot timestamped by the TSA",
+                stamped.text[:200],
+            )
+            check(bool(body.get("tsa_signer")), "the TSA certificate is recorded", body)
+            again_ts = api.call("POST", f"/ledger/snapshots/{day}/timestamp", platform).json()
+            check(
+                again_ts.get("tsa_time") == body.get("tsa_time"),
+                "timestamping is idempotent (the token is kept)",
+                again_ts,
+            )
+            verdict_ts = api.call("GET", f"/ledger/verify/{day}", platform).json()
+            check(
+                verdict_ts.get("timestamped") is True and verdict_ts.get("timestamp_ok") is True,
+                "verify checks the trusted timestamp against the snapshot",
+                verdict_ts,
+            )
+            export = api.call("GET", f"/ledger/snapshots/{day}/timestamp", platform)
+            check(export.status_code == 200, "the token exports for offline checks", export.text)
+            exported = export.json()
+            check(
+                hashlib.sha256(exported["payload_json"].encode()).hexdigest()
+                == exported["digest_sha256"]
+                and len(base64.b64decode(exported["token_b64"])) > 500,
+                "the export carries the payload, its digest and the DER token",
+                exported.get("digest_sha256"),
+            )
 
         print("\n→ tenant ledger (ui-fixes #11)")
         own = api.call("GET", "/ledger/tenant/snapshots?limit=200", platform)

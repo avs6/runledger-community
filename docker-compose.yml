@@ -230,6 +230,9 @@ services:
       # Tenant-configured destinations (webhooks, partner guardrails) may reach these
       # private hosts (comma-separated); everything else private is refused.
       EGRESS_PRIVATE_ALLOWLIST: ${EGRESS_PRIVATE_ALLOWLIST:-runledger-redpanda}
+      # Ledger external anchor (RFC 3161 Time-Stamping Authority); empty = off.
+      LEDGER_TSA_URL: ${LEDGER_TSA_URL:-}
+      LEDGER_TSA_CERT_SHA256: ${LEDGER_TSA_CERT_SHA256:-}
       # External local-LLM runtimes (Ollama on the host / a remote vLLM) — OpenAI-compatible
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
       VLLM_BASE_URL: ${VLLM_BASE_URL:-}
@@ -379,6 +382,8 @@ services:
     # Prefork with a bounded pool and per-task time limits (review P-12).
     command: celery -A runledger_api.core.celery_app worker --loglevel=info --pool=prefork --concurrency=${WORKER_CONCURRENCY:-4} -Q celery,maintenance -n default@%h
     environment:
+      LEDGER_TSA_URL: ${LEDGER_TSA_URL:-}
+      LEDGER_TSA_CERT_SHA256: ${LEDGER_TSA_CERT_SHA256:-}
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-${ADMIN_SECRET:?Set ADMIN_SECRET in .env}}
       DATABASE_URL: postgresql+asyncpg://runledger:${POSTGRES_PASSWORD:-runledger}@runledger-postgres:5432/runledger
       REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@runledger-redis:6379/0

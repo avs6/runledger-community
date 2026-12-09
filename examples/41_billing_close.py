@@ -9,7 +9,8 @@
      (POST /billing/verify) and offline with the signing key and HMAC-SHA256.
   5. The daily cost ledger: generate a hash-chained snapshot and verify it, then read it the
      way an org admin or auditor does (FinOps › Ledger): the tenant view across workspaces.
-  6. Reopen and delete the example period (a real close would stay closed).
+  6. An external anchor: an RFC 3161 trusted timestamp for the sealed day (LEDGER_TSA_URL).
+  7. Reopen and delete the example period (a real close would stay closed).
 
 Docs: docs/finops/billing.mdx, docs/finops/ledger.mdx · Dashboard: FinOps › Billing, FinOps › Ledger
 """
@@ -85,6 +86,18 @@ def main() -> None:
     again = expect(s.get(f"/ledger/tenant/verify/{snap['workspace_id']}/{snap['snapshot_date']}"))
     print(f"  tenant ledger: scope {status['scope']}, {len(status['workspaces'])} workspace(s), {tenant['total']} sealed day(s) here, verify {again['status']}")
     check(any(t["snapshot_date"] == snap["snapshot_date"] for t in tenant["items"]), "the sealed day should be in the tenant ledger")
+
+    step("6. External anchor: a trusted timestamp (needs LEDGER_TSA_URL on the server)")
+    stamped = s.post(f"/ledger/snapshots/{snap['snapshot_date']}/timestamp")
+    if stamped.status_code == 409:
+        print("  skipped: the server has no LEDGER_TSA_URL")
+    else:
+        stamped_snap = expect(stamped)
+        print(f"  timestamped at {stamped_snap['tsa_time']} by {stamped_snap['tsa_signer']}")
+        exported = expect(s.get(f"/ledger/snapshots/{snap['snapshot_date']}/timestamp"))
+        print(f"  export: digest {exported['digest_sha256'][:16]}…, token {len(exported['token_b64'])} base64 chars")
+        print("  offline: openssl ts -verify -data payload.json -in token.tsr -token_in -CAfile tsa-ca.pem")
+        check(expect(s.get(f"/ledger/verify/{snap['snapshot_date']}")).get("timestamp_ok") is True, "the timestamp should verify")
 
 
 if __name__ == "__main__":

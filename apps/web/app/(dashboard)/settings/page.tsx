@@ -2,6 +2,7 @@
 
 import { LedgerVerifyBadge, ledgerVerifySummary } from '@/components/ledger/LedgerVerifyBadge'
 import { LedgerAnchorCell } from '@/components/ledger/LedgerAnchorCell'
+import { LedgerTimestampCell } from '@/components/ledger/LedgerTimestampCell'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { useTheme } from 'next-themes'
@@ -541,12 +542,19 @@ export default function SettingsPage() {
                           <td className="px-4 py-2 text-right font-mono dark:text-gray-200">${parseFloat(snap.total_cost_usd).toFixed(6)}</td>
                           <td className="px-4 py-2 text-right dark:text-gray-200">{snap.call_count}</td>
                           <td className="px-4 py-2 font-mono text-xs text-gray-500 dark:text-gray-400">{snap.hash.slice(0, 12)}…</td>
-                          <td className="px-4 py-2">
+                          <td className="space-y-1 px-4 py-2">
                             <LedgerAnchorCell
                               apiKey={apiKey ?? ''}
                               snapshot={snap}
                               onAnchored={(updated) => setSnapshots((prev) => prev.map((s) => (s.snapshot_date === updated.snapshot_date ? updated : s)))}
                             />
+                            <div>
+                              <LedgerTimestampCell
+                                apiKey={apiKey ?? ''}
+                                snapshot={snap}
+                                onTimestamped={(updated) => setSnapshots((prev) => prev.map((s) => (s.snapshot_date === updated.snapshot_date ? updated : s)))}
+                              />
+                            </div>
                           </td>
                           <td className="px-4 py-2">
                             {vr ? (

@@ -12,6 +12,11 @@ Without a backup target the snapshot stays unanchored; ``retry_unanchored`` anch
 it once a target is configured. Without Object Lock the anchor is still useful (it is
 outside the database), but a bucket admin could overwrite it; ``anchor_locked``
 records which one you have.
+
+The external anchor (Wave 5.5 #17) doesn't depend on the bucket: with
+``LEDGER_TSA_URL`` set, ``timestamp_snapshot`` gets an RFC 3161 token from that
+Time-Stamping Authority over the same payload (``services.ledger_timestamp``), and
+``check_timestamp`` verifies it against the snapshot as it is now.
 """
 
 from __future__ import annotations
@@ -186,6 +191,93 @@ async def check_anchor(db: AsyncSession, snap: LedgerSnapshot) -> tuple[bool | N
     if diff:
         return False, f"database differs from the off-box anchor ({', '.join(diff)})"
     return True, None
+
+
+async def timestamp_snapshot(db: AsyncSession, snap: LedgerSnapshot) -> str:
+    """Get an RFC 3161 timestamp for a sealed snapshot. Returns ``timestamped``,
+    ``already_timestamped``, ``disabled`` (no LEDGER_TSA_URL), ``unsealed`` or
+    ``failed: <reason>``. Does not commit."""
+    from runledger_api.core.config import settings  # noqa: PLC0415
+    from runledger_api.services import ledger_timestamp as tsa  # noqa: PLC0415
+
+    if getattr(snap, "entries_root", None) is None:
+        return "unsealed"
+    if getattr(snap, "tsa_token", None):
+        return "already_timestamped"
+    url = settings.ledger_tsa_url.strip()
+    if not url:
+        return "disabled"
+    try:
+        token, info = await tsa.request_timestamp(
+            url,
+            tsa.snapshot_digest(anchor_payload(snap)),
+            pin_sha256=settings.ledger_tsa_cert_sha256.strip() or None,
+        )
+    except tsa.TimestampError as exc:
+        log.warning("ledger_timestamp_failed", workspace_id=str(snap.workspace_id), error=str(exc))
+        return f"failed: {exc}"
+    snap.tsa_token = tsa.encode_token(token)
+    snap.tsa_url = url
+    snap.tsa_time = info.gen_time
+    snap.tsa_signer = info.signer_subject
+    await db.flush()
+    log.info(
+        "ledger_snapshot_timestamped",
+        workspace_id=str(snap.workspace_id),
+        snapshot_date=str(snap.snapshot_date),
+        tsa_time=info.gen_time.isoformat(),
+    )
+    return "timestamped"
+
+
+def check_timestamp(snap: LedgerSnapshot) -> tuple[bool | None, str | None]:
+    """Verify a snapshot's stored timestamp against the snapshot as it is now.
+
+    ``(None, reason)`` when it has none; ``(True, None)`` when the token is for this
+    snapshot and its signature verifies; ``(False, detail)`` otherwise (tampering, or a
+    token for a different snapshot)."""
+    from runledger_api.core.config import settings  # noqa: PLC0415
+    from runledger_api.services import ledger_timestamp as tsa  # noqa: PLC0415
+
+    token = getattr(snap, "tsa_token", None)
+    if not token:
+        return None, "not timestamped"
+    try:
+        info = tsa.verify_token(
+            tsa.decode_token(token),
+            tsa.snapshot_digest(anchor_payload(snap)),
+            pin_sha256=settings.ledger_tsa_cert_sha256.strip() or None,
+        )
+    except (tsa.TimestampError, ValueError) as exc:
+        return False, f"trusted timestamp: {exc}"
+    if snap.tsa_time and abs((info.gen_time - snap.tsa_time).total_seconds()) > 1:
+        return False, "trusted timestamp: the stored time differs from the token"
+    return True, None
+
+
+async def retry_untimestamped(db: AsyncSession, days: int = 30) -> int:
+    """Timestamp sealed snapshots of the last ``days`` that have no token yet."""
+    from runledger_api.core.config import settings  # noqa: PLC0415
+
+    if not settings.ledger_tsa_url.strip():
+        return 0
+    since = (datetime.now(UTC) - timedelta(days=days)).date()
+    pending = list(
+        (
+            await db.execute(
+                select(LedgerSnapshot).where(
+                    LedgerSnapshot.entries_root.is_not(None),
+                    LedgerSnapshot.tsa_token.is_(None),
+                    LedgerSnapshot.snapshot_date >= since,
+                )
+            )
+        ).scalars()
+    )
+    done = 0
+    for snap in pending:
+        if await timestamp_snapshot(db, snap) == "timestamped":
+            done += 1
+    return done
 
 
 async def retry_unanchored(db: AsyncSession, days: int = 30) -> int:
