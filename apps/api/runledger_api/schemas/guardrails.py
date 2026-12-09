@@ -214,6 +214,10 @@ class PartnerGuardrailResponse(BaseModel):
     config: dict[str, Any]
     # Names of the stored credential fields; values are never returned.
     credential_keys: list[str] = Field(default_factory=list)
+    # Whether the gateway calls this provider while a request runs (Wave 5.5 #15).
+    enforced: bool = False
+    # What the last health check found (set only by POST /partners/{id}/health).
+    health_detail: str | None = None
     timeout_ms: int
     fallback_action: str
     priority: int
@@ -235,12 +239,16 @@ class PartnerGuardrailResponse(BaseModel):
             if isinstance(data, dict)
             else getattr(data, "credentials", None)
         )
+        from runledger_api.services.partner_guardrails import is_enforced  # noqa: PLC0415
+
         keys = sorted(k for k, v in (creds or {}).items() if v not in (None, ""))
+        provider = data.get("provider") if isinstance(data, dict) else getattr(data, "provider", "")
+        derived = {"credential_keys": keys, "enforced": is_enforced(str(provider or ""))}
         if isinstance(data, dict):
-            return {**data, "credential_keys": keys}
+            return {**data, **derived}
         return {
-            **{f: getattr(data, f, None) for f in cls.model_fields if f != "credential_keys"},
-            "credential_keys": keys,
+            **{f: getattr(data, f, None) for f in cls.model_fields if f not in derived},
+            **derived,
         }
 
 

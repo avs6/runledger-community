@@ -121,6 +121,12 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Partner guardrails are called in the request path (Wave 5.5 #15): OpenAI moderation, Lakera, Presidio
+  (block or redact) and Guardrails AI partners run in the guardrail stage with the rules, in priority order,
+  follow their `fallback_action` when unavailable and write guardrail events. Health calls the partner
+  (`healthy` / `unhealthy` with `health_detail`); endpoints pass the egress check (`EGRESS_PRIVATE_ALLOWLIST`
+  is now passed through by docker-compose). Bedrock, Model Armor, Prompt Security and Lasso report
+  `enforced: false`.
 - Round-robin routing groups rotate (Wave 5.5 #14): a Redis counter per group walks the routes in priority
   order across every API replica, instead of a random pick. One turn per request (fallback steps reuse it),
   the test-request dry run peeks without advancing, and the decision reason carries the turn

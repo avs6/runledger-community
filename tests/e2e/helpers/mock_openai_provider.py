@@ -62,6 +62,30 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"status": "ok"})
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.path.rstrip("/").endswith("/v1/moderations"):
+            # An OpenAI-style moderation endpoint for partner guardrails: flags any input
+            # that contains FLAG-ME. Recorded under model "__moderation__" with the auth.
+            length = int(self.headers.get("content-length") or 0)
+            req = json.loads(self.rfile.read(length) or b"{}")
+            inputs = req.get("input") or []
+            inputs = [inputs] if isinstance(inputs, str) else list(inputs)
+            with _received_lock:
+                _received.append(
+                    {
+                        "model": "__moderation__",
+                        "input": inputs,
+                        "authorization": self.headers.get("authorization"),
+                    }
+                )
+            results = [
+                {
+                    "flagged": "FLAG-ME" in str(text),
+                    "categories": {"harassment": "FLAG-ME" in str(text)},
+                }
+                for text in inputs
+            ]
+            self._json(200, {"id": f"modr-{uuid.uuid4().hex[:8]}", "results": results})
+            return
         if not self.path.rstrip("/").endswith("/chat/completions"):
             self._json(404, {"error": {"message": "not found"}})
             return

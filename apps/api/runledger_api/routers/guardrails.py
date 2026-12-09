@@ -96,6 +96,7 @@ from runledger_api.schemas.guardrails import (
     PartnerGuardrailResponse,
     PartnerGuardrailUpdate,
 )
+from runledger_api.services import egress, partner_guardrails
 from runledger_api.services.admin_audit import audit_change, changed_only, snapshot
 from runledger_api.services.audit import emit_audit_event
 from runledger_api.services.guardrails import (
@@ -894,8 +895,21 @@ async def run_regression(
 
 
 # ── Partner Guardrails CRUD ──────────────────────────────────────────────────
-# Partner guardrails are stored and managed, but the gateway does not call partner
-# endpoints yet; the dashboard labels them "not enforced" until it does (ui-fixes #2).
+# The gateway calls enforced partners (openai_moderation, lakera, presidio,
+# guardrails_ai) in the guardrail stage (Wave 5.5 #15, services.partner_guardrails);
+# the others are stored but report enforced=false.
+
+
+def _check_partner_endpoint(provider: str, endpoint_url: str | None) -> None:
+    """Refuse an endpoint the gateway would not be allowed to call (egress, SSRF)."""
+    url = partner_guardrails.endpoint_for(provider, endpoint_url)
+    if not url or not partner_guardrails.is_enforced(provider):
+        return
+    try:
+        egress.check_url(url)
+    except egress.EgressBlocked as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+
 
 _PARTNER_FIELDS = (
     "name",
@@ -922,6 +936,7 @@ async def create_partner_guardrail(
     db: DbDep,
 ) -> PartnerGuardrailResponse:
     workspace = auth[0]
+    _check_partner_endpoint(body.provider, body.endpoint_url)
     pg = PartnerGuardrail(
         workspace_id=workspace.id,
         provider=body.provider,
@@ -1035,6 +1050,8 @@ async def update_partner_guardrail(
             merged = dict(pg.credentials or {})
             merged.update({k: v for k, v in sent.items() if v not in (None, "")})
             pg.credentials = merged
+    if "endpoint_url" in update_data:
+        _check_partner_endpoint(pg.provider, update_data["endpoint_url"])
     for field, value in update_data.items():
         setattr(pg, field, value)
     pg.updated_at = datetime.now(UTC)
@@ -1114,13 +1131,23 @@ async def health_check_partner(
             status_code=status.HTTP_404_NOT_FOUND, detail="Partner guardrail not found"
         )
 
-    # Partners aren't called at runtime yet, so a health check can't prove anything:
-    # record the check and say so instead of claiming "healthy" (ui-fixes #2).
+    # An enforced partner is called with a harmless probe text, exactly as the gateway
+    # calls it: "healthy" means it answered (whatever its verdict), "unhealthy" means
+    # the gateway would apply the fallback action. Other providers aren't called.
+    detail: str | None
+    if not partner_guardrails.is_enforced(pg.provider):
+        health, detail = "not_enforced", f"{pg.provider} is not called by the gateway"
+    else:
+        try:
+            verdict = await partner_guardrails.call_partner(pg, ["RunLedger health check"])
+            health, detail = "healthy", f"answered: {verdict.decision}"
+        except partner_guardrails.PartnerError as exc:
+            health, detail = "unhealthy", str(exc)
     pg.last_health_check = datetime.now(UTC)
-    pg.health_status = "unverified" if pg.endpoint_url else "not_configured"
+    pg.health_status = health
     await db.commit()
     await db.refresh(pg)
-    return PartnerGuardrailResponse.model_validate(pg)
+    return PartnerGuardrailResponse.model_validate(pg).model_copy(update={"health_detail": detail})
 
 
 # ── Event Feedback (false positive marking) ────────────────────────────────
