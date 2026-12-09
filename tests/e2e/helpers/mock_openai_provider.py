@@ -39,7 +39,10 @@ _received_lock = threading.Lock()
 
 @functools.cache
 def _tsa():  # noqa: ANN202
-    from helpers.mock_tsa import MockTSA  # noqa: PLC0415
+    try:  # imported by the e2e fixtures (tests/e2e on sys.path)
+        from helpers.mock_tsa import MockTSA  # noqa: PLC0415
+    except ImportError:  # run as a script (CI, examples): its own folder is on sys.path
+        from mock_tsa import MockTSA  # noqa: PLC0415
 
     return MockTSA()
 

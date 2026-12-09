@@ -63,7 +63,11 @@ pub struct Env<'a> {
 pub enum Outcome {
     /// The preflight response (GatewayRuntimePreflightResponse as JSON).
     Allow(Value),
-    Deny { status: u16, detail: String, headers: Vec<(String, String)> },
+    Deny {
+        status: u16,
+        detail: String,
+        headers: Vec<(String, String)>,
+    },
     Fallback(String),
 }
 
@@ -118,7 +122,10 @@ fn deny<T>(status: u16, detail: impl Into<String>, headers: &[(&str, &str)]) -> 
     Err(Stop::Deny(
         status,
         detail.into(),
-        headers.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        headers
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
     ))
 }
 
@@ -144,7 +151,11 @@ fn short_nonce() -> String {
 
 /// `max(1, -(-ms // 1000))`
 fn retry_after(ms: i64) -> String {
-    let secs = if ms >= 0 { (ms + 999) / 1000 } else { -((-ms) / 1000) };
+    let secs = if ms >= 0 {
+        (ms + 999) / 1000
+    } else {
+        -((-ms) / 1000)
+    };
     secs.max(1).to_string()
 }
 
@@ -196,7 +207,13 @@ fn metadata_text(meta: &Map<String, Value>, keys: &[&str], empty_list: bool) -> 
 fn feature_tag_from(meta: &Map<String, Value>, request_tags: &[String]) -> Option<String> {
     metadata_text(
         meta,
-        &["runledger.feature_tag", "feature_tag", "feature", "workflow", "workflow_type"],
+        &[
+            "runledger.feature_tag",
+            "feature_tag",
+            "feature",
+            "workflow",
+            "workflow_type",
+        ],
         true,
     )
     .or_else(|| request_tags.first().map(|t| pyfmt::truncate(t, 255)))
@@ -217,14 +234,18 @@ fn normalize_tags<I: IntoIterator<Item = String>>(tags: I) -> Vec<String> {
 }
 
 fn norm_uuid(value: &str) -> Option<String> {
-    uuid::Uuid::parse_str(value.trim()).ok().map(|u| u.hyphenated().to_string())
+    uuid::Uuid::parse_str(value.trim())
+        .ok()
+        .map(|u| u.hyphenated().to_string())
 }
 
 /// `tool_policy_engine.tool_names_from_request`.
 fn tool_names(tools: Option<&Vec<Value>>) -> Vec<String> {
     let mut names = Vec::new();
     for tool in tools.into_iter().flatten() {
-        let Some(obj) = tool.as_object() else { continue };
+        let Some(obj) = tool.as_object() else {
+            continue;
+        };
         let from_fn = obj
             .get("function")
             .and_then(Value::as_object)
@@ -254,7 +275,10 @@ struct BudgetCheck {
 
 impl BudgetCheck {
     fn ok() -> BudgetCheck {
-        BudgetCheck { allowed: true, ..Default::default() }
+        BudgetCheck {
+            allowed: true,
+            ..Default::default()
+        }
     }
 }
 
@@ -394,14 +418,21 @@ pub async fn decide(snap: &Snapshot, io: &mut Io, env: &Env<'_>, input: &Input) 
         env,
         now_ms: env.now.timestamp_millis(),
         plan: Plan::default(),
-        record: Record { workspace_id: snap.workspace_id.clone(), ..Default::default() },
+        record: Record {
+            workspace_id: snap.workspace_id.clone(),
+            ..Default::default()
+        },
         health: None,
         spend_cache: HashMap::new(),
     };
     let result = decider.run(input).await;
     let outcome = match result {
         Ok(response) => Outcome::Allow(response),
-        Err(Stop::Deny(status, detail, headers)) => Outcome::Deny { status, detail, headers },
+        Err(Stop::Deny(status, detail, headers)) => Outcome::Deny {
+            status,
+            detail,
+            headers,
+        },
         Err(Stop::Fallback(reason)) => Outcome::Fallback(reason),
     };
     let (plan, record) = if matches!(outcome, Outcome::Fallback(_)) {
@@ -409,7 +440,11 @@ pub async fn decide(snap: &Snapshot, io: &mut Io, env: &Env<'_>, input: &Input) 
     } else {
         (decider.plan, decider.record)
     };
-    Decision { outcome, plan, record }
+    Decision {
+        outcome,
+        plan,
+        record,
+    }
 }
 
 impl<'a> Decider<'a> {
@@ -418,7 +453,12 @@ impl<'a> Decider<'a> {
     /// Active routes of an alias, priority order (`ORDER BY priority, created_at, id`;
     /// the snapshot lists them alias, priority, created_at, id).
     fn alias_routes(&self, alias: &str) -> Vec<&'a Route> {
-        self.snap.body.routes.iter().filter(|r| r.alias == alias).collect()
+        self.snap
+            .body
+            .routes
+            .iter()
+            .filter(|r| r.alias == alias)
+            .collect()
     }
 
     fn alias_groups(&self, alias: &str) -> Vec<&'a super::snapshot::RoutingGroup> {
@@ -440,7 +480,8 @@ impl<'a> Decider<'a> {
         let mut matched: HashSet<&str> = HashSet::new();
         if !positive.is_empty() {
             for g in &groups {
-                let required: HashSet<&String> = g.match_tags.iter().filter(|t| !t.is_empty()).collect();
+                let required: HashSet<&String> =
+                    g.match_tags.iter().filter(|t| !t.is_empty()).collect();
                 if !required.is_empty() && required.iter().all(|t| positive.contains(*t)) {
                     matched.insert(g.routing_group_id.as_str());
                 }
@@ -463,22 +504,22 @@ impl<'a> Decider<'a> {
                 .filter(|t| !t.starts_with('!'))
                 .map(String::as_str)
                 .collect();
-            let dynamic_excluded: HashSet<&str> = tags
-                .iter()
-                .filter_map(|t| t.strip_prefix('!'))
-                .collect();
+            let dynamic_excluded: HashSet<&str> =
+                tags.iter().filter_map(|t| t.strip_prefix('!')).collect();
             filtered = routes
                 .into_iter()
                 .filter(|r| {
-                    let required: HashSet<&str> = r.required_tags.iter().map(String::as_str).collect();
-                    let excluded: HashSet<&str> = r.excluded_tags.iter().map(String::as_str).collect();
+                    let required: HashSet<&str> =
+                        r.required_tags.iter().map(String::as_str).collect();
+                    let excluded: HashSet<&str> =
+                        r.excluded_tags.iter().map(String::as_str).collect();
                     if !required.is_empty() && !required.iter().all(|t| positive_set.contains(t)) {
                         return false;
                     }
                     if !excluded.is_empty()
-                        && excluded
-                            .iter()
-                            .any(|t| tag_set.iter().any(|x| x.as_str() == *t) || dynamic_excluded.contains(t))
+                        && excluded.iter().any(|t| {
+                            tag_set.iter().any(|x| x.as_str() == *t) || dynamic_excluded.contains(t)
+                        })
                     {
                         return false;
                     }
@@ -515,7 +556,12 @@ impl<'a> Decider<'a> {
             .routing_group_id
             .as_deref()
             .and_then(|id| groups.iter().find(|g| g.routing_group_id == id).copied());
-        if filtered.iter().filter(|r| r.region.as_deref().map(|s| !s.is_empty()).unwrap_or(false)).count() >= 2 {
+        if filtered
+            .iter()
+            .filter(|r| r.region.as_deref().map(|s| !s.is_empty()).unwrap_or(false))
+            .count()
+            >= 2
+        {
             return fallback("region_latency_ranking");
         }
         let pref = region.filter(|p| !p.is_empty());
@@ -526,8 +572,15 @@ impl<'a> Decider<'a> {
                 .any(|r| r.region.as_deref().unwrap_or("").to_lowercase() == lower);
             if !any {
                 let route = filtered[0];
-                let to = route.region.as_deref().filter(|s| !s.is_empty()).unwrap_or("default");
-                return Ok(Some((route, format!("cross_region_fallback:{}->{}|priority", pref, to))));
+                let to = route
+                    .region
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("default");
+                return Ok(Some((
+                    route,
+                    format!("cross_region_fallback:{}->{}|priority", pref, to),
+                )));
             }
         }
         if let Some(group) = top_group {
@@ -535,7 +588,13 @@ impl<'a> Decider<'a> {
                 return fallback("routing_group_strategy");
             }
         }
-        if self.snap.body.routing_policies.iter().any(|p| p.alias == alias) {
+        if self
+            .snap
+            .body
+            .routing_policies
+            .iter()
+            .any(|p| p.alias == alias)
+        {
             return fallback("routing_policy");
         }
         let all = self.alias_routes(alias);
@@ -543,14 +602,20 @@ impl<'a> Decider<'a> {
             if filtered.iter().any(|r| r.route_id == first.route_id) {
                 return Ok(Some((
                     first,
-                    format!("manual:priority-{} ({})", first.priority, first.target_model),
+                    format!(
+                        "manual:priority-{} ({})",
+                        first.priority, first.target_model
+                    ),
                 )));
             }
         }
         let route = filtered[0];
         let mut reason = "priority".to_string();
         if let Some(group) = top_group {
-            reason = format!("routing_group:{}|{}|{}", group.name, group.strategy_type, reason);
+            reason = format!(
+                "routing_group:{}|{}|{}",
+                group.name, group.strategy_type, reason
+            );
         }
         if let (Some(pref), Some(r)) = (pref, route.region.as_deref()) {
             if !r.is_empty() && r.to_lowercase() == pref.to_lowercase() {
@@ -569,7 +634,8 @@ impl<'a> Decider<'a> {
             if o.budget_id != budget.budget_id {
                 continue;
             }
-            let (Some(start), Some(end)) = (parse_time(&o.starts_at), parse_time(&o.expires_at)) else {
+            let (Some(start), Some(end)) = (parse_time(&o.starts_at), parse_time(&o.expires_at))
+            else {
                 return fallback("snapshot_invalid");
             };
             if start <= self.env.now && end > self.env.now {
@@ -596,7 +662,9 @@ impl<'a> Decider<'a> {
             )
             .await?;
         // A miss is filled from Postgres by the Python path.
-        let Some(cached) = cached else { return fallback("budget_spend_uncached") };
+        let Some(cached) = cached else {
+            return fallback("budget_spend_uncached");
+        };
         let (Some(total), Some(pending)) = (parse_decimal(&cached), parse_decimal(&pending)) else {
             return fallback("budget_spend_uncached");
         };
@@ -610,7 +678,10 @@ impl<'a> Decider<'a> {
         let mut throttled_id: Option<String> = None;
         for b in matched {
             // notify budgets only log: their spend never changes the answer.
-            if !matches!(b.action.as_str(), "block" | "downgrade" | "fallback" | "throttle") {
+            if !matches!(
+                b.action.as_str(),
+                "block" | "downgrade" | "fallback" | "throttle"
+            ) {
                 continue;
             }
             let limit = self.budget_limit(b)?;
@@ -643,7 +714,9 @@ impl<'a> Decider<'a> {
     }
 
     fn member_groups(&self, principal: Option<&str>) -> Vec<String> {
-        let Some(user) = principal else { return Vec::new() };
+        let Some(user) = principal else {
+            return Vec::new();
+        };
         self.snap
             .body
             .access_groups
@@ -665,7 +738,9 @@ impl<'a> Decider<'a> {
         model: Option<&str>,
     ) -> Vec<&'a Budget> {
         let model_matches = |pattern: &str| -> bool {
-            let Some(model) = model.filter(|m| !m.is_empty()) else { return false };
+            let Some(model) = model.filter(|m| !m.is_empty()) else {
+                return false;
+            };
             if pattern.is_empty() {
                 return false;
             }
@@ -686,11 +761,19 @@ impl<'a> Decider<'a> {
                 "feature_tag" => eq(&b.scope_id, feature_tag),
                 "app" => false,
                 "api_key" => eq(&b.scope_id, api_key_id),
-                "access_group" => b.scope_id.as_ref().map(|s| groups.contains(s)).unwrap_or(false),
+                "access_group" => b
+                    .scope_id
+                    .as_ref()
+                    .map(|s| groups.contains(s))
+                    .unwrap_or(false),
                 "provider_profile" => eq(&b.scope_id, provider_profile_id),
                 "model" => {
                     model_matches(b.scope_id.as_deref().unwrap_or(""))
-                        && (b.api_key_id.as_deref().map(|k| k.is_empty()).unwrap_or(true)
+                        && (b
+                            .api_key_id
+                            .as_deref()
+                            .map(|k| k.is_empty())
+                            .unwrap_or(true)
                             || b.api_key_id.as_deref() == api_key_id)
                 }
                 _ => false,
@@ -720,9 +803,13 @@ impl<'a> Decider<'a> {
         if input.raw_key.is_empty() {
             return fallback("request_validation");
         }
-        for t in [input.timeout_ms, input.completion_timeout_ms, input.stream_timeout_ms]
-            .into_iter()
-            .flatten()
+        for t in [
+            input.timeout_ms,
+            input.completion_timeout_ms,
+            input.stream_timeout_ms,
+        ]
+        .into_iter()
+        .flatten()
         {
             if !(1000..=300_000).contains(&t) {
                 return fallback("request_validation");
@@ -757,7 +844,11 @@ impl<'a> Decider<'a> {
         self.record.api_key_id = Some(key.api_key_id.clone());
         let scopes: Vec<&String> = key.scopes.iter().filter(|s| !s.is_empty()).collect();
         if !scopes.is_empty() && !scopes.iter().any(|s| s.as_str() == "gateway") {
-            return deny(403, "API key scope does not allow this request (needs: gateway)", &[]);
+            return deny(
+                403,
+                "API key scope does not allow this request (needs: gateway)",
+                &[],
+            );
         }
         match body.workspace.status.as_str() {
             "suspended" => return deny(403, "This workspace is suspended", &[]),
@@ -772,7 +863,10 @@ impl<'a> Decider<'a> {
         let end_user_id = input.end_user_id.clone();
         let principal = key.principal_user_id.clone();
         if principal.is_none()
-            && end_user_id.as_deref().map(|e| !e.is_empty()).unwrap_or(false)
+            && end_user_id
+                .as_deref()
+                .map(|e| !e.is_empty())
+                .unwrap_or(false)
             && snap.has_marker("request", "end_user_principal")
         {
             // The end user may be a workspace member (a Postgres lookup) and
@@ -803,7 +897,10 @@ impl<'a> Decider<'a> {
             if !missing_metadata.is_empty() && body.required_metadata.mode == "reject" {
                 return deny(
                     400,
-                    format!("Missing required metadata fields: {}", missing_metadata.join(", ")),
+                    format!(
+                        "Missing required metadata fields: {}",
+                        missing_metadata.join(", ")
+                    ),
                     &[],
                 );
             }
@@ -847,20 +944,38 @@ impl<'a> Decider<'a> {
         let api_key_id = key.api_key_id.clone();
         let workflow = feature_tag_from(&metadata, &request_tags);
 
-        if req.str_field("prompt").map(|p| !p.is_empty()).unwrap_or(false) {
+        if req
+            .str_field("prompt")
+            .map(|p| !p.is_empty())
+            .unwrap_or(false)
+        {
             return fallback("prompt_ref");
         }
 
         // Guardrails.
         let guardrails_enabled = !body.workspace.guardrail_bypass
-            && !key.guardrail_config.get("disabled").map(truthy).unwrap_or(false);
+            && !key
+                .guardrail_config
+                .get("disabled")
+                .map(truthy)
+                .unwrap_or(false);
         let mut trace = Trace::default();
         if guardrails_enabled {
             if !body.guardrails.partner.is_empty() {
                 return fallback("partner_guardrail");
             }
             let decision = self
-                .guardrails(&req, key, &messages, &model, principal.as_deref(), end_user_id.as_deref(), &api_key_id, workflow.as_deref(), &request_id)
+                .guardrails(
+                    &req,
+                    key,
+                    &messages,
+                    &model,
+                    principal.as_deref(),
+                    end_user_id.as_deref(),
+                    &api_key_id,
+                    workflow.as_deref(),
+                    &request_id,
+                )
                 .await?;
             trace.guardrail.insert("pre_call".into(), json!(decision.0));
             trace.guardrail.insert("checked".into(), json!(decision.1));
@@ -893,7 +1008,11 @@ impl<'a> Decider<'a> {
         }
 
         let seed_routes = self.select_routes(&model, &request_tags, region);
-        if seed_routes.first().map(|r| r.pii_redaction_enabled).unwrap_or(false) {
+        if seed_routes
+            .first()
+            .map(|r| r.pii_redaction_enabled)
+            .unwrap_or(false)
+        {
             messages = self.redact(&messages)?;
         }
         let cache_params = req.cache_params();
@@ -905,7 +1024,10 @@ impl<'a> Decider<'a> {
             &json!({"model": model, "messages": messages, "params": cache_params}),
             true,
         ));
-        let p_hash = sha256_hex(&pyfmt::json_dumps(&Value::Object(cache_params.clone()), true));
+        let p_hash = sha256_hex(&pyfmt::json_dumps(
+            &Value::Object(cache_params.clone()),
+            true,
+        ));
         let semantic_scope = format!(
             "key:{}|user:{}|params:{}",
             api_key_id,
@@ -917,7 +1039,10 @@ impl<'a> Decider<'a> {
         if cache && !stream && body.cache_profile.allows(&model) {
             // Exact cache (Wave 5.5): read the Redis mirror of the entry Python stored
             // (`services/gateway.mirror_cache_entry`); a missing mirror entry is a miss.
-            let raw = self.io.get(&xcache_key(&snap.workspace_id, &cache_key)).await?;
+            let raw = self
+                .io
+                .get(&xcache_key(&snap.workspace_id, &cache_key))
+                .await?;
             let entry = raw
                 .and_then(|r| serde_json::from_str::<Value>(&r).ok())
                 .filter(|e| e.get("response").map(Value::is_object).unwrap_or(false));
@@ -960,7 +1085,10 @@ impl<'a> Decider<'a> {
                     .as_object()
                     .cloned()
                     .unwrap_or_default();
-                trace.budget = json!({"status": "skipped"}).as_object().cloned().unwrap_or_default();
+                trace.budget = json!({"status": "skipped"})
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default();
                 let decision = trace.as_dict(&request_id, &model);
                 let header = trace.header();
                 self.record.cache = Some(json!({
@@ -1024,7 +1152,10 @@ impl<'a> Decider<'a> {
         }
         let mut semantic_enabled = false;
         if !stream {
-            semantic_enabled = seed_routes.first().map(|r| r.semantic_cache_enabled).unwrap_or(false);
+            semantic_enabled = seed_routes
+                .first()
+                .map(|r| r.semantic_cache_enabled)
+                .unwrap_or(false);
         }
         if !cache {
             semantic_enabled = false;
@@ -1036,7 +1167,10 @@ impl<'a> Decider<'a> {
 
         // Sidecars (context compiler / Headroom, intelligent routing).
         if req.flag("context_compiler")
-            || seed_routes.first().map(|r| r.context_compiler_enabled).unwrap_or(false)
+            || seed_routes
+                .first()
+                .map(|r| r.context_compiler_enabled)
+                .unwrap_or(false)
             || input
                 .headroom_header
                 .as_deref()
@@ -1046,7 +1180,10 @@ impl<'a> Decider<'a> {
             return fallback("context_compiler");
         }
         if req.flag("intelligent_routing")
-            || seed_routes.first().map(|r| r.intelligent_routing_enabled).unwrap_or(false)
+            || seed_routes
+                .first()
+                .map(|r| r.intelligent_routing_enabled)
+                .unwrap_or(false)
         {
             return fallback("intelligent_routing");
         }
@@ -1056,7 +1193,12 @@ impl<'a> Decider<'a> {
         let alias_before_budget = route_alias.clone();
         let mut budget_note: Option<String> = None;
         let check = self
-            .request_budgets(key, end_user_id.as_deref(), workflow.as_deref(), principal.as_deref())
+            .request_budgets(
+                key,
+                end_user_id.as_deref(),
+                workflow.as_deref(),
+                principal.as_deref(),
+            )
             .await?;
         if !(check.allowed && !check.throttled) {
             if check.action.as_deref() == Some("block") {
@@ -1071,9 +1213,15 @@ impl<'a> Decider<'a> {
                         ],
                     );
                 }
-                return Err(budget_refusal(check.budget_id.as_deref(), "Budget limit reached"));
+                return Err(budget_refusal(
+                    check.budget_id.as_deref(),
+                    "Budget limit reached",
+                ));
             }
-            if matches!(check.action.as_deref(), Some("downgrade") | Some("fallback")) {
+            if matches!(
+                check.action.as_deref(),
+                Some("downgrade") | Some("fallback")
+            ) {
                 let target = check.downgrade_model.clone();
                 let alias = match target.as_deref().filter(|t| !t.is_empty()) {
                     Some(t) => self.route_alias_for_model(t, &request_tags, region),
@@ -1105,9 +1253,14 @@ impl<'a> Decider<'a> {
                     .and_then(|v| v.trim().parse().ok())
                     .unwrap_or(0);
                 let over = current + 1 > rpm;
-                self.plan.ops.push(Op::Throttle { key: key_name, limit: rpm, over });
+                self.plan.ops.push(Op::Throttle {
+                    key: key_name,
+                    limit: rpm,
+                    over,
+                });
                 if over {
-                    let mut refusal = budget_refusal_parts(Some(&id), "Budget limit reached: request throttled");
+                    let mut refusal =
+                        budget_refusal_parts(Some(&id), "Budget limit reached: request throttled");
                     refusal.2.push(("Retry-After".into(), "60".into()));
                     return Err(Stop::Deny(refusal.0, refusal.1, refusal.2));
                 }
@@ -1123,32 +1276,59 @@ impl<'a> Decider<'a> {
             });
         }
 
-        let Some((primary_route, primary_reason)) = self.choose_route(&route_alias, &request_tags, region)? else {
-            return deny(502, format!("No active gateway routes configured for alias '{}'", route_alias), &[]);
+        let Some((primary_route, primary_reason)) =
+            self.choose_route(&route_alias, &request_tags, region)?
+        else {
+            return deny(
+                502,
+                format!(
+                    "No active gateway routes configured for alias '{}'",
+                    route_alias
+                ),
+                &[],
+            );
         };
         let mut decision_reason = primary_reason;
-        trace.budget = json!({"status": "ok"}).as_object().cloned().unwrap_or_default();
+        trace.budget = json!({"status": "ok"})
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
         if let Some(note) = &budget_note {
             decision_reason = format!("{}|{}", decision_reason, note);
             let (action, budget_id) = match note.split_once(':') {
                 Some((a, b)) => (a.to_string(), b.to_string()),
                 None => (note.clone(), String::new()),
             };
-            let status = action.strip_prefix("budget_").unwrap_or(&action).to_string();
+            let status = action
+                .strip_prefix("budget_")
+                .unwrap_or(&action)
+                .to_string();
             let mut b = Map::new();
             b.insert("status".into(), json!(status));
             b.insert(
                 "budget_id".into(),
-                if budget_id.is_empty() { Value::Null } else { json!(budget_id) },
+                if budget_id.is_empty() {
+                    Value::Null
+                } else {
+                    json!(budget_id)
+                },
             );
             b.insert(
                 "rerouted_from".into(),
-                if route_alias != alias_before_budget { json!(alias_before_budget) } else { Value::Null },
+                if route_alias != alias_before_budget {
+                    json!(alias_before_budget)
+                } else {
+                    Value::Null
+                },
             );
             trace.budget = b;
         }
         if !missing_metadata.is_empty() {
-            decision_reason = format!("{}|metadata_warn:{}", decision_reason, missing_metadata.join(","));
+            decision_reason = format!(
+                "{}|metadata_warn:{}",
+                decision_reason,
+                missing_metadata.join(",")
+            );
         }
 
         // The fallback queue.
@@ -1157,7 +1337,11 @@ impl<'a> Decider<'a> {
             rule: Option<Map<String, Value>>,
             trigger: &'static str,
         }
-        let mut queue = vec![QueueItem { alias: route_alias.clone(), rule: None, trigger: "primary" }];
+        let mut queue = vec![QueueItem {
+            alias: route_alias.clone(),
+            rule: None,
+            trigger: "primary",
+        }];
         let mut visited: HashSet<String> = HashSet::from([route_alias.clone()]);
         let fallback_cfg = &primary_route.fallback_config;
         let fallback_rules: Vec<Map<String, Value>> = match fallback_cfg.get("fallbacks") {
@@ -1165,7 +1349,12 @@ impl<'a> Decider<'a> {
             Some(Value::Array(items)) => items
                 .iter()
                 .filter_map(|r| r.as_object())
-                .filter(|r| r.get("alias").and_then(Value::as_str).map(|a| !a.is_empty()).unwrap_or(false))
+                .filter(|r| {
+                    r.get("alias")
+                        .and_then(Value::as_str)
+                        .map(|a| !a.is_empty())
+                        .unwrap_or(false)
+                })
                 .cloned()
                 .collect(),
             Some(Value::Object(_)) | Some(Value::String(_)) => Vec::new(),
@@ -1173,7 +1362,10 @@ impl<'a> Decider<'a> {
         };
         let configured: Vec<String> = match fallback_cfg.get("aliases") {
             None => Vec::new(),
-            Some(Value::Array(items)) => items.iter().filter_map(|a| a.as_str().map(str::to_string)).collect(),
+            Some(Value::Array(items)) => items
+                .iter()
+                .filter_map(|a| a.as_str().map(str::to_string))
+                .collect(),
             Some(Value::Object(o)) => o.keys().cloned().collect(),
             Some(Value::String(s)) => s.chars().map(|c| c.to_string()).collect(),
             Some(_) => return fallback("route_config"),
@@ -1181,7 +1373,11 @@ impl<'a> Decider<'a> {
         for alias in configured {
             if !alias.is_empty() && !visited.contains(&alias) {
                 visited.insert(alias.clone());
-                queue.push(QueueItem { alias, rule: None, trigger: "configured" });
+                queue.push(QueueItem {
+                    alias,
+                    rule: None,
+                    trigger: "configured",
+                });
             }
         }
         if let Some(Value::Array(items)) = Some(req.get("fallback_aliases")) {
@@ -1189,7 +1385,11 @@ impl<'a> Decider<'a> {
                 if let Some(alias) = a.as_str() {
                     if !alias.is_empty() && !visited.contains(alias) {
                         visited.insert(alias.to_string());
-                        queue.push(QueueItem { alias: alias.to_string(), rule: None, trigger: "request" });
+                        queue.push(QueueItem {
+                            alias: alias.to_string(),
+                            rule: None,
+                            trigger: "request",
+                        });
                     }
                 }
             }
@@ -1222,16 +1422,22 @@ impl<'a> Decider<'a> {
             let mut timeout_override: Option<i64> = if upstream_stream {
                 input.stream_timeout_ms
             } else {
-                input.completion_timeout_ms.filter(|v| *v != 0).or(input.timeout_ms)
+                input
+                    .completion_timeout_ms
+                    .filter(|v| *v != 0)
+                    .or(input.timeout_ms)
             };
             if let Some(r) = rule.as_ref() {
                 if let Some(v) = r.get("completion_timeout_ms").filter(|v| !v.is_null()) {
                     if !upstream_stream {
-                        timeout_override = Some(py_int(v).ok_or(Stop::Fallback("route_config".into()))?);
+                        timeout_override =
+                            Some(py_int(v).ok_or(Stop::Fallback("route_config".into()))?);
                     }
                 }
             }
-            let Some((selected, selected_reason)) = self.choose_route(&alias_to_try, &request_tags, region)? else {
+            let Some((selected, selected_reason)) =
+                self.choose_route(&alias_to_try, &request_tags, region)?
+            else {
                 continue;
             };
             let routes_for_alias = self.select_routes(&alias_to_try, &request_tags, region);
@@ -1239,13 +1445,26 @@ impl<'a> Decider<'a> {
                 continue;
             }
             let mut ordered: Vec<&Route> = vec![selected];
-            ordered.extend(routes_for_alias.iter().copied().filter(|r| r.route_id != selected.route_id));
+            ordered.extend(
+                routes_for_alias
+                    .iter()
+                    .copied()
+                    .filter(|r| r.route_id != selected.route_id),
+            );
             if trigger == "primary" {
                 for fr in &fallback_rules {
-                    let fa = fr.get("alias").and_then(Value::as_str).unwrap_or("").to_string();
+                    let fa = fr
+                        .get("alias")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
                     if !visited.contains(&fa) {
                         visited.insert(fa.clone());
-                        queue.push(QueueItem { alias: fa, rule: Some(fr.clone()), trigger: "policy" });
+                        queue.push(QueueItem {
+                            alias: fa,
+                            rule: Some(fr.clone()),
+                            trigger: "policy",
+                        });
                     }
                 }
             }
@@ -1273,7 +1492,10 @@ impl<'a> Decider<'a> {
                                 None,
                                 Some(&route.target_model),
                             );
-                            if route_budgets.iter().any(|b| b.scope_type == "provider_profile") {
+                            if route_budgets
+                                .iter()
+                                .any(|b| b.scope_type == "provider_profile")
+                            {
                                 if let Some(profile) = route.provider_profile_id.as_deref() {
                                     m.extend(route_budgets.iter().copied().filter(|b| {
                                         b.scope_type == "provider_profile"
@@ -1298,7 +1520,8 @@ impl<'a> Decider<'a> {
                                     "rl:gateway:rpm:{}:{}:{}",
                                     snap.workspace_id, route.route_id, rpm_subject
                                 );
-                                let peek: WindowPeek = self.io.peek_rpm(&rkey, self.now_ms, limit).await?;
+                                let peek: WindowPeek =
+                                    self.io.peek_rpm(&rkey, self.now_ms, limit).await?;
                                 let consume = steps.is_empty();
                                 self.plan.ops.push(Op::Rpm {
                                     key: rkey,
@@ -1313,8 +1536,12 @@ impl<'a> Decider<'a> {
                                 } else {
                                     Some(Refusal {
                                         status: 429,
-                                        detail: "Per-user rate limit exceeded for this route".into(),
-                                        headers: vec![("Retry-After".into(), retry_after(peek.retry_ms))],
+                                        detail: "Per-user rate limit exceeded for this route"
+                                            .into(),
+                                        headers: vec![(
+                                            "Retry-After".into(),
+                                            retry_after(peek.retry_ms),
+                                        )],
                                     })
                                 }
                             }
@@ -1328,7 +1555,9 @@ impl<'a> Decider<'a> {
                             .header("X-Cost-Cap-Reason")
                             .map(str::to_string)
                             .unwrap_or_else(|| pyfmt::truncate(&r.detail, 80));
-                        trace.skipped.push(json!({"route_id": route.route_id, "alias": alias_to_try, "why": why}));
+                        trace.skipped.push(
+                            json!({"route_id": route.route_id, "alias": alias_to_try, "why": why}),
+                        );
                         limit_refusal = Some(r);
                     }
                     continue;
@@ -1384,7 +1613,10 @@ impl<'a> Decider<'a> {
                         } else {
                             headers.insert("Content-Type".into(), json!("application/json"));
                             if key_value != "none" {
-                                headers.insert("Authorization".into(), json!(format!("Bearer {}", key_value)));
+                                headers.insert(
+                                    "Authorization".into(),
+                                    json!(format!("Bearer {}", key_value)),
+                                );
                             }
                         }
                         ("direct_http", json!(target.url), Value::Object(headers))
@@ -1396,11 +1628,14 @@ impl<'a> Decider<'a> {
                     return fallback("route_config");
                 };
                 let required_error_triggers: Vec<Value> =
-                    if ["policy", "timeout", "content_policy", "context_window"].contains(&trigger) {
+                    if ["policy", "timeout", "content_policy", "context_window"].contains(&trigger)
+                    {
                         let items: Vec<Value> = match rule.as_ref().and_then(|r| r.get("on")) {
                             None => Vec::new(),
                             Some(Value::Array(a)) => a.clone(),
-                            Some(Value::String(s)) => s.chars().map(|c| json!(c.to_string())).collect(),
+                            Some(Value::String(s)) => {
+                                s.chars().map(|c| json!(c.to_string())).collect()
+                            }
                             Some(Value::Object(o)) => o.keys().map(|k| json!(k)).collect(),
                             Some(_) => return fallback("route_config"),
                         };
@@ -1463,9 +1698,19 @@ impl<'a> Decider<'a> {
                 return Err(Stop::Deny(r.status, r.detail, r.headers));
             }
             if provider_budget_blocked {
-                return Err(budget_refusal(None, "Provider budget limit reached for every route serving this request"));
+                return Err(budget_refusal(
+                    None,
+                    "Provider budget limit reached for every route serving this request",
+                ));
             }
-            return deny(502, format!("No runnable gateway routes remained for alias '{}'", route_alias), &[]);
+            return deny(
+                502,
+                format!(
+                    "No runnable gateway routes remained for alias '{}'",
+                    route_alias
+                ),
+                &[],
+            );
         }
 
         trace.route = json!({
@@ -1478,7 +1723,13 @@ impl<'a> Decider<'a> {
         .cloned()
         .unwrap_or_default();
 
-        let spend_plan = self.spend_plan(&steps, &api_key_id, end_user_id.as_deref(), workflow.as_deref(), principal.as_deref());
+        let spend_plan = self.spend_plan(
+            &steps,
+            &api_key_id,
+            end_user_id.as_deref(),
+            workflow.as_deref(),
+            principal.as_deref(),
+        );
         let post_call_checks = guardrails_enabled && response_rules;
         let tool_call_rules = !body.tool_policies.is_empty();
         let decision = trace.as_dict(&request_id, &model);
@@ -1521,12 +1772,22 @@ impl<'a> Decider<'a> {
     // ── Steps of the preflight ───────────────────────────────────────────────
 
     /// `services/security.evaluate_ip_acl`.
-    fn ip_acl(&self, key: &ApiKeyRule, principal: Option<&str>, client_ip: Option<&str>) -> Step<()> {
+    fn ip_acl(
+        &self,
+        key: &ApiKeyRule,
+        principal: Option<&str>,
+        client_ip: Option<&str>,
+    ) -> Step<()> {
         let body = &self.snap.body;
         let rules: Vec<_> = body
             .ip_acl
             .iter()
-            .filter(|r| r.api_key_id.as_deref().map(|k| k == key.api_key_id).unwrap_or(true))
+            .filter(|r| {
+                r.api_key_id
+                    .as_deref()
+                    .map(|k| k == key.api_key_id)
+                    .unwrap_or(true)
+            })
             .collect();
         let member_of: HashSet<&str> = match principal {
             Some(user) => body
@@ -1554,7 +1815,9 @@ impl<'a> Decider<'a> {
             return deny(403, "Client IP is not a valid address", &[]);
         };
         for rule in &applicable {
-            let Some(network) = Net::parse(&rule.cidr) else { continue };
+            let Some(network) = Net::parse(&rule.cidr) else {
+                continue;
+            };
             if network.contains(&ip) {
                 if rule.action == "allow" {
                     return Ok(());
@@ -1592,21 +1855,32 @@ impl<'a> Decider<'a> {
         }
         let cached = self
             .io
-            .get(&format!("rl:workspace:{}:runaway_holds", self.snap.workspace_id))
+            .get(&format!(
+                "rl:workspace:{}:runaway_holds",
+                self.snap.workspace_id
+            ))
             .await?;
-        let Some(cached) = cached else { return fallback("runaway_hold_lookup") };
+        let Some(cached) = cached else {
+            return fallback("runaway_hold_lookup");
+        };
         let Ok(held) = serde_json::from_str::<Vec<String>>(&cached) else {
             return fallback("runaway_hold_lookup");
         };
-        for subject in [run_id.map(|r| format!("run:{}", r)), session_id.map(|s| format!("session:{}", s))]
-            .into_iter()
-            .flatten()
+        for subject in [
+            run_id.map(|r| format!("run:{}", r)),
+            session_id.map(|s| format!("session:{}", s)),
+        ]
+        .into_iter()
+        .flatten()
         {
             if held.contains(&subject) {
                 return deny(
                     429,
                     format!("Runaway protection: {} is on hold", subject),
-                    &[("X-Cost-Cap-Reason", "runaway_hold"), ("Retry-After", "300")],
+                    &[
+                        ("X-Cost-Cap-Reason", "runaway_hold"),
+                        ("Retry-After", "300"),
+                    ],
                 );
             }
         }
@@ -1622,11 +1896,16 @@ impl<'a> Decider<'a> {
         max_tokens: Option<i64>,
         request_id: &str,
     ) -> Step<()> {
-        let Some(tier) = self.key_tier(key) else { return Ok(()) };
+        let Some(tier) = self.key_tier(key) else {
+            return Ok(());
+        };
         if !tier.allowed_models.is_empty() && !tier.allowed_models.iter().any(|m| m == model) {
             return deny(
                 403,
-                format!("Model '{}' is not allowed by budget tier '{}'", model, tier.name),
+                format!(
+                    "Model '{}' is not allowed by budget tier '{}'",
+                    model, tier.name
+                ),
                 &[("X-RunLedger-Limit-Reason", "model_not_allowed")],
             );
         }
@@ -1645,14 +1924,20 @@ impl<'a> Decider<'a> {
                 return deny(
                     429,
                     format!("Budget tier '{}' allows {} requests/min", tier.name, limit),
-                    &[("Retry-After", retry_after(peek.retry_ms).as_str()), ("X-RunLedger-Limit-Reason", "tier_rpm")],
+                    &[
+                        ("Retry-After", retry_after(peek.retry_ms).as_str()),
+                        ("X-RunLedger-Limit-Reason", "tier_rpm"),
+                    ],
                 );
             }
         }
         if let Some(limit) = tier.tpm_limit.filter(|l| *l != 0) {
             let tokens = estimate_tokens(messages, max_tokens);
             let wkey = format!("rl:tier:tpm:{}", key.api_key_id);
-            let peek = self.io.peek_weighted(&wkey, self.now_ms, limit, tokens).await?;
+            let peek = self
+                .io
+                .peek_weighted(&wkey, self.now_ms, limit, tokens)
+                .await?;
             self.plan.ops.push(Op::Weighted {
                 key: wkey.clone(),
                 now_ms: self.now_ms,
@@ -1665,12 +1950,18 @@ impl<'a> Decider<'a> {
                 return deny(
                     429,
                     format!("Budget tier '{}' allows {} tokens/min", tier.name, limit),
-                    &[("Retry-After", retry_after(peek.retry_ms).as_str()), ("X-RunLedger-Limit-Reason", "tier_tpm")],
+                    &[
+                        ("Retry-After", retry_after(peek.retry_ms).as_str()),
+                        ("X-RunLedger-Limit-Reason", "tier_tpm"),
+                    ],
                 );
             }
             self.plan.ops.push(Op::Set {
                 key: format!("rl:tier:tpm_res:{}", request_id),
-                value: pyfmt::json_dumps(&json!({"key": wkey, "ts": self.now_ms, "est": tokens}), false),
+                value: pyfmt::json_dumps(
+                    &json!({"key": wkey, "ts": self.now_ms, "est": tokens}),
+                    false,
+                ),
                 px: WINDOW_MS,
             });
         }
@@ -1706,8 +1997,12 @@ impl<'a> Decider<'a> {
             Some(Value::Array(items)) => {
                 let mut set = HashSet::new();
                 for item in items {
-                    let Some(s) = item.as_str() else { return fallback("request_validation") };
-                    let Some(id) = norm_uuid(s) else { return fallback("request_validation") };
+                    let Some(s) = item.as_str() else {
+                        return fallback("request_validation");
+                    };
+                    let Some(id) = norm_uuid(s) else {
+                        return fallback("request_validation");
+                    };
                     set.insert(id);
                 }
                 Some(set)
@@ -1738,13 +2033,16 @@ impl<'a> Decider<'a> {
                 }
             }
             if !names.is_empty() {
-                let known: HashSet<&str> = rules.iter().map(|(_, r)| r.guardrail_id.as_str()).collect();
+                let known: HashSet<&str> =
+                    rules.iter().map(|(_, r)| r.guardrail_id.as_str()).collect();
                 let extra: Vec<(usize, &GuardrailRule)> = body
                     .guardrails
                     .rules
                     .iter()
                     .enumerate()
-                    .filter(|(_, r)| (r.mode == "pre_call" || r.mode == "both") && names.contains(&r.name))
+                    .filter(|(_, r)| {
+                        (r.mode == "pre_call" || r.mode == "both") && names.contains(&r.name)
+                    })
                     .filter(|(_, r)| !known.contains(r.guardrail_id.as_str()))
                     .collect();
                 rules.extend(extra);
@@ -1809,14 +2107,21 @@ impl<'a> Decider<'a> {
     }
 
     /// `guardrails.evaluate_builtin_filter`.
-    fn builtin_filter(&self, index: usize, rule: &GuardrailRule, texts: &[String]) -> Step<(&'static str, Option<String>)> {
+    fn builtin_filter(
+        &self,
+        index: usize,
+        rule: &GuardrailRule,
+        texts: &[String],
+    ) -> Step<(&'static str, Option<String>)> {
         if rule.severity == "off" {
             return Ok(("allow", None));
         }
         let Some(filter) = rule.builtin_filter.as_ref().filter(|f| f.known) else {
             return Ok(("allow", None));
         };
-        let Some(threshold) = rule.threshold else { return Ok(("allow", None)) };
+        let Some(threshold) = rule.threshold else {
+            return Ok(("allow", None));
+        };
         let joined = texts.join(" ");
         let lowered = joined.to_lowercase();
         let mut hits = 0i64;
@@ -1843,8 +2148,15 @@ impl<'a> Decider<'a> {
         }
         if hits >= threshold {
             let shown: Vec<&String> = reasons.iter().take(3).collect();
-            let joined_reasons = shown.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("; ");
-            return Ok(("block", Some(format!("{}: {}", filter.display_name, joined_reasons))));
+            let joined_reasons = shown
+                .iter()
+                .map(|s| s.as_str())
+                .collect::<Vec<_>>()
+                .join("; ");
+            return Ok((
+                "block",
+                Some(format!("{}: {}", filter.display_name, joined_reasons)),
+            ));
         }
         Ok(("allow", None))
     }
@@ -1852,11 +2164,15 @@ impl<'a> Decider<'a> {
     fn redact_text(&self, text: &str) -> Step<String> {
         let mut out = text.to_string();
         for (re, replacement) in &self.snap.compiled.pii {
-            let Some(re) = re else { return fallback("pii_pattern") };
+            let Some(re) = re else {
+                return fallback("pii_pattern");
+            };
             let mut result = String::with_capacity(out.len());
             let mut last = 0;
             for m in re.find_iter(&out) {
-                let Ok(m) = m else { return fallback("pii_pattern") };
+                let Ok(m) = m else {
+                    return fallback("pii_pattern");
+                };
                 result.push_str(&out[last..m.start()]);
                 result.push_str(replacement);
                 last = m.end();
@@ -1881,7 +2197,10 @@ impl<'a> Decider<'a> {
                             match part {
                                 Value::Object(mut p) => {
                                     if let Some(Value::String(t)) = p.get("text").cloned() {
-                                        p.insert("text".into(), Value::String(self.redact_text(&t)?));
+                                        p.insert(
+                                            "text".into(),
+                                            Value::String(self.redact_text(&t)?),
+                                        );
                                     }
                                     redacted.push(Value::Object(p));
                                 }
@@ -1915,7 +2234,10 @@ impl<'a> Decider<'a> {
             .collect();
         let mut result = BudgetCheck::ok();
         if !request_budgets.is_empty() {
-            let groups = if request_budgets.iter().any(|b| b.scope_type == "access_group") {
+            let groups = if request_budgets
+                .iter()
+                .any(|b| b.scope_type == "access_group")
+            {
                 self.member_groups(principal)
             } else {
                 Vec::new()
@@ -1947,7 +2269,11 @@ impl<'a> Decider<'a> {
                 })
             }
             None => {
-                if self.key_tier(key).map(|t| t.max_spend_usd.is_some()).unwrap_or(false) {
+                if self
+                    .key_tier(key)
+                    .map(|t| t.max_spend_usd.is_some())
+                    .unwrap_or(false)
+                {
                     return fallback("key_tier_spend_uncached");
                 }
             }
@@ -1957,7 +2283,12 @@ impl<'a> Decider<'a> {
 
     /// `_route_alias_for_model`: the downgrade model as an alias, or the alias of the
     /// first active route serving it (priority, alias, created_at, id).
-    fn route_alias_for_model(&self, model: &str, tags: &[String], region: Option<&str>) -> Option<String> {
+    fn route_alias_for_model(
+        &self,
+        model: &str,
+        tags: &[String],
+        region: Option<&str>,
+    ) -> Option<String> {
         if !self.select_routes(model, tags, region).is_empty() {
             return Some(model.to_string());
         }
@@ -1968,17 +2299,33 @@ impl<'a> Decider<'a> {
             .iter()
             .filter(|r| r.target_model == model)
             .collect();
-        serving.sort_by(|a, b| a.priority.cmp(&b.priority).then_with(|| a.alias.cmp(&b.alias)));
-        serving.first().map(|r| r.alias.clone()).filter(|a| !a.is_empty())
+        serving.sort_by(|a, b| {
+            a.priority
+                .cmp(&b.priority)
+                .then_with(|| a.alias.cmp(&b.alias))
+        });
+        serving
+            .first()
+            .map(|r| r.alias.clone())
+            .filter(|a| !a.is_empty())
     }
 
     /// `agent_policy.enforce_agent_policy_for_request`.
     fn agent_policy(&self, meta: &Map<String, Value>, route_alias: &str) -> Step<Option<String>> {
         let agents = &self.snap.body.agents;
-        let ref_id = metadata_text(meta, &["runledger.agent.id", "runledger.agent_id", "agent_id"], false);
+        let ref_id = metadata_text(
+            meta,
+            &["runledger.agent.id", "runledger.agent_id", "agent_id"],
+            false,
+        );
         let mut name = metadata_text(
             meta,
-            &["runledger.agent", "runledger.agent.name", "gen_ai.agent.name", "agent_name"],
+            &[
+                "runledger.agent",
+                "runledger.agent.name",
+                "gen_ai.agent.name",
+                "agent_name",
+            ],
             false,
         );
         let mut found = None;
@@ -2015,7 +2362,10 @@ impl<'a> Decider<'a> {
         {
             return deny(
                 403,
-                format!("Agent policy: agent '{}' may not call alias '{}'", agent.name, route_alias),
+                format!(
+                    "Agent policy: agent '{}' may not call alias '{}'",
+                    agent.name, route_alias
+                ),
                 &[("X-Agent-Policy-Reason", "alias_not_allowed")],
             );
         }
@@ -2029,7 +2379,10 @@ impl<'a> Decider<'a> {
         if self.health.is_none() {
             let map = self
                 .io
-                .hgetall(&format!("runledger:gw:route_health:{}", self.snap.workspace_id))
+                .hgetall(&format!(
+                    "runledger:gw:route_health:{}",
+                    self.snap.workspace_id
+                ))
                 .await?;
             self.health = Some(map);
         }
@@ -2037,7 +2390,9 @@ impl<'a> Decider<'a> {
         if !map.contains_key("_at") {
             return fallback("route_health_missing");
         }
-        let Some(raw) = map.get(&route.route_id) else { return fallback("route_health_missing") };
+        let Some(raw) = map.get(&route.route_id) else {
+            return fallback("route_health_missing");
+        };
         let parts: Vec<&str> = raw.split(':').collect();
         if parts.len() != 3 {
             return fallback("route_health_missing");
@@ -2072,7 +2427,10 @@ impl<'a> Decider<'a> {
             return fallback("route_cost_cap");
         };
         let rates = match &route.price {
-            Some(p) => match (parse_decimal(&p.input_per_1m), parse_decimal(&p.output_per_1m)) {
+            Some(p) => match (
+                parse_decimal(&p.input_per_1m),
+                parse_decimal(&p.output_per_1m),
+            ) {
                 (Some(i), Some(o)) => (i, o),
                 _ => return fallback("route_cost_cap"),
             },
@@ -2090,21 +2448,49 @@ impl<'a> Decider<'a> {
         // Local providers without a price cost nothing (the ledger's rule).
         let local_unpriced = route.price.is_none();
         if let Some(limit) = daily {
-            let Some(limit) = parse_decimal(limit) else { return fallback("route_cost_cap") };
-            let cost = if local_unpriced { Decimal::ZERO } else { price(day).ok_or(Stop::Fallback("route_cost_cap".into()))? };
+            let Some(limit) = parse_decimal(limit) else {
+                return fallback("route_cost_cap");
+            };
+            let cost = if local_unpriced {
+                Decimal::ZERO
+            } else {
+                price(day).ok_or(Stop::Fallback("route_cost_cap".into()))?
+            };
             if cost >= limit {
-                let start = Utc.with_ymd_and_hms(now.year(), now.month(), now.day(), 0, 0, 0).single();
+                let start = Utc
+                    .with_ymd_and_hms(now.year(), now.month(), now.day(), 0, 0, 0)
+                    .single();
                 let end = start.map(|s| s + Duration::days(1));
-                return Ok(Some(route_cap_refusal("Daily cost cap reached for this route", "daily_limit_exceeded", end, now)));
+                return Ok(Some(route_cap_refusal(
+                    "Daily cost cap reached for this route",
+                    "daily_limit_exceeded",
+                    end,
+                    now,
+                )));
             }
         }
         if let Some(limit) = monthly {
-            let Some(limit) = parse_decimal(limit) else { return fallback("route_cost_cap") };
-            let cost = if local_unpriced { Decimal::ZERO } else { price(month).ok_or(Stop::Fallback("route_cost_cap".into()))? };
+            let Some(limit) = parse_decimal(limit) else {
+                return fallback("route_cost_cap");
+            };
+            let cost = if local_unpriced {
+                Decimal::ZERO
+            } else {
+                price(month).ok_or(Stop::Fallback("route_cost_cap".into()))?
+            };
             if cost >= limit {
-                let (y, m) = if now.month() == 12 { (now.year() + 1, 1) } else { (now.year(), now.month() + 1) };
+                let (y, m) = if now.month() == 12 {
+                    (now.year() + 1, 1)
+                } else {
+                    (now.year(), now.month() + 1)
+                };
                 let end = Utc.with_ymd_and_hms(y, m, 1, 0, 0, 0).single();
-                return Ok(Some(route_cap_refusal("Monthly cost cap reached for this route", "monthly_limit_exceeded", end, now)));
+                return Ok(Some(route_cap_refusal(
+                    "Monthly cost cap reached for this route",
+                    "monthly_limit_exceeded",
+                    end,
+                    now,
+                )));
             }
         }
         Ok(None)
@@ -2115,7 +2501,11 @@ impl<'a> Decider<'a> {
         let refuse = |msg: String| -> Step<()> {
             deny(
                 502,
-                format!("Route {} points at a host that is not allowed: {}", pyfmt::repr_str(&route.alias), msg),
+                format!(
+                    "Route {} points at a host that is not allowed: {}",
+                    pyfmt::repr_str(&route.alias),
+                    msg
+                ),
                 &[],
             )
         };
@@ -2125,7 +2515,9 @@ impl<'a> Decider<'a> {
         if !target.egress_check {
             return Ok(());
         }
-        let Some(host) = target.egress_host.as_deref() else { return fallback("snapshot_invalid") };
+        let Some(host) = target.egress_host.as_deref() else {
+            return fallback("snapshot_invalid");
+        };
         let port = target.egress_port.unwrap_or(443);
         match (self.env.resolve)(host, port) {
             None => fallback("egress_unresolved"),
@@ -2167,7 +2559,15 @@ impl<'a> Decider<'a> {
             if plan.contains_key(&route_id) {
                 continue;
             }
-            let Some(route) = self.snap.body.routes.iter().find(|r| r.route_id == route_id) else { continue };
+            let Some(route) = self
+                .snap
+                .body
+                .routes
+                .iter()
+                .find(|r| r.route_id == route_id)
+            else {
+                continue;
+            };
             let profile = if budgets.iter().any(|b| b.scope_type == "provider_profile") {
                 route.provider_profile_id.as_deref()
             } else {
@@ -2185,10 +2585,18 @@ impl<'a> Decider<'a> {
             if matched.is_empty() {
                 continue;
             }
-            let Some(price) = route.price.as_ref() else { continue };
+            let Some(price) = route.price.as_ref() else {
+                continue;
+            };
             let keys: Vec<Value> = matched
                 .iter()
-                .map(|b| json!(format!("rl:budget:{}:pending:{}", b.budget_id, period_key(&b.period_type, self.env.now))))
+                .map(|b| {
+                    json!(format!(
+                        "rl:budget:{}:pending:{}",
+                        b.budget_id,
+                        period_key(&b.period_type, self.env.now)
+                    ))
+                })
                 .collect();
             plan.insert(
                 route_id,
@@ -2203,7 +2611,12 @@ impl<'a> Decider<'a> {
     }
 }
 
-fn route_cap_refusal(detail: &str, reason: &str, end: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Refusal {
+fn route_cap_refusal(
+    detail: &str,
+    reason: &str,
+    end: Option<DateTime<Utc>>,
+    now: DateTime<Utc>,
+) -> Refusal {
     let secs = end
         .map(|e| (e - now).num_milliseconds() / 1000)
         .unwrap_or(1)
@@ -2219,10 +2632,19 @@ fn route_cap_refusal(detail: &str, reason: &str, end: Option<DateTime<Utc>>, now
     }
 }
 
-fn budget_refusal_parts(budget_id: Option<&str>, detail: &str) -> (u16, String, Vec<(String, String)>) {
+fn budget_refusal_parts(
+    budget_id: Option<&str>,
+    detail: &str,
+) -> (u16, String, Vec<(String, String)>) {
     let mut headers = vec![
-        ("X-Cost-Cap-Reason".to_string(), "budget_exceeded".to_string()),
-        ("X-RunLedger-Spend-Control".to_string(), "budget".to_string()),
+        (
+            "X-Cost-Cap-Reason".to_string(),
+            "budget_exceeded".to_string(),
+        ),
+        (
+            "X-RunLedger-Spend-Control".to_string(),
+            "budget".to_string(),
+        ),
     ];
     if let Some(id) = budget_id.filter(|i| !i.is_empty()) {
         headers.push(("X-Budget-Id".into(), id.into()));
@@ -2238,7 +2660,11 @@ fn budget_refusal(budget_id: Option<&str>, detail: &str) -> Stop {
 /// `int(value)` for a JSON value (a fallback rule's completion_timeout_ms).
 fn py_int(v: &Value) -> Option<i64> {
     match v {
-        Value::Number(n) => n.as_i64().or_else(|| n.as_f64().filter(|f| f.is_finite()).map(|f| f.trunc() as i64)),
+        Value::Number(n) => n.as_i64().or_else(|| {
+            n.as_f64()
+                .filter(|f| f.is_finite())
+                .map(|f| f.trunc() as i64)
+        }),
         Value::Bool(b) => Some(*b as i64),
         Value::String(s) => pyfmt::strip(s).replace('_', "").parse().ok(),
         _ => None,
@@ -2270,8 +2696,13 @@ fn estimate_tokens(messages: &[Map<String, Value>], max_tokens: Option<i64>) -> 
 }
 
 /// `gateway._apply_prompt_overrides`.
-fn apply_prompt_overrides(messages: &[Map<String, Value>], rule: Option<&Map<String, Value>>) -> Vec<Map<String, Value>> {
-    let Some(rule) = rule.filter(|r| !r.is_empty()) else { return messages.to_vec() };
+fn apply_prompt_overrides(
+    messages: &[Map<String, Value>],
+    rule: Option<&Map<String, Value>>,
+) -> Vec<Map<String, Value>> {
+    let Some(rule) = rule.filter(|r| !r.is_empty()) else {
+        return messages.to_vec();
+    };
     let mut patched = messages.to_vec();
     if let Some(Value::String(system)) = rule.get("system_message") {
         let s = pyfmt::strip(system);
@@ -2282,8 +2713,14 @@ fn apply_prompt_overrides(messages: &[Map<String, Value>], rule: Option<&Map<Str
             patched.insert(0, m);
         }
     }
-    let prefix = rule.get("prompt_prefix").and_then(Value::as_str).filter(|s| !s.is_empty());
-    let suffix = rule.get("prompt_suffix").and_then(Value::as_str).filter(|s| !s.is_empty());
+    let prefix = rule
+        .get("prompt_prefix")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty());
+    let suffix = rule
+        .get("prompt_suffix")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty());
     for m in patched.iter_mut().rev() {
         if m.get("role").and_then(Value::as_str) == Some("user") {
             if let Some(Value::String(content)) = m.get("content").cloned() {

@@ -152,7 +152,9 @@ impl Request {
                 "tool_choice" => opt(raw, |v| v.is_string() || v.is_object()),
                 "reasoning_effort" => opt(raw, Value::is_string),
                 "prompt" => opt(raw, |v| {
-                    v.as_str().map(|s| s.chars().count() <= 300).unwrap_or(false)
+                    v.as_str()
+                        .map(|s| s.chars().count() <= 300)
+                        .unwrap_or(false)
                 }),
                 "stream" | "semantic_cache" | "context_compiler" | "intelligent_routing" => {
                     match obj.get(*field) {
@@ -195,7 +197,10 @@ impl Request {
     }
 
     pub fn metadata(&self) -> Map<String, Value> {
-        self.get("metadata").as_object().cloned().unwrap_or_default()
+        self.get("metadata")
+            .as_object()
+            .cloned()
+            .unwrap_or_default()
     }
 
     pub fn max_tokens(&self) -> Option<i64> {
@@ -263,7 +268,9 @@ mod tests {
 
     #[test]
     fn refuses_coercions() {
-        assert!(Request::parse(&json!({"model": "m", "messages": [], "temperature": "0.5"})).is_none());
+        assert!(
+            Request::parse(&json!({"model": "m", "messages": [], "temperature": "0.5"})).is_none()
+        );
         assert!(Request::parse(&json!({"model": "m", "messages": [], "stream": "true"})).is_none());
         assert!(Request::parse(&json!({"model": 5, "messages": []})).is_none());
         assert!(Request::parse(&json!({"model": "m", "messages": [{"content": "x"}]})).is_none());

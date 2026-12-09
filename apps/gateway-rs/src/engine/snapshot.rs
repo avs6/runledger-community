@@ -35,7 +35,9 @@ pub struct Envelope {
 /// The envelope is stored as a Redis hash, so its numbers may arrive as strings.
 fn int_or_string<'de, D: serde::Deserializer<'de>>(d: D) -> Result<i64, D::Error> {
     match Value::deserialize(d)? {
-        Value::Number(n) => n.as_i64().ok_or_else(|| serde::de::Error::custom("not an integer")),
+        Value::Number(n) => n
+            .as_i64()
+            .ok_or_else(|| serde::de::Error::custom("not an integer")),
         Value::String(s) => s.trim().parse().map_err(serde::de::Error::custom),
         _ => Err(serde::de::Error::custom("expected an integer")),
     }
@@ -387,7 +389,10 @@ fn constant_eq(a: &str, b: &str) -> bool {
     if a.len() != b.len() {
         return false;
     }
-    a.bytes().zip(b.bytes()).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+    a.bytes()
+        .zip(b.bytes())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y))
+        == 0
 }
 
 /// Python `re` syntax that fancy-regex reads differently: `\Z` (end of string) is `\z`.
@@ -414,8 +419,8 @@ impl Snapshot {
         if !constant_eq(&want, &envelope.signature.to_ascii_lowercase()) {
             return Err(LoadError::BadSignature);
         }
-        let body: Body = serde_json::from_str(&envelope.body)
-            .map_err(|e| LoadError::BadBody(e.to_string()))?;
+        let body: Body =
+            serde_json::from_str(&envelope.body).map_err(|e| LoadError::BadBody(e.to_string()))?;
         if body.schema_version != SCHEMA_VERSION {
             return Err(LoadError::UnknownSchema);
         }

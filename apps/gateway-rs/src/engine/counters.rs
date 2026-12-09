@@ -82,9 +82,15 @@ impl Io {
                 .first()
                 .map(|(_, score)| lua_int(score + WINDOW_MS as f64 - now_ms as f64))
                 .unwrap_or(WINDOW_MS);
-            return Ok(WindowPeek { allowed: false, retry_ms: retry });
+            return Ok(WindowPeek {
+                allowed: false,
+                retry_ms: retry,
+            });
         }
-        Ok(WindowPeek { allowed: true, retry_ms: 0 })
+        Ok(WindowPeek {
+            allowed: true,
+            retry_ms: 0,
+        })
     }
 
     /// `_RPM_SCRIPT` without consuming.
@@ -100,9 +106,15 @@ impl Io {
                 .first()
                 .map(|(_, score)| lua_int(score + WINDOW_MS as f64 - now_ms as f64))
                 .unwrap_or(WINDOW_MS);
-            return Ok(WindowPeek { allowed: false, retry_ms: retry });
+            return Ok(WindowPeek {
+                allowed: false,
+                retry_ms: retry,
+            });
         }
-        Ok(WindowPeek { allowed: true, retry_ms: 0 })
+        Ok(WindowPeek {
+            allowed: true,
+            retry_ms: 0,
+        })
     }
 
     pub async fn get(&mut self, key: &str) -> Result<Option<String>, RedisError> {
@@ -146,7 +158,10 @@ impl Io {
         &mut self,
         key: &str,
     ) -> Result<std::collections::HashMap<String, String>, RedisError> {
-        redis::cmd("HGETALL").arg(key).query_async(&mut self.conn).await
+        redis::cmd("HGETALL")
+            .arg(key)
+            .query_async(&mut self.conn)
+            .await
     }
 }
 
@@ -156,9 +171,23 @@ impl Io {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
     /// `_WEIGHTED_WINDOW`: expect the take to be allowed (and take it) or refused.
-    Weighted { key: String, now_ms: i64, limit: i64, weight: i64, member: String, take: bool },
+    Weighted {
+        key: String,
+        now_ms: i64,
+        limit: i64,
+        weight: i64,
+        member: String,
+        take: bool,
+    },
     /// `_RPM_SCRIPT`: expect allowed (consume or just check) or refused.
-    Rpm { key: String, now_ms: i64, limit: i64, member: String, expect_allowed: bool, consume: bool },
+    Rpm {
+        key: String,
+        now_ms: i64,
+        limit: i64,
+        member: String,
+        expect_allowed: bool,
+        consume: bool,
+    },
     /// `check_budget_throttle`: INCR (+EXPIRE 60 on the first hit); expect over or not.
     Throttle { key: String, limit: i64, over: bool },
     /// SET key value PX ms.
@@ -232,15 +261,33 @@ impl Plan {
         let mut specs = Vec::with_capacity(self.ops.len());
         for op in &self.ops {
             match op {
-                Op::Weighted { key, now_ms, limit, weight, member, take } => {
+                Op::Weighted {
+                    key,
+                    now_ms,
+                    limit,
+                    weight,
+                    member,
+                    take,
+                } => {
                     keys.push(key.clone());
-                    specs.push(json!({"t": "w", "now": now_ms, "win": WINDOW_MS, "limit": limit,
-                        "weight": weight, "member": member, "take": take}));
+                    specs.push(
+                        json!({"t": "w", "now": now_ms, "win": WINDOW_MS, "limit": limit,
+                        "weight": weight, "member": member, "take": take}),
+                    );
                 }
-                Op::Rpm { key, now_ms, limit, member, expect_allowed, consume } => {
+                Op::Rpm {
+                    key,
+                    now_ms,
+                    limit,
+                    member,
+                    expect_allowed,
+                    consume,
+                } => {
                     keys.push(key.clone());
-                    specs.push(json!({"t": "r", "now": now_ms, "win": WINDOW_MS, "limit": limit,
-                        "member": member, "ok": expect_allowed, "consume": consume}));
+                    specs.push(
+                        json!({"t": "r", "now": now_ms, "win": WINDOW_MS, "limit": limit,
+                        "member": member, "ok": expect_allowed, "consume": consume}),
+                    );
                 }
                 Op::Throttle { key, limit, over } => {
                     keys.push(key.clone());

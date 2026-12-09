@@ -158,7 +158,10 @@ writer, Postgres, Redis and a fast mock provider): non-streamed, streamed and ex
 overhead over the mock on both [decision engines](/gateway/decision-engine), and requests per
 second per API core. The table goes to the job summary; thresholds are in
 `scripts/ops/bench/gateway_e2e_bench.py` (Rust: exact hit ≤ 15 ms p99, non-streamed ≤ 10 / 30 ms
-p50 / p99; Python: non-streamed ≤ 120 ms p99), with room for shared runners. On a laptop:
+p50 / p99; Python: non-streamed ≤ 40 ms p50), with room for shared runners. The first GitHub run
+measured Rust 0.6 / 0.7 ms exact hit and 1.9 / 4.7 ms non-streamed, Python 16 / 127 ms. On the Rust
+engine the gateway writer does the database work Python did inline, about 90 writes per core, so
+req/s per API + writer core is about the same on both engines. On a laptop:
 Rust 0.3 / 0.3 ms exact hit, 1.6 / 2.7 ms non-streamed, about 2,000 req/s; Python 12 / 20 ms,
 about 120 req/s per API core. Run it yourself:
 

@@ -1431,7 +1431,11 @@ async fn decide_preflight(
             outcome => {
                 let rust = match outcome {
                     Outcome::Allow(v) => Answer::Allow(v.clone()),
-                    Outcome::Deny { status, detail, headers } => Answer::Deny {
+                    Outcome::Deny {
+                        status,
+                        detail,
+                        headers,
+                    } => Answer::Deny {
                         status: *status,
                         detail: detail.clone(),
                         headers: headers.clone(),
@@ -1461,7 +1465,12 @@ async fn decide_preflight(
                     let request_id = body.get("request_id").and_then(Value::as_str).unwrap_or("");
                     let python_kind = if status == 200 { "allow" } else { "deny" };
                     tracing::warn!(workspace = %ws, ?paths, "decision engine: shadow mismatch");
-                    Some(Store::mismatch_entry(request_id, outcome.kind(), python_kind, &paths))
+                    Some(Store::mismatch_entry(
+                        request_id,
+                        outcome.kind(),
+                        python_kind,
+                        &paths,
+                    ))
                 };
                 engine.record(&ws, counters, Some(decide_us), mismatch);
             }
@@ -1481,11 +1490,20 @@ async fn decide_preflight(
             return call_preflight(state, &payload).await;
         }
         Err(_) => {
-            engine.record_fallback(&ws, "redis_unavailable", Some(started.elapsed().as_micros()));
+            engine.record_fallback(
+                &ws,
+                "redis_unavailable",
+                Some(started.elapsed().as_micros()),
+            );
             return call_preflight(state, &payload).await;
         }
     }
-    engine.record(&ws, vec!["rust_served".into()], Some(started.elapsed().as_micros()), None);
+    engine.record(
+        &ws,
+        vec!["rust_served".into()],
+        Some(started.elapsed().as_micros()),
+        None,
+    );
     let record = decision_record_payload(state, &decision.record);
     match decision.outcome {
         Outcome::Allow(value) => {
@@ -1496,9 +1514,17 @@ async fn decide_preflight(
             }
             preflight
         }
-        Outcome::Deny { status, detail, headers } => {
+        Outcome::Deny {
+            status,
+            detail,
+            headers,
+        } => {
             emit_decision_record(state, record);
-            Err(refusal_response(status, json!({"detail": detail}), &headers))
+            Err(refusal_response(
+                status,
+                json!({"detail": detail}),
+                &headers,
+            ))
         }
         Outcome::Fallback(_) => unreachable!(),
     }
