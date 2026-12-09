@@ -1,6 +1,6 @@
 /** Runs, sessions, analytics, outcomes and related context. */
 import type { AnalyticsSummary, Annotation, AnnotationList, AnomalyList, CohortList, RegressionList, RunDetailResponse, RunEconomics, RunGraphResponse, RunListItem, RunListResponse, ScoreSummary, SessionDetail, SessionList, TurnCostResponse, SpendByFeature, SpendByModel, SpendByUser, SpendOverTime, UserSpendDetail, VersionCompareResult, WorkflowTopList, OtlpStats, OtlpBatchList, OtlpBatchDetail, OtlpInsights, ScopedSummary, SavingsResponse, OptimizationOpportunitiesResponse, TrendsResponse, RequestExplorerResponse, EngineeringMetrics, SimulationRequest, SimulationResult, RunbookList, RunbookResponse, ModelScorecardList, ModelScoreTrendList } from '@/types/api'
-import type { RunCompareResponse, RunFacetsResponse, RunStatsResponse } from '@/types/api'
+import type { RunCompareResponse, RunFacetKey, RunFacetsResponse, RunStatsResponse } from '@/types/api'
 import { apiFetch, apiFetchPage, TimeWindow, _analyticsQs, ContextEntity } from './client'
 
 /** The one run filter list: list, export, stats and the live stream all take it (O-11). */
@@ -55,6 +55,11 @@ export async function getRuns(
 export async function getRunStats(apiKey: string, params: RunFilterParams = {}): Promise<RunStatsResponse> {
   const qs = runFilterQs(params).toString()
   return apiFetch<RunStatsResponse>(`/runs/stats${qs ? `?${qs}` : ''}`, apiKey)
+}
+
+/** Label for a key in the key filter: name and prefix, marked when revoked. */
+export function apiKeyLabel(k: RunFacetKey): string {
+  return `${k.name || 'Unnamed key'} (${k.key_prefix}…)${k.revoked ? ' · revoked' : ''}`
 }
 
 export async function getRunFacets(apiKey: string, days = 30): Promise<RunFacetsResponse> {

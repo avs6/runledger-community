@@ -10,6 +10,8 @@
      route served it and what the cache, budget and guardrail checks said.
   4. Send the same request again: served from the exact-match cache (X-RunLedger-Cache).
   5. Read the request log, the run's full decision trace and the gateway stats.
+  6. A round-robin routing group: two routes take requests in turn (the decision reason
+     says whose turn it was, e.g. round_robin:1/2).
 
 Your own apps do the same with any OpenAI SDK: base_url = <gateway>/gateway,
 api_key = a workspace API key (see 11_openai_sdk).
@@ -90,6 +92,43 @@ def main() -> None:
     print("  decision trace:", json.dumps(decision.get("decision", decision))[:400])
     stats = expect(s.get("/gateway/stats"))
     print(f"  gateway: {stats['total_requests']} requests, cache hit rate {float(stats['cache_hit_rate']) * 100:.0f}%")
+
+    step("6. Round-robin group: routes take turns")
+    rr_alias = f"rr-example-{suffix()}"
+    group = expect(
+        s.post(
+            "/gateway/routing-groups",
+            json={"alias": rr_alias, "name": rr_alias, "strategy_type": "round_robin"},
+        ),
+        201,
+    )
+    on_exit("delete group", lambda: s.delete(f"/gateway/routing-groups/{group['id']}"))
+    for priority in (1, 2):
+        rr_route = expect(
+            s.post(
+                "/gateway/routes",
+                json={
+                    "alias": rr_alias,
+                    "provider": route["provider"],
+                    "target_model": route["target_model"],
+                    "routing_group_id": group["id"],
+                    "priority": priority,
+                },
+            ),
+            201,
+        )
+        on_exit("delete route", lambda rid=rr_route["id"]: s.delete(f"/gateway/routes/{rid}"))
+    for _ in range(4):
+        resp = chat(gw, rr_alias, f"round robin {suffix()}", cache=False, max_tokens=5)
+        expect(resp, 200)
+        print(f"  X-RunLedger-Decision: {resp.headers.get('x-runledger-decision')}")
+
+    def rr_requests() -> list[dict] | None:
+        items = s.get("/gateway/requests", params={"alias": rr_alias, "limit": 10}).json()["items"]
+        return items if len(items) >= 4 else None
+
+    reasons = [i.get("decision_reason") for i in wait_for(rr_requests, timeout=30)]
+    print(f"  turns: {sorted(r.rsplit(':', 1)[-1] for r in reasons if r)}")
     print(f"open it: {dashboard('/gateway')}")
 
 

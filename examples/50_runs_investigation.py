@@ -68,6 +68,9 @@ def main() -> None:
     print(f"  {stats['total']} runs, {stats['failed']} failed, success {stats['success_rate']}, cost ${stats['total_cost_usd']}, p95 {stats['p95_duration_ms']} ms")
     facets = expect(s.get("/runs/facets", params={"days": 1}))
     print(f"  facets available: {sorted(facets)[:6]}")
+    # The key filter's picker: workload keys by name and prefix, never their secrets.
+    for k in facets.get("api_keys", [])[:3]:
+        print(f"  key {k['name'] or 'Unnamed key'} ({k['key_prefix']}…){' revoked' if k['revoked'] else ''}")
     # What the Runs table sends: free-text q, a sort column and offset paging (the cursor API
     # stays for live views). Sorting covers every matching run, not one loaded page.
     priciest = expect(s.get("/runs", params={"q": workflow, "sort": "total_cost_usd", "dir": "desc", "limit": 1, "offset": 0}))

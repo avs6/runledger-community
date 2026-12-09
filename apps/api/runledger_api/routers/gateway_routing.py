@@ -779,8 +779,15 @@ async def preview_gateway_route(
     candidates = await select_routes(
         db, workspace.id, body.model, request_tags=tags, preferred_region=body.region
     )
+    # A dry run shows the next round-robin turn without taking it.
     chosen, reason = await choose_route_for_alias(
-        db, workspace.id, body.model, messages, request_tags=tags, preferred_region=body.region
+        db,
+        workspace.id,
+        body.model,
+        messages,
+        request_tags=tags,
+        preferred_region=body.region,
+        advance_rotation=False,
     )
     policy = (
         await db.execute(

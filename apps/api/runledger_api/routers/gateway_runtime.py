@@ -1227,6 +1227,9 @@ async def _preflight(
     if agent_note:
         budget_note = f"{budget_note}|{agent_note}" if budget_note else agent_note
 
+    # One round-robin turn per request: the fallback-step loop below chooses the primary
+    # alias's route again and must land on the same route (Wave 5.5 #14).
+    rotation_turns: dict[str, int] = {}
     primary_route, primary_reason = await choose_route_for_alias(
         db,
         workspace.id,
@@ -1234,6 +1237,7 @@ async def _preflight(
         messages,
         request_tags=request_tags,
         preferred_region=preferred_region,
+        rotation_turns=rotation_turns,
     )
     if primary_route is None:
         raise HTTPException(
@@ -1352,6 +1356,7 @@ async def _preflight(
             step_messages,
             request_tags=request_tags,
             preferred_region=preferred_region,
+            rotation_turns=rotation_turns,
         )
         routes_for_alias = await select_routes(
             db,

@@ -34,7 +34,9 @@ Replays what a gateway admin does and asserts every step:
      - streamed calls (W5-0): the stream ends right after its last event (no Nagle stall at the
        end, gateway-rs serves with TCP_NODELAY), each stream is recorded once with its real
        tokens (its runtime event, sent in the background, still lands before its finalize),
-       and the route stays healthy after the background route-health reports.
+       and the route stays healthy after the background route-health reports;
+     - a round-robin group serves each of its three routes once per turn, in priority
+       order, and repeats (Wave 5.5 #14).
 
 Everything created is deleted at the end (set RUNLEDGER_E2E_KEEP=1 to inspect it in the UI).
 
@@ -82,6 +84,78 @@ class Api:
     ) -> httpx.Response:
         headers = {"Authorization": f"Bearer {key}"} if key else {}
         return self.http.request(method, path, headers=headers, json=body)
+
+
+def _live_round_robin(
+    api: Api,
+    check: Check,
+    args: argparse.Namespace,
+    session: str,
+    suffix: str,
+    created: dict[str, list[str]],
+) -> None:
+    """A round-robin group rotates through its routes in a fixed order (Wave 5.5 #14;
+    it used to pick at random). Rust hands these groups to the Python preflight, which
+    keeps the rotation counter in Redis."""
+    print("\n→ live round-robin group")
+    rr_alias = f"verify-rr-{suffix}"
+    key_resp = api.call("POST", "/settings/api-keys", session, {"name": f"verify-rr-{suffix}"})
+    check(key_resp.status_code in (200, 201), "round-robin key created", key_resp.text[:200])
+    if key_resp.status_code not in (200, 201):
+        return
+    created["keys"].append(key_resp.json()["id"])
+    rr_key = key_resp.json()["key"]
+    group = api.call(
+        "POST",
+        "/gateway/routing-groups",
+        session,
+        {"alias": rr_alias, "name": f"verify rr {suffix}", "strategy_type": "round_robin"},
+    )
+    check(group.status_code == 201, "round-robin group created", group.text[:200])
+    if group.status_code != 201:
+        return
+    created["groups"].append(group.json()["id"])
+    models = [f"verify-rr-{suffix}-{n}" for n in ("a", "b", "c")]
+    for priority, model in enumerate(models):
+        r = api.call(
+            "POST",
+            "/gateway/routes",
+            session,
+            {
+                "alias": rr_alias,
+                "provider": "ollama",
+                "target_model": model,
+                "routing_group_id": group.json()["id"],
+                "priority": priority + 1,
+            },
+        )
+        check(r.status_code == 201, f"route {model} in the group", r.text[:200])
+        if r.status_code != 201:
+            return
+        created["routes"].append(r.json()["id"])
+    served = []
+    for _ in range(6):
+        r = httpx.post(
+            f"{args.gateway_url.rstrip('/')}/gateway/chat/completions",
+            headers={"Authorization": f"Bearer {rr_key}"},
+            json={
+                "model": rr_alias,
+                "messages": [{"role": "user", "content": "hi"}],
+                "cache": False,
+            },
+            timeout=30,
+        )
+        served.append(r.json().get("model") if r.status_code == 200 else r.status_code)
+    check(
+        len(set(served[:3])) == 3 and served[3:] == served[:3],
+        "the group serves each route once per turn, in the same order",
+        served,
+    )
+    check(
+        served[:3] == models,
+        "a new group's first turn follows route priority",
+        served,
+    )
 
 
 def _live_calls(
@@ -651,6 +725,7 @@ def run(args: argparse.Namespace) -> int:
         if args.gateway_url and args.live_calls:
             _live_calls(api, check, args, session, suffix, created)
             _live_streams(api, check, args, session, suffix, created)
+            _live_round_robin(api, check, args, session, suffix, created)
         else:
             print(
                 "\n→ live gateway calls skipped (set RUNLEDGER_E2E_GATEWAY_URL and RUNLEDGER_E2E_MOCK_PROVIDER_PORT)"

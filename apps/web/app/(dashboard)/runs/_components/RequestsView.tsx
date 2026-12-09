@@ -26,7 +26,7 @@ import { authOptions } from '@/lib/auth'
 import SavedViewsMenu from '@/components/observe/SavedViewsMenu'
 import { SectionError } from '@/components/ui/async-card'
 import type { RunFacetsResponse } from '@/types/api'
-import { getRunFacets, getAccessGroupDashboard, getRequestExplorer, getRun, getRunGovernanceContext, getRunGraph, listOutcomes } from '@/lib/api'
+import { apiKeyLabel, getRunFacets, getAccessGroupDashboard, getRequestExplorer, getRun, getRunGovernanceContext, getRunGraph, listOutcomes } from '@/lib/api'
 import { listGatewayRequestsForRun } from '@/lib/api'
 import RunStatusBadge from '@/components/runs/RunStatusBadge'
 import { formatCost, formatDuration, formatTimestamp, formatTokens, truncateId, num } from '@/lib/utils'
@@ -222,7 +222,13 @@ function FilterBar({ searchParams, facets }: { searchParams: PageProps['searchPa
         </div>
         <div className="w-28">
           <label htmlFor="rx-api_key_id" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">API Key</label>
-          <input id="rx-api_key_id" name="api_key_id" defaultValue={searchParams.api_key_id ?? ''} placeholder="key_abc123..." className={inputCls} />
+          <select id="rx-api_key_id" name="api_key_id" defaultValue={searchParams.api_key_id ?? ''} className={inputCls}>
+            <option value="">Any</option>
+            {searchParams.api_key_id && !facets?.api_keys?.some(k => k.id === searchParams.api_key_id) && (
+              <option value={searchParams.api_key_id}>{searchParams.api_key_id}</option>
+            )}
+            {facets?.api_keys?.map(k => <option key={k.id} value={k.id}>{apiKeyLabel(k)}</option>)}
+          </select>
         </div>
         <div className="w-28">
           <label htmlFor="rx-headroom" className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Headroom</label>
