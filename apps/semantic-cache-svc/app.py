@@ -17,21 +17,31 @@ POST /store  {text, scope, response, prompt_tokens, ...}       → {stored, id}
 
 Embeddings come from the shared embedding-svc (single model of record); this service never
 embeds locally.
+
+Latency (Wave 5.5 #19): Qdrant is called with the async client, so concurrent lookups no
+longer serialize behind a blocking call in the event loop; the scope fields and
+``expires_at`` have payload indexes, so the filter doesn't scan the collection; one pooled
+HTTP client talks to embedding-svc; and recent embeddings are memoized
+(``SEMANTIC_CACHE_EMBED_MEMO``, default 4096 texts), so a lookup that misses and the store
+that follows embed the text once.
 """
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import os
 import time
 import uuid
+from collections import OrderedDict
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from qdrant_client import QdrantClient
+from qdrant_client import AsyncQdrantClient
 from qdrant_client.http import models as qm
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://runledger-qdrant:6333")
@@ -40,8 +50,29 @@ COLLECTION = os.getenv("SEMANTIC_CACHE_COLLECTION", "semantic_cache")
 DEFAULT_THRESHOLD = float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.95"))
 DEFAULT_TTL_SECONDS = int(os.getenv("SEMANTIC_CACHE_TTL_SECONDS", str(24 * 3600)))
 VECTOR_DIM = int(os.getenv("EMBEDDING_DIM", "384"))  # bge-small-en-v1.5
+EMBED_MEMO_SIZE = int(os.getenv("SEMANTIC_CACHE_EMBED_MEMO", "4096"))
+EMBED_TIMEOUT_S = float(os.getenv("SEMANTIC_CACHE_EMBED_TIMEOUT_S", "30"))
 
-app = FastAPI(title="RunLedger Semantic Cache", version="1.0.0-beta.2")
+_client = AsyncQdrantClient(url=QDRANT_URL)
+_http: httpx.AsyncClient | None = None
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI) -> Any:
+    global _http
+    _http = httpx.AsyncClient(
+        timeout=EMBED_TIMEOUT_S,
+        limits=httpx.Limits(max_keepalive_connections=32, max_connections=64),
+    )
+    await _ensure_collection()
+    try:
+        yield
+    finally:
+        await _http.aclose()
+        await _client.close()
+
+
+app = FastAPI(title="RunLedger Semantic Cache", version="1.0.0-beta.2", lifespan=_lifespan)
 
 
 # ── Internal access control ──────────────────────────────────────────────────
@@ -70,31 +101,49 @@ async def _require_internal_token(request: Request, call_next: Any) -> Any:
     return await call_next(request)
 
 
-_client = QdrantClient(url=QDRANT_URL)
-
 # Scope fields that must all match for a hit to be valid.
 _SCOPE_FIELDS = ("tenant", "model", "system_prompt_hash", "knowledge_version", "security_scope")
 
 
-def _ensure_collection() -> None:
-    existing = {c.name for c in _client.get_collections().collections}
-    if COLLECTION not in existing:
-        _client.create_collection(
+async def _ensure_collection() -> None:
+    if not await _client.collection_exists(COLLECTION):
+        await _client.create_collection(
             collection_name=COLLECTION,
             vectors_config=qm.VectorParams(size=VECTOR_DIM, distance=qm.Distance.COSINE),
         )
+    # Payload indexes for the scope filter (idempotent): without them every lookup
+    # filters by scanning the payloads.
+    for field in _SCOPE_FIELDS:
+        await _client.create_payload_index(
+            COLLECTION, field_name=field, field_schema=qm.PayloadSchemaType.KEYWORD
+        )
+    await _client.create_payload_index(
+        COLLECTION, field_name="expires_at", field_schema=qm.PayloadSchemaType.INTEGER
+    )
 
 
-@app.on_event("startup")
-def _startup() -> None:
-    _ensure_collection()
+# Recent embeddings by text digest (LRU). The model is deterministic, so a memoized
+# vector is the one embedding-svc would return.
+_memo: OrderedDict[str, list[float]] = OrderedDict()
 
 
 async def _embed(text: str) -> list[float]:
-    async with httpx.AsyncClient(timeout=30.0, headers=_internal_headers()) as http:
-        resp = await http.post(f"{EMBEDDING_SVC_URL}/embed", json={"texts": [text]})
-        resp.raise_for_status()
-        return resp.json()["embeddings"][0]
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    cached = _memo.get(digest)
+    if cached is not None:
+        _memo.move_to_end(digest)
+        return cached
+    assert _http is not None, "lifespan not started"
+    resp = await _http.post(
+        f"{EMBEDDING_SVC_URL}/embed", json={"texts": [text]}, headers=_internal_headers()
+    )
+    resp.raise_for_status()
+    vector: list[float] = resp.json()["embeddings"][0]
+    if EMBED_MEMO_SIZE > 0:
+        _memo[digest] = vector
+        while len(_memo) > EMBED_MEMO_SIZE:
+            _memo.popitem(last=False)
+    return vector
 
 
 class Scope(BaseModel):
@@ -143,25 +192,25 @@ class StoreResponse(BaseModel):
 
 
 @app.get("/health")
-def health() -> dict[str, object]:
+async def health() -> dict[str, object]:
     ok = True
     try:
-        _client.get_collections()
+        await _client.get_collections()
     except Exception:
         ok = False
     return {"status": "ok" if ok else "degraded", "collection": COLLECTION}
 
 
 @app.get("/health/ready")
-def readiness() -> dict[str, object]:
-    return health()
+async def readiness() -> dict[str, object]:
+    return await health()
 
 
 @app.post("/lookup", response_model=LookupResponse)
 async def lookup(req: LookupRequest) -> LookupResponse:
     threshold = req.threshold if req.threshold is not None else DEFAULT_THRESHOLD
     vector = await _embed(req.text)
-    result = _client.query_points(
+    result = await _client.query_points(
         collection_name=COLLECTION,
         query=vector,
         query_filter=_scope_filter(req.scope),
@@ -189,7 +238,7 @@ async def store(req: StoreRequest) -> StoreResponse:
         "created_at": int(time.time()),
         "expires_at": int(time.time()) + ttl,
     }
-    _client.upsert(
+    await _client.upsert(
         collection_name=COLLECTION,
         points=[qm.PointStruct(id=point_id, vector=vector, payload=payload)],
     )

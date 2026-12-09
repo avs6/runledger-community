@@ -63,6 +63,16 @@ is slow or down, the request proceeds normally.
 | Similarity threshold | `SEMANTIC_CACHE_THRESHOLD` env / per-request `threshold` | `0.95` | Lower = more hits (looser paraphrases), higher risk of a wrong hit. |
 | TTL | `SEMANTIC_CACHE_TTL_SECONDS` | 24h | How long entries stay eligible. |
 | Embedding model | `EMBEDDING_MODEL` | `bge-small-en-v1.5` | The shared model of record for all vector surfaces. |
+| Embedding threads | `EMBEDDING_THREADS` (embedding-svc) | the container's CPUs | ONNX Runtime threads. The default follows the container's cpuset and CPU quota: ONNX Runtime would otherwise start one thread per host core and contend for the few the container may use. |
+| Embedding memo | `SEMANTIC_CACHE_EMBED_MEMO` (semantic-cache-svc) | `4096` | Recent embeddings kept in memory, so a lookup that misses and the store that follows embed the text once. `0` turns it off. |
+
+## Latency
+
+A semantic hit costs one embedding and one filtered nearest-neighbour search, both off the
+gateway's process. semantic-cache-svc uses Qdrant's async client (concurrent lookups don't
+queue behind each other), keeps one pooled connection to embedding-svc and has payload
+indexes on the scope fields and `expires_at`, so the scope filter doesn't scan the collection.
+Give embedding-svc its own CPUs on busy installs: the embedding dominates a hit.
 
 Scores separate cleanly in practice: near-duplicates land ~0.99, related paraphrases ~0.79–0.86, and
 unrelated queries ~0.5 — so `0.95` catches near-duplicates and ~0.85 catches rewordings.
