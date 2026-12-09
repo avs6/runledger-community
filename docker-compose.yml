@@ -28,7 +28,7 @@ services:
   # ── Infrastructure ───────────────────────────────────────────────────────────
 
   runledger-postgres:
-    image: abijith13/runledger-postgres:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-postgres:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-postgres
     restart: unless-stopped
     environment:
@@ -46,7 +46,7 @@ services:
       retries: 10
 
   runledger-redis:
-    image: abijith13/runledger-redis:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-redis:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-redis
     restart: unless-stopped
     command:
@@ -73,7 +73,7 @@ services:
       retries: 10
 
   runledger-qdrant:
-    image: abijith13/runledger-qdrant:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-qdrant:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-qdrant
     restart: unless-stopped
     # profiles: removed — always starts
@@ -89,7 +89,7 @@ services:
       retries: 5
 
   runledger-minio:
-    image: abijith13/runledger-minio:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-minio:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-minio
     restart: unless-stopped
     # profiles: removed — always starts
@@ -112,7 +112,7 @@ services:
   # ── RunLedger API ──────────────────────────────────────────────────────────
 
   runledger-redpanda:
-    image: abijith13/runledger-redpanda:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-redpanda:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-redpanda
     restart: unless-stopped
     # Only needed for Kafka export to the bundled broker. Start with
@@ -155,7 +155,7 @@ services:
       retries: 10
 
   runledger-redpanda-console:
-    image: abijith13/runledger-redpanda-console:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-redpanda-console:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-redpanda-console
     restart: unless-stopped
     profiles: ["streaming"]
@@ -179,7 +179,7 @@ services:
         condition: service_healthy
 
   runledger-api:
-    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -316,7 +316,7 @@ services:
       start_period: 20s
 
   runledger-gateway-rs:
-    image: abijith13/runledger-gateway-rs:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-gateway-rs:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/gateway-rs
       dockerfile: Dockerfile
@@ -371,7 +371,7 @@ services:
 
   runledger-worker:
     # Same image as the API (and beat), so api, workers and beat can't drift apart (cd:S-06).
-    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -472,7 +472,7 @@ services:
 
   runledger-beat:
     # Same image as the API and workers (cd:S-06: beat once ran a 4-week-older build).
-    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-api:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -525,7 +525,7 @@ services:
   # ── Dashboard (Next.js) ───────────────────────────────────────────────────
 
   runledger-web:
-    image: abijith13/runledger-web:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-web:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/web
       dockerfile: Dockerfile
@@ -554,7 +554,7 @@ services:
         condition: service_healthy
 
   runledger-caddy:
-    image: abijith13/runledger-caddy:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-caddy:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-caddy
     restart: unless-stopped
     # profiles: removed — always starts
@@ -574,7 +574,7 @@ services:
   # ── Optimization services ──────────────────────────────────────────────────
 
   runledger-embedding-svc:
-    image: abijith13/runledger-embedding-svc:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-embedding-svc:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/embedding-svc
     container_name: runledger-embedding-svc
@@ -597,7 +597,7 @@ services:
       start_period: 30s
 
   runledger-semantic-cache-svc:
-    image: abijith13/runledger-semantic-cache-svc:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-semantic-cache-svc:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/semantic-cache-svc
     container_name: runledger-semantic-cache-svc
@@ -625,7 +625,7 @@ services:
       start_period: 15s
 
   runledger-mcp-gateway:
-    image: abijith13/runledger-mcp-gateway:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-mcp-gateway:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/mcp-gateway
     container_name: runledger-mcp-gateway
@@ -656,7 +656,7 @@ services:
   # control-plane runledger-postgres (plain Postgres 16).
 
   runledger-memory-db:
-    image: abijith13/runledger-pgvector:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-pgvector:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-memory-db
     restart: unless-stopped
     # profiles: removed — always starts
@@ -675,7 +675,7 @@ services:
       retries: 10
 
   runledger-letta:
-    image: abijith13/runledger-letta:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-letta:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-letta
     restart: unless-stopped
     # profiles: removed — always starts
@@ -691,7 +691,7 @@ services:
         condition: service_healthy
 
   runledger-memory-svc:
-    image: abijith13/runledger-memory-svc:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-memory-svc:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/memory-svc
     container_name: runledger-memory-svc
@@ -711,7 +711,7 @@ services:
       - runledger-letta
 
   runledger-kg-svc:
-    image: abijith13/runledger-kg-svc:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-kg-svc:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/kg-svc
     container_name: runledger-kg-svc
@@ -731,7 +731,7 @@ services:
       start_period: 15s
 
   runledger-skill-registry:
-    image: abijith13/runledger-skill-registry:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-skill-registry:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/skill-registry
     container_name: runledger-skill-registry
@@ -745,7 +745,7 @@ services:
       - skills_data:/data/skills
 
   runledger-reranker:
-    image: abijith13/runledger-reranker:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-reranker:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/reranker-svc
     container_name: runledger-reranker
@@ -770,7 +770,7 @@ services:
   # This standalone sidecar is kept only for deployments that set ROUTER_SVC_URL
   # to an external classifier; new deployments don't need it.
   runledger-router:
-    image: abijith13/runledger-router:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-router:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/router-svc
     container_name: runledger-router
@@ -792,7 +792,7 @@ services:
       start_period: 15s
 
   runledger-context-compiler:
-    image: abijith13/runledger-context-compiler:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-context-compiler:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/context-compiler-svc
       # HEADROOM_KOMPRESS=0 builds the lite image (no Kompress model or ONNX runtime).
@@ -853,7 +853,7 @@ services:
       start_period: 30s
 
   runledger-flywheel:
-    image: abijith13/runledger-flywheel:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-flywheel:${RUNLEDGER_TAG:-v1beta100}
     build:
       context: ./apps/flywheel-svc
     container_name: runledger-flywheel
@@ -874,7 +874,7 @@ services:
   # Send traces from any instrumented agent to http://localhost:4318 (HTTP) or :4317 (gRPC).
 
   runledger-otel-collector:
-    image: abijith13/runledger-otel-collector:${RUNLEDGER_TAG:-v1beta1}
+    image: abijith13/runledger-otel-collector:${RUNLEDGER_TAG:-v1beta100}
     container_name: runledger-otel-collector
     restart: unless-stopped
     # profiles: removed — always starts

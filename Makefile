@@ -201,12 +201,12 @@ logs-api:
 #   make build-push TAG=v2            # build + push in one step
 #   make build-push-deploy TAG=v2     # build + push + deploy in one step
 #
-# The docker-compose.yml defaults to v1beta1 via the image: tags. These Makefile
+# The docker-compose.yml defaults to v1beta100 via the image: tags. These Makefile
 # targets let you build, test, and deploy a new tag without editing compose.
 # To revert after a bad deploy: make deploy TAG=v1
 
 REGISTRY ?= abijith13
-TAG ?= v1beta1
+TAG ?= v1beta100
 
 ## Build all 15 RunLedger images with TAG
 build-images:
