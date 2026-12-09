@@ -22,7 +22,10 @@ Run it as its own process (compose: ``runledger-gateway-writer``)::
 
     python -m runledger_api.workers.gateway_writer
 
-Several writers can run side by side (each is one consumer of the group). The Celery
+It starts ``GATEWAY_WRITER_PROCESSES`` writer processes (default: the CPUs the container
+may use, at most 8) and restarts any that exits; recording an entry is CPU-bound, so one
+Python process uses one core. Several containers can run side by side too: every process
+is one consumer of the group. The Celery
 task ``gateway_writes.reconcile`` (beat, every 5 minutes) reconciles the Redis counters
 with Postgres; see ``services.gateway_writes.reconcile``.
 """
@@ -32,11 +35,17 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import math
+import multiprocessing
+import multiprocessing.process
 import os
 import signal
 import socket
+import threading
 import time
 import uuid
+from pathlib import Path
+from typing import Any
 
 import structlog
 from fastapi import HTTPException
@@ -276,7 +285,9 @@ async def maintain(redis: Redis) -> int:
 async def run(stop: asyncio.Event | None = None, *, block_ms: int = 1000) -> None:
     """The writer loop: claim stale entries, read new ones, write, ack; until ``stop``."""
     stop = stop or asyncio.Event()
-    engine = create_async_engine(settings.database_url, pool_size=4, max_overflow=4)
+    # One entry at a time per process: two connections are plenty (several processes
+    # run side by side, so keep each pool small).
+    engine = create_async_engine(settings.database_url, pool_size=2, max_overflow=2)
     factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     redis = Redis.from_url(settings.redis_url, decode_responses=True)
     consumer = consumer_name()
@@ -315,7 +326,32 @@ async def run(stop: asyncio.Event | None = None, *, block_ms: int = 1000) -> Non
         log.info("gateway_writer_stopped", consumer=consumer)
 
 
-def main() -> None:
+_MAX_AUTO_PROCESSES = 8
+
+
+def available_cpus() -> int:
+    """CPUs this container may use: its cgroup v2 quota (``cpu.max``), else its CPU
+    affinity, else the machine's count. A fractional quota rounds up."""
+    try:
+        quota, period = Path("/sys/fs/cgroup/cpu.max").read_text().split()[:2]
+        if quota != "max":
+            return max(1, math.ceil(int(quota) / int(period)))
+    except (OSError, ValueError):
+        pass
+    try:
+        return len(os.sched_getaffinity(0))
+    except AttributeError:  # not Linux
+        return os.cpu_count() or 1
+
+
+def writer_processes() -> int:
+    if settings.gateway_writer_processes > 0:
+        return settings.gateway_writer_processes
+    return max(1, min(available_cpus(), _MAX_AUTO_PROCESSES))
+
+
+def _run_one() -> None:
+    """One writer process: the writer loop until SIGTERM / SIGINT."""
     from runledger_api.core.logging import configure_logging  # noqa: PLC0415
 
     configure_logging()
@@ -329,6 +365,63 @@ def main() -> None:
         await run(stop)
 
     asyncio.run(_main())
+
+
+def supervise(
+    processes: int,
+    *,
+    target: Any = None,
+    poll_s: float = 1.0,
+    stop_event: threading.Event | None = None,
+) -> None:
+    """Run ``processes`` writer processes; restart one that exits (after a short wait
+    when it exits quickly, so a crash loop doesn't spin); on SIGTERM / SIGINT stop them
+    (each finishes its batch: nothing unacknowledged is lost either way). Tests pass
+    ``stop_event`` instead (signal handlers need the main thread)."""
+    ctx = multiprocessing.get_context("spawn")
+    target = target or _run_one
+    stop = stop_event or threading.Event()
+    if stop_event is None:
+        signal.signal(signal.SIGTERM, lambda *_: stop.set())
+        signal.signal(signal.SIGINT, lambda *_: stop.set())
+
+    def start() -> tuple[multiprocessing.process.BaseProcess, float]:
+        proc = ctx.Process(target=target, name="gateway-writer", daemon=False)
+        proc.start()
+        return proc, time.monotonic()
+
+    children = [start() for _ in range(processes)]
+    log.info("gateway_writer_supervisor_started", processes=processes)
+    try:
+        while not stop.wait(poll_s):
+            for i, (proc, started) in enumerate(children):
+                if proc.is_alive() or stop.is_set():
+                    continue
+                log.warning("gateway_writer_process_exited", pid=proc.pid, code=proc.exitcode)
+                if time.monotonic() - started < 5:
+                    time.sleep(2)
+                children[i] = start()
+    finally:
+        for proc, _ in children:
+            if proc.is_alive():
+                proc.terminate()  # SIGTERM: the child's loop stops after its batch
+        deadline = time.monotonic() + 30
+        for proc, _ in children:
+            proc.join(max(0.1, deadline - time.monotonic()))
+            if proc.is_alive():
+                proc.kill()
+        log.info("gateway_writer_supervisor_stopped")
+
+
+def main() -> None:
+    processes = writer_processes()
+    if processes == 1:
+        _run_one()
+        return
+    from runledger_api.core.logging import configure_logging  # noqa: PLC0415
+
+    configure_logging()
+    supervise(processes)
 
 
 # ── Reconciliation (Celery beat) ──────────────────────────────────────────────

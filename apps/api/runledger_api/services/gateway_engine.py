@@ -270,7 +270,8 @@ async def insert_decision_record(
                 "id": uuid.uuid4(),
                 "workspace_id": workspace_id,
                 "guardrail_rule_id": uuid.UUID(str(rule_id)),
-                "guardrail_name": event.get("guardrail_name"),
+                # NOT NULL: a malformed event must not fail the run it rides with.
+                "guardrail_name": event.get("guardrail_name") or "unnamed",
                 "mode": event.get("mode") or "pre_call",
                 "decision": event.get("decision") or "allow",
                 "reason": event.get("reason"),
