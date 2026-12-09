@@ -138,6 +138,11 @@ The product review burn-down, Waves 0–3. Upgrade notes: [docs/upgrade.md](docs
 
 ### Changed
 
+- Local HTTPS through `runledger-caddy` works again. `auto_https off` in `infra/Caddyfile` stopped Caddy from
+  issuing its `tls internal` certificates, so every handshake on 3443 and 8443 failed; it is now
+  `auto_https disable_redirects` with `skip_install_trust`. The docs say how to export and trust the local CA.
+- Compose defaults to the `v1beta100` image tag (`RUNLEDGER_TAG`); set `RUNLEDGER_TAG=v1beta1` to stay on the
+  published beta images.
 - Capture policy on gateway runs is read fresh for every run. A per-process cached copy (5 s) let the gateway
   writer keep capturing prompts for a few seconds after a scope was switched to `METADATA_ONLY`, and miss the
   first run after one was switched to `FULL` (found by CI: example 61 could not replay its run).

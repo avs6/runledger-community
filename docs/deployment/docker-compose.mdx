@@ -173,7 +173,12 @@ See the [optimization overview](/optimization/overview) for the full service map
 The API exposes `/health/live` plus `/health/ready`, and the optimization sidecars expose
 `/health/ready` as a consistent readiness path for local probes and container healthchecks.
 For local HTTPS, `runledger-caddy` serves `https://runledger.localhost:3443` and
-`https://api.runledger.localhost:8443`.
+`https://api.runledger.localhost:8443`, with certificates from Caddy's own local CA. To make browsers
+and `curl` trust them, export the root certificate and add it to your trust store:
+
+```bash
+docker compose cp runledger-caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+```
 
 ## Next steps
 

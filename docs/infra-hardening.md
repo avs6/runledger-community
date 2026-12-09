@@ -134,6 +134,12 @@ Endpoints:
 - `https://runledger.localhost:3443`
 - `https://api.runledger.localhost:8443`
 
+The certificates come from Caddy's local CA, kept in the `caddy_data` volume, and Caddy does not
+install that CA anywhere itself. Export `/data/caddy/pki/authorities/local/root.crt` from the container
+(`docker compose cp runledger-caddy:/data/caddy/pki/authorities/local/root.crt .`) and trust it on the
+machines that open these URLs. Automatic HTTPS stays on (only the port-80 redirect is off): turning it
+off with `auto_https off` stops Caddy from issuing the internal certificates, and every handshake fails.
+
 Config: `infra/Caddyfile` in the repository. The ops policy check `local_tls` reports whether it is on.
 
 This is for local HTTPS, not production certificate management.
