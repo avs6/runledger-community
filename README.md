@@ -13,6 +13,10 @@
 
 [Documentation](docs/introduction.mdx) · [Quickstart](#quickstart) · [Architecture](#architecture) · [Features](#features) · [Deployment](#deployment)
 
+<img src="docs/images/request-flow.webp" width="100%" alt="RunLedger's request-flow graph moving through three views: requests to models to results, models to tools to results, and routes to providers to outcomes" />
+
+<sub>The same 500 requests in three Request Flow views: which model answered, which tools it called, and which route and provider it took.</sub>
+
 </div>
 
 ---
@@ -38,6 +42,37 @@ RunLedger is fully self-hosted, multi-tenant, and designed for local models, hos
 
 > Tracing tools tell you what happened.
 > RunLedger tells you what it cost, who owns it, whether it was allowed, whether it worked, and what to optimize next.
+
+---
+
+## See it in action
+
+<table>
+<tr>
+<td colspan="2">
+<a href="docs/images/request-flow-lifecycle.png"><img src="docs/images/request-flow-lifecycle.png" alt="Request flow from agent through model and tool to result, with line thickness showing request count" /></a>
+<p><b>Prompt lifecycle.</b> Follow a request from agent to model to tool to result. Line thickness can show requests, cost, tokens or savings.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/images/request-flow-routes.png"><img src="docs/images/request-flow-routes.png" alt="Request flow from route through provider to outcome" /></a>
+<p><b>Route to outcome.</b> See which route and provider each request took, and how it ended.</p>
+</td>
+<td width="50%" valign="top">
+<a href="docs/images/overview.png"><img src="docs/images/overview.png" alt="Overview dashboard with spend, runs, tokens, cost per run and live model activity" /></a>
+<p><b>Overview.</b> Spend, runs, tokens and cost per run, with recent activity by model.</p>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<a href="docs/images/pipeline-designer.png"><img src="docs/images/pipeline-designer.png" alt="Pipeline Designer showing the ingest, routing, enforce, execute and report stages" /></a>
+<p><b>Pipeline Designer.</b> The five stages every gateway request passes through, with live route, cache and latency figures.</p>
+</td>
+</tr>
+</table>
+
+<sub>Captured from a self-hosted RunLedger running real agent and local-model traffic.</sub>
 
 ---
 
