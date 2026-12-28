@@ -22,7 +22,7 @@ litellm>=1.50
 opentelemetry-sdk>=1.25
 opentelemetry-exporter-otlp-proto-http>=1.25
 # 16_agents_mcp_tools
-mcp>=1.10,<2  # the examples use the v1 API (FastMCP, ClientSession)
+mcp>=1.30.0,<2  # the examples use the v1 API (FastMCP, ClientSession)
 # 17_fastapi_service
 fastapi>=0.110
 uvicorn>=0.29
