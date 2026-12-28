@@ -1,0 +1,25 @@
+title = "Repository secret protection"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Explicit non-secret configuration placeholder"
+regexTarget = "secret"
+regexes = ['^REPLACE_WITH_A_UNIQUE_RANDOM_SECRET$']
+
+[[rules]]
+id = "repository-huggingface-token"
+description = "Hugging Face token, including adjacent binary record fields"
+regex = '''hf_[A-Za-z0-9]{20,}'''
+keywords = ["hf_"]
+
+[[rules]]
+id = "repository-literal-password"
+description = "Quoted literal password assignment"
+regex = '''(?i)\b[a-z0-9_]{0,64}(?:password|passwd|pwd)[a-z0-9_]{0,64}["']?\s*[:=]\s*["']([^"'\r\n]{1,128})["']'''
+secretGroup = 1
+keywords = ["password", "passwd", "pwd"]
+[[rules.allowlists]]
+description = "Explicit example placeholders, variable interpolation, and masked values"
+regexTarget = "secret"
+regexes = ['''(?i)^(?:\*+|<[^>]+>|\$\{[^}]+\}|REPLACE_WITH_A_UNIQUE_RANDOM_SECRET|(?:change.?me|replace[-_ ]|your[-_ ]|example[-_ ]|dummy[-_ ]).*)$''']

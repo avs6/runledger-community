@@ -77,3 +77,42 @@ apps/gateway-rs/target/
 
 ## Documents 
 *.pdf
+
+# Runtime secrets and data (ignore rules are backed by the commit/CI guard)
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+!.env.*.template
+secrets.toml
+secrets.yaml
+secrets.yml
+secrets.json
+credentials.json
+service-account.json
+id_rsa
+id_ed25519
+id_ecdsa
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*.dump
+*.backup
+*.bak
+*.kdbx
+*.pem
+*.key
+*.p12
+*.pfx
