@@ -8,7 +8,7 @@
 
 # HTTP + config (every example)
 httpx>=0.27
-python-dotenv>=1.0
+python-dotenv>=1.2.2
 
 # 11_openai_sdk, 16_agents_mcp_tools
 openai>=1.40
