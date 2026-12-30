@@ -15,7 +15,7 @@ openai>=1.40
 # 12_langchain_langgraph
 langchain-core>=0.3
 langchain-openai>=0.2
-langgraph>=0.2
+langgraph>=1.0.10rc1
 # 13_litellm
 litellm>=1.50
 # 14_otlp_openinference
