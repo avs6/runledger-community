@@ -27,4 +27,4 @@ mcp>=1.10,<2  # the examples use the v1 API (FastMCP, ClientSession)
 fastapi>=0.110
 uvicorn>=0.29
 # 18_anthropic_sdk
-anthropic>=0.34
+anthropic>=0.87.0
